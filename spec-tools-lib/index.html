@@ -1651,7 +1651,7 @@ these pieces again.</p>
 describe. Do not reimplement template expansion, resource
 loading, or language matching: copies drift and bring back old bugs.
 Depend on this package. It
-is dependency-light (the core has <strong>no dependencies</strong>) and tracks the specs
+is dependency-light (the core depends only on <code>linguatag</code>) and tracks the specs
 clause-for-clause.</p>
 <h2 id="primitives">Primitives<a class="headerlink" href="#primitives" title="Permanent link">&para;</a></h2>
 <table>
@@ -1715,8 +1715,8 @@ clause-for-clause.</p>
 </tr>
 </tbody>
 </table>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-spec-tools<span class="w">            </span><span class="c1"># core — no dependencies (Python 3.10+)</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-spec-tools<span class="o">[</span>langcodes<span class="o">]</span><span class="w"> </span><span class="c1"># adds smart language fallback</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-spec-tools<span class="w">            </span><span class="c1"># core, needs linguatag (Python 3.11+)</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-spec-tools<span class="o">[</span>langcodes<span class="o">]</span><span class="w"> </span><span class="c1"># adds full CLDR language distance</span>
 </span></code></pre></div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_spec_tools</span> <span class="kn">import</span> <span class="n">expand</span><span class="p">,</span> <span class="n">LocaleResources</span><span class="p">,</span> <span class="n">render</span><span class="p">,</span> <span class="n">render_prompt</span><span class="p">,</span> <span class="n">closest_lang</span><span class="p">,</span> <span class="n">Message</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
@@ -1737,7 +1737,7 @@ clause-for-clause.</p>
 </span></code></pre></div>
 <p><code>ovos-spec-lint</code> also takes a <code>--spec-version</code> flag, for linting a skill that targets an older
 runtime. It answers "would a runtime at spec version N ignore any of these files?". Accepted
-values are <code>0</code> to <code>3</code>, and the default is <strong>3</strong>.</p>
+values are <code>0</code> to <code>4</code>, and the default is the newest version, <strong>4</strong>.</p>
 <p>The gate only ever emits a warning, never an error, and it fires when a resource role is
 <em>newer</em> than the version you name. Each role has the version it arrived in:</p>
 <table>
@@ -1759,6 +1759,10 @@ values are <code>0</code> to <code>3</code>, and the default is <strong>3</stron
 <tr>
 <td><code>.prompt</code></td>
 <td>3</td>
+</tr>
+<tr>
+<td><a href="../resource-files/"><code>.required</code></a></td>
+<td>4</td>
 </tr>
 </tbody>
 </table>

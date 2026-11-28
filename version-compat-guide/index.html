@@ -1901,8 +1901,8 @@ is not.</p>
 bridge (<code>modernize</code>/<code>emit_legacy</code>, both default ON from <code>e25ab12</code>, 2026-06-25) is
 scheduled for deletion by the open kill-switch
 <a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/272">ovos-bus-client#272</a>. After
-it merges, <code>MessageBusClient</code> speaks OVOS-MSG-1 spec topics only and passing
-<code>emit_legacy</code>, <code>modernize</code>, or <code>intent_reemit_blanket</code> to the constructor raises
+it merges, <code>MessageBusClient</code> speaks OVOS-MSG-1 spec topics only. Setting <code>emit_legacy</code>, <code>modernize</code> or
+<code>intent_reemit_blanket</code> to true in the environment or in the <code>websocket</code> config then raises
 <code>RuntimeError</code>.</p>
 <p>The bridge re-dispatches incoming messages on the <strong>receive</strong> side, and since bus-client
 2.8.3a1 a canonical emit of any mapped topic also puts a real, marked legacy twin frame on the

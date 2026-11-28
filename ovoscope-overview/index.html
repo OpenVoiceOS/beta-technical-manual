@@ -1701,9 +1701,10 @@ harness), not <code>ovoscope</code>.</p>
 <hr />
 <h2 id="minicroft-training-timeouts"><code>MiniCroft</code> training timeouts<a class="headerlink" href="#minicroft-training-timeouts" title="Permanent link">&para;</a></h2>
 <p><code>get_minicroft()</code> waits for <code>mycroft.skills.trained</code> to go quiet before returning. If training
-never completes within <code>OVOSCOPE_TRAINED_TIMEOUT</code> seconds, it raises <code>RuntimeError</code>. That
-timeout defaults to <strong>180s</strong> when the <code>CI</code> environment variable is set, and <strong>5s</strong> otherwise.
-Override either default with the env var. Fleet CI runs under coverage instrumentation on
+stays silent for <code>OVOSCOPE_TRAINED_TIMEOUT</code> seconds (default <strong>180s</strong>) after the trainer goes
+idle, it raises <code>RuntimeError</code>. While a trainer is still busy the deadline moves forward, up to
+<code>OVOSCOPE_TRAINED_MAX</code> seconds (default <strong>600s</strong>) for the whole wait. Override either default
+with its env var. Fleet CI runs under coverage instrumentation on
 throttled 2-core runners, and a large single-skill intent set has exceeded 60s in the field.</p>
 <p>Set <code>pytest-timeout</code> to at least the trained-wait ceiling plus 120s on any test suite that
 uses <code>get_minicroft</code>. For single-language suites on the 180s CI default, use 300s or more.

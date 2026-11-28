@@ -1919,9 +1919,11 @@ dual-emit bridge.</p>
 <h3 id="gui-wire-protocol-template-rework-in-development-nothing-shipped">GUI wire protocol: template rework in development, nothing shipped<a class="headerlink" href="#gui-wire-protocol-template-rework-in-development-nothing-shipped" title="Permanent link">&para;</a></h3>
 <p>A template-based GUI wire protocol (OVOS-GUI-1 §3-4: <code>gui.value.set</code> +
 <code>gui.page.show</code> with a <code>PageTemplates</code> enum and <code>show_*</code> helpers) is being
-built on unmerged <code>ovos-bus-client</code> branches. None of it is on <code>dev</code>. The
-<code>GUIInterface</code> and <code>EnclosureAPI</code> wire behavior does not change, and
-no migration is necessary. Read the <code>ovos-bus-client</code> release notes
+built on unmerged <code>ovos-bus-client</code> branches. One GUI wire change is on <code>dev</code>
+(<a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/397">ovos-bus-client#397</a>): each GUI
+message carries the context of the message that caused it, with <code>skill_id</code>. A remote GUI
+client that reads the message context gets these fields. A client that ignores the context
+needs no change. Read the <code>ovos-bus-client</code> release notes
 before you depend on the template primitives.</p>
 <h3 id="hivemind-agent-protocol-and-messagebus-solver-removed-from-ovos-bus-client">HiveMind agent protocol and messagebus-solver removed from ovos-bus-client<a class="headerlink" href="#hivemind-agent-protocol-and-messagebus-solver-removed-from-ovos-bus-client" title="Permanent link">&para;</a></h3>
 <p><code>ovos_bus_client/hpm.py</code> (<code>OVOSAgentProtocol</code>/<code>OVOSProtocol</code>) and

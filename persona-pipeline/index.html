@@ -2135,7 +2135,7 @@
 </tr>
 </tbody>
 </table>
-<p>A spoken persona name is matched against the registered personas by fuzzy string matching (<code>PARTIAL_TOKEN_SET_RATIO</code>, minimum score <code>0.7</code>), so close matches like "chat gpt" resolve to a persona named "ChatGPT".</p>
+<p>A spoken persona name is matched against the registered personas by exact case-insensitive name first, then by fuzzy string matching (<code>PARTIAL_TOKEN_SET_RATIO</code>, minimum score <code>0.7</code>), so close matches like "chat gpt" resolve to a persona named "ChatGPT".</p>
 <h3 id="list-personas"><strong>List Personas</strong><a class="headerlink" href="#list-personas" title="Permanent link">&para;</a></h3>
 <p><strong>Example Utterances</strong>:</p>
 <ul>
@@ -2172,7 +2172,7 @@
 <li>"Deactivate the chatbot"</li>
 <li>"Shut up"</li>
 </ul>
-<p>Releasing a persona (via the <code>Release.voc</code> keyword match) ends the active session. The service marks the session inactive, so any in-flight streaming response stops and subsequent utterances flow back through the normal pipeline. Persona uses <code>skill_id</code> <code>persona.openvoiceos</code>.</p>
+<p>Releasing a persona (via the <code>Release.voc</code> keyword match) ends the active session. The service clears the session's persona and emits <code>ovos.persona.dismissed</code>, so later utterances flow back through the normal pipeline. To end an in-flight streaming answer, use stop. Persona uses <code>skill_id</code> <code>persona.openvoiceos</code>.</p>
 <hr />
 <h2 id="bus-events">Bus Events<a class="headerlink" href="#bus-events" title="Permanent link">&para;</a></h2>
 <p>The Persona Service listens for these bus events:</p>
