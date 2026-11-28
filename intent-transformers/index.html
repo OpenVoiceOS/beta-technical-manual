@@ -1814,7 +1814,7 @@
 <p>Transformers run sorted by <code>priority</code>, <strong>lowest first</strong>. A transformer with <code>priority</code> 1 runs <em>first</em>, and later transformers see and may build on its output, per OVOS-TRANSFORM-1 §4. This lets you implement entity logic once instead of in every skill.</p>
 <hr />
 <h2 id="default-transformers">Default Transformers<a class="headerlink" href="#default-transformers" title="Permanent link">&para;</a></h2>
-<p><code>ovos-core</code> declares these two plugins as dependencies, so a standard install ships with them present. Each one only <em>runs</em> when its plugin name is listed under <code>intent_transformers</code> in your config:</p>
+<p><code>ovos-core[plugins]</code> installs these two plugins; a bare <code>ovos-core</code> does not. Each one only <em>runs</em> when its plugin name is listed under <code>intent_transformers</code> in your config:</p>
 <table>
 <thead>
 <tr>
@@ -1874,7 +1874,7 @@ config section is never loaded, no matter what it calls itself internally.</p>
 <p><code>ovos-keyword-template-matcher</code> registers itself under the shorter name
 <code>keyword-templates</code> (<code>super().__init__("keyword-templates", 1, config)</code>). That
 internal name only matters when the plugin is instantiated with no config passed
-in at all. The deployer-facing config key is the entry-point name.</p>
+in, or an empty dict. The deployer-facing config key is the entry-point name.</p>
 <hr />
 <h2 id="how-it-works">How It Works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <h3 id="example-workflow">Example Workflow<a class="headerlink" href="#example-workflow" title="Permanent link">&para;</a></h3>
@@ -1961,7 +1961,7 @@ from the <code>Configuration()</code> singleton, which touches the on-disk confi
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">my_module</span> <span class="kn">import</span> <span class="n">MyCustomTransformer</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.pipeline</span> <span class="kn">import</span> <span class="n">IntentHandlerMatch</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">transformer</span> <span class="o">=</span> <span class="n">MyCustomTransformer</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="p">{})</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">transformer</span> <span class="o">=</span> <span class="n">MyCustomTransformer</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;active&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>  <span class="c1"># an empty dict still reads the global config</span>
 </span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">match</span> <span class="o">=</span> <span class="n">IntentHandlerMatch</span><span class="p">(</span><span class="n">match_type</span><span class="o">=</span><span class="s2">&quot;my_skill:intent&quot;</span><span class="p">,</span> <span class="n">match_data</span><span class="o">=</span><span class="p">{},</span>
 </span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>                           <span class="n">skill_id</span><span class="o">=</span><span class="s2">&quot;my_skill&quot;</span><span class="p">,</span> <span class="n">utterance</span><span class="o">=</span><span class="s2">&quot;hello&quot;</span><span class="p">)</span>
 </span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">result</span> <span class="o">=</span> <span class="n">transformer</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">match</span><span class="p">)</span>

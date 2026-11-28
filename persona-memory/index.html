@@ -1727,7 +1727,7 @@ mix channels.</p>
 <li>The <strong>last</strong> message is ALWAYS the current user utterance.</li>
 </ul>
 <p>Short-term memory is a plugin under this interface like any other strategy, so all of them are composable.</p>
-<p><code>update_history</code> normalizes what it is given before storing it: a leading message left over with no matching turn is dropped, and consecutive assistant messages are merged into one, so callers do not need to pre-clean the message list themselves.</p>
+<p>The longterm backend normalizes what <code>update_history</code> gives it: it drops a previous user message that has no reply, and merges consecutive assistant messages. The other backends store the messages as given.</p>
 <hr />
 <h2 id="per-session-persona-tracking">Per-Session Persona Tracking<a class="headerlink" href="#per-session-persona-tracking" title="Permanent link">&para;</a></h2>
 <p>Persona management is session-isolated:</p>
@@ -1851,7 +1851,7 @@ the message before the request is sent. The modes <code>system</code> and
 <code>system_prompt</code> both lose the text this way.</p>
 <p>The engine logs one warning for each engine instance, the first time it
 drops a <code>system</code> message:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>dropped 1 system message(s) before the request: &#39;allow_system_prompts&#39; is off. Context a memory plugin injects as a system message is discarded with it; set &#39;allow_system_prompts&#39;, or set the memory plugin&#39;s &#39;inject_mode&#39; to one this engine keeps.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>dropped 1 system message(s) before the request: &#39;allow_system_prompts&#39; is off. Context a memory plugin injects as a system message is discarded with it; set &#39;allow_system_prompts&#39;, or, for a retrieval memory (lexical, local-rag, the passages of a composite, or ovos-openai-rag-memory-plugin), set its &#39;inject_mode&#39; to &#39;user&#39; and move its &#39;system_prompt&#39; to this engine&#39;s &#39;system_prompt&#39;.
 </span></code></pre></div>
 <p>The reply still comes back fluent, and the persona answers as though it
 recalled nothing. Read the log to tell this case from a memory plugin that
@@ -1926,7 +1926,7 @@ your own model before you rely on them.</p>
 </tr>
 <tr>
 <td><code>db_path</code></td>
-<td><code>~/.local/share/ovos/longterm_memory.{json,db}</code></td>
+<td><code>$XDG_DATA_HOME/ovos/longterm_memory.{json,db}</code> (<code>~/.local/share</code> when unset)</td>
 <td>Persistence path</td>
 </tr>
 <tr>
@@ -2037,7 +2037,7 @@ embeddings + <code>EmbeddingsDB</code> pair works (e.g. point <code>embeddings_d
 <tbody>
 <tr>
 <td><code>db_path</code></td>
-<td><code>~/.local/share/ovos/lexical_memory.db</code></td>
+<td><code>$XDG_DATA_HOME/ovos/lexical_memory.db</code></td>
 <td>SQLite file. Use <code>":memory:"</code> for an ephemeral store</td>
 </tr>
 <tr>
@@ -2155,7 +2155,7 @@ embeddings + <code>EmbeddingsDB</code> pair works (e.g. point <code>embeddings_d
 </tr>
 <tr>
 <td><code>request_timeout</code></td>
-<td><code>30</code></td>
+<td><code>10</code></td>
 <td>HTTP timeout in seconds</td>
 </tr>
 <tr>
@@ -2165,7 +2165,7 @@ embeddings + <code>EmbeddingsDB</code> pair works (e.g. point <code>embeddings_d
 </tr>
 <tr>
 <td><code>db_path</code></td>
-<td><code>~/.local/share/ovos/entity_memory.json</code></td>
+<td><code>$XDG_DATA_HOME/ovos/entity_memory.json</code></td>
 <td>JSON store path</td>
 </tr>
 <tr>

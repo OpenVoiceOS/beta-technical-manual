@@ -1814,10 +1814,11 @@ A bare <code>response.data</code> on a timed-out call raises <code>AttributeErro
 </div>
 <div class="admonition danger">
 <p class="admonition-title">The 30s timeout only applies once connected</p>
-<p><code>wait_for_response</code> calls <code>emit()</code> internally to send the request, and <code>emit()</code> waits on an
-internal connected-event with <strong>no timeout</strong> if the bus was never reachable. If the
-messagebus service isn't up yet when this probe runs — a real possibility right at
-<code>ExecStartPost</code> — the probe hangs forever instead of failing after 30s, and <code>systemd</code> never
+<p><code>wait_for_response</code> calls <code>emit()</code> internally to send the request. In <code>ovos-bus-client</code>
+releases before 2.11.15a1 (stable 1.5.0 included), <code>emit()</code> waits with <strong>no timeout</strong> when the
+bus was never reachable. Later alphas bound that wait to 10 s and drop the frame. On an
+older client, a probe that runs before the messagebus is up — a real possibility right at
+<code>ExecStartPost</code> — hangs forever instead of failing after 30s, and <code>systemd</code> never
 gets past the post-start check. Give the unit its own <code>TimeoutStartSec</code>, or add a bus-reachability
 check (e.g. a plain socket connect) before calling <code>wait_for_response</code>.</p>
 </div>
@@ -1838,8 +1839,8 @@ services that actually apply:</p>
 service exposing an OVOS <code>ProcessStatus</code> (including <code>PHAL</code>) can be named by its status key.</p>
 <div class="admonition warning">
 <p class="admonition-title"><code>mycroft.ready</code> only covers what you list</p>
-<p><code>mycroft.ready</code> only tracks the components named in <code>ready_settings</code>: skills, voice, and
-audio by default. It does <strong>not</strong> track the GUI or the media daemon unless you add
+<p><code>mycroft.ready</code> only tracks the components named in <code>ready_settings</code>. By default that is <code>skills</code> and each
+installed skill that is not blacklisted; <code>voice</code> and <code>audio</code> count only when listed. It does <strong>not</strong> track the GUI or the media daemon unless you add
 <code>gui_connected</code> (or a media status key) yourself. That means a fleet can report "ready"
 while the screen is stuck (see <a href="../gui-status/">GUI status</a>) or the media daemon
 (see <a href="../ovos-media/">ovos-media</a>) is non-functional. The health check simply never asked

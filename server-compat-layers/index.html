@@ -1742,7 +1742,7 @@ underlying plugin's capabilities before assuming parity beyond the wire format.<
 <li>Translates to the server's internal <code>process()</code> call.</li>
 <li>Returns the vendor's expected response format.</li>
 </ol>
-<p>All compat routers are always loaded. No feature flag is needed.</p>
+<p>All compat routers load with no feature flag, except <code>/vosk-webrtc</code> in the STT server, which needs <code>aiortc</code> installed.</p>
 <hr />
 <h2 id="stt-server-compat-routes">STT Server Compat Routes<a class="headerlink" href="#stt-server-compat-routes" title="Permanent link">&para;</a></h2>
 <p><code>pip install --pre ovos-stt-http-server</code>. Routers are implemented in <code>ovos_stt_http_server.routers</code>.</p>

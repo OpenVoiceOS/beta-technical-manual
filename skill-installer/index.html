@@ -1919,7 +1919,7 @@ target, which is what the payload is for.</p>
 This matters when services run in separate venvs or containers, where a broadcast install
 into core's environment would not reach the target process.</p>
 <h2 id="post-install-discovery">Post-Install Discovery<a class="headerlink" href="#post-install-discovery" title="Permanent link">&para;</a></h2>
-<p>After a successful skill installation, <code>ovos-plugin-manager</code>'s entry point cache is reloaded. This ensures the new skill is discovered on the next <code>SkillManager</code> scan cycle (which occurs every 30 seconds by default).</p>
+<p>After a successful skill installation, <code>ovos-plugin-manager</code>'s entry point cache is reloaded. <code>SkillManager</code> listens for <code>ovos.skills.install.complete</code> and <code>ovos.pip.install.complete</code> and loads the new skill at once. Its 30-second scan is a backstop.</p>
 <h2 id="installerror-types">InstallError Types<a class="headerlink" href="#installerror-types" title="Permanent link">&para;</a></h2>
 <p>If an installation fails, an error message is emitted. Possible errors include:</p>
 <table>
