@@ -2058,8 +2058,9 @@ handle) to the <code>TTS</code> base class. The base class then does the filteri
 <li>
 <p><strong>SSML Validation</strong>: <code>validate_ssml()</code> runs on the text <em>before</em> it reaches the engine's
   <code>get_tts()</code>. If <code>ssml_tags</code> is empty (the common case), <strong>every</strong> tag is stripped via
-  <code>remove_ssml()</code>. If the engine declared some supported tags, only those are kept and any other
-  tags are removed.</p>
+  <code>remove_ssml()</code>. If the engine declared some supported tags, a tag is kept when a declared
+  name is a substring of it. A short declared name such as <code>"p"</code> or <code>"s"</code> therefore keeps most
+  tags, and an undeclared tag can reach the engine.</p>
 </li>
 <li>
 <p><strong>SSML Tag Handling</strong>: for the tags an engine <em>does</em> support, <code>modify_tag()</code> lets the plugin
@@ -2067,8 +2068,8 @@ handle) to the <code>TTS</code> base class. The base class then does the filteri
   through to synthesis.</p>
 </li>
 </ul>
-<p>In other words, the plugin never has to worry about unsupported tags. By the time its <code>get_tts()</code>
-sees the text, the markup has already been reduced to what it declared it can handle.</p>
+<p>Only a plugin with an empty <code>ssml_tags</code> is sure to get plain text. A plugin that declares tags
+must handle undeclared tags in <code>get_tts()</code>.</p>
 <p>Source: <code>TTS.modify_tag()</code> and <code>TTS.validate_ssml()</code> in
 <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/ovos_plugin_manager/templates/tts.py"><code>ovos_plugin_manager/templates/tts.py</code></a>
 (<code>ovos-plugin-manager</code> package).</p>

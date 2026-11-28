@@ -2022,7 +2022,7 @@ resolve.) Each setup can customize this list based on its
 needs. An offline install will not want to wait on internet-dependent skills, and a
 headless server will not want to wait on an audio stack. If <code>ready_settings</code>
 is not set, the skill defaults to waiting for <code>skills</code> plus every
-installed skill_id.</p>
+installed skill_id that is not in <code>skills.blacklisted_skills</code>.</p>
 <h3 id="step-2-define-runtimerequirements-in-your-skill">Step 2: Define <code>RuntimeRequirements</code> in your skill<a class="headerlink" href="#step-2-define-runtimerequirements-in-your-skill" title="Permanent link">&para;</a></h3>
 <p>Use the <code>runtime_requirements</code> class property to control when and how your skill should load based on system resources like internet, network, or GUI.</p>
 <p>Example:</p>
@@ -2062,7 +2062,7 @@ installed skill_id.</p>
 <p><strong>"audio"</strong>: Waits for <code>ovos-audio</code> to report ready.</p>
 </li>
 <li>
-<p><strong>"gui"</strong>: Waits for the <code>ovos-gui</code> websocket to report ready.</p>
+<p><strong>"gui_service"</strong>: Waits for <code>ovos-gui</code> to report ready. A <code>"gui"</code> entry never resolves, because no service answers <code>mycroft.gui.is_ready</code>.</p>
 </li>
 <li>
 <p><strong>"PHAL"</strong>: Waits for PHAL to report ready.</p>
@@ -2074,7 +2074,7 @@ installed skill_id.</p>
 <p>Any other name is treated generically: the skill waits for a <code>mycroft.&lt;name&gt;.is_ready</code> response, so third-party services can plug into the same mechanism.</p>
 <blockquote>
 <p>⚠️ <strong>Note</strong>: If <code>ready_settings</code> is not configured, the skill defaults to
-waiting for <code>skills</code> plus every installed skill_id. Because OVOS
+waiting for <code>skills</code> plus every installed skill_id that is not blacklisted. Because OVOS
 supports dynamic skill loading (skills can load and unload after startup),
 timing can impact anything that depends on the <code>mycroft.ready</code> message.</p>
 <p>⚠️ <strong>Troubleshooting</strong>: A readiness check polls every 3s and gives up after

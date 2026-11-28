@@ -1945,9 +1945,9 @@ regardless of how the running system is configured.</p>
 </span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">store</span><span class="p">()</span>
 </span></code></pre></div>
 <p>Always use <code>.get(key, default)</code>. Never use <code>self.settings["key"]</code> directly. That raises <code>KeyError</code> if the key is absent.</p>
-<p>Do not access <code>self.settings</code> in <code>__init__()</code>. Wait until <code>initialize()</code>. This ensures settings are fully loaded.</p>
+<p>Do not access <code>self.settings</code> in <code>__init__()</code> before <code>super().__init__()</code> returns. Before that call it is a plain dict of defaults, and the skill logs a warning. After it, the settings are fully loaded.</p>
 <p>Do not replace the whole <code>self.settings</code> dict:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># WRONG — replaces the JsonStorage object</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># WRONG — erases every stored key, user values and __mycroft_skill_firstrun included</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="bp">self</span><span class="o">.</span><span class="n">settings</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;value&quot;</span><span class="p">}</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
 </span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># CORRECT — update individual keys</span>
@@ -1955,7 +1955,7 @@ regardless of how the running system is configured.</p>
 </span></code></pre></div>
 <hr />
 <h2 id="default-values">Default Values<a class="headerlink" href="#default-values" title="Permanent link">&para;</a></h2>
-<p>Set defaults as individual key assignments in <code>initialize()</code>, not by replacing <code>self.settings</code>. Defaults are only applied if the key does not already exist in the stored settings file.</p>
+<p>Set each default with <code>self.settings.setdefault(key, value)</code>, not by replacing <code>self.settings</code>. <code>setdefault</code> keeps a value that the stored settings file already has. A plain assignment such as <code>self.settings[key] = value</code> always overwrites the user's value.</p>
 <p>The <code>__mycroft_skill_firstrun</code> key is managed automatically to track first-run state.</p>
 <hr />
 <h2 id="change-callback">Change Callback<a class="headerlink" href="#change-callback" title="Permanent link">&para;</a></h2>
