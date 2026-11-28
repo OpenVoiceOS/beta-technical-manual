@@ -155,9 +155,8 @@ separate project with its own protocol and docs.
     hivemind-client set-identity --key <access_key> --password <password> --host <hostname-or-ip> --port 5678
     ```
 
-    `set-identity` with no arguments raises: it needs at least one of `--key`, `--password`
-    or `--siteid` (`--host` alone does not
-    satisfy the check).
+    `set-identity` with no arguments raises: it needs at least one of `--key`, `--password`,
+    `--siteid`, `--host` or `--port`.
 
 4. Verify with `hivemind-client test-identity` before trusting the link.
 5. For a mic-only satellite that leaves STT/TTS to the server, use

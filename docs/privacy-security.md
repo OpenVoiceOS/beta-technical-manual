@@ -30,7 +30,8 @@ to a network you don't control, or install a skill whose source you haven't vett
 | Text-to-speech (TTS) | `ovos-tts-plugin-server`, which by default talks to a **public Piper server** (the "Alan Pope" voice) | **No**, the text you want spoken leaves the device |
 | Translation / language detection | `language.translation_module` defaults to `ovos-translate-plugin-server` and `language.detection_module` to `ovos-lang-detector-plugin-server`, both pointed at **public servers** run by the OVOS community. The declared fallbacks are `ovos-google-translate-plugin` / `ovos-google-lang-detector-plugin` | **No**. Text to be translated or language-detected leaves the device. Self-host [ovos-translate-server](https://github.com/OpenVoiceOS/ovos-translate-server) and point the plugins at it, or pick an offline plugin |
 | LLM / persona agent engines | Not configured by default, but as soon as an LLM-backed agent engine or persona plugin is configured (e.g. an OpenAI-compatible `llm.module`), the user's query and/or conversation text is sent to whichever third-party cloud LLM provider that plugin points at. This includes the pre-built `Remote Llama` demo persona shipped with [`ovos-openai-plugin`](openai-plugin.md), which is pointed at a public ollama/LLama server by default | Depends on the plugin. See the [LLM transformers](llm-transformers.md), [personas](personas.md) and [OpenAI plugin](openai-plugin.md) pages for offline vs. cloud options |
-| Wake word | `ovos-ww-plugin-precise-onnx` (or `precise-lite`), running fully on-device | **Yes**, once the model file is downloaded on first run |
+| Wake word | `ovos-ww-plugin-precise-onnx`, with WakeForge and then Vosk as fallbacks, all running fully on-device | **Yes**, once the model file is downloaded on first run |
+| Sample upload | Off: `open_data.ww_urls` and `open_data.stt_urls` are empty. See [Wake-word and STT sample capture](#wake-word-and-stt-sample-capture) | **Yes**, nothing is sent until you add a URL |
 | Connectivity checks | `network_tests` polls `https://api.ipify.org`, `1.1.1.1`, `8.8.8.8`, `http://nmcheck.gnome.org/check_network_status.txt` and `https://checkonline.home-assistant.io/online.txt` to decide whether the device is online and behind a captive portal | **No**, but every URL is a config key. Point `network_tests` at your own infrastructure |
 | Backend / pairing | OVOS is **backendless** by default. There is no backend key in the shipped `mycroft.conf` at all, nothing is paired, and no account exists unless you add one yourself | **Yes** |
 | Remote config | OVOS has no remote/backend config layer. Nothing on the network can push settings into your `mycroft.conf` | **Yes** |
@@ -180,14 +181,17 @@ connection is at that moment.
 ## Wake-word and STT sample capture
 
 `ovos-dinkum-listener` can capture the audio samples it hears — wake-word
-detections and transcribed utterances — but only to **local disk**, gated by the
+detections and transcribed utterances — to **local disk**, gated by the
 `listener.record_wake_words` and `listener.save_utterances` config keys (both
-off by default). No upload path exists: nothing recorded ever leaves the device.
+off by default).
 
-An opt-in donation mechanism that would have uploaded captured samples to an
-[ovos-opendata-server](https://github.com/OpenVoiceOS/ovos-opendata-server) instance
-was proposed in [ovos-config#278](https://github.com/OpenVoiceOS/ovos-config/pull/278)
-and closed without merging. No upload mechanism exists or is pending.
+The listener also has an opt-in upload (`ovos_dinkum_listener/opendata.py`). It sends each
+wake-word sample to every URL in `open_data.ww_urls`, and each utterance's audio and
+transcript to every URL in `open_data.stt_urls`, for example an
+[ovos-opendata-server](https://github.com/OpenVoiceOS/ovos-opendata-server) instance. It
+sends `open_data.api_key` as the `X-API-Key` header when set. The upload does not depend on
+the two local-capture keys. The shipped configuration has no `ww_urls` or `stt_urls`, so
+nothing is uploaded until you add a URL.
 
 ---
 

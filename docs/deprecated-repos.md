@@ -15,7 +15,7 @@ The list covers **repo-level** deprecations (an entire repository retired). For
 canonical one while the plugin itself keeps working, see
 [Plugin Types Reference: Deprecated Types](plugin-types-reference.md#deprecated-types).
 
-To list every archived repository, run `gh repo list OpenVoiceOS --archived --limit 400`. The repositories are grouped by area below. Each row gives the reason and the current replacement where one exists.
+To list every archived repository, run `gh repo list OpenVoiceOS --archived --limit 1000`. The repositories are grouped by area below. Each row gives the reason and the current replacement where one exists.
 
 
 ## Backend services (removed architecture) (5)
@@ -38,7 +38,7 @@ To list every archived repository, run `gh repo list OpenVoiceOS --archived --li
 |---|---|---|
 | [ovos-skill-fallback-chatgpt](https://github.com/OpenVoiceOS/ovos-skill-fallback-chatgpt) | Fallback skill that answered unhandled utterances with ChatGPT | [ovos-persona](https://github.com/OpenVoiceOS/ovos-persona) |
 | [ovos-skills](https://github.com/OpenVoiceOS/ovos-skills) | ovos-core metapackage for skills daemon | ovos-core (skills run in-process) |
-| [skill-homescreen-lite](https://github.com/OpenVoiceOS/skill-homescreen-lite) | Minimal homescreen for remote client devices | [ovos-skill-homescreen](https://github.com/OpenVoiceOS/ovos-skill-homescreen) |
+| [skill-homescreen-lite](https://github.com/OpenVoiceOS/skill-homescreen-lite) | Minimal homescreen for remote client devices | None. [ovos-skill-homescreen](https://github.com/OpenVoiceOS/ovos-skill-homescreen) is archived too |
 | [skill-ovos-alarm](https://github.com/OpenVoiceOS/skill-ovos-alarm) | Mycroft AI Alarm Skill - Set single and recurring alarms, with a choice of alarm sounds | [ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts) |
 | [skill-ovos-common-play](https://github.com/OpenVoiceOS/skill-ovos-common-play) | Mycroft AI official Playback Control Skill - providing Intents for other Skills to use common playback functionality (via Common Play) | OCP pipeline (ovos-ocp-pipeline-plugin) |
 | [skill-ovos-common-query](https://github.com/OpenVoiceOS/skill-ovos-common-query) | Skill Negotiating for the best source for an answer via Common QA | [ovos-common-query-pipeline-plugin](https://github.com/OpenVoiceOS/ovos-common-query-pipeline-plugin) |

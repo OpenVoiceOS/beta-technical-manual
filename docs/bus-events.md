@@ -21,9 +21,10 @@
     [formal specifications](architecture-specs.md) before you depend on it.
 
 !!! note
-    Many events have a legacy `mycroft.*`/bare name alongside a spec `ovos.*` name. Only
-    one of the two goes on the wire, and each connected client's bus library locally
-    re-dispatches it under the other name too, so a handler on either name receives it
+    Many events have a legacy `mycroft.*`/bare name alongside a spec `ovos.*` name. An emit
+    under the spec name also puts a legacy twin frame on the wire by default (`wire_legacy_twins`).
+    An emit under the legacy name puts one frame on the wire, and each client's bus library
+    re-dispatches it under the spec name, so a handler on either name receives it
     (see [Bus Service: namespace migration](bus-namespace-migration.md#namespace-migration)). Use the
     spec name in the code you write. The legacy bridge is a transition layer, and the
     kill-switch pull request
@@ -103,10 +104,10 @@ See [Fallback Pipeline](fallback-pipeline.md#bus-events-handled).
 
 | Event | Handler | Meaning |
 |---|---|---|
-| `ovos.skills.fallback.register` | `handle_register_fallback` | Register a skill as a fallback handler |
-| `ovos.skills.fallback.deregister` | `handle_deregister_fallback` | Remove a fallback handler |
-| `ovos.skills.fallback.ping` | `_handle_fallback_ack` (skill-side) | Fallback service asks every registered skill whether it can handle the utterance |
-| `ovos.skills.fallback.pong` | `handle_ack` (service-side) | A skill's reply to the ping, `can_handle` true/false |
+| `ovos.skills.fallback.register` (spec: `ovos.fallback.register`) | `handle_register_fallback` | Register a skill as a fallback handler |
+| `ovos.skills.fallback.deregister` (spec: `ovos.fallback.deregister`) | `handle_deregister_fallback` | Remove a fallback handler |
+| `ovos.skills.fallback.ping` (spec: `ovos.fallback.ping`) | `_handle_fallback_ack` (skill-side) | Fallback service asks every registered skill whether it can handle the utterance |
+| `ovos.skills.fallback.pong` (spec: `ovos.fallback.pong`) | `handle_ack` (service-side) | A skill's reply to the ping, `can_handle` true/false |
 | `ovos.skills.fallback.{skill_id}.request` | `_handle_fallback_request` (skill-side) | Service asks one specific skill to actually process the utterance |
 
 ## Skill lifecycle
@@ -141,7 +142,7 @@ shown, and do not translate them by analogy:
 
 | Event | Direction | Meaning |
 |---|---|---|
-| `<pipeline_id>:global_stop` (legacy: `stop:global`) | in | Global-stop dispatch: its handler emits the `ovos.stop` broadcast (and `ovos.utterance.handled`) |
+| `<pipeline_id>:global_stop` (legacy: `stop:global`) | in | Global-stop dispatch: its handler emits the `ovos.stop` broadcast; the orchestrator then emits `ovos.utterance.handled` |
 | `{skill_id}.stop` | out | Targeted stop dispatch to one skill, produced by a `<skill_id>:stop` match (legacy: `stop:skill`) |
 | `{skill_id}.stop.ping` | out | Asks one skill whether it can stop |
 | `ovos.stop.pong` (legacy: `skill.stop.pong`) | in | Handler's `can_handle` reply |
@@ -170,8 +171,8 @@ Handled by `ovos-gui`. See [GUI Service](gui-service.md).
 |---|---|
 | `gui.value.set` | Write session variables into a skill's GUI namespace |
 | `gui.page.show` | Request one or more QML/HTML pages be shown |
-| `gui.page.delete` / `gui.page.delete.all` | Remove page(s) from the namespace |
-| `gui.event.send` | Send a custom event into the namespace |
+| `gui.page.delete` / `gui.page.delete.all` | Remove page(s) from the namespace. `ovos-bus-client` emits it; the `ovos-gui` dev branch has no handler |
+| `gui.event.send` | Send a custom event into the namespace. `ovos-bus-client` emits it; the `ovos-gui` dev branch has no handler |
 | `gui.clear.namespace` | Remove a skill's namespace from the active GUI stack |
 
 ## OCP / media playback
@@ -185,7 +186,7 @@ status, SEI queries), see
 | Event | Direction | Meaning |
 |---|---|---|
 | `ovos.common_play.search` | in | External client (a GUI search box, for example) asks the OCP pipeline plugin to search across skills; the plugin performs the search itself and replies with results |
-| `ovos.common_play.play_search` | in | Skill dispatch label for a matched "play X" intent |
+| `ovos.common_play.play_search` | in | Bus command: the pipeline plugin searches and plays the best match. The matched "play X" intent is `ocp:play` |
 | `ovos.common_play.play` | in | Start playback of a track or playlist |
 | `ovos.common_play.pause` | in | Pause playback |
 | `ovos.common_play.play_pause` | in | Toggle play/pause |
@@ -205,7 +206,7 @@ status, SEI queries), see
 | `ovos.common_play.media.state` | out | Low-level backend media state changed |
 | `ovos.common_play.home` | in | Request the OCP home/media browser view |
 | `ovos.common_play.ping` / `.pong` | in/out | OCP service discovery handshake |
-| `ovos.common_play.search.start` / `.search.end` | in | Pipeline plugin brackets a search request; the player uses them to gate busy state |
+| `ovos.common_play.search.start` / `.search.end` | in | Pipeline plugin brackets a search request. Only the legacy `ovos-ocp-audio-plugin` listens; `ovos-media` does not |
 | `ovos.common_play.search.stop` | out | Emitted by the player on stop, and by the pipeline plugin, to cancel a search still in flight |
 | `ovos.common_play.announce` | in | A skill registers itself as an OCP media provider |
 | `ovos.common_play.register_keyword` / `.deregister_keyword` | in | A skill registers/removes its media-type keywords for the pipeline plugin |
@@ -226,7 +227,7 @@ Handled by the PHAL service (`ovos-PHAL`) and its plugins. See [PHAL](phal.md).
 | `system.shutdown.start` | out | Shutdown is starting |
 | `system.factory.reset` | in | Request a factory reset |
 | `system.factory.reset.register` | in | A plugin registers itself as a factory-reset participant |
-| `system.factory.reset.ping` | out | Ask registered plugins to run their factory-reset step |
+| `system.factory.reset.ping` | out | Discovery: plugins with a reset step answer with `system.factory.reset.register`. The step itself runs on `system.factory.reset.phal` |
 | `system.configure.language` | in | Request a device-wide language change |
 | `system.configure.language.complete` | out | Language change finished |
 | `system.mycroft.service.restart` | in | Request `ovos-core` be restarted |
@@ -244,12 +245,13 @@ plugin can react to the utterance lifecycle without going through a skill.
 ## Volume / mute
 
 Handled by `ovos-PHAL-plugin-alsa` and `ovos-PHAL-plugin-pulseaudio` (whichever is loaded
-for the platform's audio stack). `ovos-audio` also emits `mycroft.volume.*` on its own
+for the platform's audio stack). Only the pulseaudio plugin handles `mycroft.volume.set.gui`
+and `mycroft.volume.get.sliding.panel`. `percent` is a fraction from 0 to 1. `ovos-audio` also emits `mycroft.volume.*` on its own
 startup to normalize the initial volume.
 
 | Event | Direction | Meaning |
 |---|---|---|
-| `mycroft.volume.get` | in/out | Query current volume; the same topic carries the reply as a response message with `{"percent"}` |
+| `mycroft.volume.get` | in | Query current volume; the reply is `mycroft.volume.get.response` with `{"percent"}` |
 | `mycroft.volume.set` | in | Set volume to `{"percent"}` |
 | `mycroft.volume.set.gui` | in | Set volume from a GUI slider |
 | `mycroft.volume.increase` | in | Raise volume by a step |
@@ -283,7 +285,7 @@ scheduled for removal by the open kill-switch pull request
 merges, only the spec names work. Use the table below to move any legacy name in your
 code to its spec name ahead of that.
 
-The pairs below are the authoritative rename map (`ovos_spec_tools`'s `MIGRATION_MAP`). Unless
+The pairs below are from the rename map (`ovos_spec_tools`'s `MIGRATION_MAP`). Unless
 marked **shape-changing**, the payload is identical on both topics. Shape-changing pairs are
 reshaped best-effort by the translator and may lose fields, so prefer adopting the spec payload
 directly.
@@ -291,6 +293,8 @@ directly.
 | Legacy topic | Spec topic | Notes |
 |---|---|---|
 | `recognizer_loop:utterance` | `ovos.utterance.handle` | transcribed utterance (PIPELINE-1 §9.1) |
+| `ovos.skills.fallback.register` / `.deregister` | `ovos.fallback.register` / `.deregister` | fallback registry (FALLBACK-1 §3) |
+| `ovos.skills.fallback.ping` / `.pong` | `ovos.fallback.ping` / `.pong` | fallback poll (FALLBACK-1 §6.1) |
 | `speak` | `ovos.utterance.speak` | TTS request (PIPELINE-1 §9.6) |
 | `speak:b64_audio` | `ovos.utterance.speak.b64` | inline-audio speak request, handled by `ovos-audio`'s `handle_b64_audio` |
 | `speak:b64_audio.response` | `ovos.audio.speech` | synthesized-audio reply |

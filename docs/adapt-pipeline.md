@@ -17,7 +17,7 @@ The **Adapt Pipeline Plugin** brings rule-based, keyword-driven intent parsing t
 
 In OVOS-PIPELINE-1 terms, Adapt is a pipeline plugin that exposes `match(utterances, lang, session) → Match | None`. The orchestrator runs it in `session.pipeline` order and takes the first match. Its `conf_high/medium/low` thresholds are Adapt's own accept gate per stage, not a score the orchestrator ranks against other plugins (INTENT-3 §1.1 leaves scoring engine-specific). The `required`/`one-of`/`excluded` keyword roles are INTENT-3 §4.2 constraint roles. `.rx` regex entities are an OVOS implementation extension. INTENT-3 §4.4 deliberately leaves them out of the spec, because free-form text is better modeled as a template-intent slot.
 
-**When it runs:** Adapt's high-confidence stage runs just after Padatious's. So an exact example match wins over a keyword rule, but a strong keyword match still beats most fallbacks. Its medium and low stages run later in the pipeline.
+**When it runs:** Adapt's high-confidence stage runs just after Padatious's. So an exact example match wins over a keyword rule, but a strong keyword match still beats most fallbacks. Its medium stage runs later in the default pipeline. The low stage is not in the default pipeline. The PyPI package is `ovos-adapt-parser`.
 
 **Minimal example.** A skill registers vocabulary and a rule:
 

@@ -126,10 +126,11 @@ used with full confidence.
 
 In-process `MediaProvider` plugins (entry-point group `opm.media.provider`) run
 alongside the legacy bus `@ocp_search` window rather than replacing it —
-results from both are merged, bounded by the same timeout. A provider entry is
+results from both are merged. Each window has its own timeout; the provider window uses `max_timeout` (default 15 s). A provider entry is
 dropped when a legacy result already has the same URI. Playlists are never
-dropped this way. A provider that
-declares no media types is demoted (confidence capped at 50). Each provider's
+dropped this way. For a request with a specific media type, a provider
+that declares no media types has its confidence capped at 50 (49 when a provider that declares
+the type scored 50 or more). A provider that declares types is not asked about other types. Each provider's
 results are capped at 50. With no `MediaProvider` plugins installed, only the legacy bus flow runs. Settings live under
 `intents.ovos-ocp-pipeline-plugin.media_providers` in `mycroft.conf`. Set
 `media_providers.enabled: false` to turn the mechanism off entirely.
@@ -188,7 +189,7 @@ For example, "next song" does nothing when no player is active.
 | `playback_mode` | int | `0` | `0` = auto, `10` = audio-only, `20` = video-only (`PlaybackMode`). |
 | `search_fallback` | bool | `true` | Run a generic search when no type-specific results are found. |
 | `entity_csvs` | list | `[]` | User-supplied keyword CSVs feeding the entity matcher. |
-| `legacy_cps` | bool | `true` | Only read by the `ovos-ocp-pipeline-plugin-legacy` matcher: set `false` to disable the legacy Mycroft CommonPlay stage entirely. |
+| `legacy_cps` | bool | `true` | Read only from `intents.ovos-ocp-pipeline-plugin-legacy`, not from this block. Set `false` there to disable the legacy Mycroft CommonPlay stage. |
 
 The config block is read from `intents.ovos-ocp-pipeline-plugin`, the plugin's entry-point ID.
 
