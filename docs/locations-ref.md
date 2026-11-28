@@ -48,7 +48,7 @@ path = get_xdg_config_save_path()
 ```
 
 Returns the XDG config save directory for the current base folder. At import time the module
-creates the user-config and web-cache directories. These helpers only build the path string.
+creates the user-config directory (also the web-cache directory unless `MYCROFT_WEB_CACHE` is set). These helpers only build the path string.
 
 ### `get_xdg_data_save_path()`
 

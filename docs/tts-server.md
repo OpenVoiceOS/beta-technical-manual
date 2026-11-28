@@ -125,6 +125,7 @@ config `lang`, then falls back to `"mul"`.
 | `/status`                 | GET    | Returns loaded plugin name, supported `langs`, and `default_lang` / `default_model` / `default_voice`. |
 | `/synthesize/{utterance}` | GET    | Legacy: URL‑encoded text in the path → synthesized audio file.      |
 | `/v2/synthesize`          | GET    | `utterance` (required) plus optional query params → synthesized audio file. |
+| `/v2/synthesize/json`     | GET    | Same query params; returns JSON. HTTP 400 when `utterance` is missing. |
 | `/utcp`                   | GET    | UTCP tool-discovery manual (JSON).                                  |
 | `/docs`                   | GET    | Interactive OpenAPI (Swagger) docs.                                 |
 

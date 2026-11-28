@@ -123,8 +123,9 @@ where you want a voice shortcut to a maintenance script instead of SSHing in.
 - run script ___
 - launch command ___
 
-The blank is a phrase you define yourself: the skill matches nothing by voice until you map
-at least one spoken phrase to a script or command under `alias` in its `settings.json`. With
+The blank is a phrase you define yourself: "run script X" matches with no aliases, but the
+skill answers "unknown script" and runs nothing until you map a spoken phrase to a script or
+command under `alias` in its `settings.json`. With
 an alias named `generate report`, "run script generate report" runs the mapped command.
 
 ??? note "Install"

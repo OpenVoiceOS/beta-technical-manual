@@ -66,7 +66,7 @@ class RotatingIntentsSkill(OVOSSkill):
 
 ### The Manual way
 
-In this example we implement the [Konami Code](https://en.wikipedia.org/wiki/Konami_Code), doing everything the manual way instead of using decorators.
+In this example we implement the [Konami Code](https://en.wikipedia.org/wiki/Konami_Code), doing everything the manual way instead of using decorators. `update_layer` only records which intents belong to a layer. It does not gate them. As written, each Konami intent below matches at all times; the counter in the handlers does the sequencing. To gate an intent by hand, it must `.require("layer_<name>")` itself, and an intent that belongs to two layers needs one intent per layer.
 
 ![State diagram of the Konami Code intent layers: up1 and up2 lead to down1 and down2, then left1/right1, left2/right2, and finally the B and A layers before resetting](https://github.com/OpenVoiceOS/ovos-technical-manual/assets/33701864/13b9de20-1f8d-44b3-9b65-c13a79a41b1e)
 
@@ -255,7 +255,7 @@ decorator or not (which is why the "Manual way" above can call it directly from
 
 A layer is **not** a separate matching mechanism. It's a named group of intents mapped to a
 single synthetic [intent context](context.md) token (`layer_<name>`, prefixed internally with
-the skill id). Every intent registered under that layer is set to *require* the token, so:
+the skill id). The `@layer_intent` decorator makes each IntentBuilder intent it registers *require* that token. An intent registered by hand, or a `.intent` file, is gated only when it requires the token itself. For a gated intent:
 
 - `activate_layer("guard")` calls `self.set_context(...)` for the layer's token. The layer's
   intents become matchable.

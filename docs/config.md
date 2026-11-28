@@ -123,12 +123,15 @@ config = Configuration()
 lang = config["lang"]                         # read a value
 tts_module = config["tts"]["module"]          # nested access
 
-# Persist a change to the user config file on disk (merges into ~/.config/mycroft/mycroft.conf)
-from ovos_config.config import update_mycroft_config
-update_mycroft_config({"lang": "de-DE"})
+# Persist a change to the user config file on disk (~/.config/mycroft/mycroft.conf)
+from ovos_config.models import UserConfig
+user = UserConfig()
+user.merge({"lang": "de-DE"})
+user.store()
 
-# Pass a bus to also emit configuration.patch after writing, so other processes pick it up
-update_mycroft_config({"lang": "de-DE"}, bus=bus)
+# Or write the assistant layer (runtime.conf) and emit configuration.patch for other processes
+from ovos_config.config import update_assistant_config
+update_assistant_config({"lang": "de-DE"}, bus)
 
 ```
 

@@ -121,12 +121,10 @@ pick a fully offline engine from the table above.
 
 ## ovos-stt-plugin-whisper
 
-- **GitHub**: [TigreGotico/ovos-stt-plugin-whisper](https://github.com/TigreGotico/ovos-stt-plugin-whisper)
-  (the identically named `OpenVoiceOS/ovos-stt-plugin-whisper` repo is a different
-  plugin wrapping the `whisper` pip package, default model `base`, no CUDA switch)
+- **GitHub**: [OpenVoiceOS/ovos-stt-plugin-whisper](https://github.com/OpenVoiceOS/ovos-stt-plugin-whisper)
 
 
-- **Description**: OpenVoiceOS STT plugin for [Whisper](https://github.com/guillaumekln/faster-whisper), using transformers library
+- **Description**: OpenVoiceOS STT plugin for [Whisper](https://github.com/openai/whisper), using the transformers library
 
 ### Recommended Configuration
 
@@ -345,11 +343,11 @@ With no `model` configured, the plugin auto-downloads a default model for the co
 - **GitHub**: [OpenVoiceOS/ovos-stt-plugin-onnx-asr](https://github.com/OpenVoiceOS/ovos-stt-plugin-onnx-asr)
 
 
-- **Description**: Runs [onnx-asr](https://github.com/istupakov/onnx-asr) models via ONNX Runtime with no PyTorch/transformers dependency. Inference is fully offline. Models are downloaded from Hugging Face on first load, so it runs offline **after the model has been fetched once** (there is currently no plugin-level option to pin a purely-local model directory). Supports NeMo Parakeet and Canary, Whisper, and wav2vec2 model families.
+- **Description**: Runs [onnx-asr](https://github.com/istupakov/onnx-asr) models via ONNX Runtime with no PyTorch/transformers dependency. Inference is fully offline. Models are downloaded from Hugging Face on first load, so it runs offline **after the model has been fetched once** (set `model_dir` to load models from a local directory). Supports NeMo Parakeet and Canary, Whisper, and wav2vec2 model families.
 
 ### Recommended Configuration
 
-If `model` is omitted, the plugin loads its **built-in default `nemo-canary-1b-v2`**, a ~1B-parameter model with strong accuracy but a heavier footprint. For typical offline devices we recommend setting the lighter `nemo-parakeet-tdt-0.6b-v3` explicitly:
+If `model` is omitted, the built-in per-language registry picks the model (for example `nemo-parakeet-tdt-0.6b-v2` for `en`). A language that the registry does not cover gets `nemo-canary-1b-v2`, a ~1B-parameter model with strong accuracy but a heavier footprint. For typical offline devices we recommend setting the lighter `nemo-parakeet-tdt-0.6b-v3` explicitly:
 
 ```jsonc
   "stt": {
@@ -363,16 +361,17 @@ If `model` is omitted, the plugin loads its **built-in default `nemo-canary-1b-v
 
 | Config key | Default | Effect |
 |---|---|---|
-| `model` | `nemo-canary-1b-v2` | Built-in alias or any Hugging Face ONNX ASR repo id |
+| `model` | per-language registry, else `nemo-canary-1b-v2` | Built-in alias or any Hugging Face ONNX ASR repo id |
 | `quantization` | unset | Set `"int8"` to load int8 weights where a model ships them (smaller/faster) |
 | `use_cuda` | `false` | Select the CUDA execution provider (with a CPU fallback) |
 | `providers` | unset | Explicit list of onnxruntime execution providers, takes precedence over `use_cuda` |
 | `lang2model` | unset | Per-language routing map, e.g. `{"ru": "gigaam-v2-rnnt"}`. BCP-47 keys, full tags beat primary subtags. A language named here (or via an `ONNX_ASR_DEFAULT_<LANG>` env var) beats `model`; an unnamed language still uses `model` if set, and only falls to the plugin's built-in best-model-per-language registry when neither is configured. Routed models load lazily on first request and stay cached |
 | `max_loaded_models` | unset | LRU cap on resident models (each is multi-GB when serving many languages). Unset keeps every loaded model forever; when set, the least-recently-used model is evicted as a new one would exceed the cap. Bounds cache retention, not peak memory: a model mid-transcription is held by its thread |
+| `model_dir` | `<xdg_data>/ovos_stt_plugin_onnxasr` | Root directory for model files |
 | `cpu_models_only` | `false` | When `true`, drops any model whose id advertises 0.6B+ parameters from the built-in per-language registry and swaps the ultimate fallback from `nemo-canary-1b-v2` (1B) to `whisper-base` (74M). Naming an excluded model explicitly through `model` or `lang2model` is refused at startup rather than silently swapped. Off by default; leaving it unset keeps every model selectable |
 
 !!! note "Language handling is model-family-gated"
-    The configured/utterance language is only passed to the ASR call for **Whisper** and **Canary** (NeMo Conformer AED) families. Other families (Parakeet, GigaAM, Vosk, wav2vec2, T-one) ignore `lang`. For those, pick a language-specific model instead of relying on a `lang` setting to steer a multilingual one.
+    The configured/utterance language is only passed to the ASR call for **Whisper**, **Canary** (NeMo Conformer AED), SpeechLlm and Wav2Vec2Adapters models. Other families (Parakeet, GigaAM, Vosk, plain wav2vec2, T-one) ignore `lang`. For those, pick a language-specific model instead of relying on a `lang` setting to steer a multilingual one.
 
 Besides the built-in aliases and the `onnx-asr` repository's own model hub, the plugin loads any repo id from the [OpenVoiceOS/stt-asr-onnx](https://huggingface.co/collections/OpenVoiceOS/stt-asr-onnx) collection. This collection holds curated single-language and regional ONNX conversions of NeMo Conformer/Parakeet and Whisper checkpoints, grouped roughly by family: AI4Bharat/Vaani models for Indian languages, NVIDIA Conformer/Parakeet models for major European languages (plus Kabyle, Belarusian, Esperanto, Kinyarwanda), Iberian-language Conformer models, and per-language Whisper finetunes. Most ship both fp32 and int8 weights (`quantization: "int8"` works). A few large models are fp32-only. See the collection itself for the exhaustive, current list. It grows independently of this plugin's release cycle.
 
