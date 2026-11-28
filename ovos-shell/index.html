@@ -1852,7 +1852,8 @@ but never replace voice.</p>
 </tbody>
 </table>
 <p><code>ovos-shell</code> does not bundle skill-page QML itself. The <code>Mycroft.SkillView</code> runtime from
-<code>mycroft-gui-qt5</code> resolves skill pages and the built-in <code>SYSTEM_*</code> pages.</p>
+<code>mycroft-gui-qt5</code> loads each page URL that it receives. <code>ovos-gui</code> ships the <code>SYSTEM_*</code> pages
+and sends their resolved URLs.</p>
 <hr />
 <h2 id="component-responsibilities">Component Responsibilities<a class="headerlink" href="#component-responsibilities" title="Permanent link">&para;</a></h2>
 <h3 id="mainqml"><code>main.qml</code><a class="headerlink" href="#mainqml" title="Permanent link">&para;</a></h3>
@@ -1912,12 +1913,9 @@ but never replace voice.</p>
 <p><code>ListenerAnimation</code> drives the listening animation, reacting to
   <code>recognizer_loop:wakeword</code> (show) and <code>mycroft.mic.listen</code> (show). The QML also
   has cases for <code>recognizer_loop:record_end</code> (hide) and <code>mycroft.speech.recognition.unknown</code>
-  (hide), but ovos-gui forwards those two events under their spec names
-  (<code>ovos.listener.record.ended</code>, <code>ovos.speech.recognition.unknown</code>) rather than the
-  legacy strings the QML switches on, so neither branch fires. The
-  component is embedded once, persistently, and writes <code>visible</code> in no other
-  place, so as shipped it has no verified way to hide once shown (tracked
-  upstream by the unmerged <code>fix/listener-animation-spec-events</code> branch).</p>
+  (hide). <code>ovos-gui</code> forwards <code>recognizer_loop:record_end</code> unchanged, so the animation hides
+  when the microphone closes. No service emits <code>mycroft.speech.recognition.unknown</code>, so that
+  branch never fires, and an empty transcription does not hide the animation.</p>
 </li>
 </ul>
 <hr />

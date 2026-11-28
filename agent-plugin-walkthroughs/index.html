@@ -1670,9 +1670,10 @@ change is from string-in/string-out to messages-in/message-out:</p>
 the returned string in an <code>AgentMessage</code> and update the dict-style messages to
 <code>AgentMessage</code> dataclasses. <code>stream_utterances</code> becomes <code>stream_sentences</code>.</p>
 <p><strong>3. Drop the auto-translation assumptions.</strong> This is the trap. <code>QuestionSolver</code> has
-<code>enable_tx</code> and bidirectional auto-translation: a solver can declare
-<code>supported_langs = ["en"]</code> and still receive every language, because the base class
-translates the input and output behind the scenes.</p>
+opt-in bidirectional auto-translation: a solver that passes <code>enable_tx=True</code> to the base
+constructor can declare <code>supported_langs = ["en"]</code> and still receive every language, because
+the base class translates the input and output. With the default <code>enable_tx=False</code>, the solver
+receives the raw language.</p>
 <p><strong>Agent engines never translate.</strong> After migration your engine receives the user's
 language as-is. Either handle it or return nothing for languages you do not support.</p>
 <p>Translation is the recommended strategy for engines whose backend is inherently

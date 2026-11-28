@@ -1820,8 +1820,10 @@ yourself.</p>
 <div class="admonition note">
 <p class="admonition-title"><code>intents.pipeline</code> orders matchers: it does not gate loading</p>
 <p>The config list controls which loaded matchers are <em>tried</em> and in what order. Every
-installed pipeline plugin is still discovered and initialized at startup (some load
-models when they do); to keep a plugin from initializing at all, uninstall its package.</p>
+installed pipeline plugin is discovered and initialized at startup (some load models when
+they do), also when <code>intents.pipeline</code> does not name it. To keep a plugin from loading,
+put its plugin id (not a <code>-high</code> matcher id) in <code>intents.blacklisted_pipelines</code>
+(<code>ovos-core</code> 2.6.0a1 and later), or uninstall its package.</p>
 </div>
 <p>Ordering is <strong>the arbitration model, not a missing feature</strong> (PIPELINE-1 §6.2). An earlier plugin gets to answer before any later plugin is asked.</p>
 <p>This lets a stateful interceptor that depends on session state claim "yes" / "next" / "resume" / "stop" <em>before</em> a general pipeline plugin would match the bare words. Examples include converse with an open response window, an active persona, OCP holding paused media to <em>resume</em>, and stop.</p>
@@ -2046,8 +2048,7 @@ answer it and picks the best response. Neither one calls into the other.</p>
 <h3 id="other-available-matchers-not-enabled-by-default">Other available matchers (not enabled by default)<a class="headerlink" href="#other-available-matchers-not-enabled-by-default" title="Permanent link">&para;</a></h3>
 <p>These are additional OVOS-org intent-matcher pipeline plugins you can install and add to the
 pipeline. Most expose the same high/medium/low confidence tiers as Adapt/Padatious;
-<code>ovos-hivemind-pipeline-plugin</code> is a single-tier catch-all instead (see the entry-point note
-above):</p>
+<code>ovos-hivemind-pipeline-plugin</code> is a single-tier catch-all instead:</p>
 <table>
 <thead>
 <tr>

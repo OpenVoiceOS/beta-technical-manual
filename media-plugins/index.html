@@ -1943,7 +1943,7 @@ a specific CLI player. See <a href="../ovos-media/">Media playback: legacy vs. o
   wrapping the same Music Assistant client — <code>next()</code>/<code>previous()</code>, play/pause, and seeking all
   go through the Music Assistant queue API rather than a locally decoded stream.</li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-media-plugin-mass
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-media-plugin-mass
 </span></code></pre></div>
 <p>Then select it in your <code>media.audio_players</code> config. See <a href="../ovos-media/">Media playback: legacy vs.
 ovos-media</a>.</p>
@@ -1988,10 +1988,11 @@ recognition: <code>AhocorasickMediaClassifier</code> compiles the configured ent
 library: artists, titles, stations) into an Aho-Corasick automaton and matches verbatim. No
 model guesses spans.</p>
 </div>
-<p>The package <em>defines</em> the <code>opm.media.classifier</code> entry-point group as the contract for
-<strong>third-party</strong> classifiers — its own keyword backend is loaded by direct import inside the
-package, not through that group, so writing an external classifier means registering your
-package under the group per the docstring in <code>ovos_media_classifier/plugins.py</code>.</p>
+<p>The package defines the <code>opm.media.classifier</code> entry-point group, and it registers its own
+keyword backend there as <code>ovos-media-classifier-keyword</code>. The default path of
+<code>load_media_classifier</code> builds the keyword backend by direct import. An external classifier
+registers under the same group, and <code>media_classifier_plugin</code> in the config selects it. See the
+docstring in <code>ovos_media_classifier/plugins.py</code>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../gui-protocol/">GUI Protocol</a>
 <strong>Related:</strong> <a href="../ocp-plugins/">OCP Extractors</a> · <a href="../ovos-media/">Media Service (ovos-media)</a> · <a href="../choosing-plugins/">Choosing Plugins</a></p>

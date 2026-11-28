@@ -1919,7 +1919,8 @@ nothing to a talking assistant on one machine, no installer wizard involved:</p>
 </span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>ovos-core<span class="w"> </span><span class="p">&amp;</span>
 </span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>
 </span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="c1"># 3. Confirm the bus is up and services are talking to each other</span>
-</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>ovos-busmon
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>ovos-busmon
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>ovos-busmon
 </span></code></pre></div>
 <p>Say "Hey Mycroft, what time is it" once everything above has settled. If you get a spoken
 answer, the install is working end to end. See
@@ -2041,8 +2042,9 @@ instead. See <a href="../skill-installer/">Skill Installer</a>.</p>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Channel constraints are ranges, not exact pins</p>
-<p>Every entry in the published channel constraints files is a compatible <strong>range</strong>
-(<code>&gt;=x,&lt;y</code>), not an exact <code>==</code> pin. A channel therefore guarantees mutually compatible
+<p>No entry in the published channel constraints files is an exact <code>==</code> pin. Each entry in
+the stable and testing files is a compatible <strong>range</strong> (<code>&gt;=x,&lt;y</code>). Each entry in the alpha
+file is a floor only (<code>&gt;=x</code>), with no upper bound. A channel therefore guarantees mutually compatible
 versions, not identical ones: installing the same channel on two machines, or on the same
 machine a month apart, can resolve to different versions.</p>
 <p>For a genuinely reproducible build, resolve once and install from your own frozen output:</p>

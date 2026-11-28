@@ -1443,7 +1443,7 @@ mix channels.</p>
 <p><code>ovos-chat-openai-plugin</code> removes system messages unless <code>allow_system_prompts</code> is <code>true</code>. Most memory plugins add their context as a system message. Without the setting, the persona answers as if it remembers nothing, and the log says:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>dropped 1 system message(s) before the request: &#39;allow_system_prompts&#39; is off.
 </span></code></pre></div>
-<p>Set <code>"allow_system_prompts": true</code> in the <code>ovos-chat-openai-plugin</code> block of the persona.</p>
+<p>Set <code>"allow_system_prompts": true</code> in the <code>ovos-chat-openai-plugin</code> block of the persona. A retrieval memory can instead set its <code>inject_mode</code> to <code>"user"</code>, which adds the context to the user message.</p>
 <h2 id="related-pages">Related pages<a class="headerlink" href="#related-pages" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../personas/">Personas</a>: the persona file format and the persona service.</li>

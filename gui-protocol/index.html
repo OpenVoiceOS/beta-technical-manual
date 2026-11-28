@@ -1799,7 +1799,7 @@ and see <a href="../gui-status/">Screens on OVOS</a> for the supported approach.
 </div>
 <details class="info">
 <summary>Formal specification</summary>
-<p>The <strong>forward</strong> model for the display subsystem is <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1: GUI Display Subsystem</a></strong> (a formal <a href="../architecture-specs/">architecture spec</a>). It replaces the legacy protocol below with a clean separation: an application declares <em>what</em> to show by naming a template from a <strong>closed <code>SYSTEM_*</code> vocabulary</strong> and pushing flat session-data. Interchangeable <strong>render backends (adapters)</strong> decide <em>how</em> to draw it, fanned out to every installed adapter. The wire messages stay <code>gui.value.set</code> / <code>gui.page.show</code> / <code>gui.clear.namespace</code>, but a <code>gui.page.show</code> whose first page is <strong>not</strong> a <code>SYSTEM_*</code> template is rejected (no more arbitrary QML). A GUI message is routed <strong>solely by its <code>session_id</code></strong>. The sections below document the legacy Qt-WebSocket protocol that the OVOS-GUI-1 adapter model supersedes. Where they differ, the spec is the canonical target (see <a href="../gui-adapters/">GUI Adapter Plugins</a>).</p>
+<p>The <strong>forward</strong> model for the display subsystem is <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1: GUI Display Subsystem</a></strong> (a formal <a href="../architecture-specs/">architecture spec</a>). It replaces the legacy protocol below with a clean separation: an application declares <em>what</em> to show by naming a template from a <strong>closed <code>SYSTEM_*</code> vocabulary</strong> and pushing flat session-data. Interchangeable <strong>render backends (adapters)</strong> decide <em>how</em> to draw it, fanned out to every installed adapter. The wire messages stay <code>gui.value.set</code> / <code>gui.page.show</code> / <code>gui.clear.namespace</code>, but a <code>gui.page.show</code> whose first page is <strong>not</strong> a <code>SYSTEM_*</code> template is never dispatched to adapters as a template: the service may reject it or route it to a legacy path. A GUI message is routed <strong>solely by its <code>session_id</code></strong>. The sections below document the legacy Qt-WebSocket protocol that the OVOS-GUI-1 adapter model supersedes. Where they differ, the spec is the canonical target (see <a href="../gui-adapters/">GUI Adapter Plugins</a>).</p>
 </details>
 <p>The <code>ovos-gui</code> service exposes two communication channels:</p>
 <ol>
@@ -1827,10 +1827,9 @@ the skill's namespace.</p>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nt">&quot;current_temp&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">22</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nt">&quot;condition&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Sunny&quot;</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="nt">&quot;__from&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="nt">&quot;__idle&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">}</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="nt">&quot;__from&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">}</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -1845,18 +1844,14 @@ the skill's namespace.</p>
 <td><a href="../skill-design-guidelines/">Skill</a> ID (namespace owner)</td>
 </tr>
 <tr>
-<td><code>__idle</code></td>
-<td>Idle timeout in seconds, or <code>null</code></td>
-</tr>
-<tr>
 <td>All other keys</td>
 <td>Skill-defined session variables</td>
 </tr>
 </tbody>
 </table>
-<p><code>NamespaceManager</code> stores all keys in <code>namespace.data</code>. The reserved keys
-(<code>RESERVED_KEYS = ['__from', '__idle']</code>) are stripped before the values are mirrored to
-clients as <code>mycroft.session.set</code>.</p>
+<p><code>NamespaceManager</code> drops the reserved keys (<code>RESERVED_KEYS = ['__from', '__idle']</code>) before
+it stores the other keys in <code>namespace.data</code>, and it mirrors the stored values to clients as
+<code>mycroft.session.set</code>.</p>
 <hr />
 <h4 id="guipageshow"><code>gui.page.show</code><a class="headerlink" href="#guipageshow" title="Permanent link">&para;</a></h4>
 <p>Sent by <code>GUIInterface.show_page()</code> / <code>show_pages()</code> to request one or more pages be shown.</p>
@@ -1968,11 +1963,11 @@ namespace), so the UI can react to listening/speaking state:</p>
 <td>Wake word detected</td>
 </tr>
 <tr>
-<td><code>ovos.listener.record.started</code> (legacy: <code>recognizer_loop:record_begin</code>)</td>
+<td><code>recognizer_loop:record_begin</code></td>
 <td>Microphone opened</td>
 </tr>
 <tr>
-<td><code>ovos.listener.record.ended</code> (legacy: <code>recognizer_loop:record_end</code>)</td>
+<td><code>recognizer_loop:record_end</code></td>
 <td>Microphone closed</td>
 </tr>
 <tr>
@@ -1981,7 +1976,7 @@ namespace), so the UI can react to listening/speaking state:</p>
 </tr>
 <tr>
 <td><code>recognizer_loop:recognition_unknown</code></td>
-<td>Intended STT-empty forward; the listener actually emits <code>recognizer_loop:speech.recognition.unknown</code>, so this subscription never fires (topic-name mismatch in <code>ovos-gui</code>)</td>
+<td>Intended STT-empty forward; the listener actually emits <code>recognizer_loop:speech.recognition.unknown</code>, so in <code>ovos-gui</code> 1.3.x this subscription never fires</td>
 </tr>
 <tr>
 <td><code>speak</code></td>
@@ -1996,7 +1991,7 @@ namespace), so the UI can react to listening/speaking state:</p>
 <td>Audio playback ended</td>
 </tr>
 <tr>
-<td><code>ovos.listener.sleep</code> (legacy: <code>recognizer_loop:sleep</code>)</td>
+<td><code>recognizer_loop:sleep</code></td>
 <td>Device going to sleep</td>
 </tr>
 <tr>
@@ -2004,7 +1999,7 @@ namespace), so the UI can react to listening/speaking state:</p>
 <td>Device waking up</td>
 </tr>
 <tr>
-<td><code>ovos.listener.awoken</code> (legacy: <code>mycroft.awoken</code>)</td>
+<td><code>mycroft.awoken</code></td>
 <td>Wake-up acknowledged</td>
 </tr>
 <tr>
@@ -2038,14 +2033,15 @@ namespace), so the UI can react to listening/speaking state:</p>
 <code>GUIInterface</code>) and <code>EnclosureProtocolListener</code> (the consumer mix-in that wires those
 messages to overridable no-op handlers, in
 <a href="https://github.com/OpenVoiceOS/ovos-ui-enclosure-protocol"><code>ovos-ui-enclosure-protocol</code></a>).
-A hardware enclosure plugin inherits <code>EnclosureProtocolListener</code> to receive the commands.
-<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1"><code>ovos-PHAL-plugin-mk1</code></a> is the
-reference listener implementation.</p>
+A hardware enclosure plugin can inherit <code>EnclosureProtocolListener</code> to receive the commands.
+<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1"><code>ovos-PHAL-plugin-mk1</code></a> does not use it:
+it subscribes to the <code>enclosure.*</code> topics itself.</p>
 </div>
 <hr />
 <h2 id="qt-websocket-protocol-legacy-adapter">Qt WebSocket Protocol (Legacy Adapter)<a class="headerlink" href="#qt-websocket-protocol-legacy-adapter" title="Permanent link">&para;</a></h2>
 <blockquote>
-<p>This section applies only when <code>ovos-legacy-mycroft-gui-plugin</code> is installed.</p>
+<p>In <code>ovos-gui</code> 1.3.x, <code>ovos-gui</code> itself serves this protocol on port 18181. In the GUI-1
+rework, the <code>ovos-legacy-mycroft-gui-plugin</code> adapter serves it.</p>
 </blockquote>
 <p>The messagebus messages above are mirrored to Qt clients as a separate set of
 <code>mycroft.session.*</code> / <code>mycroft.gui.list.*</code> / <code>mycroft.events.triggered</code> wire messages over a
