@@ -1850,10 +1850,9 @@ footprint and faster load.</p>
 for every language, auto-selecting a default voice. The table below shows the exact
 per-language model and voice picked for each.</p>
 <p>Passing <code>--gpu</code> selects the GPU tier instead: a different, GPU-accelerated STT
-recommendation for the language, almost always <code>ovos-stt-plugin-fasterwhisper</code> with
-<code>use_cuda: true</code> and <code>compute_type: float16</code> (Basque uses <code>ovos-stt-plugin-HiTZ</code>
-instead), typically running a larger model than the CPU-tier plugin (for example a
-full Whisper model instead of a lighter Conformer). This swap is STT-only; the TTS
+recommendation for the language from <code>recommends/gpu/&lt;lang&gt;.conf</code>. It keeps
+<code>ovos-stt-plugin-onnx-asr</code>, sets <code>use_cuda: true</code>, and selects a larger per-language ONNX model
+(for example <code>nemo-canary-1b-v2</code> for <code>en-US</code>). This swap is STT-only; the TTS
 recommendation is unaffected. <code>--gpu</code> needs a CUDA-capable GPU and implies <code>--offline</code>.</p>
 <h3 id="flags">Flags<a class="headerlink" href="#flags" title="Permanent link">&para;</a></h3>
 <table>
@@ -1907,9 +1906,9 @@ parser, side by side for the original, longest-supported languages).</p>
 <p>Briefly: offline STT comes from <a href="../stt-plugins-reference/#ovos-stt-plugin-onnx-asr"><code>ovos-stt-plugin-onnx-asr</code></a>
 and offline TTS from <a href="../tts-plugins-reference/#ovos-tts-plugin-phoonnx"><code>ovos-tts-plugin-phoonnx</code></a>
 wherever a recommendation is bundled. Several regional variants, including <strong>EN-GB</strong>,
-<strong>PT-BR</strong>, <strong>AR-SA</strong>, and three of the four Catalan variants, ship a TTS voice but no
-bundled offline STT recommendation. A language absent from both tables, such as
-Japanese, has no bundled recommendation at all: that is an honest gap to fill, not a
+<strong>PT-BR</strong>, and three of the four Catalan variants, ship a TTS voice but no
+bundled offline STT recommendation. A language with no file in
+<code>ovos_config/recommends/</code> has no bundled recommendation at all: that is an honest gap to fill, not a
 deliberate exclusion. See <a href="../lang-support-tables/">Language Support Tables</a> for the
 exact per-language breakdown.</p>
 <hr />
@@ -1943,6 +1942,11 @@ exact per-language breakdown.</p>
 </li>
 </ul>
 <p>You can help by <strong>enabling open data collection</strong> in your OVOS instance by pointing <code>intent_urls</code> at a reporting server:</p>
+<div class="admonition bug">
+<p class="admonition-title">Known fault</p>
+<p>The intent service checks <code>intents.open_data.intent_urls</code>, but the uploader reads the
+top-level <code>open_data</code> block. Set the URL in both places until this is fixed.</p>
+</div>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>&quot;open_data&quot;: {
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  &quot;intent_urls&quot;: [
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    &quot;https://your-opendata-server.example.com/intents&quot;

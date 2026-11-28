@@ -1699,7 +1699,7 @@ Start at <a href="../agent-plugins/">Agent Plugins</a> to pick a plugin, come he
 <tr>
 <td><code>host</code></td>
 <td>none</td>
-<td>When set, connects to a remote Qdrant server (otherwise a persistent local client is used).</td>
+<td>When set, connects to a remote Qdrant server. Otherwise <code>path</code> gives a persistent local store, and with neither key the store is in memory and is lost on exit.</td>
 </tr>
 <tr>
 <td><code>port</code></td>

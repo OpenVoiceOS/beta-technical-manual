@@ -1871,7 +1871,9 @@ whitelist/blacklist — covered on <a href="../permissions/">Permissions &amp; A
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>}
 </span></code></pre></div>
 <p>Note the nesting. <code>ConverseService</code> reads its config from <code>Configuration()["skills"]["converse"]</code>,
-so a <code>converse</code> block at the top level of <code>mycroft.conf</code> is never read. Per-skill overrides go
+so it prunes active skills by <code>skills.converse.timeout</code>. The default duration of
+<code>ConversationalSkill.activate()</code> reads a different key, the top-level <code>converse.timeout</code>
+(300 s when it is missing). Per-skill overrides go
 in the sibling <code>skill_timeouts</code> mapping.</p>
 <p>Skills are called in order of when they were last active. For example, if a user speaks the following commands:</p>
 <blockquote>

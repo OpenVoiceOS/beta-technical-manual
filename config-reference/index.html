@@ -2619,7 +2619,7 @@ stock install keys placed under <code>intents.OCP</code> change nothing (see
 <p>Source: the <code>session</code> section of <code>mycroft.conf</code> in <a href="https://github.com/OpenVoiceOS/ovos-config">OpenVoiceOS/ovos-config</a>.</p>
 <hr />
 <h2 id="13-personas-agents">13. Personas / Agents<a class="headerlink" href="#13-personas-agents" title="Permanent link">&para;</a></h2>
-<p>The shipped <code>mycroft.conf</code> has no <code>persona</code> key and no default persona values. Persona and LLM-agent settings are read from the persona service's own config file, not from <code>mycroft.conf</code>. See <a href="../personas/">Personas</a> for that service's settings and file location.</p>
+<p>The shipped <code>mycroft.conf</code> has no <code>persona</code> key and no default persona values. <code>PersonaService</code> reads its settings (<code>personas_path</code>, <code>persona_blacklist</code>) from <code>intents.persona</code> in <code>mycroft.conf</code>. See <a href="../personas/">Personas</a> for that service's settings and file location.</p>
 <hr />
 <h2 id="all-keys">All Keys<a class="headerlink" href="#all-keys" title="Permanent link">&para;</a></h2>
 <p>The curated sections above cover the settings you're most likely to touch. <code>mycroft.conf</code>
