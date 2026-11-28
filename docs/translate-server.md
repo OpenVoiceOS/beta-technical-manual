@@ -80,7 +80,7 @@ uvicorn.run(app, host="0.0.0.0", port=9686)
 
 ## HTTP API Endpoints
 
-All endpoints accept `GET` requests. There is no authentication.
+The native endpoints accept `GET` requests. The vendor-compatible routers and `/mcp` use `POST`. There is no authentication.
 
 ### `GET /status`
 
@@ -141,7 +141,7 @@ Translate text to the target language, auto-detecting the source language.
 | `tgt_lang` | Target language code (e.g. `"en"`, `"pt"`) |
 | `utterance` | Text to translate |
 
-Response: translated string, returned directly from `LanguageTranslator.translate(utterance, target=lang)`.
+Response: translated string, from `LanguageTranslator.translate(utterance, target=lang)`. When a detector is set, the server first detects the source language and passes it as `source`.
 
 Example:
 ```text
@@ -173,17 +173,17 @@ GET /translate/pt/en/o meu nome é Casimiro
 
 ### `GET /utcp`
 
-Returns the UTCP (Universal Tool Calling Protocol) manual describing every HTTP endpoint. UTCP-compatible agents can use it to discover and invoke the translation tools. No extra dependency is required.
+Returns the UTCP (Universal Tool Calling Protocol) manual describing the native HTTP endpoints. UTCP-compatible agents can use it to discover and invoke the translation tools. No extra dependency is required.
 
 ### Error responses
 
-Every endpoint reports failures as JSON `{"error": "<ExceptionType>", "detail": "<message>"}`:
+A `ValueError` or `RuntimeError` gives a JSON reply `{"error": "<ExceptionType>", "detail": "<message>"}`:
 
 | Status | Meaning |
 |---|---|
 | **400** | The request itself is wrong: an unsupported or unknown language pair (`ValueError`). Fix the request. |
 | **503** | The translation engine or model is unavailable (`RuntimeError`). Transient, but retrying the same request immediately will not help. |
-| **500** | Any other unexpected failure. |
+| **500** | Any other unexpected failure. The reply is plain text `Internal Server Error`, not JSON. |
 
 ---
 
@@ -309,7 +309,7 @@ docker run -p 9686:9686 my-translate-server
 
 ## Gotchas
 
-- **All endpoints are `GET` with the text in the URL path.** Long or special-character utterances must be URL-encoded by the client. There is no request body and no authentication. Don't expose this server directly to untrusted networks. Front it with a reverse proxy.
+- **The native endpoints are `GET` with the text in the URL path.** Long or special-character utterances must be URL-encoded by the client. They take no request body, and no endpoint has authentication. Don't expose this server directly to untrusted networks. Front it with a reverse proxy.
 - MCP mounts at `/mcp` on the same HTTP server and port (`9686`) only when the server starts
   with the `--mcp` flag and the `mcp` extra is installed. The extra alone does not
   auto-mount the endpoint. The standalone MCP-only process (`python -m

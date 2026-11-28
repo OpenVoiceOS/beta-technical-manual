@@ -170,7 +170,7 @@ Each table below names the PR-comment section a workflow posts. The bot prefixes
 | `markdown-check.yml` | For a repo of Markdown content: run markdownlint-cli2 on every Markdown file and lychee on every link. Both jobs block. |
 | `redistribution-guard.yml` | Fail when a built artifact contains a library whose licence exception holds only if we do not redistribute it. |
 | `type-check.yml` | Run mypy. Post `Type Check` (informational unless `fail_on_errors: true`). |
-| `docs-check.yml` | Verify required docs files exist, with optional markdownlint. Post `Docs`. |
+| `docs-check.yml` | Verify required docs files exist, with optional markdownlint and the opt-in OVOS docs standard check (`docs_standard`, `hf_space`, `fail_on_standard`). Post `Docs`. |
 | `repo-health.yml` | Check required files and the version block, and greet first-time contributors. Post `Repo Health`. |
 
 ### Skills
@@ -250,7 +250,7 @@ VERSION_ALPHA = 4   # 0 = stable
 
 | Repo | Role |
 |---|---|
-| [OpenVoiceOS/OpenVoiceOS](https://github.com/OpenVoiceOS/OpenVoiceOS) | Holds `constraints-alpha/testing/stable.txt`, updated after stable releases. `downstream-check.yml` and `release-preview.yml` read these files. `channel-compat.yml` reads the `channel_url` input, which the caller must pass. |
+| [OpenVoiceOS/OpenVoiceOS](https://github.com/OpenVoiceOS/OpenVoiceOS) | Holds `constraints-alpha/testing/stable.txt`, updated after stable releases. `release-preview.yml` reads these files. `downstream-check.yml` reads `constraints-alpha.txt` from [OpenVoiceOS/ovos-releases](https://github.com/OpenVoiceOS/ovos-releases) by default (`constraints_url` input). `channel-compat.yml` reads the `channel_url` input, which the caller must pass. |
 | [raspOVOS](https://github.com/OpenVoiceOS/raspOVOS) | Uses a `constraints-*.txt` URL as the `CONSTRAINTS` env var during image builds. |
 
 ---

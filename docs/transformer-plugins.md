@@ -11,7 +11,7 @@
 ??? info "Formal specification"
     The transformer subsystem is specified by **[OVOS-TRANSFORM-1: Transformer Plugins](https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md)** (one of the formal [architecture specs](architecture-specs.md)). It defines **six ordered chains**: `audio`, `utterance`, `metadata`, `intent`, `dialog`, `tts`. These run at fixed points in the utterance lifecycle. It also defines the per-type input/output contract for each, the per-session ordering and denylist overrides, and the utterance-cancellation signal. A transformer is identified by its `(type, transformer_id)` pair. Where this manual or the current code diverges from the spec, the spec is canonical.
 
-    **Ordering.** OVOS-TRANSFORM-1 §4 orders each chain by **ascending** `priority`. A lower number runs **earlier**, and the default is `50`. OVOS follows this: a plugin with `priority=1` runs first, and later plugins see and may override its output. A legacy descending order is still available as an explicit opt-in (`sort_ascending=False`, marked deprecated in `ovos_plugin_manager/transformer_services.py`) for deployments that depend on descending order.
+    **Ordering.** OVOS-TRANSFORM-1 §4 orders each chain by **ascending** `priority`. A lower number runs **earlier**, and the default is `50`. OVOS follows this: a plugin with `priority=1` runs first, and later plugins see and may override its output. A legacy descending order is available as an explicit opt-in (`sort_ascending=False`, marked deprecated in `ovos_plugin_manager/transformer_services.py`) for deployments that depend on descending order.
 
 Transformer plugins let you intercept and modify data as it flows through the transformer chain. Each type is a small class with a `transform()` method that runs at a fixed stage. Examples are turning raw audio into cleaner audio, fixing transcribed text before intent matching, enriching a matched intent, or post-processing speech before playback.
 
@@ -34,7 +34,7 @@ A transformer never *replaces* a stage. It sits between two stages and reshapes 
 
 ## Transformer Types
 
-All base classes live in `ovos_plugin_manager.templates.transformers` and share the same constructor: `__init__(self, name, priority=50, config=None)`, plus `bind(bus)` and `initialize()`. The loader (`TransformersService.load_plugins()` in `ovos_plugin_manager.transformer_services`) only ever instantiates a plugin as `plug(config=plugin_config)`. It does not pass `name` or `priority`. Since the base class has no default for `name`, every plugin must override `__init__` to supply its own `name` (and usually a default `priority`). Each plugin must call `super().__init__(name, priority, config)` so the base class still gets them.
+All base classes live in `ovos_plugin_manager.templates.transformers` and share the same constructor: `__init__(self, name, priority=50, config=None)`, plus `bind(bus)` and `initialize()`. The loader (`TransformersService.load_plugins()` in `ovos_plugin_manager.transformer_services`) instantiates a plugin as `plug(config=plugin_config)` when its constructor takes `config` or `**kwargs`, and as `plug()` otherwise. It does not pass `name` or `priority`. A missing or empty config block makes the base class read `Configuration()`. Since the base class has no default for `name`, every plugin must override `__init__` to supply its own `name` (and usually a default `priority`). Each plugin must call `super().__init__(name, priority, config)` so the base class still gets them.
 
 A `"priority"` key in a plugin's `mycroft.conf` block is not applied automatically. The plugin must read it back out of `self.config` itself if it wants deployments to override priority (see [Utterance Transformers: Config-driven priority](utterance-transformers.md#config-driven-priority)).
 
@@ -49,7 +49,7 @@ Every chain's `mycroft.conf` section follows the same rules (`TransformersServic
 
 - Each **key** in the section is an enabled plugin's entry-point name, except the two
   reserved keys `order` and `blacklisted_skills`, which are not plugin entries.
-- A plugin block with `"active": false` is still loaded but skipped when the chain runs.
+- A plugin block with `"active": false` is not loaded.
 - An `"order"` key, if present, is a **list of plugin names** giving the run order
   explicitly. It wins over ascending-priority sorting; a loaded plugin absent from the
   list is not run. Plugins named in `order` are treated as enabled even with no config
@@ -226,7 +226,7 @@ from ovos_plugin_manager.text_transformers import find_utterance_transformer_plu
 # Find and load the plugin (returns {plugin_name: class})
 plugins = find_utterance_transformer_plugins()
 transformer_class = plugins["ovos-utterance-normalizer"]
-transformer = transformer_class()  # base __init__ supplies the name
+transformer = transformer_class()  # the plugin's own __init__ supplies the name
 
 # Transform an utterance (utterances is a list of strings)
 utterances = ["hello world"]

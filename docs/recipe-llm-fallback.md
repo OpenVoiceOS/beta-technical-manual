@@ -12,7 +12,8 @@ from ovos_workshop.skills.fallback import FallbackSkill
 
 class LLMFallbackSkill(FallbackSkill):
     def initialize(self):
-        # a specific solver plugin id, e.g. "ovos-solver-openai-persona-plugin";
+        # a specific solver plugin id, e.g. "ovos-solver-openai-persona-plugin" from the legacy
+        # package of that name (1.2.0); its successor ovos-openai-plugin registers no solver;
         # find_question_solver_plugins lists everything registered under opm.solver.question
         from ovos_plugin_manager.solvers import find_question_solver_plugins
         plugin_id = self.settings.get("solver_plugin", "ovos-solver-openai-persona-plugin")

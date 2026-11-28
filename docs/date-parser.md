@@ -17,7 +17,7 @@ extract_datetime("remind me next friday at 3pm", lang="en")
 nice_time(datetime(2024, 1, 1, 15, 0), lang="en")   # "three o'clock"
 ```
 
-Every function takes an explicit `lang` (BCP-47 code). The readers `extract_datetime` and `extract_duration` go through the `chronologia` library for every language in the set `CHRONOLOGIA_LOCALES`. For a language outside that set, `extract_datetime` falls back to the [dateparser](https://dateparser.readthedocs.io/en/latest/) library, and `extract_duration` returns `(None, text)`. Only the `nice_*` writers are local to `ovos-date-parser`. They fall back to a generic English-style implementation when a language-specific one is missing.
+Every function takes an explicit `lang` (BCP-47 code). The readers `extract_datetime` and `extract_duration` go through the `chronologia` library for every language in the set `CHRONOLOGIA_LOCALES`. For a language outside that set, `extract_datetime` falls back to the [dateparser](https://dateparser.readthedocs.io/en/latest/) library, and `extract_duration` returns `(None, text)`. Only the `nice_*` writers are local to `ovos-date-parser`. For a language with no implementation they raise `NotImplementedError`, except `nice_weekday`, which returns English.
 
 `ovos-date-parser` also re-exports `extract_timespan` and `explain` from `chronologia`, the reckoning core (astronomical dates, calendars, eras, cycles).
 
@@ -76,7 +76,7 @@ In the table, "yes" means a language-specific implementation. "WIP" means an imp
 | nl       | yes                                                                                                                        | yes           | WIP                   | yes               |
 | da       | yes                                                                                                                        | yes           | WIP                   | yes               |
 | kab      | yes                                                                                                                        | yes           | WIP                   | yes               |
-| an       | yes                                                                                                                        | yes           | WIP                   | yes               |
+| an       | yes                                                                                                                        | yes           | no                    | no                |
 | ar       | yes                                                                                                                        | yes           | WIP                   | yes               |
 | ast      | yes                                                                                                                        | yes           | WIP                   | yes               |
 | az       | yes                                                                                                                        | yes           | WIP                   | yes               |
@@ -89,13 +89,13 @@ In the table, "yes" means a language-specific implementation. "WIP" means an imp
 | eu       | yes                                                                                                                        | yes           | yes                    | yes               |
 | fa       | yes                                                                                                                        | yes           | WIP                   | yes               |
 | fi       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| fy       | yes                                                                                                                        | yes           | WIP                   | yes               |
+| fy       | yes                                                                                                                        | yes           | no                    | no                |
 | gl       | yes                                                                                                                        | yes           | WIP                   | yes               |
 | he       | yes                                                                                                                        | yes           | WIP                   | yes               |
 | hr       | yes                                                                                                                        | yes           | WIP                   | yes               |
 | hu       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| id       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| ms       | yes                                                                                                                        | yes           | WIP                   | yes               |
+| id       | no                                                                                                                         | yes           | WIP                   | yes               |
+| ms       | no                                                                                                                         | yes           | WIP                   | yes               |
 | nb/no    | yes                                                                                                                        | yes           | WIP                   | yes               |
 | nn       | yes                                                                                                                        | yes           | WIP                   | yes               |
 | oc       | yes                                                                                                                        | yes           | WIP                   | yes               |
@@ -112,8 +112,8 @@ In the table, "yes" means a language-specific implementation. "WIP" means an imp
 
 `extract_datetime` falls back to the [dateparser](https://dateparser.readthedocs.io/en/latest/)
 library for a language outside `CHRONOLOGIA_LOCALES`, so it still returns a result rather
-than raising. `extract_duration` returns `(None, text)` for such a language. The `nice_*` formatters (`nice_time`, `nice_date`, `nice_relative_time`, ...) fall
-back to a generic, English-style implementation when no language-specific one exists.
+than raising. `extract_duration` returns `(None, text)` for such a language. The `nice_*` formatters (`nice_time`, `nice_date`, `nice_relative_time`, ...) raise
+`NotImplementedError` for a language with no implementation.
 
 ## Usage
 

@@ -42,7 +42,7 @@ Install: `pip install --pre ovos-gguf-plugin`
 
 ## Common Configuration Keys
 
-Model loading happens in `GGUFChatEngine`, which the other engines delegate to.
+Model loading happens in `GGUFChatEngine`, which the other engines delegate to, except `GGUFEmbeddings`: it loads its own model, and its `model` defaults to `"labse"`.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
