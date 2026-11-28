@@ -1554,7 +1554,7 @@
 </tr>
 </tbody>
 </table>
-<p>Each adapter also takes <code>timeout</code> (seconds for each call, default <code>30</code>) and <code>toolbox_id</code>. Give two adapters of the same type different <code>toolbox_id</code> values to use two servers.</p>
+<p>Each adapter also takes <code>timeout</code> (seconds for each call, default <code>30</code>). The loop keys each adapter's config by its entry-point name, so one persona can use one MCP adapter and one UTCP adapter, not two of the same type.</p>
 <h2 id="if-it-fails">If it fails<a class="headerlink" href="#if-it-fails" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

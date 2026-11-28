@@ -1764,7 +1764,7 @@ the engine config (each defaults if unset):</p>
 </table>
 <hr />
 <h2 id="skillmd-integration">SKILL.md Integration<a class="headerlink" href="#skillmd-integration" title="Permanent link">&para;</a></h2>
-<p>Any package shipping a <code>SKILL.md</code> file is automatically discovered and exposed as an agent tool. The <code>name</code> frontmatter field becomes the tool name. The body becomes the system prompt for a sub-LLM call:</p>
+<p>Any package shipping a <code>SKILL.md</code> file is automatically discovered and exposed as an agent tool. The <code>name</code> frontmatter field, lowercased with each non-alphanumeric character replaced by <code>_</code>, becomes the tool name (<code>my-skill</code> becomes <code>my_skill</code>). A <code>SKILL.md</code> without a <code>description</code> field is skipped. The body becomes the system prompt for a sub-LLM call:</p>
 <div class="language-markdown highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>---
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>name: my-skill
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="gu">description: Does something useful.</span>

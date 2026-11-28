@@ -2365,7 +2365,7 @@ Text-to-Speech API. Google can change or revoke access to this endpoint at any t
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>  }
 </span></code></pre></div>
 <p><code>tld</code> only takes the configured value for languages outside the plugin's internal
-regional table. About 15 common locales (<code>en-US</code>, <code>en-GB</code>, <code>fr-FR</code>, <code>pt-PT</code>, <code>es-ES</code>, and
+regional table. Seventeen common locales (<code>en-US</code>, <code>en-GB</code>, <code>fr-FR</code>, <code>pt-PT</code>, <code>es-ES</code>, and
 others) always use that table's fixed TLD instead, no matter what <code>tld</code> is set to.</p>
 <hr />
 <h2 id="ovos-tts-plugin-edge-tts">ovos-tts-plugin-edge-tts<a class="headerlink" href="#ovos-tts-plugin-edge-tts" title="Permanent link">&para;</a></h2>
@@ -2431,8 +2431,9 @@ others) always use that table's fixed TLD instead, no matter what <code>tld</cod
 <hr />
 <h2 id="ovos-tts-plugin-espeakng">ovos-tts-plugin-espeakNG<a class="headerlink" href="#ovos-tts-plugin-espeakng" title="Permanent link">&para;</a></h2>
 <ul>
+<li><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-espeakNG">OpenVoiceOS/ovos-tts-plugin-espeakNG</a></li>
 <li>
-<p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-espeakNG">OpenVoiceOS/ovos-tts-plugin-espeakNG</a></p>
+<p><strong>Plugin id</strong> (the <code>module</code> value): <code>ovos-tts-plugin-espeakng</code>, in lower case. The PyPI name is <code>ovos-tts-plugin-espeakNG</code>.</p>
 </li>
 <li>
 <p><strong>Description</strong>: eSpeak NG offline text-to-speech (robotic, supports many languages).</p>
@@ -2636,7 +2637,7 @@ the table doesn't cover.</p>
 </span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>  }
 </span></code></pre></div>
 <blockquote>
-<p>If <code>"voice"</code> is omitted, the plugin uses the <code>lang2voice</code> entry for the language, then the <code>PHOONNX_DEFAULT_VOICE_&lt;LANG&gt;</code> environment variable, then the first voice-index entry for the language. It downloads that voice on the first synthesis. If no voice matches the language, it raises <code>ValueError</code>.</p>
+<p>If <code>"voice"</code> is omitted, the plugin uses the <code>lang2voice</code> entry for the language, then the <code>PHOONNX_DEFAULT_VOICE_&lt;LANG&gt;</code> environment variable, then the bundled <code>default_voices.json</code> entry for the language, then the first voice-index entry for the language. It downloads that voice on the first synthesis. If no voice matches the language, it raises <code>ValueError</code>.</p>
 </blockquote>
 <h3 id="per-language-default-voices">Per-language default voices<a class="headerlink" href="#per-language-default-voices" title="Permanent link">&para;</a></h3>
 <p>A configured <code>voice</code> pins one voice regardless of request language. For multilingual serving,
@@ -2647,7 +2648,7 @@ its default region added (a bare <code>en</code> also matches an <code>en-GB</co
 Resolution is table-major: the
 whole <code>lang2voice</code> table wins outright for any language it names before env vars are consulted
 at all. Spellings are normalized on both sides (<code>gl-ES</code>/<code>gl</code>, <code>pt-br</code>/<code>pt_BR</code> agree). An entry
-naming a nonexistent voice logs the mistake and falls back to the voice index's own default
+naming a nonexistent voice logs the mistake and falls back to the bundled default voice, then to the voice index's first voice
 rather than refusing to serve the language.</p>
 <h3 id="runtime-and-ssml-options">Runtime and SSML options<a class="headerlink" href="#runtime-and-ssml-options" title="Permanent link">&para;</a></h3>
 <table>

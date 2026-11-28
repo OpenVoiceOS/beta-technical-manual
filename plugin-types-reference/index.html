@@ -2332,7 +2332,7 @@ Returns <code>{plugin_name: {lang: [configs]}}</code>.</p>
 <p>Return configs for all plugins of <code>plug_type</code> that support <code>lang</code>.
 Returns <code>{plugin_name: [list_of_valid_config_dicts]}</code>.</p>
 <p>When <code>include_dialects=True</code>, configs for closely related dialects (linguistic distance
-under 10, via <code>ovos_spec_tools.lang_distance</code>) are also included. A dialect match has its
+of 10 or less, via <code>ovos_spec_tools.lang_matches</code>) are also included. A dialect match has its
 <code>priority</code> raised by 15 (<code>get_valid_plugin_configs</code> in <code>ovos_plugin_manager.utils.config</code>).
 Since lower priority numbers are selected first, this makes dialect matches lower
 precedence than an exact language/locale match.</p>

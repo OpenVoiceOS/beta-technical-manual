@@ -1801,7 +1801,7 @@ every voice you ship, not just the code license. See <a href="../license/">Licen
 </span></code></pre></div>
     Leaving out a <code>"voice"</code> key like this is a valid, minimal config. The plugin then
     uses the <code>lang2voice</code> entry for the language, then the <code>PHOONNX_DEFAULT_VOICE_&lt;LANG&gt;</code>
-    environment variable, then the first voice-index entry for the language. It downloads
+    environment variable, then the bundled <code>default_voices.json</code> entry for the language, then the first voice-index entry for the language. It downloads
     that voice on the first synthesis. If no voice matches the language, it raises
     <code>ValueError</code>. See the
     <a href="../tts-plugins-reference/#ovos-tts-plugin-phoonnx">ovos-tts-plugin-phoonnx</a> entry for how to pin a
@@ -1886,7 +1886,7 @@ separately-licensed model or a paid cloud service, that is called out under "mod
 </tr>
 <tr>
 <td><a href="../tts-plugins-reference/#ovos-tts-plugin-espeakng">ovos-tts-plugin-espeakNG</a></td>
-<td>eSpeak NG offline text-to-speech (robotic, supports many languages).</td>
+<td>eSpeak NG offline text-to-speech (robotic, supports many languages). Set <code>module</code> to <code>ovos-tts-plugin-espeakng</code>, in lower case.</td>
 <td>GPL-3.0</td>
 <td>Mature</td>
 </tr>
