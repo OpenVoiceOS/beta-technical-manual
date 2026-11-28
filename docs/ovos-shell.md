@@ -60,7 +60,8 @@ ovos-shell/
 | KF5 Config / ConfigWidgets | Settings persistence |
 
 `ovos-shell` does not bundle skill-page QML itself. The `Mycroft.SkillView` runtime from
-`mycroft-gui-qt5` resolves skill pages and the built-in `SYSTEM_*` pages.
+`mycroft-gui-qt5` loads each page URL that it receives. `ovos-gui` ships the `SYSTEM_*` pages
+and sends their resolved URLs.
 
 ---
 
@@ -119,12 +120,9 @@ Image {
 - `ListenerAnimation` drives the listening animation, reacting to
   `recognizer_loop:wakeword` (show) and `mycroft.mic.listen` (show). The QML also
   has cases for `recognizer_loop:record_end` (hide) and `mycroft.speech.recognition.unknown`
-  (hide), but ovos-gui forwards those two events under their spec names
-  (`ovos.listener.record.ended`, `ovos.speech.recognition.unknown`) rather than the
-  legacy strings the QML switches on, so neither branch fires. The
-  component is embedded once, persistently, and writes `visible` in no other
-  place, so as shipped it has no verified way to hide once shown (tracked
-  upstream by the unmerged `fix/listener-animation-spec-events` branch).
+  (hide). `ovos-gui` forwards `recognizer_loop:record_end` unchanged, so the animation hides
+  when the microphone closes. No service emits `mycroft.speech.recognition.unknown`, so that
+  branch never fires, and an empty transcription does not hide the animation.
 
 ---
 

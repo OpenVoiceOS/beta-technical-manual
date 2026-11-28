@@ -53,7 +53,7 @@ flowchart LR
 dropped 1 system message(s) before the request: 'allow_system_prompts' is off.
 ```
 
-Set `"allow_system_prompts": true` in the `ovos-chat-openai-plugin` block of the persona.
+Set `"allow_system_prompts": true` in the `ovos-chat-openai-plugin` block of the persona. A retrieval memory can instead set its `inject_mode` to `"user"`, which adds the context to the user message.
 
 ## Related pages
 

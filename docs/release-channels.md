@@ -165,6 +165,7 @@ uv pip install ovos-core[mycroft] -c https://raw.githubusercontent.com/OpenVoice
     ovos-core &
 
     # 3. Confirm the bus is up and services are talking to each other
+    uv pip install ovos-busmon
     ovos-busmon
     ```
 
@@ -283,8 +284,9 @@ fetch the channel file on every operation:
 - Once **codename releases** begin, packagers should pin to the versioned (tagged) constraints file URL rather than the `main` branch. This way a package doesn't silently pick up constraint changes after its QA cycle is done.
 
 !!! note "Channel constraints are ranges, not exact pins"
-    Every entry in the published channel constraints files is a compatible **range**
-    (`>=x,<y`), not an exact `==` pin. A channel therefore guarantees mutually compatible
+    No entry in the published channel constraints files is an exact `==` pin. Each entry in
+    the stable and testing files is a compatible **range** (`>=x,<y`). Each entry in the alpha
+    file is a floor only (`>=x`), with no upper bound. A channel therefore guarantees mutually compatible
     versions, not identical ones: installing the same channel on two machines, or on the same
     machine a month apart, can resolve to different versions.
 

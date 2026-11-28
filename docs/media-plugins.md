@@ -232,7 +232,7 @@ a specific CLI player. See [Media playback: legacy vs. ovos-media](ovos-media.md
   go through the Music Assistant queue API rather than a locally decoded stream.
 
 ```bash
-pip install ovos-media-plugin-mass
+pip install --pre ovos-media-plugin-mass
 ```
 
 Then select it in your `media.audio_players` config. See [Media playback: legacy vs.
@@ -284,10 +284,11 @@ The `[ner]` extra adds `AhocorasickMediaClassifier` (in `ovos_media_classifier.a
     library: artists, titles, stations) into an Aho-Corasick automaton and matches verbatim. No
     model guesses spans.
 
-The package *defines* the `opm.media.classifier` entry-point group as the contract for
-**third-party** classifiers — its own keyword backend is loaded by direct import inside the
-package, not through that group, so writing an external classifier means registering your
-package under the group per the docstring in `ovos_media_classifier/plugins.py`.
+The package defines the `opm.media.classifier` entry-point group, and it registers its own
+keyword backend there as `ovos-media-classifier-keyword`. The default path of
+`load_media_classifier` builds the keyword backend by direct import. An external classifier
+registers under the same group, and `media_classifier_plugin` in the config selects it. See the
+docstring in `ovos_media_classifier/plugins.py`.
 
 ---
 **Read next:** [GUI Protocol](gui-protocol.md)

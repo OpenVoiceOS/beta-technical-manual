@@ -194,9 +194,10 @@ the returned string in an `AgentMessage` and update the dict-style messages to
 `AgentMessage` dataclasses. `stream_utterances` becomes `stream_sentences`.
 
 **3. Drop the auto-translation assumptions.** This is the trap. `QuestionSolver` has
-`enable_tx` and bidirectional auto-translation: a solver can declare
-`supported_langs = ["en"]` and still receive every language, because the base class
-translates the input and output behind the scenes.
+opt-in bidirectional auto-translation: a solver that passes `enable_tx=True` to the base
+constructor can declare `supported_langs = ["en"]` and still receive every language, because
+the base class translates the input and output. With the default `enable_tx=False`, the solver
+receives the raw language.
 
 **Agent engines never translate.** After migration your engine receives the user's
 language as-is. Either handle it or return nothing for languages you do not support.

@@ -74,8 +74,10 @@ The first stage that matches wins, so order matters. A high-confidence Padatious
 
 !!! note "`intents.pipeline` orders matchers: it does not gate loading"
     The config list controls which loaded matchers are *tried* and in what order. Every
-    installed pipeline plugin is still discovered and initialized at startup (some load
-    models when they do); to keep a plugin from initializing at all, uninstall its package.
+    installed pipeline plugin is discovered and initialized at startup (some load models when
+    they do), also when `intents.pipeline` does not name it. To keep a plugin from loading,
+    put its plugin id (not a `-high` matcher id) in `intents.blacklisted_pipelines`
+    (`ovos-core` 2.6.0a1 and later), or uninstall its package.
 
 Ordering is **the arbitration model, not a missing feature** (PIPELINE-1 §6.2). An earlier plugin gets to answer before any later plugin is asked.
 
@@ -177,8 +179,7 @@ Below is a list of available pipeline components, grouped by confidence level. T
 
 These are additional OVOS-org intent-matcher pipeline plugins you can install and add to the
 pipeline. Most expose the same high/medium/low confidence tiers as Adapt/Padatious;
-`ovos-hivemind-pipeline-plugin` is a single-tier catch-all instead (see the entry-point note
-above):
+`ovos-hivemind-pipeline-plugin` is a single-tier catch-all instead:
 
 | Plugin | Description |
 |---|---|
