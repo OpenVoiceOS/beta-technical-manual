@@ -1778,7 +1778,7 @@ parallel <code>*.config</code> group for config metadata). The discovery helpers
 </tr>
 <tr>
 <td><code>opm.agents.toolbox</code></td>
-<td>none</td>
+<td><code>ToolBox</code> (in <code>ovos_plugin_manager.templates.agent_tools</code>; finder <code>find_toolbox_plugins</code> in <code>ovos_plugin_manager.persona</code>)</td>
 <td>Tool / function-calling registry</td>
 </tr>
 </tbody>
@@ -1802,8 +1802,7 @@ discoverable, configurable, and usable together with other engine types on its o
 <h3 id="reranker-opmagentsreranker">ReRanker: <code>opm.agents.reranker</code><a class="headerlink" href="#reranker-opmagentsreranker" title="Permanent link">&para;</a></h3>
 <p><strong>Base class:</strong> <code>ReRankerEngine</code></p>
 <p>Scores a list of candidate answers by relevance to a query and returns them ranked highest-first.
-Used internally by the <a href="../cq-pipeline/">Common Query pipeline</a> and
-<a href="../ocp-pipeline/">OCP</a> media search.</p>
+Used internally by the <a href="../cq-pipeline/">Common Query pipeline</a>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">ReRankerEngine</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># Returns: List[Tuple[float, str]] sorted descending</span>
@@ -1815,9 +1814,10 @@ Used internally by the <a href="../cq-pipeline/">Common Query pipeline</a> and
 <p><code>ReRankerEngine.rerank()</code> returns <code>(score, option)</code> pairs, but the base class does
 <strong>not</strong> fix the score's scale. It is whatever the underlying model produces. No
 OpenVoiceOS-org repository ships a <code>ReRankerEngine</code> implementation. The reranker in
-use, <code>ovos-flashrank-reranker-plugin</code>, registers only the
-legacy <code>opm.solver.multiple_choice</code> group (a <code>MultipleChoiceSolver</code>), which is what
-the Common Query pipeline actually loads. Its scores land in <strong><code>[0, 1]</code></strong> because
+use, <code>ovos-flashrank-reranker-plugin</code>, registers three legacy groups
+(<code>opm.solver.multiple_choice</code>, <code>opm.solver.reading_comprehension</code> and
+<code>opm.solver.summarization</code>) and no <code>opm.agents.*</code> group. The Common Query pipeline loads
+its <code>opm.solver.multiple_choice</code> plugin, a <code>MultipleChoiceSolver</code>. Its scores land in <strong><code>[0, 1]</code></strong> because
 the underlying FlashRank library normalizes cross-encoder outputs, so
 <code>min_reranker_score</code> reads as a probability-like threshold there. A reranker backed
 by a raw-logit model would need its own calibration. Check the plugin's docs before
@@ -1884,14 +1884,13 @@ conflict detection, and condition evaluation in skills.</p>
 <p>No OVOS org plugin implements this type. The base class and entry-point group exist so a plugin can provide one — see <a href="../building-agent-plugins/">Building Agent Plugins</a>.</p>
 <hr />
 <h3 id="yesno-classifier-opmagentsyesno">Yes/No Classifier: <code>opm.agents.yesno</code><a class="headerlink" href="#yesno-classifier-opmagentsyesno" title="Permanent link">&para;</a></h3>
-<p>Classifies a user's ambiguous confirmation as <code>True</code> (yes), <code>False</code> (no), or <code>None</code> (unclear).
-Returns <code>None</code> on API error.</p>
+<p>Classifies a user's ambiguous confirmation as <code>True</code> (yes), <code>False</code> (no), or <code>None</code> (unclear).</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">yes_or_no</span><span class="p">(</span><span class="s2">&quot;Do you want me to set a timer?&quot;</span><span class="p">,</span> <span class="s2">&quot;sure, go ahead&quot;</span><span class="p">))</span>  <span class="c1"># True</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">yes_or_no</span><span class="p">(</span><span class="s2">&quot;Shall I call John?&quot;</span><span class="p">,</span> <span class="s2">&quot;no, not now&quot;</span><span class="p">))</span>                  <span class="c1"># False</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">yes_or_no</span><span class="p">(</span><span class="s2">&quot;Ready?&quot;</span><span class="p">,</span> <span class="s2">&quot;what do you mean?&quot;</span><span class="p">))</span>                        <span class="c1"># None</span>
 </span></code></pre></div>
 <p>Use this in skills when <code>ask_yesno()</code> receives uncertain phrasing like "I guess" or "maybe".</p>
-<p>No OVOS org plugin implements this type. The base class and entry-point group exist so a plugin can provide one — see <a href="../building-agent-plugins/">Building Agent Plugins</a>.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-YesNo-plugin"><code>ovos-YesNo-plugin</code></a> (PyPI <code>ovos-yes-no-plugin</code>) implements this type with <code>HeuristicYesNoEngine</code>. To write another one, see <a href="../building-agent-plugins/">Building Agent Plugins</a>.</p>
 <hr />
 <h3 id="option-matcher-opmagentsoption_matcher">Option Matcher: <code>opm.agents.option_matcher</code><a class="headerlink" href="#option-matcher-opmagentsoption_matcher" title="Permanent link">&para;</a></h3>
 <p><strong>Base class:</strong> <code>OptionMatcherEngine</code></p>
@@ -1900,11 +1899,11 @@ skill's <code>ask_selection()</code>.</p>
 <p>The reference implementation,
 <a href="https://github.com/OpenVoiceOS/ovos-option-matcher-fuzzy-plugin"><code>ovos-option-matcher-fuzzy-plugin</code></a>
 (<code>FuzzyOptionMatcherPlugin</code>), resolves in this order: fuzzy match via ovos-utils <code>match_one</code> (difflib <code>SequenceMatcher</code> ratio) when the score
-reaches <code>min_conf</code> (config key, default <code>0.65</code>), then locale-aware "last option" vocab, then
-ordinal/cardinal vocab (longest match wins), then a numeric fallback via <code>ovos-number-parser</code>.
+reaches <code>min_conf</code> (config key, default <code>0.65</code>), then locale-aware "last option" vocab, then the first ordinal or cardinal number from 1 to
+the number of options that <code>numtag</code> finds, in reading order.
 It returns <code>None</code> if nothing matches.</p>
-<p><code>OVOSSkill.ask_selection()</code> loads the engine via <code>skills.ask_selection_plugin</code> (checked in the
-skill's <code>settings.json</code> first, then <code>mycroft.conf</code>), defaulting to
+<p><code>OVOSSkill.ask_selection()</code> loads the engine named by the top-level <code>ask_selection_plugin</code> key of the skill's
+<code>settings.json</code>, then by <code>skills.ask_selection_plugin</code> in <code>mycroft.conf</code>, defaulting to
 <code>ovos-option-matcher-fuzzy-plugin</code> when neither is set.</p>
 <hr />
 <h3 id="coreference-resolution-opmagentscoref">Coreference Resolution: <code>opm.agents.coref</code><a class="headerlink" href="#coreference-resolution-opmagentscoref" title="Permanent link">&para;</a></h3>
@@ -1954,7 +1953,8 @@ needs no API key and is always available when <code>ovos-persona</code> is insta
 <hr />
 <h3 id="multimodal-chat-opmagentschatmultimodal">Multimodal Chat: <code>opm.agents.chat.multimodal</code><a class="headerlink" href="#multimodal-chat-opmagentschatmultimodal" title="Permanent link">&para;</a></h3>
 <p>Extends <code>ChatEngine</code> with image input. Images are passed as base64-encoded strings in
-<code>MultimodalAgentMessage.image_content</code>. Data-URI headers are stripped automatically.</p>
+<code>MultimodalAgentMessage.image_content</code>. OPM does not strip data-URI headers, so the plugin
+handles them.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">MultimodalAgentMessage</span><span class="p">,</span> <span class="n">MessageRole</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">messages</span> <span class="o">=</span> <span class="p">[</span>
@@ -2039,7 +2039,7 @@ by <code>PersonaService</code> and <code>QuestionSolversService</code>. Do not u
 </tr>
 <tr>
 <td><a href="../agent-plugins-reference/#ovos-solver-plugin-aiml">ovos-solver-plugin-aiml</a></td>
-<td>A rule-based chatbot answer engine for OVOS, using AIML pattern matching.</td>
+<td>A rule-based chatbot answer engine for OVOS, using AIML pattern matching. PyPI: <code>ovos-solver-aiml-plugin</code>.</td>
 <td>MIT</td>
 <td>Alpha</td>
 </tr>
@@ -2051,7 +2051,7 @@ by <code>PersonaService</code> and <code>QuestionSolversService</code>. Do not u
 </tr>
 <tr>
 <td><a href="../agent-plugins-reference/#ovos-openai-plugin">ovos-openai-plugin</a></td>
-<td>Uses the <a href="https://platform.openai.com/docs/api-reference/completions/create">OpenAI Completions API</a> to provide a chat engine, a dialog-rewriting transformer, and a summarizer, all pointed at any OpenAI-compatible endpoint.</td>
+<td>Uses the <a href="https://platform.openai.com/docs/api-reference/chat/create">OpenAI Chat Completions API</a> to provide a chat engine, a dialog-rewriting transformer, and a summarizer, all pointed at any OpenAI-compatible endpoint.</td>
 <td>Apache-2.0</td>
 <td>Beta</td>
 </tr>
@@ -2117,7 +2117,7 @@ by <code>PersonaService</code> and <code>QuestionSolversService</code>. Do not u
 </tr>
 <tr>
 <td><a href="../agent-plugins-reference/#ovos-solver-plugin-rivescript">ovos-solver-plugin-rivescript</a></td>
-<td>A rule-based chatbot answer engine for OVOS, using RiveScript pattern matching.</td>
+<td>A rule-based chatbot answer engine for OVOS, using RiveScript pattern matching. PyPI: <code>ovos-solver-rivescript-plugin</code>.</td>
 <td>MIT</td>
 <td>Alpha</td>
 </tr>
