@@ -69,12 +69,12 @@ variable or bus configuration:
 | Direction | Env var | Config key | Effect |
 |---|---|---|---|
 | modernize | `OVOS_BUS_MODERNIZE` | `modernize` | a received **legacy** topic is also locally re-dispatched under its `ovos.*` counterpart |
-| emit_legacy | `OVOS_BUS_EMIT_LEGACY` | `emit_legacy` | a received **`ovos.*`** topic is also locally re-dispatched under its legacy counterpart |
+| emit_legacy | `OVOS_BUS_EMIT_LEGACY` | `emit_legacy` | a received **`ovos.*`** topic is also locally re-dispatched under its legacy counterpart. When it is off, the client also sends no legacy wire twin and no `.intent` wire twin |
 
-Because the bridging happens per-process on receive, turning a direction off only stops that
-process from locally delivering the counterpart to its own handlers. A deployment whose
-components all speak `ovos.*` can set `emit_legacy=false` once no local handler still needs
-the legacy delivery, and disable `modernize` once no legacy producers remain.
+`modernize` acts only on receive, in the process that sets it. `emit_legacy` also controls
+the wire twins, so `emit_legacy=false` stops legacy listeners on other processes from getting
+the legacy topic. A deployment whose components all speak `ovos.*` can set
+`emit_legacy=false` once no handler on any process still needs the legacy topic, and disable `modernize` once no legacy producers remain.
 
 !!! warning "`modernize` is required, not cosmetic, on a canonical-only skill container"
     A skill container that only registers `ovos.*` handlers is not automatically safe from an

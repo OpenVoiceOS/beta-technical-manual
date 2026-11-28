@@ -52,9 +52,9 @@ ovos-persona-server --persona my_persona.json --host 0.0.0.0 --port 8337
 
 | Argument | Default | Description |
 |----------|---------|-------------|
-| `--persona` | `None` | Path to a single persona `.json` file to load |
+| `--persona` | `None` | Path to a persona `.json` file to load. Repeat the flag to load several |
 | `--personas-dir` | `None` | Directory whose `*.json` files are all loaded as personas, one process serving all of them |
-| `--default-persona` | `None` | Name of the persona that answers requests which do not select one; only meaningful with `--personas-dir` |
+| `--default-persona` | `None` | Name of the persona that answers requests which do not select one; the first persona loaded when not set |
 | `--host` | `0.0.0.0` | Host to bind |
 | `--port` | `8337` | TCP port |
 | `--mcp` | off | Mount the MCP endpoint at `/mcp` (requires the `mcp` extra; the extra alone does not expose it) |
@@ -120,17 +120,17 @@ Solvers are tried in order. The first that returns an answer wins. Some solvers 
 | `/ollama/api/ps` | GET | Ollama running-model listing (stub) |
 | `/ollama/api/pull`, `/ollama/api/push` | POST | Ollama pull/push (stubs; there is nothing to pull or push) |
 | `/ollama/api/embed`, `/ollama/api/embeddings` | POST | Ollama embeddings |
-| `/anthropic/v1/...` | POST/GET | Anthropic-compatible messages API |
-| `/gemini/v1beta/models/...` | POST/GET | Gemini-compatible API |
-| `/cohere/v1/...` | POST/GET | Cohere-compatible API |
-| `/bedrock/model/...` | POST/GET | AWS Bedrock-compatible API |
+| `/anthropic/v1/...` | POST | Anthropic-compatible messages API |
+| `/gemini/v1beta/models/...` | POST | Gemini-compatible API |
+| `/cohere/v1/...` | POST | Cohere-compatible API |
+| `/bedrock/model/...` | POST | AWS Bedrock-compatible API |
 | `/tgi/...` | POST/GET | HuggingFace TGI-compatible API |
 | `/tools/manual` | GET | UTCP tool-discovery manual |
 | `/tools/{name}` | POST | UTCP tool invocation |
 | `/mcp` | * | MCP streamable-HTTP transport (opt-in: start with `--mcp`, requires the `mcp` extra) |
 | `/a2a` | * | A2A agent endpoint (mounted when `--a2a-base-url` is set and the `a2a` extra is installed) |
-| `/openai/v1/files` | POST/GET/DELETE | OpenAI **Files** API (`{id}`, `{id}/content`) — mounted when the `rag` extra is installed |
-| `/openai/v1/vector_stores` | POST/GET/DELETE | OpenAI **Vector Stores** API (`{id}`, `{id}/files`, `{id}/search`) — mounted when the `rag` extra is installed |
+| `/openai/v1/files` | POST/GET/DELETE | OpenAI **Files** API (`{id}`, `{id}/content`) |
+| `/openai/v1/vector_stores` | POST/GET/DELETE | OpenAI **Vector Stores** API (`{id}`, `{id}/files`, `{id}/search`); search needs the `rag` extra |
 
 The legacy unprefixed paths `/v1/...` and `/api/...` (OpenAI and Ollama respectively) remain
 mounted as deprecated aliases of `/openai/v1/...` and `/ollama/api/...`. Responses on these
@@ -219,14 +219,14 @@ sides of the connection:
   executes these itself, in a bounded agentic loop. When the model calls one, the server runs it,
   appends the result as a `role: "tool"` message, and re-invokes the engine, up to
   `MAX_TOOL_ITERS` (5) rounds before it gives up and returns whatever the last response was.
-  `tool_calls` for a server-side tool never reach the client. The client was never offered that
-  tool, so it could not run it anyway.
+  `tool_calls` for a server-side tool do not reach the client, except when the model returns
+  server and client calls in one response: then the whole assistant message goes to the client.
 
 Both kinds can appear in the same request. The server merges client-supplied specs with the
 persona's own tool specs before offering them to the model.
 
 !!! warning "A name collision is decided in the persona's favor"
-    Nothing deduplicates the merged tool list by name. Take a client that sends a tool whose name
+    The server drops a client tool whose name matches a persona tool, and logs a warning. Take a client that sends a tool whose name
     matches one of the persona's `ToolBox` tools. A generic name like `search` is enough. The
     persona's tool wins. Only one copy of that name is offered to the model, and a call to it
     always runs server-side, even though the client believes it owns that tool. The model never
@@ -301,7 +301,7 @@ The OpenAI route honors `tool_choice` by shaping which tools it offers the engin
 | absent or `"auto"` | every available tool is offered, the engine decides |
 | `"none"` | no tools are offered, so no tool call can come back |
 | `{"type": "function", "function": {"name": "..."}}` | only that one tool is offered |
-| `"tool"` / `"required"` (force *some* tool) | rejected with HTTP **422**: the engine contract has no lever to force an unspecified call |
+| `"tool"` / `"required"` (force *some* tool) | rejected with HTTP **422** when the persona's engine takes tools and a tool is offered; otherwise ignored. A named function that is not offered also gives 422 |
 
 ## Error responses
 

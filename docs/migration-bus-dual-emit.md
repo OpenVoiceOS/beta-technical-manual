@@ -46,7 +46,7 @@ The commit-level history of that bridge:
    every message on the raw `on_message` firehose between #230 and this fix.
 5. Planned removal: the open kill-switch pull request
    [ovos-bus-client#272](https://github.com/OpenVoiceOS/ovos-bus-client/pull/272)
-   (commit `f1a481d` on its branch, not merged to `dev`) deletes the bridge
+   (not merged to `dev`) deletes the bridge
    entirely: `MessageBusClient` then speaks OVOS-MSG-1 spec topics only, the
    `emit_legacy`/`modernize`/`intent_reemit_blanket` flags are deleted, and
    passing them raises `RuntimeError`. Its stated merge condition is a fleet
