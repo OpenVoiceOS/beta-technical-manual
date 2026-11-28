@@ -143,7 +143,7 @@
 - Oct 2021 - [ovos-utils](https://github.com/OpenVoiceOS/ovos-utils) transferred from @Jarbasai to OVOS and renamed from `jarbas-utils`
 - Nov 2021 - [skill-ovos-timer](https://github.com/OpenVoiceOS/skill-ovos-timer) forked from Mycroft
 - Nov 2021 - @JarbasAI leaves chatterbox
-- Nov 2021 - `ovos-core` version **0.0.1** released
+- Oct 2021 - `ovos-core` version **0.0.1** released
 - Nov 2021 - [ovos-utils](https://github.com/OpenVoiceOS/ovos-utils) adopted in `ovos-core`
 - Nov 2021 - [ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager) adopted in `ovos-core`
 - Nov 2021 - multiple wake-words support added
@@ -236,7 +236,7 @@
 - Mar 2023 - [community docs](https://jarbashivemind.github.io/HiveMind-community-docs/) start being maintained by community members
 - Mar 2023 - [ovos-ww-plugin-openWakeWord](https://github.com/OpenVoiceOS/ovos-ww-plugin-openWakeWord) released, maintained by author @dscripka
 - Mar 2023 - [skill-ovos-icanhazdadjokes](https://github.com/OpenVoiceOS/skill-ovos-icanhazdadjokes) transferred from @JarbasAl to OVOS
-- Mar 2023 - [ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts) forked from Neon, maintained by community member @sgee
+- Feb 2023 - [ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts) forked from Neon, maintained by community member @sgee
 - Apr 2023 - `ovos-core` splits `ovos-audio`, `ovos-listener`, `ovos-gui` and `ovos-bus` into their own packages
 - Apr 2023 - [@Aix leaves](https://community.mycroft.ai/t/aix-signing-off/13583) OpenVoiceOS
 - Apr 2023 - OpenVoiceOS stops releasing manjaro based images
@@ -346,7 +346,7 @@
 - Mar 2025 - `ovos-core` reaches the **1.x** line (`1.1.0`), with the modular pipeline architecture stabilized.
 - Apr 2025 - [ovos-busmon](https://github.com/OpenVoiceOS/ovos-busmon) introduced: web-based live messagebus monitor and debugging tool
 - Jun 2025 - Introduction of [ovoscope](https://github.com/OpenVoiceOS/ovoscope), the formal end-to-end testing framework for OVOS skills and core components.
-- Jun 2025 - `ovos-utils` version **0.8.0** released, standardizing cross-platform utilities.
+- Jun 2025 - `ovos-utils` version **0.8.1** released
 - Jun 2025 - `ovos-workshop` walks 4.0.0 → 7.0.0 in one day of breaking cleanups, then drops the skill launcher's compatibility layer for Mycroft-style skill loading two weeks later in `7.0.7a1`; `ovos-plugin-manager` reaches 1.0.0 and `ovos-config` 2.0.0
 - Jul 2025 - [Transcription Validator](https://blog.openvoiceos.org/posts/2025-07-22-ovos-transcription-validator-plugin) utterance plugin introduced, filtering STT nonsense before intent matching
 - Oct 2025 - `ovos-core` reaches the **2.x** line (`2.1.0`), a major release formalizing the multi-intent-pipeline architecture.

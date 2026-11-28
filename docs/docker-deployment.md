@@ -17,8 +17,8 @@
 - `ovos-gui-websocket`
 - `ovos-skill-base` and default skill images, e.g. `ovos-skill-ggwave`
 
-There is no single "OVOS in one container" image. Each image installs one Python package and
-runs one process. This mirrors the split described in
+There is no single "OVOS in one container" image. Each image runs one service, built from
+one main package plus the plugins that service needs. This mirrors the split described in
 [Composable Deployments](composable-deployments.md): scale, restart, or relocate any one
 service without touching the rest.
 
@@ -100,7 +100,7 @@ the host path you manage yourself.
 
 The [full reference file](https://github.com/OpenVoiceOS/ovos-docker/blob/dev/compose/docker-compose.yml)
 also runs `ovos_phal` and `ovos_phal_admin` with `privileged: true` and `cap_add: [SYS_ADMIN,
-DAC_OVERRIDE]`, plus `/dev` and `/sys` mounts, for hardware access (LEDs, buttons, power
+DAC_OVERRIDE]` for hardware access, and `ovos_phal_admin` also mounts `/dev` and `/sys` read-only (LEDs, buttons, power
 control). Add those only for the services that need direct hardware access.
 
 ## Audio device passthrough

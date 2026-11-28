@@ -66,7 +66,7 @@ TTS, and G2P.
 
 ## Language
 
-About 5 plugins in the catalog for translation and language detection.
+About 11 plugins, from 6 repositories, in the catalog for translation and language detection.
 
 | Type | Entry point | What it does |
 |---|---|---|

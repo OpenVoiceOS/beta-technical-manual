@@ -30,7 +30,7 @@ A single package may ship one or both. In `mycroft.conf` you select them under t
 | `ovos-translate-plugin-server` ([repo](https://github.com/OpenVoiceOS/ovos-translate-server-plugin)) | yes | yes | API (self/community hosted) | Apache-2.0 | Client for [ovos-translate-server](https://github.com/OpenVoiceOS/ovos-translate-server). Ships a built-in public-server list with failover. Detection is a separate entry-point, `ovos-lang-detector-plugin-server`. | Stable |
 | `ovos-translate-plugin-nllb` ([repo](https://github.com/OpenVoiceOS/ovos-translate-plugin-nllb)) | no | yes | FOSS (Offline) | Apache-2.0 | NLLB-200 via CTranslate2. Downloads a model the first time. | Stable |
 | `ovos-lang-detector-fasttext-plugin` ([repo](https://github.com/OpenVoiceOS/ovos-lang-detector-fasttext-plugin)) | yes | no | FOSS (Offline) | Apache-2.0 | fastText language identification. | Stable |
-| `ovos-lang-detector-plugin-voter` ([repo](https://github.com/OpenVoiceOS/ovos-lang-detector-classics-plugin)) | yes | no | FOSS (Offline) | no license file | A *voter* that averages classic detectors. By default it uses cld2, langdetect and fastlang. Package name is `ovos-lang-detector-classics-plugin`; `ovos-lang-detector-plugin-cld3` is also available as a separate sub-plugin from the same package. | Stable |
+| `ovos-lang-detector-plugin-voter` ([repo](https://github.com/OpenVoiceOS/ovos-lang-detector-classics-plugin)) | yes | no | FOSS (Offline) | no license file | A *voter* that averages classic detectors. By default it uses cld2, langdetect and fastlang. Package name is `ovos-lang-detector-classics-plugin`; the same package also registers `ovos-lang-detector-plugin-cld2`, `-cld3`, `-langdetect` and `-fastlang` as separate plugins. | Stable |
 | `ovos-translate-plugin-linguonnx` ([repo](https://github.com/OpenVoiceOS/ovos-plugin-linguonnx)) | no | yes | FOSS (Offline) | Apache-2.0 | ONNX routing over a graph of translation models, no torch. Reaches 593 languages. See [linguonnx Language Plugins](linguonnx-plugins.md). | Alpha |
 | `ovos-lang-detect-plugin-linguonnx` ([repo](https://github.com/OpenVoiceOS/ovos-plugin-linguonnx)) | yes | no | FOSS (Offline) | Apache-2.0 | GlotLID on ONNX. Same package as `ovos-translate-plugin-linguonnx`. See [linguonnx Language Plugins](linguonnx-plugins.md). | Alpha |
 | `ovos-google-translate-plugin` ([repo](https://github.com/OpenVoiceOS/ovos-google-translate-plugin)) | yes | yes | API (free) | Apache-2.0 (cloud service, separate Google terms) | Translate (`ovos-google-translate-plugin`) and detect (`ovos-google-lang-detector-plugin`) are separate entry-points. | Stable |
@@ -153,7 +153,7 @@ my-translator = "my_package.module:MyTranslator"
 my-detector = "my_package.module:MyDetector"
 ```
 
-> The legacy Neon groups `neon.plugin.lang.translate` / `neon.plugin.lang.detect` are honoured as aliases by `ovos-plugin-manager` (this is why a plugin like `ovos-lang-detector-fasttext-plugin` keeps working), but a plugin you write **should** register under the `opm.lang.*` groups.
+> The legacy Neon groups `neon.plugin.lang.translate` / `neon.plugin.lang.detect` are honoured as aliases by `ovos-plugin-manager`, but a plugin you write **should** register under the `opm.lang.*` groups.
 
 ## Standalone Usage
 
