@@ -1868,7 +1868,7 @@
 </tr>
 <tr>
 <td><code>docs-check.yml</code></td>
-<td>Verifies required documentation files exist and optionally lints Markdown.</td>
+<td>Verifies required documentation files exist and optionally lints Markdown. With <code>docs_standard: true</code> it also runs the OVOS docs standard check; <code>hf_space</code> names the Space the README must link, and <code>fail_on_standard: true</code> fails the job on a finding.</td>
 <td><a href="../gh-automations-lint-docs/#docs-checkyml">Lint and Docs Workflows</a></td>
 </tr>
 <tr>
@@ -1888,7 +1888,7 @@
 </tr>
 <tr>
 <td><code>markdown-check.yml</code></td>
-<td>Lints a Markdown-content repository (a spec set, a docs tree, a blog) with <code>markdownlint-cli2</code>.</td>
+<td>Lints a Markdown-content repository (a spec set, a docs tree, a blog) with <code>markdownlint-cli2</code>, and checks every link with <code>lychee</code>. Both jobs block.</td>
 <td><a href="https://github.com/OpenVoiceOS/gh-automations/blob/dev/.github/workflows/markdown-check.yml">Source</a></td>
 </tr>
 <tr>

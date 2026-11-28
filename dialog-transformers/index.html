@@ -1777,19 +1777,19 @@
 <h3 id="ovos-dialog-normalizer-plugin"><strong>OVOS Dialog Normalizer Plugin</strong><a class="headerlink" href="#ovos-dialog-normalizer-plugin" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
-<p><strong>Purpose</strong>: Prepares text for TTS by expanding contractions, expanding title abbreviations (<code>Dr.</code>→<code>Doctor</code>, <code>Mr.</code>→<code>Mister</code>, <code>Prof.</code>→<code>Professor</code>), normalizing currency (<code>€</code>→<code>euros</code>), and converting digits to spoken words, ensuring clearer pronunciation.</p>
+<p><strong>Purpose</strong>: Prepares text for TTS. It passes each dialog to <a href="https://github.com/TigreGotico/text2spoken"><code>text2spoken</code></a> in the session language, which reads numbers, dates, times, money, units, symbols and abbreviations as spoken words.</p>
 </li>
 <li>
-<p><strong>Multilingual coverage</strong>: Contractions are English-only, while title abbreviations are defined per language (en/ca/es/pt/gl/fr/it/nl/de). Numbers are pronounced via <code>ovos-number-parser</code>, falling back to <code>unicode-rbnf</code> for languages it does not cover. A few language-specific rules exist too (for example, <code>ºC</code>→<code>graos centígrados</code> for Galician).</p>
+<p><strong>Multilingual coverage</strong>: The languages and forms that <code>text2spoken</code> supports. The plugin has no language tables of its own.</p>
 </li>
 <li>
 <p><strong>Example</strong>:</p>
 <ul>
 <li>
-<p>Input: <code>"I'm 5 years old."</code></p>
+<p>Input: <code>"Dr. Smith paid 5 €"</code></p>
 </li>
 <li>
-<p>Output: <code>"I am five years old."</code></p>
+<p>Output: <code>"Doctor Smith paid five euros"</code></p>
 </li>
 </ul>
 </li>
@@ -1930,7 +1930,7 @@ explicit <code>config</code> though: when it is omitted, the base <code>__init__
 from the <code>Configuration()</code> singleton, which touches the on-disk config layers:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span> <span class="nn">my_module</span> <span class="kn">import</span> <span class="n">MyCustomTransformer</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">transformer</span> <span class="o">=</span> <span class="n">MyCustomTransformer</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="p">{})</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">transformer</span> <span class="o">=</span> <span class="n">MyCustomTransformer</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;active&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>  <span class="c1"># an empty dict still reads Configuration()</span>
 </span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">dialog</span><span class="p">,</span> <span class="n">context</span> <span class="o">=</span> <span class="n">transformer</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="s2">&quot;hello world&quot;</span><span class="p">)</span>
 </span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="k">assert</span> <span class="n">dialog</span> <span class="o">==</span> <span class="s2">&quot;HELLO WORLD&quot;</span>
 </span></code></pre></div>
