@@ -17,8 +17,9 @@ widgets, and so on. It is an ordinary **skill** that registers a *resting screen
 [GUI](gui-service.md) namespace stack is empty, the configured homescreen skill is asked to
 display its idle page.
 
-On the legacy stack, `ovos-gui` tracks the configured homescreen via its
-`HomescreenManager` (`ovos_gui/homescreen.py`). That manager only handles **skill
+On the legacy stack (`ovos-gui` 1.3.x), `ovos-gui` tracks the configured homescreen via its
+`HomescreenManager` (`ovos_gui/homescreen.py`). The GUI-1 rework removes that file, and the
+legacy adapter plugin carries the `HomescreenManager`. That manager only handles **skill
 selection and lifecycle**: which homescreen skill is active, registering or removing candidate
 homescreens, and asking the active one to display itself (`homescreen.manager.*` messages). It
 does **not** push clock, weather, or widget data over the bus. A homescreen skill fetches or
@@ -98,19 +99,20 @@ Select a homescreen skill in `mycroft.conf` (or via [ovos-shell](ovos-shell.md))
 
 ## Resting Faces
 
-!!! warning "Deprecated: the resting screen belongs to the render backend"
+!!! warning "The resting screen belongs to the render backend"
     Per OVOS-GUI-1 §6.9, the home/resting screen is a **render-backend concern, not a skill
     concern**. Applications must not register a home or resting screen. The skill-side API
     below (`@resting_screen_handler`, `homescreen_app`, and the `IdleDisplaySkill` base class)
-    is deprecated in `ovos-workshop`. The resting display is owned by the
-    [GUI plugin / render backend](gui-adapters.md). It is documented here for skills that
-    that use it. Do not build a skill against it.
+    works in `ovos-workshop` and carries no deprecation warning, but GUI-1 gives the resting
+    display to the [GUI plugin / render backend](gui-adapters.md). It is documented here for
+    skills that use it. Do not build a new skill against it.
 
 The resting face API lets skill authors extend their skills with customized idle screens.
 These screens display when there is no activity on the screen.
 
 ```python
 import requests
+from ovos_bus_client.message import Message
 from ovos_workshop.skills import OVOSSkill
 from ovos_workshop.decorators import intent_handler, resting_screen_handler
 
@@ -136,6 +138,7 @@ class CatSkill(OVOSSkill):
 A more advanced example refreshes a webpage on a timer:
 
 ```python
+from ovos_bus_client.message import Message
 from ovos_workshop.skills import OVOSSkill
 from ovos_workshop.decorators import intent_handler, resting_screen_handler
 

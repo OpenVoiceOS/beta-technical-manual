@@ -145,9 +145,10 @@ self.cancel_scheduled_event("my-tick")
   first call `frequency` seconds from now. Pass a `datetime`/number to control the first firing
   explicitly.
 - Both accept an optional `name` used to reference/cancel the event later with
-  `cancel_scheduled_event(name)`. Re-scheduling `schedule_event` under a `name` that already
-  has a pending one-shot replaces it, so a skill that re-creates its schedules on every load
-  does not accumulate duplicates. `schedule_repeating_event` does not replace an existing
+  `cancel_scheduled_event(name)`. With a SCHEDULER-1 scheduler, re-scheduling `schedule_event`
+  under a `name` that already has a pending one-shot replaces it, so a skill that re-creates
+  its schedules on every load does not accumulate duplicates. The older scheduler adds a second
+  event instead. `schedule_repeating_event` does not replace an existing
   repeating schedule of the same name. Cancel it first. `update_scheduled_event` changes an
   existing event's payload without touching its fire time; `get_scheduled_event_status`
   returns `None` (not an exception) when nothing is scheduled under that name. A repeating
@@ -188,9 +189,9 @@ def runtime_requirements(self):
 
 ```
 
-All nine fields default `True` except `gui_before_load`, `requires_gui`, and
-`no_internet_fallback`/`no_network_fallback` (default `False`), and `no_gui_fallback` (default
-`True`). This is used by `SkillManager` to defer loading until the required connectivity is
+Five fields default `True`: `network_before_load`, `internet_before_load`, `requires_internet`,
+`requires_network` and `no_gui_fallback`. Four fields default `False`: `gui_before_load`,
+`requires_gui`, `no_internet_fallback` and `no_network_fallback`. This is used by `SkillManager` to defer loading until the required connectivity is
 available.
 
 ## System Bus Events Handled (per skill)

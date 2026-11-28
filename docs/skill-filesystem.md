@@ -134,7 +134,7 @@ self.root_dir
 
 ```
 
-The absolute path to the skill's installed root directory (e.g. `~/.local/share/mycroft/skills/my-skill.me/`). Skills should not modify files inside `root_dir`. Doing so may trigger a skill reload.
+The absolute path of the folder that holds the skill's Python module. For a skill installed with pip, this folder is in `site-packages` (e.g. `.venv/lib/python3.12/site-packages/my_skill/`). Skills should not modify files inside `root_dir`. Doing so may trigger a skill reload.
 
 ---
 

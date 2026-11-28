@@ -23,14 +23,14 @@ Instead of writing dozens of similar `.intent` lines, use entities to capture sp
 -   **Bad:** "What's the weather in London?", "What's the weather in New York?"
 
 
--   **Good:** "What's the weather in {location}" (with a `location.entity` file).
+-   **Good:** "What's the weather in {location}" in `weather.intent`, with a `location.entity` file.
 
 ```python
 from ovos_workshop.decorators import intent_handler
-from ovos_workshop.intents import IntentBuilder
+from ovos_workshop.skills import OVOSSkill
 
 class WeatherSkill(OVOSSkill):
-    @intent_handler(IntentBuilder("WeatherIntent").require("Weather").require("location"))
+    @intent_handler("weather.intent")
     def handle_weather_intent(self, message):
         location = message.data.get("location")
         self.speak_dialog("weather", {"location": location})
@@ -65,7 +65,9 @@ If your skill asks a follow-up question (using `expect_response=True`), make sur
 
 !!! warning "Requires `ConversationalSkill`"
     Plain `OVOSSkill` subclasses never have `converse()` called. OVOS silently ignores it. To
-    receive follow-up utterances, subclass `ConversationalSkill` instead (see
+    receive follow-up utterances, subclass `ConversationalSkill` instead, and implement
+    `can_converse()` so that it returns `True` for an answer the skill takes. Without
+    `can_converse()`, OVOS never calls `converse()` (see
     [Skill Classes Reference](skill-classes-reference.md#conversationalskill) and [Converse](converse.md)).
 
 ```python
@@ -74,6 +76,9 @@ from ovos_workshop.skills.converse import ConversationalSkill
 class MySkill(ConversationalSkill):
     def handle_ask_name_intent(self, message):
         self.speak_dialog("ask_name", expect_response=True)
+
+    def can_converse(self, message):
+        return bool(message.data.get("utterances"))
 
     def converse(self, message=None):
         utterances = message.data.get("utterances", [])

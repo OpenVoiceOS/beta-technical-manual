@@ -41,7 +41,7 @@ unimplemented raises `NotImplementedError` there, so `converse()` is never reach
 
 Additional bus events registered:
 
-- `{skill_id}.converse.ping`: capability advertisement (plus the broadcast `ovos.converse.ping`, answered only when the skill is named in the session's `active_handlers`)
+- `{skill_id}.converse.ping`: capability advertisement (plus the broadcast `ovos.converse.ping`, answered only when the skill is named in the session's `converse_handlers`)
 
 
 - `{skill_id}.converse.request`: converse request from pipeline
@@ -225,7 +225,7 @@ class TriviaGameSkill(OVOSGameSkill):
 **Module:** `ovos_workshop.skills.game_skill.ConversationalGameSkill`
 **Source:** `ovos_workshop/skills/game_skill.py`
 
-Extends `OVOSGameSkill`. Adds a **converse loop**: every utterance that does not match a registered intent is piped to `on_game_command()` while the game is playing. Also adds auto-save support, default pause/resume dialogs, and `on_abandon_game()`.
+Extends `OVOSGameSkill`. It is designed to add a **converse loop**: every utterance that does not match a registered intent goes to `on_game_command()` while the game plays. The class does not derive from `ConversationalSkill`, so it declines each converse ping and the loop does not run ([ovos-workshop#748](https://github.com/OpenVoiceOS/ovos-workshop/issues/748)). Also adds auto-save support, default pause/resume dialogs, and `on_abandon_game()`.
 
 Remaining abstract methods (you must implement these): `on_play_game`, `on_stop_game`,
 `on_game_command`. `on_save_game` and `on_load_game` get a default implementation that just
