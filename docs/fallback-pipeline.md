@@ -72,7 +72,7 @@ flowchart TD
 2. `FallbackService.match_high/medium/low()` filters registered fallbacks to the stage's priority range
 
 
-3. It pings candidates via `ovos.skills.fallback.ping` (carrying the priority `range` and a `fallback_request_id`) and collects `ovos.skills.fallback.pong` acknowledgements (`can_handle`, echoing the same `fallback_request_id`) within ~0.5s. The request id lets the service ignore a pong that answers a stale or concurrent poll round, instead of the one it is waiting on.
+3. It pings candidates via `ovos.skills.fallback.ping` (carrying the priority `range`) and collects `ovos.skills.fallback.pong` acknowledgements (`skill_id`, `can_handle`) within ~0.5s. The service drops a pong whose `context.utterance_id` or session id differs from the round it waits on, so a stale or concurrent round cannot answer it.
 
 
 4. Candidates are sorted by priority ascending; the winning match dispatches to that skill via `ovos.skills.fallback.{skill_id}.request`

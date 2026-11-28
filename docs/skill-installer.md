@@ -133,7 +133,7 @@ into core's environment would not reach the target process.
 
 ## Post-Install Discovery
 
-After a successful skill installation, `ovos-plugin-manager`'s entry point cache is reloaded. This ensures the new skill is discovered on the next `SkillManager` scan cycle (which occurs every 30 seconds by default).
+After a successful skill installation, `ovos-plugin-manager`'s entry point cache is reloaded. `SkillManager` listens for `ovos.skills.install.complete` and `ovos.pip.install.complete` and loads the new skill at once. Its 30-second scan is a backstop.
 
 ## InstallError Types
 

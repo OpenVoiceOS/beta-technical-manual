@@ -59,7 +59,7 @@ Two rules hold for every backend in this package:
 
 Short-term memory is a plugin under this interface like any other strategy, so all of them are composable.
 
-`update_history` normalizes what it is given before storing it: a leading message left over with no matching turn is dropped, and consecutive assistant messages are merged into one, so callers do not need to pre-clean the message list themselves.
+The longterm backend normalizes what `update_history` gives it: it drops a previous user message that has no reply, and merges consecutive assistant messages. The other backends store the messages as given.
 
 ---
 
@@ -148,7 +148,7 @@ The retrieval backends (`local-rag`, `lexical`) and the `composite` share a `Bas
     drops a `system` message:
 
     ```text
-    dropped 1 system message(s) before the request: 'allow_system_prompts' is off. Context a memory plugin injects as a system message is discarded with it; set 'allow_system_prompts', or set the memory plugin's 'inject_mode' to one this engine keeps.
+    dropped 1 system message(s) before the request: 'allow_system_prompts' is off. Context a memory plugin injects as a system message is discarded with it; set 'allow_system_prompts', or, for a retrieval memory (lexical, local-rag, the passages of a composite, or ovos-openai-rag-memory-plugin), set its 'inject_mode' to 'user' and move its 'system_prompt' to this engine's 'system_prompt'.
     ```
 
     The reply still comes back fluent, and the persona answers as though it
@@ -199,7 +199,7 @@ Class `LongTermMemory`. Keeps a compact **rolling summary** of a long conversati
 | `max_summary_tokens` | `256` | `max_tokens` for the summarization request |
 | `recent_window` | `4` | Verbatim exchanges kept after summarization |
 | `backend` | `"json"` | `"json"` or `"sqlite"` |
-| `db_path` | `~/.local/share/ovos/longterm_memory.{json,db}` | Persistence path |
+| `db_path` | `$XDG_DATA_HOME/ovos/longterm_memory.{json,db}` (`~/.local/share` when unset) | Persistence path |
 | `system_prompt` | `""` | Persona system prompt prepended to every context |
 | `request_timeout` | `30` | HTTP timeout in seconds |
 
@@ -245,7 +245,7 @@ Class `LexicalMemory`. Recalls prior exchanges by **keyword** match using SQLite
 
 | Key | Default | Description |
 |---|---|---|
-| `db_path` | `~/.local/share/ovos/lexical_memory.db` | SQLite file. Use `":memory:"` for an ephemeral store |
+| `db_path` | `$XDG_DATA_HOME/ovos/lexical_memory.db` | SQLite file. Use `":memory:"` for an ephemeral store |
 | `table` | `lexical_memory` | FTS5 virtual-table name |
 | `retrieval.max_num_results` | `5` | Max documents per query |
 | `retrieval.min_score` | `null` | Drop hits below this BM25-derived score (`score = -bm25`) |
@@ -285,9 +285,9 @@ Class `EntityMemory`. Distills **durable facts** about the user (name, preferenc
 | `model` | auto-detected (`""`) | Model name; pulled from the server when empty |
 | `max_facts` | `50` | Cap per session (oldest dropped past the cap) |
 | `max_extract_tokens` | `128` | `max_tokens` for the extraction call |
-| `request_timeout` | `30` | HTTP timeout in seconds |
+| `request_timeout` | `10` | HTTP timeout in seconds |
 | `backend` | `"json"` | `"json"` (persisted) or `"memory"` (ephemeral) |
-| `db_path` | `~/.local/share/ovos/entity_memory.json` | JSON store path |
+| `db_path` | `$XDG_DATA_HOME/ovos/entity_memory.json` | JSON store path |
 | `extraction_prompt` | built-in | Override the extraction template (must contain `{exchange}`) |
 | `facts_header` | `Known facts about the user:` | Heading for the injected block |
 | `system_prompt` | `""` | Persona system prompt |

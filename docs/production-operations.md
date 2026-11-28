@@ -179,10 +179,11 @@ ExecStartPost=/usr/local/bin/ovos-ready-probe
     A bare `response.data` on a timed-out call raises `AttributeError`, not a clean failure.
 
 !!! danger "The 30s timeout only applies once connected"
-    `wait_for_response` calls `emit()` internally to send the request, and `emit()` waits on an
-    internal connected-event with **no timeout** if the bus was never reachable. If the
-    messagebus service isn't up yet when this probe runs — a real possibility right at
-    `ExecStartPost` — the probe hangs forever instead of failing after 30s, and `systemd` never
+    `wait_for_response` calls `emit()` internally to send the request. In `ovos-bus-client`
+    releases before 2.11.15a1 (stable 1.5.0 included), `emit()` waits with **no timeout** when the
+    bus was never reachable. Later alphas bound that wait to 10 s and drop the frame. On an
+    older client, a probe that runs before the messagebus is up — a real possibility right at
+    `ExecStartPost` — hangs forever instead of failing after 30s, and `systemd` never
     gets past the post-start check. Give the unit its own `TimeoutStartSec`, or add a bus-reachability
     check (e.g. a plain socket connect) before calling `wait_for_response`.
 
@@ -207,8 +208,8 @@ ready_sound: false   # don't play a ready chime either
 service exposing an OVOS `ProcessStatus` (including `PHAL`) can be named by its status key.
 
 !!! warning "`mycroft.ready` only covers what you list"
-    `mycroft.ready` only tracks the components named in `ready_settings`: skills, voice, and
-    audio by default. It does **not** track the GUI or the media daemon unless you add
+    `mycroft.ready` only tracks the components named in `ready_settings`. By default that is `skills` and each
+    installed skill that is not blacklisted; `voice` and `audio` count only when listed. It does **not** track the GUI or the media daemon unless you add
     `gui_connected` (or a media status key) yourself. That means a fleet can report "ready"
     while the screen is stuck (see [GUI status](gui-status.md)) or the media daemon
     (see [ovos-media](ovos-media.md)) is non-functional. The health check simply never asked

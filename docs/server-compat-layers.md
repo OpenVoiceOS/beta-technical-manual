@@ -28,7 +28,7 @@ Each compat router is a self-contained FastAPI `APIRouter` mounted under a fixed
 2. Translates to the server's internal `process()` call.
 3. Returns the vendor's expected response format.
 
-All compat routers are always loaded. No feature flag is needed.
+All compat routers load with no feature flag, except `/vosk-webrtc` in the STT server, which needs `aiortc` installed.
 
 ---
 
