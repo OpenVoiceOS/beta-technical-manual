@@ -141,7 +141,7 @@ This lets you keep API keys on a single server and offload LLM computation:
 ```json
 {
   "ovos-chat-openai-plugin": {
-    "api_url": "http://my-persona-server:6712/v1",
+    "api_url": "http://my-persona-server:8337/openai/v1",
     "key": "sk-nokey",
     "model": "my-persona-name"
   }

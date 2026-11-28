@@ -81,7 +81,7 @@ flowchart TD
     ```
     Leaving out a `"voice"` key like this is a valid, minimal config. The plugin then
     uses the `lang2voice` entry for the language, then the `PHOONNX_DEFAULT_VOICE_<LANG>`
-    environment variable, then the first voice-index entry for the language. It downloads
+    environment variable, then the bundled `default_voices.json` entry for the language, then the first voice-index entry for the language. It downloads
     that voice on the first synthesis. If no voice matches the language, it raises
     `ValueError`. See the
     [ovos-tts-plugin-phoonnx](tts-plugins-reference.md#ovos-tts-plugin-phoonnx) entry for how to pin a
@@ -123,7 +123,7 @@ separately-licensed model or a paid cloud service, that is called out under "mod
 | [ovos-tts-plugin-matxa-multispeaker-cat](tts-plugins-reference.md#ovos-tts-plugin-matxa-multispeaker-cat) | [Matxa-TTS](https://huggingface.co/projecte-aina/matxa-tts-cat-multiaccent), the multispeaker, multidialectal neural TTS model. It works together with the vocoder model [alVoCat](https://huggingface.co/projecte-aina/alvocat-vocos-22khz) to generate speech in four Catalan dialects. Warning: archived, deprecated. | Apache-2.0 (model: see model card) | Deprecated |
 | [ovos-tts-plugin-marytts](tts-plugins-reference.md#ovos-tts-plugin-marytts) | TTS Plugin for [MaryTTS](https://github.com/marytts/marytts) | Apache-2.0 | Stable |
 | [ovos-tts-plugin-piper](tts-plugins-reference.md#ovos-tts-plugin-piper) | Offline neural TTS with the [Piper](https://github.com/rhasspy/piper) engine. Default TTS on the raspOVOS hybrid/offline images. Warning: archived, deprecated — [phoonnx](https://github.com/TigreGotico/phoonnx) is the maintained successor. | Apache-2.0 | Deprecated |
-| [ovos-tts-plugin-espeakNG](tts-plugins-reference.md#ovos-tts-plugin-espeakng) | eSpeak NG offline text-to-speech (robotic, supports many languages). | GPL-3.0 | Mature |
+| [ovos-tts-plugin-espeakNG](tts-plugins-reference.md#ovos-tts-plugin-espeakng) | eSpeak NG offline text-to-speech (robotic, supports many languages). Set `module` to `ovos-tts-plugin-espeakng`, in lower case. | GPL-3.0 | Mature |
 | [ovos-tts-plugin-beepspeak](tts-plugins-reference.md#ovos-tts-plugin-beepspeak) | Novelty R2-D2-style beep text-to-speech. | see repo (no license file) | Stable |
 | [ovos-tts-plugin-cotovia](tts-plugins-reference.md#ovos-tts-plugin-cotovia) | OVOS TTS plugin for [Cotovia TTS](https://web.archive.org/web/2023/http://gtm.uvigo.es/cotovia) | Apache-2.0 | Mature |
 | [ovos-tts-plugin-mimic](tts-plugins-reference.md#ovos-tts-plugin-mimic) | OVOS TTS plugin for [Mimic](https://github.com/MycroftAI/mimic1) | Apache-2.0 | Mature |

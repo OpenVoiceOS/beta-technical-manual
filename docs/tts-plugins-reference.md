@@ -48,7 +48,7 @@
 ```
 
 `tld` only takes the configured value for languages outside the plugin's internal
-regional table. About 15 common locales (`en-US`, `en-GB`, `fr-FR`, `pt-PT`, `es-ES`, and
+regional table. Seventeen common locales (`en-US`, `en-GB`, `fr-FR`, `pt-PT`, `es-ES`, and
 others) always use that table's fixed TLD instead, no matter what `tld` is set to.
 
 ---
@@ -119,6 +119,7 @@ others) always use that table's fixed TLD instead, no matter what `tld` is set t
 ## ovos-tts-plugin-espeakNG
 
 - **GitHub**: [OpenVoiceOS/ovos-tts-plugin-espeakNG](https://github.com/OpenVoiceOS/ovos-tts-plugin-espeakNG)
+- **Plugin id** (the `module` value): `ovos-tts-plugin-espeakng`, in lower case. The PyPI name is `ovos-tts-plugin-espeakNG`.
 
 
 - **Description**: eSpeak NG offline text-to-speech (robotic, supports many languages).
@@ -339,7 +340,7 @@ the table doesn't cover.
 
 ```
 
-> If `"voice"` is omitted, the plugin uses the `lang2voice` entry for the language, then the `PHOONNX_DEFAULT_VOICE_<LANG>` environment variable, then the first voice-index entry for the language. It downloads that voice on the first synthesis. If no voice matches the language, it raises `ValueError`.
+> If `"voice"` is omitted, the plugin uses the `lang2voice` entry for the language, then the `PHOONNX_DEFAULT_VOICE_<LANG>` environment variable, then the bundled `default_voices.json` entry for the language, then the first voice-index entry for the language. It downloads that voice on the first synthesis. If no voice matches the language, it raises `ValueError`.
 
 ### Per-language default voices
 
@@ -351,7 +352,7 @@ its default region added (a bare `en` also matches an `en-GB` key), and the prim
 Resolution is table-major: the
 whole `lang2voice` table wins outright for any language it names before env vars are consulted
 at all. Spellings are normalized on both sides (`gl-ES`/`gl`, `pt-br`/`pt_BR` agree). An entry
-naming a nonexistent voice logs the mistake and falls back to the voice index's own default
+naming a nonexistent voice logs the mistake and falls back to the bundled default voice, then to the voice index's first voice
 rather than refusing to serve the language.
 
 ### Runtime and SSML options

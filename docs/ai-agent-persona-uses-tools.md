@@ -122,7 +122,7 @@ The translate server logged the call that the UTCP tool made:
 | SSE | `"transport": "sse", "url": "http://..."` |
 | A local command (stdio) | `"transport": "stdio", "command": "uvx", "args": ["mcp-server-fetch"]`, and an optional `"env": {...}` |
 
-Each adapter also takes `timeout` (seconds for each call, default `30`) and `toolbox_id`. Give two adapters of the same type different `toolbox_id` values to use two servers.
+Each adapter also takes `timeout` (seconds for each call, default `30`). The loop keys each adapter's config by its entry-point name, so one persona can use one MCP adapter and one UTCP adapter, not two of the same type.
 
 ## If it fails
 

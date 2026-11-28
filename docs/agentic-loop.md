@@ -148,7 +148,7 @@ the engine config (each defaults if unset):
 
 ## SKILL.md Integration
 
-Any package shipping a `SKILL.md` file is automatically discovered and exposed as an agent tool. The `name` frontmatter field becomes the tool name. The body becomes the system prompt for a sub-LLM call:
+Any package shipping a `SKILL.md` file is automatically discovered and exposed as an agent tool. The `name` frontmatter field, lowercased with each non-alphanumeric character replaced by `_`, becomes the tool name (`my-skill` becomes `my_skill`). A `SKILL.md` without a `description` field is skipped. The body becomes the system prompt for a sub-LLM call:
 
 ```markdown
 ---

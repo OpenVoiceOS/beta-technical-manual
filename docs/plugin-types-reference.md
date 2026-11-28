@@ -293,7 +293,7 @@ Return configs for all plugins of `plug_type` that support `lang`.
 Returns `{plugin_name: [list_of_valid_config_dicts]}`.
 
 When `include_dialects=True`, configs for closely related dialects (linguistic distance
-under 10, via `ovos_spec_tools.lang_distance`) are also included. A dialect match has its
+of 10 or less, via `ovos_spec_tools.lang_matches`) are also included. A dialect match has its
 `priority` raised by 15 (`get_valid_plugin_configs` in `ovos_plugin_manager.utils.config`).
 Since lower priority numbers are selected first, this makes dialect matches lower
 precedence than an exact language/locale match.
