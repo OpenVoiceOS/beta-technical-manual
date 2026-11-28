@@ -78,6 +78,10 @@ separately-licensed model, that is called out under "model".
 | [ovos-stt-plugin-HiTZ](stt-plugins-reference.md#ovos-stt-plugin-hitz) | OpenVoiceOS STT plugin for **Basque** models trained by [HiTZ](https://huggingface.co/HiTZ). Warning: archived, deprecated. | see repo (no license file) | Deprecated |
 | [ovos-stt-plugin-vosk](stt-plugins-reference.md#ovos-stt-plugin-vosk) | Mycroft STT plugin for [Vosk](https://alphacephei.com/vosk/) | Apache-2.0 (model: see model card) | Stable |
 | [ovos-stt-plugin-onnx-asr](stt-plugins-reference.md#ovos-stt-plugin-onnx-asr) | Runs [onnx-asr](https://github.com/istupakov/onnx-asr) models (NeMo Parakeet/Canary, Whisper, wav2vec2, …) fully offline via ONNX Runtime, a strong default for on-device, offline recognition. | Apache-2.0 (model: see model card) | Beta |
+| [ovos-stt-plugin-sherpa-onnx](https://github.com/OpenVoiceOS/ovos-stt-plugin-sherpa-onnx) | Offline speech-to-text with [Sherpa-ONNX](https://github.com/k2-fsa/sherpa-onnx). Supports Transducer, Whisper, Moonshine, Paraformer and CTC models, from a `k2-fsa` model ID or local files. | Apache-2.0 | Not rated |
+| [ovos-stt-plugin-pocketsphinx](https://github.com/OpenVoiceOS/ovos-stt-plugin-pocketsphinx) | Offline speech-to-text with CMU PocketSphinx. | Apache-2.0 | Not rated |
+| [ovos-stt-plugin-rover](https://github.com/OpenVoiceOS/ovos-stt-plugin-rover) | A meta-STT engine: it runs several STT plugins in parallel and merges their transcripts with the ROVER voting algorithm. | Apache-2.0 | Not rated |
+| [ovos-stt-plugin-coreml](https://github.com/OpenVoiceOS/ovos-stt-plugin-coreml) | On-device speech-to-text on Apple hardware with CoreML. Not on PyPI. | Apache-2.0 | Not rated |
 
 --8<-- "snippets/maturity-disclaimer.md"
 
