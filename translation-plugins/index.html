@@ -1536,7 +1536,7 @@ compute budget to run NLLB locally.</p>
 <td>no</td>
 <td>FOSS (Offline)</td>
 <td>no license file</td>
-<td>A <em>voter</em> that averages classic detectors. By default it uses cld2, langdetect and fastlang. Package name is <code>ovos-lang-detector-classics-plugin</code>; <code>ovos-lang-detector-plugin-cld3</code> is also available as a separate sub-plugin from the same package.</td>
+<td>A <em>voter</em> that averages classic detectors. By default it uses cld2, langdetect and fastlang. Package name is <code>ovos-lang-detector-classics-plugin</code>; the same package also registers <code>ovos-lang-detector-plugin-cld2</code>, <code>-cld3</code>, <code>-langdetect</code> and <code>-fastlang</code> as separate plugins.</td>
 <td>Stable</td>
 </tr>
 <tr>
@@ -1673,7 +1673,7 @@ with a permissive license but thin docs. Do not read one column as implying the 
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">my-detector</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_package.module:MyDetector&quot;</span>
 </span></code></pre></div>
 <blockquote>
-<p>The legacy Neon groups <code>neon.plugin.lang.translate</code> / <code>neon.plugin.lang.detect</code> are honoured as aliases by <code>ovos-plugin-manager</code> (this is why a plugin like <code>ovos-lang-detector-fasttext-plugin</code> keeps working), but a plugin you write <strong>should</strong> register under the <code>opm.lang.*</code> groups.</p>
+<p>The legacy Neon groups <code>neon.plugin.lang.translate</code> / <code>neon.plugin.lang.detect</code> are honoured as aliases by <code>ovos-plugin-manager</code>, but a plugin you write <strong>should</strong> register under the <code>opm.lang.*</code> groups.</p>
 </blockquote>
 <h2 id="standalone-usage">Standalone Usage<a class="headerlink" href="#standalone-usage" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.language</span> <span class="kn">import</span> <span class="n">find_tx_plugins</span><span class="p">,</span> <span class="n">find_lang_detect_plugins</span>

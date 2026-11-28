@@ -1671,8 +1671,8 @@ pattern for STT/TTS.</p>
 <li><code>ovos-gui-websocket</code></li>
 <li><code>ovos-skill-base</code> and default skill images, e.g. <code>ovos-skill-ggwave</code></li>
 </ul>
-<p>There is no single "OVOS in one container" image. Each image installs one Python package and
-runs one process. This mirrors the split described in
+<p>There is no single "OVOS in one container" image. Each image runs one service, built from
+one main package plus the plugins that service needs. This mirrors the split described in
 <a href="../composable-deployments/">Composable Deployments</a>: scale, restart, or relocate any one
 service without touching the rest.</p>
 <p><code>ovos-docker</code> builds its images with Docker Buildx Bake for <code>linux/amd64</code> and <code>linux/arm64</code>
@@ -1747,7 +1747,7 @@ Persona definitions are different: the full reference file bind-mounts a host di
 the host path you manage yourself.</p>
 <p>The <a href="https://github.com/OpenVoiceOS/ovos-docker/blob/dev/compose/docker-compose.yml">full reference file</a>
 also runs <code>ovos_phal</code> and <code>ovos_phal_admin</code> with <code>privileged: true</code> and <code>cap_add: [SYS_ADMIN,
-DAC_OVERRIDE]</code>, plus <code>/dev</code> and <code>/sys</code> mounts, for hardware access (LEDs, buttons, power
+DAC_OVERRIDE]</code> for hardware access, and <code>ovos_phal_admin</code> also mounts <code>/dev</code> and <code>/sys</code> read-only (LEDs, buttons, power
 control). Add those only for the services that need direct hardware access.</p>
 <h2 id="audio-device-passthrough">Audio device passthrough<a class="headerlink" href="#audio-device-passthrough" title="Permanent link">&para;</a></h2>
 <p>The listener and audio containers both need <code>/dev/snd</code> passed through with <code>devices:
