@@ -1690,7 +1690,7 @@ that imports that symbol fails to start on the 2.x SDK. <code>fastmcp</code> is 
 <tr>
 <td><code>--persona</code></td>
 <td><code>None</code></td>
-<td>Path to a single persona <code>.json</code> file to load</td>
+<td>Path to a persona <code>.json</code> file to load. Repeat the flag to load several</td>
 </tr>
 <tr>
 <td><code>--personas-dir</code></td>
@@ -1700,7 +1700,7 @@ that imports that symbol fails to start on the 2.x SDK. <code>fastmcp</code> is 
 <tr>
 <td><code>--default-persona</code></td>
 <td><code>None</code></td>
-<td>Name of the persona that answers requests which do not select one; only meaningful with <code>--personas-dir</code></td>
+<td>Name of the persona that answers requests which do not select one; the first persona loaded when not set</td>
 </tr>
 <tr>
 <td><code>--host</code></td>
@@ -1822,22 +1822,22 @@ not-yet-populated volume into a container.</p>
 </tr>
 <tr>
 <td><code>/anthropic/v1/...</code></td>
-<td>POST/GET</td>
+<td>POST</td>
 <td>Anthropic-compatible messages API</td>
 </tr>
 <tr>
 <td><code>/gemini/v1beta/models/...</code></td>
-<td>POST/GET</td>
+<td>POST</td>
 <td>Gemini-compatible API</td>
 </tr>
 <tr>
 <td><code>/cohere/v1/...</code></td>
-<td>POST/GET</td>
+<td>POST</td>
 <td>Cohere-compatible API</td>
 </tr>
 <tr>
 <td><code>/bedrock/model/...</code></td>
-<td>POST/GET</td>
+<td>POST</td>
 <td>AWS Bedrock-compatible API</td>
 </tr>
 <tr>
@@ -1868,12 +1868,12 @@ not-yet-populated volume into a container.</p>
 <tr>
 <td><code>/openai/v1/files</code></td>
 <td>POST/GET/DELETE</td>
-<td>OpenAI <strong>Files</strong> API (<code>{id}</code>, <code>{id}/content</code>) — mounted when the <code>rag</code> extra is installed</td>
+<td>OpenAI <strong>Files</strong> API (<code>{id}</code>, <code>{id}/content</code>)</td>
 </tr>
 <tr>
 <td><code>/openai/v1/vector_stores</code></td>
 <td>POST/GET/DELETE</td>
-<td>OpenAI <strong>Vector Stores</strong> API (<code>{id}</code>, <code>{id}/files</code>, <code>{id}/search</code>) — mounted when the <code>rag</code> extra is installed</td>
+<td>OpenAI <strong>Vector Stores</strong> API (<code>{id}</code>, <code>{id}/files</code>, <code>{id}/search</code>); search needs the <code>rag</code> extra</td>
 </tr>
 </tbody>
 </table>
@@ -2049,14 +2049,14 @@ sides of the connection:</p>
   executes these itself, in a bounded agentic loop. When the model calls one, the server runs it,
   appends the result as a <code>role: "tool"</code> message, and re-invokes the engine, up to
   <code>MAX_TOOL_ITERS</code> (5) rounds before it gives up and returns whatever the last response was.
-  <code>tool_calls</code> for a server-side tool never reach the client. The client was never offered that
-  tool, so it could not run it anyway.</li>
+  <code>tool_calls</code> for a server-side tool do not reach the client, except when the model returns
+  server and client calls in one response: then the whole assistant message goes to the client.</li>
 </ul>
 <p>Both kinds can appear in the same request. The server merges client-supplied specs with the
 persona's own tool specs before offering them to the model.</p>
 <div class="admonition warning">
 <p class="admonition-title">A name collision is decided in the persona's favor</p>
-<p>Nothing deduplicates the merged tool list by name. Take a client that sends a tool whose name
+<p>The server drops a client tool whose name matches a persona tool, and logs a warning. Take a client that sends a tool whose name
 matches one of the persona's <code>ToolBox</code> tools. A generic name like <code>search</code> is enough. The
 persona's tool wins. Only one copy of that name is offered to the model, and a call to it
 always runs server-side, even though the client believes it owns that tool. The model never
@@ -2132,7 +2132,7 @@ instructions added after). Applied once per chat/completions call.</p>
 </tr>
 <tr>
 <td><code>"tool"</code> / <code>"required"</code> (force <em>some</em> tool)</td>
-<td>rejected with HTTP <strong>422</strong>: the engine contract has no lever to force an unspecified call</td>
+<td>rejected with HTTP <strong>422</strong> when the persona's engine takes tools and a tool is offered; otherwise ignored. A named function that is not offered also gives 422</td>
 </tr>
 </tbody>
 </table>

@@ -1784,7 +1784,7 @@ the kill switch to force the issue.</p>
    every message on the raw <code>on_message</code> firehose between <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/230" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #230">#230</a> and this fix.</li>
 <li>Planned removal: the open kill-switch pull request
    <a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/272">ovos-bus-client#272</a>
-   (commit <code>f1a481d</code> on its branch, not merged to <code>dev</code>) deletes the bridge
+   (not merged to <code>dev</code>) deletes the bridge
    entirely: <code>MessageBusClient</code> then speaks OVOS-MSG-1 spec topics only, the
    <code>emit_legacy</code>/<code>modernize</code>/<code>intent_reemit_blanket</code> flags are deleted, and
    passing them raises <code>RuntimeError</code>. Its stated merge condition is a fleet

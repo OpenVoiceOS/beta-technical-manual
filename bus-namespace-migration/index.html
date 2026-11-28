@@ -1711,14 +1711,14 @@ variable or bus configuration:</p>
 <td>emit_legacy</td>
 <td><code>OVOS_BUS_EMIT_LEGACY</code></td>
 <td><code>emit_legacy</code></td>
-<td>a received <strong><code>ovos.*</code></strong> topic is also locally re-dispatched under its legacy counterpart</td>
+<td>a received <strong><code>ovos.*</code></strong> topic is also locally re-dispatched under its legacy counterpart. When it is off, the client also sends no legacy wire twin and no <code>.intent</code> wire twin</td>
 </tr>
 </tbody>
 </table>
-<p>Because the bridging happens per-process on receive, turning a direction off only stops that
-process from locally delivering the counterpart to its own handlers. A deployment whose
-components all speak <code>ovos.*</code> can set <code>emit_legacy=false</code> once no local handler still needs
-the legacy delivery, and disable <code>modernize</code> once no legacy producers remain.</p>
+<p><code>modernize</code> acts only on receive, in the process that sets it. <code>emit_legacy</code> also controls
+the wire twins, so <code>emit_legacy=false</code> stops legacy listeners on other processes from getting
+the legacy topic. A deployment whose components all speak <code>ovos.*</code> can set
+<code>emit_legacy=false</code> once no handler on any process still needs the legacy topic, and disable <code>modernize</code> once no legacy producers remain.</p>
 <div class="admonition warning">
 <p class="admonition-title"><code>modernize</code> is required, not cosmetic, on a canonical-only skill container</p>
 <p>A skill container that only registers <code>ovos.*</code> handlers is not automatically safe from an
