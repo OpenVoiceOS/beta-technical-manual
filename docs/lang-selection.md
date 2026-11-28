@@ -65,7 +65,7 @@ The message language itself is resolved by `get_message_lang()`, which checks `m
 
 Each candidate above is validated against the enabled-language list before it is accepted. That list is taken from `message.context["valid_langs"]` if the source provided one, otherwise from `get_valid_languages()` (i.e. `lang` + `secondary_langs` in `mycroft.conf`). OVOS uses the `closest_lang` helper (from `ovos_spec_tools`) to find the closest match:
 
-*   If a candidate matches an enabled language within a "distance" of `10` (standard regional difference, e.g. `en-au` ↔ `en-us`), that enabled language is used.
+*   If a candidate matches an enabled language within a "distance" of `10` (standard regional difference, e.g. `en-au` ↔ `en-us`), the candidate is accepted. OVOS keeps the candidate tag itself (for example `en-AU`), not the enabled tag it matched.
 *   If a candidate does not match, it is **skipped** (a warning is logged) and the next priority key is tried.
 
 ---
