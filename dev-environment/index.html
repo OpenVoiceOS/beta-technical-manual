@@ -1874,7 +1874,7 @@ in the repo takes effect the next time that module is imported, without reinstal
 <p>Other core repos follow the same pattern but define their own extras. <code>ovos-dinkum-listener</code>
 (the listener service) declares <code>extras</code> (STT/VAD/microphone/wake-word plugins), a Linux-only
 <code>linux</code> extra (ALSA), and a <code>tests</code> extra. <code>ovos-audio</code> declares <code>extras</code> and <code>test</code>.
-<code>ovos-messagebus</code> declares <code>webrockets</code>, <code>benchmark</code>, and <code>test</code>. Check the repo's own
+<code>ovos-messagebus</code> declares <code>ssl</code>, <code>webrockets</code>, <code>benchmark</code>, and <code>test</code>. Check the repo's own
 <code>pyproject.toml</code> for the exact extra name and its dependency versions before assuming it
 matches another repo.</p>
 <h2 id="running-the-services-from-a-checkout">Running the services from a checkout<a class="headerlink" href="#running-the-services-from-a-checkout" title="Permanent link">&para;</a></h2>
@@ -1986,9 +1986,9 @@ in the <a href="https://github.com/OpenVoiceOS/OVOS-workshop"><code>ovos-worksho
 </span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>A per-service block (<code>bus</code>, <code>skills</code>, <code>audio</code>, <code>voice</code>, and so on) overrides the default
-<code>log_level</code> just for that service. <code>LOG.set_level()</code> also takes effect immediately: OVOS
-watches the configuration file and applies a new level to a running process without a
-restart. The <code>OVOS_DEFAULT_LOG_LEVEL</code> and <code>OVOS_DEFAULT_LOG_NAME</code> environment variables set
+<code>log_level</code> just for that service. A service that <code>init_service_logger</code> starts watches the
+configuration file, and it applies a changed <code>logging</code> section without a restart.
+<code>LOG.set_level()</code> sets a level by hand in the running process. The <code>OVOS_DEFAULT_LOG_LEVEL</code> and <code>OVOS_DEFAULT_LOG_NAME</code> environment variables set
 the logger's default before any configuration is loaded.</p>
 <p>Once a service is emitting the log level you want, read it back with
 <a href="../cli-tools/#reading-the-logs-ovos-logs"><code>ovos-logs</code></a> (shipped by <code>ovos-utils</code>):</p>
@@ -2003,9 +2003,9 @@ run <code>pytest</code>:</p>
 </span></code></pre></div>
 <p>Test layout is consistent across the core repos: a top-level <code>test/</code> directory (not <code>tests/</code>)
 with a <code>unittests/</code> subdirectory, and <code>end2end/</code> for repos that ship end-to-end suites
-(<code>ovos-core</code>, <code>ovos-audio</code>). <code>ovos-dinkum-listener</code> configures <code>[tool.pytest.ini_options]</code> in
+(<code>ovos-core</code>, <code>ovos-audio</code>, <code>ovos-workshop</code>). <code>ovos-dinkum-listener</code> configures <code>[tool.pytest.ini_options]</code> in
 its own <code>pyproject.toml</code>. Check that section if <code>pytest</code> does not pick up its tests
-automatically. <code>ovoscope</code> (installed as part of most <code>test</code> extras) is the same in-process
+automatically. <code>ovoscope</code> (in the test extras of <code>ovos-core</code>, <code>ovos-audio</code>, <code>ovos-workshop</code> and <code>ovos-dinkum-listener</code>) is the same in-process
 end-to-end tool used for skill and plugin testing. See <a href="../testing-your-skill/">Test Your Skill</a>
 for how it works.</p>
 <hr />

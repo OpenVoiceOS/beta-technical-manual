@@ -2407,16 +2407,17 @@ account current player state):</p>
 <p><code>"stop"</code>: requires media loaded</p>
 </li>
 <li>
-<p><code>"I like that song"</code>: <strong>not matchable</strong> — <code>like_song.intent</code> and
-  <code>play_favorites.intent</code> are commented out of the pipeline's intent list, so their files are
-  never loaded, on either stack. The <code>ocp:like_song</code> / <code>ocp:play_favorites</code> handlers exist and
-  the bus messages work; only the voice route is disabled.</p>
+<p><code>"I like this song"</code>: on the legacy stack, <strong>not matchable</strong>, because <code>like_song.intent</code> and
+  <code>play_favorites.intent</code> are commented out of the pipeline's intent list. With <code>ovos-media</code>,
+  <code>OCPVoiceSkill</code> registers <code>like.intent</code> and <code>unlike.intent</code>, so the phrase matches. The
+  <code>ocp:like_song</code> / <code>ocp:play_favorites</code> handlers and the bus messages work on both stacks.</p>
 </li>
 </ul>
 <h3 id="now-playing-intents">Now-Playing Intents<a class="headerlink" href="#now-playing-intents" title="Permanent link">&para;</a></h3>
 <p><code>OCPVoiceSkill</code> (the built-in <code>ovos-media</code> skill described under <a href="#ovos-media-player">ovos-media
-Player</a>) registers five regular padatious intents (en-us) about the
-currently playing track: <code>WhatSong</code>, <code>WhatArtist</code>, <code>WhatAlbum</code>, <code>ShuffleOn</code>, and <code>ShuffleOff</code>.</p>
+Player</a>) registers 14 padatious intents about the current playback: what song, what album, what
+artist, shuffle on, shuffle off, what shuffle, what next, like, unlike, repeat on, repeat off,
+repeat track, seek forward and seek backward.</p>
 <p><code>WhatSong</code> and <code>WhatArtist</code> answer from the player's global status
 (<code>ovos.common_play.status</code>), the same read-only state every session gets back from a status
 query — so these two intents answer on <strong>any</strong> session, not just the local device. <code>WhatAlbum</code>
@@ -2441,9 +2442,9 @@ the Role A / Role B reflection-and-takeover behavior are on:
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>{
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  &quot;media&quot;: {
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    &quot;enable_mpris&quot;: false,       // expose OVOS playback on the MPRIS D-Bus interface
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    &quot;enable_mpris&quot;: true,        // expose OVOS playback on the MPRIS D-Bus interface (default true)
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    &quot;mpris_poll_interval&quot;: 1,    // seconds between MPRIS state polls (when enable_mpris)
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    &quot;ignored_players&quot;: [],       // MPRIS player names OVOS should not track/adopt
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    &quot;ignored_players&quot;: [&quot;org.mpris.MediaPlayer2.OCP&quot;, &quot;org.mpris.MediaPlayer2.plasma-browser-integration&quot;],  // default; MPRIS players OVOS does not track
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    &quot;dbus_type&quot;: &quot;session&quot;,      // &quot;session&quot; (per-user, default) or &quot;system&quot; D-Bus
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    // when true, the daemon only acts on the local (&quot;default&quot;) session.
@@ -2495,8 +2496,9 @@ reorder it, or disable it (<code>"active": false</code>). Set <code>"autoload_ba
 </div>
 <p>Each entry's key is a local name. <code>module</code> is the plugin's <strong>entry-point name</strong>
 (e.g. <code>ovos-media-audio-plugin-vlc</code>), which can differ from its pip package name
-(<code>ovos-media-plugin-vlc</code>). <code>preferred_*_services</code> are ordered fallback lists. The
-audio list is also the generic fallback when a type-specific list is empty.</p>
+(<code>ovos-media-plugin-vlc</code>). <code>preferred_*_services</code> are ordered fallback lists. An empty type list falls back to every
+loaded backend of that type. The audio list is used only when no backend of that type is
+loaded.</p>
 <p>To hand playback to the legacy GUI player, add the <code>qt5</code> entry points
 (<code>ovos-media-audio-plugin-qt5</code>, <code>…-video-plugin-qt5</code>, <code>…-web-plugin-qt5</code>). That
 backend is legacy and needs the deprecated <a href="../ovos-shell/">ovos-shell</a>.</p>
@@ -2758,9 +2760,10 @@ device's player state.</p>
 <h2 id="features">Features<a class="headerlink" href="#features" title="Permanent link">&para;</a></h2>
 <h3 id="liked-songs">Liked Songs<a class="headerlink" href="#liked-songs" title="Permanent link">&para;</a></h3>
 <p>Like a currently playing song through the GUI, or over the bus with <code>ovos.common_play.like</code>.</p>
-<p>The voice route is <strong>disabled</strong>: <code>like_song.intent</code> and <code>play_favorites.intent</code> are
-commented out of the OCP pipeline's intent list, so "I like that song" and "play my favorite
-songs" never match. Use the GUI or the bus messages.</p>
+<p>On the legacy stack the voice route is <strong>disabled</strong>: <code>like_song.intent</code> and
+<code>play_favorites.intent</code> are commented out of the OCP pipeline's intent list, so "I like this
+song" and "play my favorite songs" never match. With <code>ovos-media</code>, <code>OCPVoiceSkill</code> matches
+"I like this song". "Play my favorite songs" has no voice route on either stack.</p>
 <p>A <code>like</code> request with nothing playing and no explicit <code>uri</code> is refused, with spoken
 feedback, instead of silently storing a junk entry with no way to remove it later.</p>
 <h3 id="skills-browse-featured-media">Skills Browse / Featured Media<a class="headerlink" href="#skills-browse-featured-media" title="Permanent link">&para;</a></h3>

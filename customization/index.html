@@ -1918,14 +1918,16 @@ warning.</p>
 <ol>
 <li>Find the skill ID and the dialog file you want to replace. The file lives in the skill's
    <code>locale/en-US/dialog</code> directory.</li>
-<li>Write a replacement file with the same name, <code>time_current.dialog</code>. Change, add, or remove
-   lines as you like.</li>
 <li>
-<p>Copy it into the matching path under the user resources directory:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/en-us/dialog
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cp<span class="w"> </span>time_current.dialog<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/en-us/dialog/
+<p>Copy all the <code>.dialog</code> files of that language into the user resources directory. The
+   language folder sits directly under the skill ID, with no <code>locale/</code> level:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/en-us
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cp<span class="w"> </span>&lt;skill&gt;/locale/en-us/*.dialog<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/en-us/
 </span></code></pre></div>
+</li>
+<li>
+<p>Edit <code>time_current.dialog</code> in that folder. Change, add, or remove lines as you like.</p>
 </li>
 <li>
 <p>Restart OpenVoiceOS so the skill reloads its resources, then ask for the current time.</p>
@@ -1934,7 +1936,10 @@ warning.</p>
 <p>You hear your own wording instead of the skill's built-in text. An override that has no effect usually means the path, the file name, the extension, or the language
 folder casing doesn't match exactly.</p>
 <div class="admonition warning">
-<p class="admonition-title">Your file REPLACES the original, it does not merge with it</p>
+<p class="admonition-title">The folder replaces the skill's dialogs for that language</p>
+<p>When a user dialog folder exists for a language, the skill loads its dialogs for that
+language only from that folder. A dialog that is missing there is spoken as its file name.
+That is why step 2 copies every dialog file (<a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/746">ovos-workshop#746</a>).</p>
 <p>The user-specific file is used instead of the skill's own <code>time_current.dialog</code>, line for
 line. It is not appended to or merged with the original. If the skill is later updated
 upstream and new lines are added to its <code>time_current.dialog</code>, your override keeps
@@ -1949,14 +1954,21 @@ This example adds Spanish (<code>es-es</code>) to the same skill.</p>
 <li>Find the skill ID and the language code you want to add.</li>
 <li>
 <p>Create the language folder under the user resources directory:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/es-es
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/es-es
 </span></code></pre></div>
 </li>
 <li>
 <p>Copy the resource files from an existing language folder, such as <code>en-us</code>, into it. This
-   covers dialogs, vocabularies and regex files, depending on what the skill uses. Keep the
-   same subdirectory structure.</p>
+   covers dialogs, vocabularies and regex files, depending on what the skill uses.</p>
 </li>
+</ol>
+<div class="admonition bug">
+<p class="admonition-title">Known fault</p>
+<p>A user <code>.voc</code>, <code>.intent</code> or <code>.rx</code> file overrides that resource in every language, not only
+in the folder's language. Your Spanish <code>hello.voc</code> therefore also replaces the English one
+(<a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/746">ovos-workshop#746</a>). Dialogs are not affected.</p>
+</div>
+<ol>
 <li>Translate the copied files.</li>
 <li>Restart OpenVoiceOS, then test the skill in the new language.</li>
 </ol>
@@ -2064,7 +2076,7 @@ exist, how they are looked up, and how to load them from code.</p>
 </span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">find_resource</span><span class="p">(</span><span class="s2">&quot;hello.mp3&quot;</span><span class="p">,</span> <span class="s2">&quot;snd&quot;</span><span class="p">)</span>
 </span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
 </span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="c1"># Render a dialog (returns string, does not speak)</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resources</span><span class="o">.</span><span class="n">render_dialog</span><span class="p">(</span><span class="s2">&quot;my.dialog&quot;</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;value&quot;</span><span class="p">})</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resources</span><span class="o">.</span><span class="n">render_dialog</span><span class="p">(</span><span class="s2">&quot;my&quot;</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;value&quot;</span><span class="p">})</span>
 </span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>
 </span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="c1"># Check if a vocab word matches</span>
 </span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="n">matches</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">voc_match</span><span class="p">(</span><span class="s2">&quot;hello there&quot;</span><span class="p">,</span> <span class="s2">&quot;hello&quot;</span><span class="p">)</span>  <span class="c1"># True</span>
