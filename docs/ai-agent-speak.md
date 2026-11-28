@@ -165,7 +165,6 @@ audio/wav
 | What you see | Cause | What to do |
 |---|---|---|
 | `/mcp` returns `404` | The server started without `--mcp`, or the `mcp` extra is not installed | Install the `mcp` extra. Start the server with `--mcp`. The server log shows a warning when the extra is missing. |
-| A client behind a TLS reverse proxy refuses a redirect | The server answers `POST /mcp` with `307` and the location `/mcp/` | Use `http://<host>:9666/mcp/`, with the slash at the end. |
 
 ## More information
 

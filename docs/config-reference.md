@@ -318,7 +318,7 @@ Source: the `session` section of `mycroft.conf` in [OpenVoiceOS/ovos-config](htt
 
 ## 13. Personas / Agents
 
-The shipped `mycroft.conf` has no `persona` key and no default persona values. Persona and LLM-agent settings are read from the persona service's own config file, not from `mycroft.conf`. See [Personas](personas.md) for that service's settings and file location.
+The shipped `mycroft.conf` has no `persona` key and no default persona values. `PersonaService` reads its settings (`personas_path`, `persona_blacklist`) from `intents.persona` in `mycroft.conf`. See [Personas](personas.md) for that service's settings and file location.
 
 ---
 

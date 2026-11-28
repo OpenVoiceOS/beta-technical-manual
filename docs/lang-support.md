@@ -237,10 +237,9 @@ for every language, auto-selecting a default voice. The table below shows the ex
 per-language model and voice picked for each.
 
 Passing `--gpu` selects the GPU tier instead: a different, GPU-accelerated STT
-recommendation for the language, almost always `ovos-stt-plugin-fasterwhisper` with
-`use_cuda: true` and `compute_type: float16` (Basque uses `ovos-stt-plugin-HiTZ`
-instead), typically running a larger model than the CPU-tier plugin (for example a
-full Whisper model instead of a lighter Conformer). This swap is STT-only; the TTS
+recommendation for the language from `recommends/gpu/<lang>.conf`. It keeps
+`ovos-stt-plugin-onnx-asr`, sets `use_cuda: true`, and selects a larger per-language ONNX model
+(for example `nemo-canary-1b-v2` for `en-US`). This swap is STT-only; the TTS
 recommendation is unaffected. `--gpu` needs a CUDA-capable GPU and implies `--offline`.
 
 ### Flags
@@ -274,9 +273,9 @@ parser, side by side for the original, longest-supported languages).
 Briefly: offline STT comes from [`ovos-stt-plugin-onnx-asr`](stt-plugins-reference.md#ovos-stt-plugin-onnx-asr)
 and offline TTS from [`ovos-tts-plugin-phoonnx`](tts-plugins-reference.md#ovos-tts-plugin-phoonnx)
 wherever a recommendation is bundled. Several regional variants, including **EN-GB**,
-**PT-BR**, **AR-SA**, and three of the four Catalan variants, ship a TTS voice but no
-bundled offline STT recommendation. A language absent from both tables, such as
-Japanese, has no bundled recommendation at all: that is an honest gap to fill, not a
+**PT-BR**, and three of the four Catalan variants, ship a TTS voice but no
+bundled offline STT recommendation. A language with no file in
+`ovos_config/recommends/` has no bundled recommendation at all: that is an honest gap to fill, not a
 deliberate exclusion. See [Language Support Tables](lang-support-tables.md) for the
 exact per-language breakdown.
 
@@ -312,6 +311,10 @@ Translation coverage alone does not ensure accuracy. Native speakers are encoura
 - Incorrect or unnatural translations
 
 You can help by **enabling open data collection** in your OVOS instance by pointing `intent_urls` at a reporting server:
+
+!!! bug "Known fault"
+    The intent service checks `intents.open_data.intent_urls`, but the uploader reads the
+    top-level `open_data` block. Set the URL in both places until this is fixed.
 
 ```jsonc
 "open_data": {

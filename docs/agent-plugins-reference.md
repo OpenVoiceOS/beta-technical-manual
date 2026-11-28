@@ -20,7 +20,7 @@
 |---|---|---|
 | `vector_size` | none | **Required.** Dimension of the stored embedding vectors. |
 | `distance_metric` | `cosine` | One of `cosine`, `euclidean`, `dot`. |
-| `host` | none | When set, connects to a remote Qdrant server (otherwise a persistent local client is used). |
+| `host` | none | When set, connects to a remote Qdrant server. Otherwise `path` gives a persistent local store, and with neither key the store is in memory and is lost on exit. |
 | `port` | `6333` | HTTP port for the remote client. |
 | `grpc_port` | `6334` | gRPC port for the remote client. |
 

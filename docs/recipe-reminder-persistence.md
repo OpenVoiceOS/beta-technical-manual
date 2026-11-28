@@ -17,10 +17,11 @@ the request. On startup, it reloads every pending schedule, recomputes what is
 still due, and fires anything it missed while it was down. This persistence
 across restarts needs a SCHEDULER-1 scheduler. The skill uses SCHEDULER-1 when
 the scheduler client is installed and a SCHEDULER-1 scheduler answers on the
-bus. Otherwise it uses the older `mycroft.scheduler.*` topics. With a
-SCHEDULER-1 scheduler, a skill does not re-arm its own timers after a restart. It only needs
-to track its own reminders well enough to answer "what's still pending" and
-"cancel this one" when the user asks.
+bus. Otherwise it uses the older `mycroft.scheduler.*` topics. A SCHEDULER-1 scheduler keeps the schedule across a restart, but the
+restarted skill has no handler subscribed for it. The skill must call `schedule_event` again
+with the same name in `initialize()`. A request with the same name replaces the stored one,
+so this does not make duplicates. The skill also tracks its own reminders to answer "what's
+still pending" and "cancel this one".
 
 ```python
 import datetime
@@ -30,6 +31,13 @@ from ovos_workshop.decorators import intent_handler
 
 
 class ReminderSkill(OVOSSkill):
+    def initialize(self):
+        # re-subscribe the handler for each reminder that survived a restart
+        for name, item in self.settings.get("pending_reminders", {}).items():
+            when = datetime.datetime.fromisoformat(item["when"])
+            self.schedule_event(self.handle_reminder_due, when,
+                                 data={"text": item["text"], "name": name}, name=name)
+
     @intent_handler("set_reminder.intent")
     def handle_set_reminder(self, message):
         minutes = message.data.get("minutes", 5)
@@ -41,7 +49,7 @@ class ReminderSkill(OVOSSkill):
                              data={"text": text, "name": name}, name=name)
 
         pending = self.settings.get("pending_reminders", {})
-        pending[name] = when.isoformat()
+        pending[name] = {"when": when.isoformat(), "text": text}
         self.settings["pending_reminders"] = pending
         self.settings.store()
 
@@ -91,13 +99,12 @@ read from if this skill grew one. It is bookkeeping for the skill's own
 conversation with the user, not a workaround for a scheduler that would
 otherwise forget the timer.
 
-Because a SCHEDULER-1 scheduler restores the schedule itself, the skill does
-not need an `initialize()` step that re-arms anything: the event fires
-under its original `name` whether the process that set it is still running
-or was restarted in between. If the device was off past the due time, the
-SCHEDULER-1 scheduler's [misfire policy](scheduler-service.md#misfire-policy) fires the
-most recent missed occurrence once by default, so `handle_reminder_due`
-still runs and the reminder still clears itself out of `pending_reminders`.
+The SCHEDULER-1 scheduler restores the schedule itself, but only a subscribed handler
+receives the event. That is why `initialize()` calls `schedule_event` again for each
+pending reminder. If the device was off past the due time, the SCHEDULER-1 scheduler's
+[misfire policy](scheduler-service.md#misfire-policy) fires the most recent missed
+occurrence once by default. With the handler subscribed again, `handle_reminder_due` runs
+and the reminder clears itself out of `pending_reminders`.
 
 ### Moving parts
 

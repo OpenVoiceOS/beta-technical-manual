@@ -131,7 +131,9 @@ A Skill is considered active if it has been called in the last 5 minutes. This w
 ```
 
 Note the nesting. `ConverseService` reads its config from `Configuration()["skills"]["converse"]`,
-so a `converse` block at the top level of `mycroft.conf` is never read. Per-skill overrides go
+so it prunes active skills by `skills.converse.timeout`. The default duration of
+`ConversationalSkill.activate()` reads a different key, the top-level `converse.timeout`
+(300 s when it is missing). Per-skill overrides go
 in the sibling `skill_timeouts` mapping.
 
 Skills are called in order of when they were last active. For example, if a user speaks the following commands:

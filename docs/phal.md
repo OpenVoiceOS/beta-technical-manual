@@ -73,11 +73,11 @@ phal = PHAL(
     config=None,      # dict from mycroft.conf["PHAL"], or None to auto-read
     bus=None,         # MessageBusClient; created automatically if None
     skill_id="PHAL",
-    on_ready=...,
-    on_error=...,
-    on_stopping=...,
-    on_started=...,
-    on_alive=...,
+    ready_hook=...,   # the constructor reads *_hook keywords; on_* keywords are ignored
+    error_hook=...,
+    stopping_hook=...,
+    started_hook=...,
+    alive_hook=...,
     watchdog=lambda: None
 )
 phal.start()     # load_plugins(), set ProcessStatus to ready
@@ -176,7 +176,7 @@ admin = AdminPHAL(
     config=None,
     bus=None,
     skill_id="PHAL.admin",
-    # same on_ready / on_error / on_stopping / on_started / on_alive / watchdog
+    # same ready_hook / error_hook / stopping_hook / started_hook / alive_hook / watchdog
     # hooks as PHAL above
 )
 
