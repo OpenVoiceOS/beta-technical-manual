@@ -1858,6 +1858,11 @@ synthesis to disk for later inspection:</p>
 <td><code>utterance</code> (required) plus optional query params → synthesized audio file.</td>
 </tr>
 <tr>
+<td><code>/v2/synthesize/json</code></td>
+<td>GET</td>
+<td>Same query params; returns JSON. HTTP 400 when <code>utterance</code> is missing.</td>
+</tr>
+<tr>
 <td><code>/utcp</code></td>
 <td>GET</td>
 <td>UTCP tool-discovery manual (JSON).</td>

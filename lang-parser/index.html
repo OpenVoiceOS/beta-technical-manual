@@ -1250,6 +1250,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#extract_language" class="md-nav__link">
+    <span class="md-ellipsis">
+      extract_language
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pronounce_lang" class="md-nav__link">
     <span class="md-ellipsis">
       pronounce_lang
@@ -1649,6 +1658,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#extract_language" class="md-nav__link">
+    <span class="md-ellipsis">
+      extract_language
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pronounce_lang" class="md-nav__link">
     <span class="md-ellipsis">
       pronounce_lang
@@ -1746,7 +1764,7 @@ the closest one, and raises <code>ValueError</code> if nothing is close.</p>
 <tbody>
 <tr>
 <td><code>ovos_lang_parser/__init__.py</code></td>
-<td>Entire public API — 3 functions plus the <code>LANGS</code> constant</td>
+<td>Entire public API — 4 functions plus the <code>LANGS</code> constant</td>
 </tr>
 <tr>
 <td><code>ovos_lang_parser/res/&lt;lang&gt;/langs.json</code></td>
@@ -1754,11 +1772,11 @@ the closest one, and raises <code>ValueError</code> if nothing is close.</p>
 </tr>
 </tbody>
 </table>
-<p>The public surface is these three functions plus the <code>LANGS</code> constant: the list of UI-language codes that ship a wordlist.</p>
+<p>The public surface is four functions (<code>get_lang_data</code>, <code>extract_langcode</code>, <code>extract_language</code>, <code>pronounce_lang</code>) plus the <code>LANGS</code> constant: the list of UI-language codes that ship a wordlist.</p>
 <p>Dependencies: <code>ovos-spec-tools</code> (BCP-47 tag resolution: <code>standardize_lang</code>, <code>closest_lang</code>, <code>lang_distance</code> per OVOS-INTENT-2 §2.2), <code>langcodes</code> and <code>language_data</code> (CLDR display names / fuzzy name lookup), <code>ovos-utils</code> (fuzzy <code>match_one</code>). Alternative-name template expansion is handled internally by the module's own <code>_expand()</code> regex, not by <code>ovos-utils</code>.</p>
 <hr />
 <h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
-<p>The library is intentionally minimal. <code>__init__.py</code> contains three functions and a module-level resource directory scan:</p>
+<p>The library is intentionally minimal. <code>__init__.py</code> contains four public functions and a module-level resource directory scan:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">RES_DIR</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="si">}</span><span class="s2">/res&quot;</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">LANGS</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">entry</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">RES_DIR</span><span class="p">)</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>               <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">RES_DIR</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">entry</span><span class="si">}</span><span class="s2">/langs.json&quot;</span><span class="p">))</span>
@@ -1781,7 +1799,7 @@ the closest one, and raises <code>ValueError</code> if nothing is close.</p>
 </span></code></pre></div>
 <hr />
 <h2 id="api-reference">API reference<a class="headerlink" href="#api-reference" title="Permanent link">&para;</a></h2>
-<p>All three public functions are defined in <code>ovos_lang_parser/__init__.py</code>.</p>
+<p>All four public functions are defined in <code>ovos_lang_parser/__init__.py</code>.</p>
 <h3 id="get_lang_data"><code>get_lang_data</code><a class="headerlink" href="#get_lang_data" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">def</span> <span class="nf">get_lang_data</span><span class="p">(</span><span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
 </span></code></pre></div>
@@ -1843,6 +1861,9 @@ confidence (0.0-1.0). Matching proceeds in tiers:</p>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="c1"># (&quot;es&quot;, 1.0)</span>
 </span></code></pre></div></p>
 <hr />
+<h3 id="extract_language"><code>extract_language</code><a class="headerlink" href="#extract_language" title="Permanent link">&para;</a></h3>
+<p><code>extract_language(text, lang) -&gt; List[Dict]</code> finds every language name in <code>text</code> and returns
+OVOS-INTENT-1 §5.6 slot entries, each with its span, surface text and <code>{code, name}</code> value.</p>
 <h3 id="pronounce_lang"><code>pronounce_lang</code><a class="headerlink" href="#pronounce_lang" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">def</span> <span class="nf">pronounce_lang</span><span class="p">(</span><span class="n">lang_code</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span>
 </span></code></pre></div>
@@ -1872,8 +1893,8 @@ confidence (0.0-1.0). Matching proceeds in tiers:</p>
 name, then the <strong>base-language</strong> curated name (a regioned or private-use tag like <code>ar-EG</code> or
 <code>pt-BR-x-caipira</code> resolves to the name of <code>ar</code> / <code>pt</code>). If the wordlist has no curated name
 either way, it falls back to the CLDR display name via <code>langcodes</code> (<code>mwl</code> → <code>"Mirandese"</code>, <code>lij</code>
-→ <code>"Ligurian"</code>), covering the long tail of ISO-639 codes no wordlist bundles. Only a code CLDR
-itself doesn't know, or a private-use tag, is returned unchanged.</p>
+→ <code>"Ligurian"</code>), covering the long tail of ISO-639 codes no wordlist bundles. A code is returned unchanged only
+when neither it nor its base language has a curated or CLDR name (for example <code>qaa-x-foo</code>).</p>
 <p>Example:
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">pronounce_lang</span><span class="p">(</span><span class="s2">&quot;fr&quot;</span><span class="p">,</span> <span class="s2">&quot;en&quot;</span><span class="p">)</span>   <span class="c1"># &quot;French&quot;</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">pronounce_lang</span><span class="p">(</span><span class="s2">&quot;es&quot;</span><span class="p">,</span> <span class="s2">&quot;en&quot;</span><span class="p">)</span>   <span class="c1"># &quot;Spanish&quot;</span>

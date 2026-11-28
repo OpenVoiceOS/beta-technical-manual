@@ -1800,8 +1800,9 @@ where you want a voice shortcut to a maintenance script instead of SSHing in.</p
 <li>run script ___</li>
 <li>launch command ___</li>
 </ul>
-<p>The blank is a phrase you define yourself: the skill matches nothing by voice until you map
-at least one spoken phrase to a script or command under <code>alias</code> in its <code>settings.json</code>. With
+<p>The blank is a phrase you define yourself: "run script X" matches with no aliases, but the
+skill answers "unknown script" and runs nothing until you map a spoken phrase to a script or
+command under <code>alias</code> in its <code>settings.json</code>. With
 an alias named <code>generate report</code>, "run script generate report" runs the mapped command.</p>
 <details class="note">
 <summary>Install</summary>

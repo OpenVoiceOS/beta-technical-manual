@@ -1903,7 +1903,7 @@ YAML (<code>.yml</code> or <code>.yaml</code>).</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># e.g. &quot;/home/user/.config/mycroft&quot;</span>
 </span></code></pre></div>
 <p>Returns the XDG config save directory for the current base folder. At import time the module
-creates the user-config and web-cache directories. These helpers only build the path string.</p>
+creates the user-config directory (also the web-cache directory unless <code>MYCROFT_WEB_CACHE</code> is set). These helpers only build the path string.</p>
 <h3 id="get_xdg_data_save_path"><code>get_xdg_data_save_path()</code><a class="headerlink" href="#get_xdg_data_save_path" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_config.locations</span> <span class="kn">import</span> <span class="n">get_xdg_data_save_path</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
