@@ -1667,7 +1667,7 @@ reranker plugin such as <code>ovos-flashrank-reranker-plugin</code> (no OVOS org
 </div>
 <hr />
 <h2 id="common-configuration-keys">Common Configuration Keys<a class="headerlink" href="#common-configuration-keys" title="Permanent link">&para;</a></h2>
-<p>Model loading happens in <code>GGUFChatEngine</code>, which the other engines delegate to.</p>
+<p>Model loading happens in <code>GGUFChatEngine</code>, which the other engines delegate to, except <code>GGUFEmbeddings</code>: it loads its own model, and its <code>model</code> defaults to <code>"labse"</code>.</p>
 <table>
 <thead>
 <tr>

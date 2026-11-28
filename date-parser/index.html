@@ -1749,7 +1749,7 @@
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">nice_time</span><span class="p">(</span><span class="n">datetime</span><span class="p">(</span><span class="mi">2024</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>   <span class="c1"># &quot;three o&#39;clock&quot;</span>
 </span></code></pre></div>
-<p>Every function takes an explicit <code>lang</code> (BCP-47 code). The readers <code>extract_datetime</code> and <code>extract_duration</code> go through the <code>chronologia</code> library for every language in the set <code>CHRONOLOGIA_LOCALES</code>. For a language outside that set, <code>extract_datetime</code> falls back to the <a href="https://dateparser.readthedocs.io/en/latest/">dateparser</a> library, and <code>extract_duration</code> returns <code>(None, text)</code>. Only the <code>nice_*</code> writers are local to <code>ovos-date-parser</code>. They fall back to a generic English-style implementation when a language-specific one is missing.</p>
+<p>Every function takes an explicit <code>lang</code> (BCP-47 code). The readers <code>extract_datetime</code> and <code>extract_duration</code> go through the <code>chronologia</code> library for every language in the set <code>CHRONOLOGIA_LOCALES</code>. For a language outside that set, <code>extract_datetime</code> falls back to the <a href="https://dateparser.readthedocs.io/en/latest/">dateparser</a> library, and <code>extract_duration</code> returns <code>(None, text)</code>. Only the <code>nice_*</code> writers are local to <code>ovos-date-parser</code>. For a language with no implementation they raise <code>NotImplementedError</code>, except <code>nice_weekday</code>, which returns English.</p>
 <p><code>ovos-date-parser</code> also re-exports <code>extract_timespan</code> and <code>explain</code> from <code>chronologia</code>, the reckoning core (astronomical dates, calendars, eras, cycles).</p>
 <h2 id="features">Features<a class="headerlink" href="#features" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1857,8 +1857,8 @@ time expressions.</p>
 <td>an</td>
 <td>yes</td>
 <td>yes</td>
-<td>WIP</td>
-<td>yes</td>
+<td>no</td>
+<td>no</td>
 </tr>
 <tr>
 <td>ar</td>
@@ -1948,8 +1948,8 @@ time expressions.</p>
 <td>fy</td>
 <td>yes</td>
 <td>yes</td>
-<td>WIP</td>
-<td>yes</td>
+<td>no</td>
+<td>no</td>
 </tr>
 <tr>
 <td>gl</td>
@@ -1981,14 +1981,14 @@ time expressions.</p>
 </tr>
 <tr>
 <td>id</td>
-<td>yes</td>
+<td>no</td>
 <td>yes</td>
 <td>WIP</td>
 <td>yes</td>
 </tr>
 <tr>
 <td>ms</td>
-<td>yes</td>
+<td>no</td>
 <td>yes</td>
 <td>WIP</td>
 <td>yes</td>
@@ -2075,8 +2075,8 @@ time expressions.</p>
 <h3 id="if-your-language-is-not-listed">If your language is not listed<a class="headerlink" href="#if-your-language-is-not-listed" title="Permanent link">&para;</a></h3>
 <p><code>extract_datetime</code> falls back to the <a href="https://dateparser.readthedocs.io/en/latest/">dateparser</a>
 library for a language outside <code>CHRONOLOGIA_LOCALES</code>, so it still returns a result rather
-than raising. <code>extract_duration</code> returns <code>(None, text)</code> for such a language. The <code>nice_*</code> formatters (<code>nice_time</code>, <code>nice_date</code>, <code>nice_relative_time</code>, ...) fall
-back to a generic, English-style implementation when no language-specific one exists.</p>
+than raising. <code>extract_duration</code> returns <code>(None, text)</code> for such a language. The <code>nice_*</code> formatters (<code>nice_time</code>, <code>nice_date</code>, <code>nice_relative_time</code>, ...) raise
+<code>NotImplementedError</code> for a language with no implementation.</p>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h2>
 <h3 id="date-and-time-extraction">Date and Time Extraction<a class="headerlink" href="#date-and-time-extraction" title="Permanent link">&para;</a></h3>
 <p>Extract specific dates and times from a phrase. This function identifies date-related terms in natural language and

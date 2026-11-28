@@ -2048,7 +2048,7 @@ servers entirely: fully offline plugins exist for everything.</p>
 <p><code>start_translate_server()</code> loads the plugins and returns <code>(app, engine)</code> where <code>app</code> is a FastAPI application. You run it with <code>uvicorn</code> (the <code>ovos-translate-server</code> CLI does exactly this). The translate and detect plugins receive their own section from <code>mycroft.conf</code> — <code>translation.&lt;plugin&gt;</code> and <code>language_detection.&lt;plugin&gt;</code> respectively — falling back to <code>{}</code> when nothing is configured, so model paths and other plugin settings in <code>mycroft.conf</code> are honored.</p>
 <hr />
 <h2 id="http-api-endpoints">HTTP API Endpoints<a class="headerlink" href="#http-api-endpoints" title="Permanent link">&para;</a></h2>
-<p>All endpoints accept <code>GET</code> requests. There is no authentication.</p>
+<p>The native endpoints accept <code>GET</code> requests. The vendor-compatible routers and <code>/mcp</code> use <code>POST</code>. There is no authentication.</p>
 <h3 id="get-status"><code>GET /status</code><a class="headerlink" href="#get-status" title="Permanent link">&para;</a></h3>
 <p>Health check. Returns the translation plugin name and its supported languages.</p>
 <p>Response (JSON):
@@ -2122,7 +2122,7 @@ servers entirely: fully offline plugins exist for everything.</p>
 </tr>
 </tbody>
 </table>
-<p>Response: translated string, returned directly from <code>LanguageTranslator.translate(utterance, target=lang)</code>.</p>
+<p>Response: translated string, from <code>LanguageTranslator.translate(utterance, target=lang)</code>. When a detector is set, the server first detects the source language and passes it as <code>source</code>.</p>
 <p>Example:
 <div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>GET /translate/en/o meu nome é Casimiro
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>→ &quot;my name is Casimiro&quot;
@@ -2159,9 +2159,9 @@ servers entirely: fully offline plugins exist for everything.</p>
 </span></code></pre></div></p>
 <hr />
 <h3 id="get-utcp"><code>GET /utcp</code><a class="headerlink" href="#get-utcp" title="Permanent link">&para;</a></h3>
-<p>Returns the UTCP (Universal Tool Calling Protocol) manual describing every HTTP endpoint. UTCP-compatible agents can use it to discover and invoke the translation tools. No extra dependency is required.</p>
+<p>Returns the UTCP (Universal Tool Calling Protocol) manual describing the native HTTP endpoints. UTCP-compatible agents can use it to discover and invoke the translation tools. No extra dependency is required.</p>
 <h3 id="error-responses">Error responses<a class="headerlink" href="#error-responses" title="Permanent link">&para;</a></h3>
-<p>Every endpoint reports failures as JSON <code>{"error": "&lt;ExceptionType&gt;", "detail": "&lt;message&gt;"}</code>:</p>
+<p>A <code>ValueError</code> or <code>RuntimeError</code> gives a JSON reply <code>{"error": "&lt;ExceptionType&gt;", "detail": "&lt;message&gt;"}</code>:</p>
 <table>
 <thead>
 <tr>
@@ -2180,7 +2180,7 @@ servers entirely: fully offline plugins exist for everything.</p>
 </tr>
 <tr>
 <td><strong>500</strong></td>
-<td>Any other unexpected failure.</td>
+<td>Any other unexpected failure. The reply is plain text <code>Internal Server Error</code>, not JSON.</td>
 </tr>
 </tbody>
 </table>
@@ -2268,7 +2268,7 @@ from <code>mycroft.conf</code> via <code>Configuration()</code>, empty when unse
 <hr />
 <h2 id="gotchas">Gotchas<a class="headerlink" href="#gotchas" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>All endpoints are <code>GET</code> with the text in the URL path.</strong> Long or special-character utterances must be URL-encoded by the client. There is no request body and no authentication. Don't expose this server directly to untrusted networks. Front it with a reverse proxy.</li>
+<li><strong>The native endpoints are <code>GET</code> with the text in the URL path.</strong> Long or special-character utterances must be URL-encoded by the client. They take no request body, and no endpoint has authentication. Don't expose this server directly to untrusted networks. Front it with a reverse proxy.</li>
 <li>MCP mounts at <code>/mcp</code> on the same HTTP server and port (<code>9686</code>) only when the server starts
   with the <code>--mcp</code> flag and the <code>mcp</code> extra is installed. The extra alone does not
   auto-mount the endpoint. The standalone MCP-only process (<code>python -m
