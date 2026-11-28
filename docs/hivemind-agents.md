@@ -120,12 +120,10 @@ of the admin CLI.
     utterance topics as an utterance, and a satellite sends one of them. Grant
     both, so that the hub admits an older and a newer satellite.
 
-    The whitelist covers both directions. A satellite sends an utterance
-    and receives `speak`, `speak:b64_audio.response`, `mycroft.audio.play_sound`
-    and `ovos.utterance.handled`, so a client granted only what it sends will
-    talk to the hub and hear nothing back. Messages the hub addresses to one
-    connection by name bypass the whitelist; the ones a bridge infers from
-    session ownership, which is how a spoken reply reaches a satellite, do not.
+    The whitelist gates only what a client sends: it lists the message types the
+    client may inject onto the agent bus (`MessageTypeACLPolicy`). Replies such as
+    `speak` are not filtered; the agent sends each one to the peer that the
+    message's `context.destination` names.
 
 **2. Start the server:**
 
@@ -156,7 +154,7 @@ hivemind-client set-identity --key <access_key> --password <password> --host <ho
 ```
 
 Use the access key and password printed by `add-client` in step 1. `set-identity` needs at
-least one of `--key`, `--password` or `--siteid`. Give `--host` a bare hostname or IP address, not a URL. The port is stored separately, so a `ws://host:port` value is accepted without complaint and then builds a malformed address at connect time.
+least one of `--key`, `--password`, `--siteid`, `--host` or `--port`. Give `--host` a bare hostname or IP address, not a URL. The port is stored separately, so a `ws://host:port` value is accepted without complaint and then builds a malformed address at connect time.
 
 After `set-identity`, clients (and the [solver](#using-hivemind-as-a-solver) below) can connect
 without being handed connection details each time.
@@ -226,7 +224,7 @@ Installs as `hivemind-player-protocol` from the
 [`hivemind-media-player`](https://github.com/JarbasHiveMind/hivemind-media-player) repo, and
 registers the `hivemind-player-agent-plugin` entry point under the `hivemind.agent.protocol`
 group. The package name, the repo name and the plugin id all differ, so
-`pip install hivemind-player-agent-plugin` finds nothing. Set `agent_protocol.module` to it and the node runs `ovos-audio` and OCP as a remote
+`pip install hivemind-player-agent-plugin` finds nothing. Set `agent_protocol.module` to it and the node runs `ovos-media` for playback (and `ovos-audio` for TTS only) as a remote
 media renderer. Any OCP-speaking client can send it play/pause/seek commands over HiveMind. It
 answers no natural-language queries; a `natural_language_query` yields only the end-of-query
 sentinel.

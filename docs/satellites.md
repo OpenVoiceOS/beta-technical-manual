@@ -146,7 +146,7 @@ separate project with its own protocol and docs.
         described here, so a satellite from the stable channel connects to nothing here.
         [HiveMind agents](hivemind-agents.md) explains why.
 
-2. Provision each satellite with its own access key: `hivemind-core add-client`. A new client's message-type whitelist is empty and denies everything, so grant what the satellite sends and what it receives with `hivemind-core allow-msg`, or it will connect and stay mute. See [HiveMind agents](hivemind-agents.md) for the list.
+2. Provision each satellite with its own access key: `hivemind-core add-client`. A new client's message-type whitelist is empty and denies everything, so grant the message types the satellite sends with `hivemind-core allow-msg`, or it will connect and stay mute. See [HiveMind agents](hivemind-agents.md) for the list.
 3. On each satellite, install the client and store the key. The distribution is
     `hivemind-bus-client`. The repository is `hivemind-websocket-client`.
 

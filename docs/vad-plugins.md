@@ -65,7 +65,7 @@ You can configure the VAD plugin in your `mycroft.conf`. The example below uses
 
 ## Choosing a VAD engine
 
-- **Silero VAD** ([snakers4/silero-vad](https://github.com/snakers4/silero-vad)): a ~2MB
+- **Silero VAD** ([snakers4/silero-vad](https://github.com/snakers4/silero-vad)): a ~0.8MB (the bundled `silero_vad.onnx`)
   neural model, under 1ms per 30ms chunk on one CPU thread, the accuracy pick in noisy
   rooms and the recommended default.
 - **WebRTC VAD** ([py-webrtcvad](https://github.com/wiseman/py-webrtcvad)): the classical
@@ -292,7 +292,7 @@ Detailed per-plugin configuration for the same roster listed in
     `ovos-vad-plugin-silero` registers a second entry point, `ovos-ww-verifier-silero`
     (`opm.wake_word.verifier`), which re-checks that a wake word activation actually
     contains speech before waking. It works as a "noise filter" that cuts false wakes.
-    It has its own `threshold` (default `0.1`). See the Pre-Wake VAD blog post below.
+    It has its own `threshold`: the plugin default is `0.5`, and the shipped config sets `0.1`. The shipped config disables this verifier, because the listener's pre-wake VAD gate (`vad_pre_wake_enabled`, on by default) does the same job. See the Pre-Wake VAD blog post below.
 
 ---
 

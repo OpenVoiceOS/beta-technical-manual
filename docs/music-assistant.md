@@ -8,7 +8,7 @@
 
 | Direction | What it does | Status |
 |---|---|---|
-| **OVOS plays media through MA** | An OVOS assistant searches and plays music/radio/podcasts via a running Music Assistant server | All three pieces public and on PyPI as alpha releases (see below) |
+| **OVOS plays media through MA** | An OVOS assistant searches and plays music/radio/podcasts via a running Music Assistant server | Both pieces public and on PyPI as alpha releases (see below) |
 | **MA loads out-of-tree providers** | A Music Assistant server loads community-maintained providers not shipped with MA itself | [`music-assistant-plugin-manager`](https://github.com/TigreGotico/music-assistant-plugin-manager), public and on PyPI |
 | **MA streams to an OVOS device** | Music Assistant sees an OVOS-powered device as a playback endpoint, browses its library, and streams to it | Via `hivemind-media-player` + Home Assistant's Music Assistant integration; see below |
 
@@ -16,7 +16,7 @@
 
 ## Direction 1: OVOS plays media through Music Assistant
 
-Three pieces work together, all named after the [OCP media stack](ovos-media.md):
+Two pieces work together, all named after the [OCP media stack](ovos-media.md):
 
 - **[`ovos-media-provider-mass`](https://github.com/OpenVoiceOS/ovos-media-provider-mass)**
   (public, PyPI): the catalog/search half, loaded by the [OCP pipeline](ocp-pipeline.md#mediaprovider-plugins).
@@ -59,8 +59,7 @@ since it's the same bus messages regardless of what runs behind it. Two options:
   not just playback.
 - **[`hivemind-player-protocol`](https://github.com/JarbasHiveMind/hivemind-media-player)**:
   a lighter HiveMind agent plugin for when you only want playback and don't want to run
-  full `ovos-core`. It embeds the legacy `ovos-audio` service, not
-  [`ovos-media`](ovos-media.md), and its status query does not report real player state.
+  full `ovos-core`. It embeds [`ovos-media`](ovos-media.md) for playback and uses `ovos-audio` only for TTS, and its status query does not report real player state.
 
 Home Assistant needs an **admin** client to reach the device's real `"default"` session
 instead of an isolated one translated away from it (see
@@ -75,6 +74,15 @@ hivemind-core allow-msg "ovos.common_play.stop" <NODE_ID>
 hivemind-core allow-msg "ovos.common_play.next" <NODE_ID>
 hivemind-core allow-msg "ovos.common_play.previous" <NODE_ID>
 hivemind-core allow-msg "speak" <NODE_ID>
+hivemind-core allow-msg "ovos.common_play.status" <NODE_ID>
+hivemind-core allow-msg "ovos.common_play.player.status" <NODE_ID>
+hivemind-core allow-msg "ovos.common_play.track_info" <NODE_ID>
+hivemind-core allow-msg "ovos.common_play.get_track_length" <NODE_ID>
+hivemind-core allow-msg "ovos.common_play.get_track_position" <NODE_ID>
+hivemind-core allow-msg "ovos.common_play.playlist.queue" <NODE_ID>
+for t in set get increase decrease mute unmute; do
+  hivemind-core allow-msg "mycroft.volume.$t" <NODE_ID>
+done
 ```
 
 [`hivemind-homeassistant`](https://github.com/JarbasHiveMind/hivemind-homeassistant)

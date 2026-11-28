@@ -17,7 +17,7 @@ class WeatherCardSkill(OVOSSkill):
 
         self.gui["temperature"] = temperature
         self.gui["condition"] = "Sunny"
-        self.gui.show_page("weather.qml", override_idle=30)
+        self.gui.show_page("weather", override_idle=30)
 
         self.speak_dialog("weather", {"temp": temperature})
 

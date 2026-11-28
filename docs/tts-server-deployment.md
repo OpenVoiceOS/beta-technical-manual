@@ -101,7 +101,7 @@ Config keys:
 
 ## Docker Deployment
 
-A working `Dockerfile` follows. The server has no ready-made Docker *Compose* setup.
+The `ovos-tts-server` repository ships its own `Dockerfile` and `docker-compose.yml` (image `ghcr.io/openvoiceos/ovos-tts-server:dev`, host port 8080 to container port 9666). A minimal `Dockerfile` follows.
 
 !!! tip "Some TTS plugins ship their own Docker image"
     A few TTS plugin repositories (for example the eSpeak NG, S.A.M., and Mimic engines)

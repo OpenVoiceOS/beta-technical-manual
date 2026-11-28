@@ -28,7 +28,7 @@ and returns the strongest reply.
 
 ## Quick start
 
-It ships with `ovos-core`, but can be installed standalone:
+It ships with the `ovos-core[plugins]` extra, and can be installed standalone:
 
 ```bash
 pip install ovos-common-query-pipeline-plugin
