@@ -1540,7 +1540,7 @@ is present <em>and</em> resolves to a valid language:</p>
 <h3 id="validation-against-valid_langs">Validation against <code>valid_langs</code><a class="headerlink" href="#validation-against-valid_langs" title="Permanent link">&para;</a></h3>
 <p>Each candidate above is validated against the enabled-language list before it is accepted. That list is taken from <code>message.context["valid_langs"]</code> if the source provided one, otherwise from <code>get_valid_languages()</code> (i.e. <code>lang</code> + <code>secondary_langs</code> in <code>mycroft.conf</code>). OVOS uses the <code>closest_lang</code> helper (from <code>ovos_spec_tools</code>) to find the closest match:</p>
 <ul>
-<li>If a candidate matches an enabled language within a "distance" of <code>10</code> (standard regional difference, e.g. <code>en-au</code> ↔ <code>en-us</code>), that enabled language is used.</li>
+<li>If a candidate matches an enabled language within a "distance" of <code>10</code> (standard regional difference, e.g. <code>en-au</code> ↔ <code>en-us</code>), the candidate is accepted. OVOS keeps the candidate tag itself (for example <code>en-AU</code>), not the enabled tag it matched.</li>
 <li>If a candidate does not match, it is <strong>skipped</strong> (a warning is logged) and the next priority key is tried.</li>
 </ul>
 <hr />
