@@ -1834,12 +1834,10 @@ last argument is the client id:</p>
 <p>The hub admits a client on the exact topic that it sends. It treats both
 utterance topics as an utterance, and a satellite sends one of them. Grant
 both, so that the hub admits an older and a newer satellite.</p>
-<p>The whitelist covers both directions. A satellite sends an utterance
-and receives <code>speak</code>, <code>speak:b64_audio.response</code>, <code>mycroft.audio.play_sound</code>
-and <code>ovos.utterance.handled</code>, so a client granted only what it sends will
-talk to the hub and hear nothing back. Messages the hub addresses to one
-connection by name bypass the whitelist; the ones a bridge infers from
-session ownership, which is how a spoken reply reaches a satellite, do not.</p>
+<p>The whitelist gates only what a client sends: it lists the message types the
+client may inject onto the agent bus (<code>MessageTypeACLPolicy</code>). Replies such as
+<code>speak</code> are not filtered; the agent sends each one to the peer that the
+message's <code>context.destination</code> names.</p>
 </div>
 <p><strong>2. Start the server:</strong></p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>hivemind-core<span class="w"> </span>listen<span class="w">           </span><span class="c1"># start listening for HiveMind connections</span>
@@ -1862,7 +1860,7 @@ issued in step 1. This step makes everything else work:</p>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>hivemind-client<span class="w"> </span>set-identity<span class="w"> </span>--key<span class="w"> </span>&lt;access_key&gt;<span class="w"> </span>--password<span class="w"> </span>&lt;password&gt;<span class="w"> </span>--host<span class="w"> </span>&lt;hostname-or-ip&gt;<span class="w"> </span>--port<span class="w"> </span><span class="m">5678</span>
 </span></code></pre></div>
 <p>Use the access key and password printed by <code>add-client</code> in step 1. <code>set-identity</code> needs at
-least one of <code>--key</code>, <code>--password</code> or <code>--siteid</code>. Give <code>--host</code> a bare hostname or IP address, not a URL. The port is stored separately, so a <code>ws://host:port</code> value is accepted without complaint and then builds a malformed address at connect time.</p>
+least one of <code>--key</code>, <code>--password</code>, <code>--siteid</code>, <code>--host</code> or <code>--port</code>. Give <code>--host</code> a bare hostname or IP address, not a URL. The port is stored separately, so a <code>ws://host:port</code> value is accepted without complaint and then builds a malformed address at connect time.</p>
 <p>After <code>set-identity</code>, clients (and the <a href="#using-hivemind-as-a-solver">solver</a> below) can connect
 without being handed connection details each time.</p>
 <p><strong>4. Verify the satellite actually connected.</strong> Run this on the client after <code>set-identity</code>:</p>
@@ -1911,7 +1909,7 @@ key holding its config.</p>
 <a href="https://github.com/JarbasHiveMind/hivemind-media-player"><code>hivemind-media-player</code></a> repo, and
 registers the <code>hivemind-player-agent-plugin</code> entry point under the <code>hivemind.agent.protocol</code>
 group. The package name, the repo name and the plugin id all differ, so
-<code>pip install hivemind-player-agent-plugin</code> finds nothing. Set <code>agent_protocol.module</code> to it and the node runs <code>ovos-audio</code> and OCP as a remote
+<code>pip install hivemind-player-agent-plugin</code> finds nothing. Set <code>agent_protocol.module</code> to it and the node runs <code>ovos-media</code> for playback (and <code>ovos-audio</code> for TTS only) as a remote
 media renderer. Any OCP-speaking client can send it play/pause/seek commands over HiveMind. It
 answers no natural-language queries; a <code>natural_language_query</code> yields only the end-of-query
 sentinel.</p>

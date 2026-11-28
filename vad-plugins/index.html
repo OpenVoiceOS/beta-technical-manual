@@ -1979,7 +1979,7 @@ VAD only has to classify one chunk as speech/silence, not decode it.</p>
 <hr />
 <h2 id="choosing-a-vad-engine">Choosing a VAD engine<a class="headerlink" href="#choosing-a-vad-engine" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Silero VAD</strong> (<a href="https://github.com/snakers4/silero-vad">snakers4/silero-vad</a>): a ~2MB
+<li><strong>Silero VAD</strong> (<a href="https://github.com/snakers4/silero-vad">snakers4/silero-vad</a>): a ~0.8MB (the bundled <code>silero_vad.onnx</code>)
   neural model, under 1ms per 30ms chunk on one CPU thread, the accuracy pick in noisy
   rooms and the recommended default.</li>
 <li><strong>WebRTC VAD</strong> (<a href="https://github.com/wiseman/py-webrtcvad">py-webrtcvad</a>): the classical
@@ -2188,7 +2188,7 @@ construct it yourself with your config dict.</p>
 <p><code>ovos-vad-plugin-silero</code> registers a second entry point, <code>ovos-ww-verifier-silero</code>
 (<code>opm.wake_word.verifier</code>), which re-checks that a wake word activation actually
 contains speech before waking. It works as a "noise filter" that cuts false wakes.
-It has its own <code>threshold</code> (default <code>0.1</code>). See the Pre-Wake VAD blog post below.</p>
+It has its own <code>threshold</code>: the plugin default is <code>0.5</code>, and the shipped config sets <code>0.1</code>. The shipped config disables this verifier, because the listener's pre-wake VAD gate (<code>vad_pre_wake_enabled</code>, on by default) does the same job. See the Pre-Wake VAD blog post below.</p>
 </div>
 <hr />
 <hr />

@@ -1798,7 +1798,7 @@ described here, so a satellite from the stable channel connects to nothing here.
 </div>
 </li>
 <li>
-<p>Provision each satellite with its own access key: <code>hivemind-core add-client</code>. A new client's message-type whitelist is empty and denies everything, so grant what the satellite sends and what it receives with <code>hivemind-core allow-msg</code>, or it will connect and stay mute. See <a href="../hivemind-agents/">HiveMind agents</a> for the list.</p>
+<p>Provision each satellite with its own access key: <code>hivemind-core add-client</code>. A new client's message-type whitelist is empty and denies everything, so grant the message types the satellite sends with <code>hivemind-core allow-msg</code>, or it will connect and stay mute. See <a href="../hivemind-agents/">HiveMind agents</a> for the list.</p>
 </li>
 <li>
 <p>On each satellite, install the client and store the key. The distribution is

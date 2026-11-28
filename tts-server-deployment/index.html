@@ -1765,7 +1765,7 @@ A client consuming a different MCP server (like <code>ovos-mcp-toolbox</code>, s
 </tbody>
 </table>
 <h2 id="docker-deployment">Docker Deployment<a class="headerlink" href="#docker-deployment" title="Permanent link">&para;</a></h2>
-<p>A working <code>Dockerfile</code> follows. The server has no ready-made Docker <em>Compose</em> setup.</p>
+<p>The <code>ovos-tts-server</code> repository ships its own <code>Dockerfile</code> and <code>docker-compose.yml</code> (image <code>ghcr.io/openvoiceos/ovos-tts-server:dev</code>, host port 8080 to container port 9666). A minimal <code>Dockerfile</code> follows.</p>
 <div class="admonition tip">
 <p class="admonition-title">Some TTS plugins ship their own Docker image</p>
 <p>A few TTS plugin repositories (for example the eSpeak NG, S.A.M., and Mimic engines)

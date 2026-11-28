@@ -1535,7 +1535,7 @@ single combined install; pick the direction that matches what you want.</p>
 <tr>
 <td><strong>OVOS plays media through MA</strong></td>
 <td>An OVOS assistant searches and plays music/radio/podcasts via a running Music Assistant server</td>
-<td>All three pieces public and on PyPI as alpha releases (see below)</td>
+<td>Both pieces public and on PyPI as alpha releases (see below)</td>
 </tr>
 <tr>
 <td><strong>MA loads out-of-tree providers</strong></td>
@@ -1551,7 +1551,7 @@ single combined install; pick the direction that matches what you want.</p>
 </table>
 <hr />
 <h2 id="direction-1-ovos-plays-media-through-music-assistant">Direction 1: OVOS plays media through Music Assistant<a class="headerlink" href="#direction-1-ovos-plays-media-through-music-assistant" title="Permanent link">&para;</a></h2>
-<p>Three pieces work together, all named after the <a href="../ovos-media/">OCP media stack</a>:</p>
+<p>Two pieces work together, all named after the <a href="../ovos-media/">OCP media stack</a>:</p>
 <ul>
 <li><strong><a href="https://github.com/OpenVoiceOS/ovos-media-provider-mass"><code>ovos-media-provider-mass</code></a></strong>
   (public, PyPI): the catalog/search half, loaded by the <a href="../ocp-pipeline/#mediaprovider-plugins">OCP pipeline</a>.
@@ -1591,8 +1591,7 @@ since it's the same bus messages regardless of what runs behind it. Two options:
   not just playback.</li>
 <li><strong><a href="https://github.com/JarbasHiveMind/hivemind-media-player"><code>hivemind-player-protocol</code></a></strong>:
   a lighter HiveMind agent plugin for when you only want playback and don't want to run
-  full <code>ovos-core</code>. It embeds the legacy <code>ovos-audio</code> service, not
-  <a href="../ovos-media/"><code>ovos-media</code></a>, and its status query does not report real player state.</li>
+  full <code>ovos-core</code>. It embeds <a href="../ovos-media/"><code>ovos-media</code></a> for playback and uses <code>ovos-audio</code> only for TTS, and its status query does not report real player state.</li>
 </ul>
 <p>Home Assistant needs an <strong>admin</strong> client to reach the device's real <code>"default"</code> session
 instead of an isolated one translated away from it (see
@@ -1605,6 +1604,15 @@ instead of an isolated one translated away from it (see
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.next&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.previous&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;speak&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.status&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.player.status&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.track_info&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.get_track_length&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.get_track_position&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.playlist.queue&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="k">for</span><span class="w"> </span>t<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>get<span class="w"> </span>increase<span class="w"> </span>decrease<span class="w"> </span>mute<span class="w"> </span>unmute<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">  </span>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;mycroft.volume.</span><span class="nv">$t</span><span class="s2">&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="k">done</span>
 </span></code></pre></div>
 <p><a href="https://github.com/JarbasHiveMind/hivemind-homeassistant"><code>hivemind-homeassistant</code></a>
 connects to <code>hivemind-core</code> with those credentials and, once you pick "Media Player" as
