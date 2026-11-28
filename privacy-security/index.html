@@ -1736,8 +1736,13 @@ to a network you don't control, or install a skill whose source you haven't vett
 </tr>
 <tr>
 <td>Wake word</td>
-<td><code>ovos-ww-plugin-precise-onnx</code> (or <code>precise-lite</code>), running fully on-device</td>
+<td><code>ovos-ww-plugin-precise-onnx</code>, with WakeForge and then Vosk as fallbacks, all running fully on-device</td>
 <td><strong>Yes</strong>, once the model file is downloaded on first run</td>
+</tr>
+<tr>
+<td>Sample upload</td>
+<td>Off: <code>open_data.ww_urls</code> and <code>open_data.stt_urls</code> are empty. See <a href="#wake-word-and-stt-sample-capture">Wake-word and STT sample capture</a></td>
+<td><strong>Yes</strong>, nothing is sent until you add a URL</td>
 </tr>
 <tr>
 <td>Connectivity checks</td>
@@ -1903,13 +1908,16 @@ connection is at that moment.</p>
 <hr />
 <h2 id="wake-word-and-stt-sample-capture">Wake-word and STT sample capture<a class="headerlink" href="#wake-word-and-stt-sample-capture" title="Permanent link">&para;</a></h2>
 <p><code>ovos-dinkum-listener</code> can capture the audio samples it hears — wake-word
-detections and transcribed utterances — but only to <strong>local disk</strong>, gated by the
+detections and transcribed utterances — to <strong>local disk</strong>, gated by the
 <code>listener.record_wake_words</code> and <code>listener.save_utterances</code> config keys (both
-off by default). No upload path exists: nothing recorded ever leaves the device.</p>
-<p>An opt-in donation mechanism that would have uploaded captured samples to an
-<a href="https://github.com/OpenVoiceOS/ovos-opendata-server">ovos-opendata-server</a> instance
-was proposed in <a href="https://github.com/OpenVoiceOS/ovos-config/pull/278">ovos-config#278</a>
-and closed without merging. No upload mechanism exists or is pending.</p>
+off by default).</p>
+<p>The listener also has an opt-in upload (<code>ovos_dinkum_listener/opendata.py</code>). It sends each
+wake-word sample to every URL in <code>open_data.ww_urls</code>, and each utterance's audio and
+transcript to every URL in <code>open_data.stt_urls</code>, for example an
+<a href="https://github.com/OpenVoiceOS/ovos-opendata-server">ovos-opendata-server</a> instance. It
+sends <code>open_data.api_key</code> as the <code>X-API-Key</code> header when set. The upload does not depend on
+the two local-capture keys. The shipped configuration has no <code>ww_urls</code> or <code>stt_urls</code>, so
+nothing is uploaded until you add a URL.</p>
 <hr />
 <h2 id="what-is-written-to-disk">What is written to disk<a class="headerlink" href="#what-is-written-to-disk" title="Permanent link">&para;</a></h2>
 <p>Separate from what goes over the network, the listener can write captured audio to

@@ -1748,9 +1748,10 @@ of date. Check the behavior against the code or the
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Many events have a legacy <code>mycroft.*</code>/bare name alongside a spec <code>ovos.*</code> name. Only
-one of the two goes on the wire, and each connected client's bus library locally
-re-dispatches it under the other name too, so a handler on either name receives it
+<p>Many events have a legacy <code>mycroft.*</code>/bare name alongside a spec <code>ovos.*</code> name. An emit
+under the spec name also puts a legacy twin frame on the wire by default (<code>wire_legacy_twins</code>).
+An emit under the legacy name puts one frame on the wire, and each client's bus library
+re-dispatches it under the spec name, so a handler on either name receives it
 (see <a href="../bus-namespace-migration/#namespace-migration">Bus Service: namespace migration</a>). Use the
 spec name in the code you write. The legacy bridge is a transition layer, and the
 kill-switch pull request
@@ -1976,22 +1977,22 @@ removes it. The tables below show both names where applicable.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>ovos.skills.fallback.register</code></td>
+<td><code>ovos.skills.fallback.register</code> (spec: <code>ovos.fallback.register</code>)</td>
 <td><code>handle_register_fallback</code></td>
 <td>Register a skill as a fallback handler</td>
 </tr>
 <tr>
-<td><code>ovos.skills.fallback.deregister</code></td>
+<td><code>ovos.skills.fallback.deregister</code> (spec: <code>ovos.fallback.deregister</code>)</td>
 <td><code>handle_deregister_fallback</code></td>
 <td>Remove a fallback handler</td>
 </tr>
 <tr>
-<td><code>ovos.skills.fallback.ping</code></td>
+<td><code>ovos.skills.fallback.ping</code> (spec: <code>ovos.fallback.ping</code>)</td>
 <td><code>_handle_fallback_ack</code> (skill-side)</td>
 <td>Fallback service asks every registered skill whether it can handle the utterance</td>
 </tr>
 <tr>
-<td><code>ovos.skills.fallback.pong</code></td>
+<td><code>ovos.skills.fallback.pong</code> (spec: <code>ovos.fallback.pong</code>)</td>
 <td><code>handle_ack</code> (service-side)</td>
 <td>A skill's reply to the ping, <code>can_handle</code> true/false</td>
 </tr>
@@ -2085,7 +2086,7 @@ shown, and do not translate them by analogy:</p>
 <tr>
 <td><code>&lt;pipeline_id&gt;:global_stop</code> (legacy: <code>stop:global</code>)</td>
 <td>in</td>
-<td>Global-stop dispatch: its handler emits the <code>ovos.stop</code> broadcast (and <code>ovos.utterance.handled</code>)</td>
+<td>Global-stop dispatch: its handler emits the <code>ovos.stop</code> broadcast; the orchestrator then emits <code>ovos.utterance.handled</code></td>
 </tr>
 <tr>
 <td><code>{skill_id}.stop</code></td>
@@ -2173,11 +2174,11 @@ shown, and do not translate them by analogy:</p>
 </tr>
 <tr>
 <td><code>gui.page.delete</code> / <code>gui.page.delete.all</code></td>
-<td>Remove page(s) from the namespace</td>
+<td>Remove page(s) from the namespace. <code>ovos-bus-client</code> emits it; the <code>ovos-gui</code> dev branch has no handler</td>
 </tr>
 <tr>
 <td><code>gui.event.send</code></td>
-<td>Send a custom event into the namespace</td>
+<td>Send a custom event into the namespace. <code>ovos-bus-client</code> emits it; the <code>ovos-gui</code> dev branch has no handler</td>
 </tr>
 <tr>
 <td><code>gui.clear.namespace</code></td>
@@ -2208,7 +2209,7 @@ status, SEI queries), see
 <tr>
 <td><code>ovos.common_play.play_search</code></td>
 <td>in</td>
-<td>Skill dispatch label for a matched "play X" intent</td>
+<td>Bus command: the pipeline plugin searches and plays the best match. The matched "play X" intent is <code>ocp:play</code></td>
 </tr>
 <tr>
 <td><code>ovos.common_play.play</code></td>
@@ -2308,7 +2309,7 @@ status, SEI queries), see
 <tr>
 <td><code>ovos.common_play.search.start</code> / <code>.search.end</code></td>
 <td>in</td>
-<td>Pipeline plugin brackets a search request; the player uses them to gate busy state</td>
+<td>Pipeline plugin brackets a search request. Only the legacy <code>ovos-ocp-audio-plugin</code> listens; <code>ovos-media</code> does not</td>
 </tr>
 <tr>
 <td><code>ovos.common_play.search.stop</code></td>
@@ -2391,7 +2392,7 @@ status, SEI queries), see
 <tr>
 <td><code>system.factory.reset.ping</code></td>
 <td>out</td>
-<td>Ask registered plugins to run their factory-reset step</td>
+<td>Discovery: plugins with a reset step answer with <code>system.factory.reset.register</code>. The step itself runs on <code>system.factory.reset.phal</code></td>
 </tr>
 <tr>
 <td><code>system.configure.language</code></td>
@@ -2441,7 +2442,8 @@ above (<code>recognizer_loop:record_begin</code>, <code>recognizer_loop:audio_ou
 plugin can react to the utterance lifecycle without going through a skill.</p>
 <h2 id="volume-mute">Volume / mute<a class="headerlink" href="#volume-mute" title="Permanent link">&para;</a></h2>
 <p>Handled by <code>ovos-PHAL-plugin-alsa</code> and <code>ovos-PHAL-plugin-pulseaudio</code> (whichever is loaded
-for the platform's audio stack). <code>ovos-audio</code> also emits <code>mycroft.volume.*</code> on its own
+for the platform's audio stack). Only the pulseaudio plugin handles <code>mycroft.volume.set.gui</code>
+and <code>mycroft.volume.get.sliding.panel</code>. <code>percent</code> is a fraction from 0 to 1. <code>ovos-audio</code> also emits <code>mycroft.volume.*</code> on its own
 startup to normalize the initial volume.</p>
 <table>
 <thead>
@@ -2454,8 +2456,8 @@ startup to normalize the initial volume.</p>
 <tbody>
 <tr>
 <td><code>mycroft.volume.get</code></td>
-<td>in/out</td>
-<td>Query current volume; the same topic carries the reply as a response message with <code>{"percent"}</code></td>
+<td>in</td>
+<td>Query current volume; the reply is <code>mycroft.volume.get.response</code> with <code>{"percent"}</code></td>
 </tr>
 <tr>
 <td><code>mycroft.volume.set</code></td>
@@ -2551,7 +2553,7 @@ scheduled for removal by the open kill-switch pull request
 <a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/272">ovos-bus-client#272</a>: after it
 merges, only the spec names work. Use the table below to move any legacy name in your
 code to its spec name ahead of that.</p>
-<p>The pairs below are the authoritative rename map (<code>ovos_spec_tools</code>'s <code>MIGRATION_MAP</code>). Unless
+<p>The pairs below are from the rename map (<code>ovos_spec_tools</code>'s <code>MIGRATION_MAP</code>). Unless
 marked <strong>shape-changing</strong>, the payload is identical on both topics. Shape-changing pairs are
 reshaped best-effort by the translator and may lose fields, so prefer adopting the spec payload
 directly.</p>
@@ -2568,6 +2570,16 @@ directly.</p>
 <td><code>recognizer_loop:utterance</code></td>
 <td><code>ovos.utterance.handle</code></td>
 <td>transcribed utterance (PIPELINE-1 §9.1)</td>
+</tr>
+<tr>
+<td><code>ovos.skills.fallback.register</code> / <code>.deregister</code></td>
+<td><code>ovos.fallback.register</code> / <code>.deregister</code></td>
+<td>fallback registry (FALLBACK-1 §3)</td>
+</tr>
+<tr>
+<td><code>ovos.skills.fallback.ping</code> / <code>.pong</code></td>
+<td><code>ovos.fallback.ping</code> / <code>.pong</code></td>
+<td>fallback poll (FALLBACK-1 §6.1)</td>
 </tr>
 <tr>
 <td><code>speak</code></td>

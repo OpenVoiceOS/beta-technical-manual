@@ -1806,9 +1806,8 @@ described here, so a satellite from the stable channel connects to nothing here.
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>hivemind-bus-client
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>hivemind-client<span class="w"> </span>set-identity<span class="w"> </span>--key<span class="w"> </span>&lt;access_key&gt;<span class="w"> </span>--password<span class="w"> </span>&lt;password&gt;<span class="w"> </span>--host<span class="w"> </span>&lt;hostname-or-ip&gt;<span class="w"> </span>--port<span class="w"> </span><span class="m">5678</span>
 </span></code></pre></div>
-<p><code>set-identity</code> with no arguments raises: it needs at least one of <code>--key</code>, <code>--password</code>
-or <code>--siteid</code> (<code>--host</code> alone does not
-satisfy the check).</p>
+<p><code>set-identity</code> with no arguments raises: it needs at least one of <code>--key</code>, <code>--password</code>,
+<code>--siteid</code>, <code>--host</code> or <code>--port</code>.</p>
 </li>
 <li>
 <p>Verify with <code>hivemind-client test-identity</code> before trusting the link.</p>
