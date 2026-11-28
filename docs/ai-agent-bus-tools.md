@@ -80,7 +80,7 @@ bus.close()
 {'result': {'sum': 5.0}, 'toolbox_id': 'my-math-tools'}
 ```
 
-A toolbox answers only on its own topic. A call on the shared topic `ovos.persona.tools.call` gets no answer.
+A toolbox also answers on the shared topic `ovos.persona.tools.call` when the payload's `toolbox_id` matches its id (`ovos-plugin-manager` 3.0.1a1 and later).
 
 ## If it fails
 

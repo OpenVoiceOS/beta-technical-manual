@@ -106,10 +106,10 @@ Two listener features also cut false activations with any wake-word engine. The 
     }
     ```
 
-3. Restart OVOS and say the wake word. The first start downloads the small Vosk model for your language, 68 MB for English.
+3. Restart OVOS and say the wake word. The first start downloads the small Vosk model for your language, about 41 MB for English.
 
 !!! warning "Set the check interval, keep the default rule"
-    The plugin transcribes the audio that arrived since its last check. With the default `time_between_checks` of 1 second, a two-word phrase is often cut across two checks: in the measurement below it detected 1 of 7 voices. With 3 seconds, it detected 6 of 7.
+    Version 0.1.10 transcribes only the audio that arrived since its last check. With the default `time_between_checks` of 1 second, a two-word phrase is often cut across two checks: in the measurement below (0.1.10) it detected 1 of 7 voices. With 3 seconds, it detected 6 of 7. Version 0.1.13a1 and later transcribe a rolling window of the last `window_seconds` (default 2) at each check, which reduces this fault. The measurement below was not repeated on that version.
 
     When `samples` is set and `full_vocab` is `false`, which is the default, the plugin limits the recognizer to the words of your phrase. Most speech then comes out as some of those words. The default rule, `equals`, needs the full phrase and nothing else, so this does little harm. With `"rule": "contains"`, a transcript that holds the phrase anywhere fires the wake word. In the measurement below, that rule gave about 1100 false activations an hour. Use `contains` only with `"full_vocab": true`.
 
@@ -117,7 +117,7 @@ Two listener features also cut false activations with any wake-word engine. The 
 
 - Every word of the phrase must be in the vocabulary of the Vosk model. A made-up name cannot be detected.
 - The plugin listens only for the words in `samples`. Add the ways the recognizer writes your phrase, for example `["hey computer", "a computer"]`. Set `"debug": true` and set the listener log level to `DEBUG` to see the text in the listener log.
-- A phrase that falls across two checks can be missed, even with `time_between_checks` at 3.
+- On 0.1.10, a phrase that falls across two checks can be missed, even with `time_between_checks` at 3.
 - Vosk works in each language that has a Vosk model.
 
 ## How they compare

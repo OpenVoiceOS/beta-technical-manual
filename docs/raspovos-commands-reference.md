@@ -1,7 +1,7 @@
 # RaspOVOS Commands Reference
 
 !!! abstract "In a nutshell"
-    When you log in to a raspOVOS device, it prints a welcome banner listing its built-in helper commands. The banner mixes two kinds of command. Most are **raspOVOS-specific shell helpers**, aliases and small scripts baked into the image. Others are standard OVOS console scripts that any install provides, and those are documented in [CLI Tools](cli-tools.md). The tables below give the full reference list. Run `ovos-help` on the device at any time to reprint it. See the [Glossary](glossary.md) for unfamiliar terms.
+    When you log in to a raspOVOS device, it prints a welcome banner listing its built-in helper commands. The banner mixes two kinds of command. Most are **raspOVOS-specific shell helpers**, aliases and small scripts baked into the image. Others are standard OVOS console scripts that any install provides, and those are documented in [CLI Tools](cli-tools.md). The tables below give the full reference list. Run `ovos-help` on the device at any time to reprint the banner, which lists most of these commands. See the [Glossary](glossary.md) for unfamiliar terms.
 
 ---
 
@@ -43,7 +43,6 @@
 **Sound/audio:**
 
 - `ovos-audio-diagnostics`: print the active sound server, sinks, and default output device.
-- `ovos-audio-setup`: interactive audio configuration menu (handy after wiring up a HAT).
 
 **Logs and status:**
 
@@ -59,12 +58,12 @@
 
 - `ovos-commands`: usage examples for the installed skills.
 - `ovos-support`: compile logs into a support package to share when asking for help.
-- `ovos-help`: reprint this command list.
+- `ovos-help`: reprint the welcome banner.
 - `ovos-logo`: print the raspOVOS logo.
 
 !!! note "Audio HAT setup on raspOVOS uses `ovos-i2csound`"
     On raspOVOS, an i2c sound HAT (such as a Respeaker or the Mark 2's SJ201) is detected and
-    configured at boot by the **`ovos-i2csound`** service shipped in the image, which writes the
+    configured at boot by the **`i2csound.service`** unit (script `/usr/libexec/ovos-i2csound`) shipped in the image, which writes the
     detected board to `/etc/OpenVoiceOS/i2c_platform`. This is specific to the raspOVOS image.
     The [ovos-installer](ovos-installer.md) does **not** use it (see
     [Mark 2 Hardware](mark2.md) for the installer's kernel-driver approach).

@@ -328,20 +328,13 @@ If the installer fails, it generates a log file and offers to upload it to [past
 OVOS is a community-driven project, maintained by volunteers. Feedback, bug reports, and patience are welcome.
 
 !!! tip "Check the install without reading logs"
-    Run `systemctl --user status ovos.service` to see whether each unit came up cleanly; it
-    cascades to the individual OVOS services (`PartOf=ovos.service`). Check that before digging
-    through logs.
+    Run `systemctl --user list-units 'ovos*'` to see whether each unit came up cleanly. Check
+    that before digging through logs. `ovos.service` itself is a oneshot meta unit: it reads
+    `active (exited)` even when a child service failed. It passes stop and restart to the
+    child units (`PartOf=ovos.service`), but not their health.
 
-    A healthy unit reads:
-
-    ```text
-    ● ovos.service - OVOS
-         Loaded: loaded (/home/ovos/.config/systemd/user/ovos.service; enabled; preset: enabled)
-         Active: active (running) since ...
-    ```
-
-    `Active: failed`, `activating (auto-restart)`, or a `Loaded: ... disabled` line each mean
-    something is wrong. `active (running)` is the only pass. See
+    A healthy service unit reads `active running`. A `failed` or `activating` unit means
+    something is wrong. See
     [Production Operations](production-operations.md#knowing-when-the-assistant-is-actually-ready)
     for the readiness pattern and the full unit list.
 

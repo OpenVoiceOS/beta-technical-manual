@@ -29,7 +29,7 @@ The pieces:
   by the [OCP pipeline](ocp-pipeline.md) from [OCP skills](ocp-skills.md)), then:
   1. manages the now-playing queue and player state,
   2. runs [stream extractors](ocp-plugins.md),
-  3. exposes the player over [MPRIS](#mpris), and
+  3. can expose the player over [MPRIS](#mpris) (off by default), and
   4. drives the actual audio output through a lower-level audio backend (`mpv`, `vlc`, or
      `simple` in the shipped default order).
 
@@ -121,6 +121,7 @@ OCP is configured as a backend under the `Audio` section of [`mycroft.conf`](con
         "preferred_audio_services": ["mpv", "vlc", "simple"],
         "dbus_type": "session",
         "manage_external_players": false,
+        "disable_mpris": true,
         "active": true
       }
     }
@@ -144,8 +145,10 @@ OCP is configured as a backend under the `Audio` section of [`mycroft.conf`](con
 
 ## MPRIS
 
-OCP exposes the player over **MPRIS** (the standard Linux D-Bus media-control interface), so
-phones, desktops, and physical media keys can see and control playback. With
+OCP can expose the player over **MPRIS** (the standard Linux D-Bus media-control interface), so
+phones, desktops, and physical media keys can see and control playback. The shipped
+configuration sets `"disable_mpris": true`, so MPRIS is off by default. Set
+`"disable_mpris": false` in the OCP backend block to turn it on. With
 `manage_external_players` enabled, OCP can also reach the other direction: voice-controlling
 third-party MPRIS apps (Spotify, a browser) and pausing them when OCP starts its own playback.
 

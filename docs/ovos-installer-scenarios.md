@@ -33,8 +33,8 @@
 
 ## Language Selection
 
-The first screen lets you select your preferred language for the installer's own text, not
-the assistant's spoken language. See [Language Support](lang-support.md) for how the
+The first screen lets you select your preferred language. It sets the installer's own text and
+also the assistant's `lang` in the generated `mycroft.conf`, which also decides the speech plugins. See [Language Support](lang-support.md) for how the
 assistant's language is actually chosen.
 
 Setting the global `lang` key is enough on its own. STT, TTS, and plugins follow it
@@ -270,6 +270,9 @@ audio and no personal identifiers are in this report.
 | `sound_server`         | What PulseAudio or PipeWire used                             |
 | `tuning_enabled`       | Whether the Raspberry Pi tuning feature was used              |
 | `venv`                 | OVOS installed into a Python virtual environment              |
+| `local_speech_capable` | Whether the machine passed the local-speech hardware check     |
+| `stt_engine`           | The STT plugin the install selected                           |
+| `tts_engine`           | The TTS plugin the install selected                           |
 
 ### Ongoing usage telemetry (`share_usage_telemetry`)
 
@@ -293,8 +296,8 @@ Here is a demo of how the process should go if everything works as intended.
 The recording shows a full run of the wizard on a fresh machine, from launching
 `installer.sh` through the summary screen to the final "installation complete"
 message — in order: the language screen, installation method, release channel,
-profile, feature selection, Raspberry Pi tuning, the two telemetry prompts, the
-summary confirmation, and then the unattended install itself. Each of those screens
+profile, feature selection, speech engine, Raspberry Pi tuning, the summary
+confirmation, the two telemetry prompts (skipped on an existing install), and then the unattended install itself. Each of those screens
 is described with a screenshot above, so the recording adds pacing,
 not information.
 
