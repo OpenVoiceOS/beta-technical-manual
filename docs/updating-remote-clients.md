@@ -43,9 +43,11 @@ The ecosystem-wide dependency swap landed at `b1a9d39e16` (2023-04-11) in
 
 A template-based GUI wire protocol (OVOS-GUI-1 §3-4: `gui.value.set` +
 `gui.page.show` with a `PageTemplates` enum and `show_*` helpers) is being
-built on unmerged `ovos-bus-client` branches. None of it is on `dev`. The
-`GUIInterface` and `EnclosureAPI` wire behavior does not change, and
-no migration is necessary. Read the `ovos-bus-client` release notes
+built on unmerged `ovos-bus-client` branches. One GUI wire change is on `dev`
+([ovos-bus-client#397](https://github.com/OpenVoiceOS/ovos-bus-client/pull/397)): each GUI
+message carries the context of the message that caused it, with `skill_id`. A remote GUI
+client that reads the message context gets these fields. A client that ignores the context
+needs no change. Read the `ovos-bus-client` release notes
 before you depend on the template primitives.
 
 ### HiveMind agent protocol and messagebus-solver removed from ovos-bus-client

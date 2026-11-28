@@ -150,7 +150,7 @@ The following Python scripts are checked out from this repo at workflow run time
 
 ### `scripts/_version_utils.py`
 
-Shared version-block parsing utilities imported by all other scripts.
+Shared version-block parsing utilities, imported by the version, release and repo-health scripts.
 
 **Key functions:**
 

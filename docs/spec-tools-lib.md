@@ -23,7 +23,7 @@
 describe. Do not reimplement template expansion, resource
 loading, or language matching: copies drift and bring back old bugs.
 Depend on this package. It
-is dependency-light (the core has **no dependencies**) and tracks the specs
+is dependency-light (the core depends only on `linguatag`) and tracks the specs
 clause-for-clause.
 
 ## Primitives
@@ -42,8 +42,8 @@ clause-for-clause.
 | `ovos-spec-lint` | [OVOS-INTENT-1](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md) / [-2](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-2.md) | A linter that validates a `locale/` folder against the resource-format specs, including `.blacklist`/`.entity` naming and slot-free constraints |
 
 ```bash
-pip install --pre ovos-spec-tools            # core — no dependencies (Python 3.10+)
-pip install --pre ovos-spec-tools[langcodes] # adds smart language fallback
+pip install --pre ovos-spec-tools            # core, needs linguatag (Python 3.11+)
+pip install --pre ovos-spec-tools[langcodes] # adds full CLDR language distance
 ```
 
 ```python
@@ -71,7 +71,7 @@ ovos-spec-lint my-skill/locale
 
 `ovos-spec-lint` also takes a `--spec-version` flag, for linting a skill that targets an older
 runtime. It answers "would a runtime at spec version N ignore any of these files?". Accepted
-values are `0` to `3`, and the default is **3**.
+values are `0` to `4`, and the default is the newest version, **4**.
 
 The gate only ever emits a warning, never an error, and it fires when a resource role is
 *newer* than the version you name. Each role has the version it arrived in:
@@ -81,6 +81,7 @@ The gate only ever emits a warning, never an error, and it fires when a resource
 | [`.blacklist`](resource-files.md) | 1 |
 | `<name>` (inline vocabulary reference) | 2 |
 | `.prompt` | 3 |
+| [`.required`](resource-files.md) | 4 |
 
 So `--spec-version 0` warns about a `.blacklist`, and any value from 1 up says nothing about
 it. Use the flag to check what an older deployment would silently drop, not to grade a

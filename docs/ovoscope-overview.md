@@ -139,9 +139,10 @@ The low-level `FakeBus` it builds on lives in `ovos-utils` (`ovos_utils.fakebus`
 ## `MiniCroft` training timeouts
 
 `get_minicroft()` waits for `mycroft.skills.trained` to go quiet before returning. If training
-never completes within `OVOSCOPE_TRAINED_TIMEOUT` seconds, it raises `RuntimeError`. That
-timeout defaults to **180s** when the `CI` environment variable is set, and **5s** otherwise.
-Override either default with the env var. Fleet CI runs under coverage instrumentation on
+stays silent for `OVOSCOPE_TRAINED_TIMEOUT` seconds (default **180s**) after the trainer goes
+idle, it raises `RuntimeError`. While a trainer is still busy the deadline moves forward, up to
+`OVOSCOPE_TRAINED_MAX` seconds (default **600s**) for the whole wait. Override either default
+with its env var. Fleet CI runs under coverage instrumentation on
 throttled 2-core runners, and a large single-skill intent set has exceeded 60s in the field.
 
 Set `pytest-timeout` to at least the trained-wait ceiling plus 120s on any test suite that

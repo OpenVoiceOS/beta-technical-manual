@@ -276,7 +276,7 @@ These intents control the Persona Service directly, without extra setup. The bac
 | `list_personas.intent` | `persona:list` |
 | `active_persona.intent` | `persona:check` |
 
-A spoken persona name is matched against the registered personas by fuzzy string matching (`PARTIAL_TOKEN_SET_RATIO`, minimum score `0.7`), so close matches like "chat gpt" resolve to a persona named "ChatGPT".
+A spoken persona name is matched against the registered personas by exact case-insensitive name first, then by fuzzy string matching (`PARTIAL_TOKEN_SET_RATIO`, minimum score `0.7`), so close matches like "chat gpt" resolve to a persona named "ChatGPT".
 
 ### **List Personas**
 
@@ -320,7 +320,7 @@ Enables users to query a persona directly without entering an interactive sessio
 - "Deactivate the chatbot"
 - "Shut up"
 
-Releasing a persona (via the `Release.voc` keyword match) ends the active session. The service marks the session inactive, so any in-flight streaming response stops and subsequent utterances flow back through the normal pipeline. Persona uses `skill_id` `persona.openvoiceos`.
+Releasing a persona (via the `Release.voc` keyword match) ends the active session. The service clears the session's persona and emits `ovos.persona.dismissed`, so later utterances flow back through the normal pipeline. To end an in-flight streaming answer, use stop. Persona uses `skill_id` `persona.openvoiceos`.
 
 ---
 

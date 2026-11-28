@@ -4,7 +4,7 @@
     Skills keep their words in separate text files rather than buried in the program code. These "resource files" hold things like the phrases the assistant can say, the example sentences it listens for, and the keywords it recognizes. Each language gets its own folder. This separation makes a skill easy to translate and tweak without touching the code. The sections below explain the folder layout and the kinds of files. See also [Statements](statements.md) for spoken replies and the [Glossary](glossary.md).
 
 ??? info "Formal specification"
-    The locale folder layout and the plain-text resource formats are specified by **[OVOS-INTENT-2 — Locale Resource Formats](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-2.md)** (a formal [architecture spec](architecture-specs.md)). The template grammar inside them is **[OVOS-INTENT-1](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md)**. OVOS-INTENT-2 defines **six canonical roles** by extension: `.intent` and `.dialog` (slot-bearing, they may use `{name}` slots), `.entity`, `.voc`, and `.blacklist` (slot-free, expansion only), and `.prompt` (a whole-file language-model prompt with `{{name}}` substitution, **not** a template). Resources live under `locale/<lang>/` (BCP-47 tags, compared case-insensitively, searched recursively), resolved user, then skill, then core (§2.1). The `.rx`, `.list`, and `.word` files below are **framework extensions**, not OVOS-INTENT-2 roles. Prefer `.entity`/`.voc`/`.blacklist` for portability.
+    The locale folder layout and the plain-text resource formats are specified by **[OVOS-INTENT-2 — Locale Resource Formats](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-2.md)** (a formal [architecture spec](architecture-specs.md)). The template grammar inside them is **[OVOS-INTENT-1](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md)**. OVOS-INTENT-2 defines **seven canonical roles** by extension: `.intent` and `.dialog` (slot-bearing, they may use `{name}` slots), `.entity`, `.voc`, `.blacklist` and `.required` (slot-free, expansion only; `.required` pairs with an `.intent`), and `.prompt` (a whole-file language-model prompt with `{{name}}` substitution, **not** a template). Resources live under `locale/<lang>/` (BCP-47 tags, compared case-insensitively, searched recursively), resolved user, then skill, then core (§2.1). The `.rx`, `.list`, `.word`, `.value` and `.template` files are **framework extensions**, not OVOS-INTENT-2 roles. Prefer `.entity`/`.voc`/`.blacklist` for portability.
 
 Skills load localized resources from a structured directory layout. Resources are loaded automatically at startup for every language in `native_langs` (`core_lang` + `secondary_langs`).
 
@@ -106,8 +106,8 @@ are independent keywords with no aliasing between them, so write alternatives on
 want them collapsed into a single canonical form plus aliases:
 
 !!! warning "A bare `a|b` is not alternation"
-    The parentheses are required. A `|` outside a `(...)` group is not split at all. It is
-    kept as a literal character in a single keyword line, almost never what you want. Either
+    The parentheses are required. A line with a `|` outside a `(...)` group is malformed. The
+    loader drops the whole line and logs a warning (OVOS-INTENT-1 §3.6). Either
     wrap it, `(a|b)`, or drop the `|` and put each alternative on its own line.
 
 ```text
@@ -180,7 +180,7 @@ path = self.find_resource("hello.mp3", "snd")
 ```python
 
 # Render a dialog (returns a string, does not speak)
-text = self.resources.render_dialog("my.dialog", data={"key": "value"})
+text = self.resources.render_dialog("my", data={"key": "value"})  # base name, no extension
 
 # Check if a vocab word matches
 matches = self.voc_match("hello there", "hello")  # True
