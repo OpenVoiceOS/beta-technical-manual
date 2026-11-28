@@ -1972,16 +1972,12 @@ skill entirely, even with <code>features.homeassistant: true</code> set. <strong
 <p>OVOS is a community-driven project, maintained by volunteers. Feedback, bug reports, and patience are welcome.</p>
 <div class="admonition tip">
 <p class="admonition-title">Check the install without reading logs</p>
-<p>Run <code>systemctl --user status ovos.service</code> to see whether each unit came up cleanly; it
-cascades to the individual OVOS services (<code>PartOf=ovos.service</code>). Check that before digging
-through logs.</p>
-<p>A healthy unit reads:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>● ovos.service - OVOS
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>     Loaded: loaded (/home/ovos/.config/systemd/user/ovos.service; enabled; preset: enabled)
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>     Active: active (running) since ...
-</span></code></pre></div>
-<p><code>Active: failed</code>, <code>activating (auto-restart)</code>, or a <code>Loaded: ... disabled</code> line each mean
-something is wrong. <code>active (running)</code> is the only pass. See
+<p>Run <code>systemctl --user list-units 'ovos*'</code> to see whether each unit came up cleanly. Check
+that before digging through logs. <code>ovos.service</code> itself is a oneshot meta unit: it reads
+<code>active (exited)</code> even when a child service failed. It passes stop and restart to the
+child units (<code>PartOf=ovos.service</code>), but not their health.</p>
+<p>A healthy service unit reads <code>active running</code>. A <code>failed</code> or <code>activating</code> unit means
+something is wrong. See
 <a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">Production Operations</a>
 for the readiness pattern and the full unit list.</p>
 </div>

@@ -1591,7 +1591,7 @@ The pieces:</p>
   by the <a href="../ocp-pipeline/">OCP pipeline</a> from <a href="../ocp-skills/">OCP skills</a>), then:</li>
 <li>manages the now-playing queue and player state,</li>
 <li>runs <a href="../ocp-plugins/">stream extractors</a>,</li>
-<li>exposes the player over <a href="#mpris">MPRIS</a>, and</li>
+<li>can expose the player over <a href="#mpris">MPRIS</a> (off by default), and</li>
 <li>drives the actual audio output through a lower-level audio backend (<code>mpv</code>, <code>vlc</code>, or
      <code>simple</code> in the shipped default order).</li>
 </ul>
@@ -1669,11 +1669,12 @@ in <a href="../ovos-media/"><code>ovos-media</code></a>. Plan a migration if you
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">        </span><span class="nt">&quot;preferred_audio_services&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;mpv&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;vlc&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;simple&quot;</span><span class="p">],</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">        </span><span class="nt">&quot;dbus_type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;session&quot;</span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">        </span><span class="nt">&quot;manage_external_players&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">        </span><span class="nt">&quot;active&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">      </span><span class="p">}</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">}</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">        </span><span class="nt">&quot;disable_mpris&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">        </span><span class="nt">&quot;active&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">}</span>
 </span></code></pre></div>
 <ul>
 <li><strong><code>preferred_audio_services</code></strong>: order in which OCP picks a lower-level audio backend to
@@ -1691,8 +1692,10 @@ valid <code>default-backend</code> value</strong>. It only appears in <code>back
 </div>
 <hr />
 <h2 id="mpris">MPRIS<a class="headerlink" href="#mpris" title="Permanent link">&para;</a></h2>
-<p>OCP exposes the player over <strong>MPRIS</strong> (the standard Linux D-Bus media-control interface), so
-phones, desktops, and physical media keys can see and control playback. With
+<p>OCP can expose the player over <strong>MPRIS</strong> (the standard Linux D-Bus media-control interface), so
+phones, desktops, and physical media keys can see and control playback. The shipped
+configuration sets <code>"disable_mpris": true</code>, so MPRIS is off by default. Set
+<code>"disable_mpris": false</code> in the OCP backend block to turn it on. With
 <code>manage_external_players</code> enabled, OCP can also reach the other direction: voice-controlling
 third-party MPRIS apps (Spotify, a browser) and pausing them when OCP starts its own playback.</p>
 <hr />

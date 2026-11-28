@@ -1894,19 +1894,19 @@ restart them depends on how OVOS was installed:</p>
 </span></code></pre></div>
 </li>
 <li>
-<p>Restart OVOS and say the wake word. The first start downloads the small Vosk model for your language, 68 MB for English.</p>
+<p>Restart OVOS and say the wake word. The first start downloads the small Vosk model for your language, about 41 MB for English.</p>
 </li>
 </ol>
 <div class="admonition warning">
 <p class="admonition-title">Set the check interval, keep the default rule</p>
-<p>The plugin transcribes the audio that arrived since its last check. With the default <code>time_between_checks</code> of 1 second, a two-word phrase is often cut across two checks: in the measurement below it detected 1 of 7 voices. With 3 seconds, it detected 6 of 7.</p>
+<p>Version 0.1.10 transcribes only the audio that arrived since its last check. With the default <code>time_between_checks</code> of 1 second, a two-word phrase is often cut across two checks: in the measurement below (0.1.10) it detected 1 of 7 voices. With 3 seconds, it detected 6 of 7. Version 0.1.13a1 and later transcribe a rolling window of the last <code>window_seconds</code> (default 2) at each check, which reduces this fault. The measurement below was not repeated on that version.</p>
 <p>When <code>samples</code> is set and <code>full_vocab</code> is <code>false</code>, which is the default, the plugin limits the recognizer to the words of your phrase. Most speech then comes out as some of those words. The default rule, <code>equals</code>, needs the full phrase and nothing else, so this does little harm. With <code>"rule": "contains"</code>, a transcript that holds the phrase anywhere fires the wake word. In the measurement below, that rule gave about 1100 false activations an hour. Use <code>contains</code> only with <code>"full_vocab": true</code>.</p>
 </div>
 <p><strong>What Vosk needs and which phrases work:</strong></p>
 <ul>
 <li>Every word of the phrase must be in the vocabulary of the Vosk model. A made-up name cannot be detected.</li>
 <li>The plugin listens only for the words in <code>samples</code>. Add the ways the recognizer writes your phrase, for example <code>["hey computer", "a computer"]</code>. Set <code>"debug": true</code> and set the listener log level to <code>DEBUG</code> to see the text in the listener log.</li>
-<li>A phrase that falls across two checks can be missed, even with <code>time_between_checks</code> at 3.</li>
+<li>On 0.1.10, a phrase that falls across two checks can be missed, even with <code>time_between_checks</code> at 3.</li>
 <li>Vosk works in each language that has a Vosk model.</li>
 </ul>
 <h2 id="how-they-compare">How they compare<a class="headerlink" href="#how-they-compare" title="Permanent link">&para;</a></h2>

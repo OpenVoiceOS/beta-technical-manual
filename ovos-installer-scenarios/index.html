@@ -1718,8 +1718,8 @@ with no prompts at all. Useful for fleets or CI.</p>
 </ul>
 <hr />
 <h2 id="language-selection">Language Selection<a class="headerlink" href="#language-selection" title="Permanent link">&para;</a></h2>
-<p>The first screen lets you select your preferred language for the installer's own text, not
-the assistant's spoken language. See <a href="../lang-support/">Language Support</a> for how the
+<p>The first screen lets you select your preferred language. It sets the installer's own text and
+also the assistant's <code>lang</code> in the generated <code>mycroft.conf</code>, which also decides the speech plugins. See <a href="../lang-support/">Language Support</a> for how the
 assistant's language is actually chosen.</p>
 <p>Setting the global <code>lang</code> key is enough on its own. STT, TTS, and plugins follow it
 automatically. <code>ovos-config autoconfigure</code> can also swap in the recommended plugins and
@@ -1976,6 +1976,18 @@ audio and no personal identifiers are in this report.</p>
 <td><code>venv</code></td>
 <td>OVOS installed into a Python virtual environment</td>
 </tr>
+<tr>
+<td><code>local_speech_capable</code></td>
+<td>Whether the machine passed the local-speech hardware check</td>
+</tr>
+<tr>
+<td><code>stt_engine</code></td>
+<td>The STT plugin the install selected</td>
+</tr>
+<tr>
+<td><code>tts_engine</code></td>
+<td>The TTS plugin the install selected</td>
+</tr>
 </tbody>
 </table>
 <h3 id="ongoing-usage-telemetry-share_usage_telemetry">Ongoing usage telemetry (<code>share_usage_telemetry</code>)<a class="headerlink" href="#ongoing-usage-telemetry-share_usage_telemetry" title="Permanent link">&para;</a></h3>
@@ -1994,8 +2006,8 @@ by hand editing the <code>open_data</code> key in <code>mycroft.conf</code>.</p>
 The recording shows a full run of the wizard on a fresh machine, from launching
 <code>installer.sh</code> through the summary screen to the final "installation complete"
 message — in order: the language screen, installation method, release channel,
-profile, feature selection, Raspberry Pi tuning, the two telemetry prompts, the
-summary confirmation, and then the unattended install itself. Each of those screens
+profile, feature selection, speech engine, Raspberry Pi tuning, the summary
+confirmation, the two telemetry prompts (skipped on an existing install), and then the unattended install itself. Each of those screens
 is described with a screenshot above, so the recording adds pacing,
 not information.</p>
 <p><a href="https://asciinema.org/a/710286"><img alt="Terminal recording of the full installer wizard run described above" src="https://asciinema.org/a/710286.svg" /></a></p>

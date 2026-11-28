@@ -1491,7 +1491,7 @@
 </span></code></pre></div>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>{&#39;result&#39;: {&#39;sum&#39;: 5.0}, &#39;toolbox_id&#39;: &#39;my-math-tools&#39;}
 </span></code></pre></div>
-<p>A toolbox answers only on its own topic. A call on the shared topic <code>ovos.persona.tools.call</code> gets no answer.</p>
+<p>A toolbox also answers on the shared topic <code>ovos.persona.tools.call</code> when the payload's <code>toolbox_id</code> matches its id (<code>ovos-plugin-manager</code> 3.0.1a1 and later).</p>
 <h2 id="if-it-fails">If it fails<a class="headerlink" href="#if-it-fails" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

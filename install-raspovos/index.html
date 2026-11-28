@@ -1922,15 +1922,14 @@ tier (see <a href="../stt-plugins/">STT Plugins</a>, <a href="../tts-plugins/">T
 <p>See <a href="../stt-server/">STT server</a> if you want to self-host that server instead of using a
   public one.</p>
 <ul>
-<li><strong>Pi 4:</strong> a comfortable middle ground for local, on-device models. The <code>hybrid</code> and <code>offline</code>
-  raspOVOS images install <a href="../tts-plugins-reference/#ovos-tts-plugin-piper"><code>ovos-tts-plugin-piper</code></a>
+<li><strong>Pi 4:</strong> a comfortable middle ground for local, on-device models. The published <code>hybrid</code> and <code>offline</code>
+  raspOVOS images (2025-06-18) install <a href="../tts-plugins-reference/#ovos-tts-plugin-piper"><code>ovos-tts-plugin-piper</code></a>
   for this tier, and the config below selects it explicitly. Note it lags the current
   recommendation: the piper plugin is archived/deprecated in the
   <a href="../tts-plugins/">TTS catalog</a>, with <a href="../tts-plugins-reference/#ovos-tts-plugin-phoonnx"><code>ovos-tts-plugin-phoonnx</code></a>
   as its maintained successor — the images predate that transition. Piper works once
-  selected, but see the warning below: the hybrid build has the same
-  autoconfigure-before-install ordering as the offline one, so its generated config names
-  phoonnx while only piper is installed.</li>
+  selected. The hybrid build script on the raspOVOS <code>dev</code> branch installs phoonnx instead,
+  which matches what <code>autoconfigure</code> selects.</li>
 </ul>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>// ~/.config/mycroft/mycroft.conf — Pi 4-class tier: local ONNX STT, shipped Piper TTS
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>{
@@ -1960,21 +1959,21 @@ tier (see <a href="../stt-plugins/">STT Plugins</a>, <a href="../tts-plugins/">T
 <li><strong>Pi 5:</strong> the offline STT performance improvement noted above gives you the most headroom for
   larger local models, including Whisper-class STT, if you want to stay fully offline. The
   <code>offline</code> raspOVOS image installs
-  <a href="../stt-plugins-reference/#ovos-stt-plugin-citrinet"><code>ovos-stt-plugin-citrinet</code></a> (with
-  <code>ovos-stt-plugin-fasterwhisper</code> for a few languages) and
+  <a href="../stt-plugins-reference/#ovos-stt-plugin-citrinet"><code>ovos-stt-plugin-citrinet</code></a> (the da, eu and gl builds use
+  <code>ovos-stt-plugin-fasterwhisper</code> with the base model instead) and
   <a href="../tts-plugins-reference/#ovos-tts-plugin-piper"><code>ovos-tts-plugin-piper</code></a>, and the config below
   selects them explicitly.</li>
 </ul>
 <div class="admonition warning">
 <p class="admonition-title">The image's own generated config may not match what it installs</p>
-<p>Both the hybrid and offline builds run <code>ovos-config autoconfigure</code> before installing
-their plugins, and the recommendation layer that command writes points at
-<code>ovos-stt-plugin-onnx-asr</code> (offline) and <code>ovos-tts-plugin-phoonnx</code> (both tiers), none of
-which either build installs. On a freshly built image, set <code>stt.module</code>/<code>tts.module</code> yourself (as below) to
-a plugin that is actually present rather than trusting the generated defaults. Optional swaps, not what ships by default, are</p>
+<p>The offline build runs <code>ovos-config autoconfigure --offline</code>, which selects
+<code>ovos-stt-plugin-onnx-asr</code> and <code>ovos-tts-plugin-phoonnx</code>, but the build installs citrinet
+(or fasterwhisper) and piper. The published hybrid images (2025-06-18) have the same fault
+for TTS. On a freshly built image, set <code>stt.module</code>/<code>tts.module</code> yourself (as below) to
+a plugin that is actually present rather than trusting the generated defaults. The base image of every variant installs</p>
 </div>
-<p><code>ovos-stt-plugin-fasterwhisper</code> (a larger, more accurate Whisper-class model, if your language
-  isn't one of the ones it already ships for) and <code>ovos-tts-plugin-phoonnx</code>.</p>
+<p><code>ovos-stt-plugin-fasterwhisper</code>, so you can select it with a larger model. <code>ovos-tts-plugin-phoonnx</code>
+  is an optional swap on images that ship piper.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>// ~/.config/mycroft/mycroft.conf — Pi 5-class tier: shipped Citrinet STT, Piper TTS
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>{
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  &quot;stt&quot;: {
@@ -1998,9 +1997,9 @@ a plugin that is actually present rather than trusting the generated defaults. O
 <div class="admonition note">
 <p class="admonition-title">What each variant actually ships</p>
 <p>These are starting-point configs, not a description of the exact image running on your
-Pi. The <code>hybrid</code>/<code>offline</code> raspOVOS images ship <code>ovos-tts-plugin-piper</code> for TTS, and the
-<code>offline</code> image ships <code>ovos-stt-plugin-citrinet</code> for STT (<code>ovos-stt-plugin-fasterwhisper</code>
-only for a handful of languages). The plugins above are all valid choices you can opt into,
+Pi. The published <code>hybrid</code>/<code>offline</code> raspOVOS images ship <code>ovos-tts-plugin-piper</code> for TTS, and the
+<code>offline</code> image uses <code>ovos-stt-plugin-citrinet</code> for STT (fasterwhisper with the base model
+for da, eu and gl). The fasterwhisper plugin is installed in every variant. The plugins above are all valid choices you can opt into,
 but if you expect the running image to already match one of these snippets exactly, check
 what actually shipped first.</p>
 </div>

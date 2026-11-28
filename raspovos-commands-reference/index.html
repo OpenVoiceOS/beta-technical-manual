@@ -1528,7 +1528,7 @@
 <h1 id="raspovos-commands-reference">RaspOVOS Commands Reference<a class="headerlink" href="#raspovos-commands-reference" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>When you log in to a raspOVOS device, it prints a welcome banner listing its built-in helper commands. The banner mixes two kinds of command. Most are <strong>raspOVOS-specific shell helpers</strong>, aliases and small scripts baked into the image. Others are standard OVOS console scripts that any install provides, and those are documented in <a href="../cli-tools/">CLI Tools</a>. The tables below give the full reference list. Run <code>ovos-help</code> on the device at any time to reprint it. See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
+<p>When you log in to a raspOVOS device, it prints a welcome banner listing its built-in helper commands. The banner mixes two kinds of command. Most are <strong>raspOVOS-specific shell helpers</strong>, aliases and small scripts baked into the image. Others are standard OVOS console scripts that any install provides, and those are documented in <a href="../cli-tools/">CLI Tools</a>. The tables below give the full reference list. Run <code>ovos-help</code> on the device at any time to reprint the banner, which lists most of these commands. See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
 <hr />
 <h2 id="helpful-commands">Helpful Commands<a class="headerlink" href="#helpful-commands" title="Permanent link">&para;</a></h2>
@@ -1568,7 +1568,6 @@
 <p><strong>Sound/audio:</strong></p>
 <ul>
 <li><code>ovos-audio-diagnostics</code>: print the active sound server, sinks, and default output device.</li>
-<li><code>ovos-audio-setup</code>: interactive audio configuration menu (handy after wiring up a HAT).</li>
 </ul>
 <p><strong>Logs and status:</strong></p>
 <ul>
@@ -1584,13 +1583,13 @@
 <ul>
 <li><code>ovos-commands</code>: usage examples for the installed skills.</li>
 <li><code>ovos-support</code>: compile logs into a support package to share when asking for help.</li>
-<li><code>ovos-help</code>: reprint this command list.</li>
+<li><code>ovos-help</code>: reprint the welcome banner.</li>
 <li><code>ovos-logo</code>: print the raspOVOS logo.</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Audio HAT setup on raspOVOS uses <code>ovos-i2csound</code></p>
 <p>On raspOVOS, an i2c sound HAT (such as a Respeaker or the Mark 2's SJ201) is detected and
-configured at boot by the <strong><code>ovos-i2csound</code></strong> service shipped in the image, which writes the
+configured at boot by the <strong><code>i2csound.service</code></strong> unit (script <code>/usr/libexec/ovos-i2csound</code>) shipped in the image, which writes the
 detected board to <code>/etc/OpenVoiceOS/i2c_platform</code>. This is specific to the raspOVOS image.
 The <a href="../ovos-installer/">ovos-installer</a> does <strong>not</strong> use it (see
 <a href="../mark2/">Mark 2 Hardware</a> for the installer's kernel-driver approach).</p>
