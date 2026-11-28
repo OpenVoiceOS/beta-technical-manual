@@ -18,8 +18,9 @@ on it. It stays around solely so devices that already have it (Mark 2s shipped v
 [`ovos-installer`](ovos-installer.md)) keep a working screen.
 
 A ground-up replacement, the **GUI adapter rework**, formalized as spec
-**OVOS-GUI-1**, is in progress to fix this properly. It is not merged,
-not released, and not something to plan a product around. See
+**OVOS-GUI-1**, fixes this. The `ovos-gui` part is merged to `dev` and ships in alpha
+releases. The OPM base class and the legacy adapter are not merged. No stable release
+contains the rework, so do not plan a product around it. See
 [GUI Adapter Plugins](gui-adapters.md) for the technical design.
 
 ## Practical recommendation
@@ -42,8 +43,7 @@ The GUI adapter rework spans several repositories. The rework is not usable unti
 base class and the router ship:
 
 - [ovos-plugin-manager#377](https://github.com/OpenVoiceOS/ovos-plugin-manager/pull/377): `AbstractGUIPlugin` base class
-- [ovos-gui#112](https://github.com/OpenVoiceOS/ovos-gui/pull/112): adapter/template rework landing
-- [ovos-gui#117](https://github.com/OpenVoiceOS/ovos-gui/pull/117): OVOS-GUI-1 service conformance
+- [ovos-gui#112](https://github.com/OpenVoiceOS/ovos-gui/pull/112): adapter/template rework (merged, in alphas)
 - [ovos-bus-client#238](https://github.com/OpenVoiceOS/ovos-bus-client/pull/238): GUI-1-conformant wire shapes (merged)
 - [ovos-legacy-mycroft-gui-plugin#3](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/pull/3): legacy adapter conforming to the session_id-only contract
 
@@ -57,7 +57,7 @@ base class and the router ship:
 | Shell application | Deprecated, in use on Mark 2 | `ovos-shell`, the full-screen Kirigami app wrapping the Qt5 client | [OVOS Shell](ovos-shell.md) |
 | Home screen | Deprecated, in use on Mark 2 | The idle/resting screen skill shown when nothing else is displayed | [Home Screen](homescreen.md) |
 | Skill GUI API | Legacy API, what skills use | `self.gui` / `GUIInterface`, the Python API a skill uses to push data to a screen | [GUI Skills](skill-gui.md) |
-| Adapter rework (OVOS-GUI-1) | **In progress**, not usable | Planned replacement: skills declare `SYSTEM_*` templates, interchangeable render backends draw them | [GUI Adapter Plugins](gui-adapters.md) |
+| Adapter rework (OVOS-GUI-1) | Not in a stable release | Planned replacement: skills declare `SYSTEM_*` templates, interchangeable render backends draw them | [GUI Adapter Plugins](gui-adapters.md) |
 
 ---
 **Read next:** [GUI Service (legacy)](gui-service.md) · [PHAL](phal.md)

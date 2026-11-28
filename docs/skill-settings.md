@@ -108,13 +108,13 @@ self.settings.store()
 
 Always use `.get(key, default)`. Never use `self.settings["key"]` directly. That raises `KeyError` if the key is absent.
 
-Do not access `self.settings` in `__init__()`. Wait until `initialize()`. This ensures settings are fully loaded.
+Do not access `self.settings` in `__init__()` before `super().__init__()` returns. Before that call it is a plain dict of defaults, and the skill logs a warning. After it, the settings are fully loaded.
 
 Do not replace the whole `self.settings` dict:
 
 ```python
 
-# WRONG — replaces the JsonStorage object
+# WRONG — erases every stored key, user values and __mycroft_skill_firstrun included
 self.settings = {"key": "value"}
 
 # CORRECT — update individual keys
@@ -126,7 +126,7 @@ self.settings["key"] = "value"
 
 ## Default Values
 
-Set defaults as individual key assignments in `initialize()`, not by replacing `self.settings`. Defaults are only applied if the key does not already exist in the stored settings file.
+Set each default with `self.settings.setdefault(key, value)`, not by replacing `self.settings`. `setdefault` keeps a value that the stored settings file already has. A plain assignment such as `self.settings[key] = value` always overwrites the user's value.
 
 The `__mycroft_skill_firstrun` key is managed automatically to track first-run state.
 

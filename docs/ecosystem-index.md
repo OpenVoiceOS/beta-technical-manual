@@ -1,9 +1,9 @@
 # OVOS Repository Index
 
 !!! abstract "In a nutshell"
-    OVOS is a large ecosystem of small, focused repositories: core services, plus hundreds of swappable [plugins](plugins-index.md) and [skills](skills-overview.md). The map below lists every **public** repository in the [OpenVoiceOS GitHub organization](https://github.com/OpenVoiceOS), grouped by what it does. For each one: why it exists, what it does, and which part of the stack consumes it. Archived repositories are omitted here. See [Deprecated & Legacy Repositories](deprecated-repos.md).
+    OVOS is a large ecosystem of small, focused repositories: core services, plus hundreds of swappable [plugins](plugins-index.md) and [skills](skills-overview.md). The map below lists every **public** repository in the [OpenVoiceOS GitHub organization](https://github.com/OpenVoiceOS), grouped by what it does. For each one: why it exists, what it does, and which part of the stack consumes it. Archived repositories that the page still lists are marked **Archived.** See [Deprecated & Legacy Repositories](deprecated-repos.md).
 
-There are roughly **260** public, non-archived repositories in the [`OpenVoiceOS`](https://github.com/OpenVoiceOS) organization. The exact count drifts as repos are added or archived; check `gh repo list OpenVoiceOS --no-archived` for the exact figure. Browse them by category below. Click any name to open it on GitHub. Entries marked ⚠️ are experimental or pre-release. Read the repository's own README before you adopt them.
+For the current list and count of public, non-archived repositories in the [`OpenVoiceOS`](https://github.com/OpenVoiceOS) organization, run `gh repo list OpenVoiceOS --no-archived`. Browse them by category below. Click any name to open it on GitHub. Entries marked ⚠️ are experimental or pre-release. Read the repository's own README before you adopt them.
 
 > Generated from the live organization repository list. If a repository is missing here it is either archived, private, or newly created — check the [organization page](https://github.com/OpenVoiceOS) for the authoritative list.
 
@@ -570,7 +570,7 @@ Most register under the `opm.tts` entry-point group and are loaded by ovos-audio
 :   OVOS TTS plugin for gTTS.
 
 **[ovos-tts-plugin-lux](https://github.com/OpenVoiceOS/ovos-tts-plugin-lux)**
-:   LuxTTS plugin for OpenVoiceOS voice assistant platform.
+:   **Archived.** LuxTTS plugin for OpenVoiceOS voice assistant platform.
 
 **[ovos-tts-plugin-marytts](https://github.com/OpenVoiceOS/ovos-tts-plugin-marytts)**
 :   TTS Plugin for MaryTTS.
@@ -612,7 +612,7 @@ Most register under the `opm.tts` entry-point group and are loaded by ovos-audio
 :   OVOS wake-word plugin using wakewordlab — compact neural wake-word detection with Silero VAD pre-filtering. Registers under `opm.wake_word`; loaded by ovos-dinkum-listener when configured as the active wake-word engine.
 
 **[precise-lite-models](https://github.com/OpenVoiceOS/precise-lite-models)**
-:   Free models for usage with precise-lite. Registers under `opm.wake_word`; loaded by ovos-dinkum-listener when configured as the active wake-word engine.
+:   **Archived.** Free models for usage with precise-lite. Registers under `opm.wake_word`; loaded by ovos-dinkum-listener when configured as the active wake-word engine.
 
 **[wyoming-ovos-wakeword](https://github.com/OpenVoiceOS/wyoming-ovos-wakeword)**
 :   expose OVOS wake-word plugins via wyoming for usage with the Home Assistant Voice PE. Registers under `opm.wake_word`; loaded by ovos-dinkum-listener when configured as the active wake-word engine.

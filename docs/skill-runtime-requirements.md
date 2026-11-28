@@ -39,7 +39,7 @@ resolve.) Each setup can customize this list based on its
 needs. An offline install will not want to wait on internet-dependent skills, and a
 headless server will not want to wait on an audio stack. If `ready_settings`
 is not set, the skill defaults to waiting for `skills` plus every
-installed skill_id.
+installed skill_id that is not in `skills.blacklisted_skills`.
 
 ### Step 2: Define `RuntimeRequirements` in your skill
 
@@ -88,7 +88,7 @@ class MySkill(OVOSSkill):
 - **"audio"**: Waits for `ovos-audio` to report ready.
 
 
-- **"gui"**: Waits for the `ovos-gui` websocket to report ready.
+- **"gui_service"**: Waits for `ovos-gui` to report ready. A `"gui"` entry never resolves, because no service answers `mycroft.gui.is_ready`.
 
 
 - **"PHAL"**: Waits for PHAL to report ready.
@@ -99,7 +99,7 @@ class MySkill(OVOSSkill):
 Any other name is treated generically: the skill waits for a `mycroft.<name>.is_ready` response, so third-party services can plug into the same mechanism.
 
 > ⚠️ **Note**: If `ready_settings` is not configured, the skill defaults to
-> waiting for `skills` plus every installed skill_id. Because OVOS
+> waiting for `skills` plus every installed skill_id that is not blacklisted. Because OVOS
 > supports dynamic skill loading (skills can load and unload after startup),
 > timing can impact anything that depends on the `mycroft.ready` message.
 
