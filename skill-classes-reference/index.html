@@ -1909,7 +1909,7 @@ unimplemented raises <code>NotImplementedError</code> there, so <code>converse()
 <p>Additional bus events registered:</p>
 <ul>
 <li>
-<p><code>{skill_id}.converse.ping</code>: capability advertisement (plus the broadcast <code>ovos.converse.ping</code>, answered only when the skill is named in the session's <code>active_handlers</code>)</p>
+<p><code>{skill_id}.converse.ping</code>: capability advertisement (plus the broadcast <code>ovos.converse.ping</code>, answered only when the skill is named in the session's <code>converse_handlers</code>)</p>
 </li>
 <li>
 <p><code>{skill_id}.converse.request</code>: converse request from pipeline</p>
@@ -2068,7 +2068,7 @@ automatically. Only one such handler per skill is supported.</p>
 <h2 id="conversationalgameskill">ConversationalGameSkill<a class="headerlink" href="#conversationalgameskill" title="Permanent link">&para;</a></h2>
 <p><strong>Module:</strong> <code>ovos_workshop.skills.game_skill.ConversationalGameSkill</code>
 <strong>Source:</strong> <code>ovos_workshop/skills/game_skill.py</code></p>
-<p>Extends <code>OVOSGameSkill</code>. Adds a <strong>converse loop</strong>: every utterance that does not match a registered intent is piped to <code>on_game_command()</code> while the game is playing. Also adds auto-save support, default pause/resume dialogs, and <code>on_abandon_game()</code>.</p>
+<p>Extends <code>OVOSGameSkill</code>. It is designed to add a <strong>converse loop</strong>: every utterance that does not match a registered intent goes to <code>on_game_command()</code> while the game plays. The class does not derive from <code>ConversationalSkill</code>, so it declines each converse ping and the loop does not run (<a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/748">ovos-workshop#748</a>). Also adds auto-save support, default pause/resume dialogs, and <code>on_abandon_game()</code>.</p>
 <p>Remaining abstract methods (you must implement these): <code>on_play_game</code>, <code>on_stop_game</code>,
 <code>on_game_command</code>. <code>on_save_game</code> and <code>on_load_game</code> get a default implementation that just
 speaks a "can't save/load" dialog. Override them if your game supports saving. <code>on_pause_game</code>,

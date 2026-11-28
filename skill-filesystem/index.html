@@ -2000,7 +2000,7 @@
 <h2 id="skill-root-directory">Skill Root Directory<a class="headerlink" href="#skill-root-directory" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">root_dir</span>
 </span></code></pre></div>
-<p>The absolute path to the skill's installed root directory (e.g. <code>~/.local/share/mycroft/skills/my-skill.me/</code>). Skills should not modify files inside <code>root_dir</code>. Doing so may trigger a skill reload.</p>
+<p>The absolute path of the folder that holds the skill's Python module. For a skill installed with pip, this folder is in <code>site-packages</code> (e.g. <code>.venv/lib/python3.12/site-packages/my_skill/</code>). Skills should not modify files inside <code>root_dir</code>. Doing so may trigger a skill reload.</p>
 <hr />
 <h2 id="full-example">Full Example<a class="headerlink" href="#full-example" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">import</span> <span class="nn">json</span>

@@ -2199,7 +2199,7 @@ implement, lives on <strong><a href="../skill-classes-reference/">Skill Classes 
 <td><code>ConversationalSkill</code></td>
 </tr>
 <tr>
-<td>A skill that passively hears every utterance without claiming any (e.g. metrics)</td>
+<td>A skill that passively hears every utterance without claiming any (e.g. metrics). The subclass must implement <code>can_converse</code> (return <code>True</code>) and <code>handle_utterance(utterances, lang)</code> (<a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/748">ovos-workshop#748</a>)</td>
 <td><code>PassiveSkill</code></td>
 <td><code>ActiveSkill</code></td>
 </tr>
@@ -2241,13 +2241,13 @@ implement, lives on <strong><a href="../skill-classes-reference/">Skill Classes 
 <tr>
 <td>A standalone app with no intent service</td>
 <td><a href="../skill-classes-reference/#ovosabstractapplication">OVOSAbstractApplication</a></td>
-<td>—</td>
+<td><code>OVOSSkill</code></td>
 </tr>
 </tbody>
 </table>
 <p>See also <a href="../skill-classes-reference/#skill-launcher">Skill Launcher</a> for how plugin-based
 skills are loaded, and <a href="../skill-classes-reference/#decorators-quick-reference">Decorators Quick Reference</a>
-for the full decorator list.</p>
+for the main decorators.</p>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>.</em></p>
 <hr />

@@ -2135,9 +2135,10 @@ once or repeatedly:</p>
   first call <code>frequency</code> seconds from now. Pass a <code>datetime</code>/number to control the first firing
   explicitly.</li>
 <li>Both accept an optional <code>name</code> used to reference/cancel the event later with
-  <code>cancel_scheduled_event(name)</code>. Re-scheduling <code>schedule_event</code> under a <code>name</code> that already
-  has a pending one-shot replaces it, so a skill that re-creates its schedules on every load
-  does not accumulate duplicates. <code>schedule_repeating_event</code> does not replace an existing
+  <code>cancel_scheduled_event(name)</code>. With a SCHEDULER-1 scheduler, re-scheduling <code>schedule_event</code>
+  under a <code>name</code> that already has a pending one-shot replaces it, so a skill that re-creates
+  its schedules on every load does not accumulate duplicates. The older scheduler adds a second
+  event instead. <code>schedule_repeating_event</code> does not replace an existing
   repeating schedule of the same name. Cancel it first. <code>update_scheduled_event</code> changes an
   existing event's payload without touching its fire time; <code>get_scheduled_event_status</code>
   returns <code>None</code> (not an exception) when nothing is scheduled under that name. A repeating
@@ -2172,9 +2173,9 @@ once or repeatedly:</p>
 </span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>        <span class="n">no_gui_fallback</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 </span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>    <span class="p">)</span>
 </span></code></pre></div>
-<p>All nine fields default <code>True</code> except <code>gui_before_load</code>, <code>requires_gui</code>, and
-<code>no_internet_fallback</code>/<code>no_network_fallback</code> (default <code>False</code>), and <code>no_gui_fallback</code> (default
-<code>True</code>). This is used by <code>SkillManager</code> to defer loading until the required connectivity is
+<p>Five fields default <code>True</code>: <code>network_before_load</code>, <code>internet_before_load</code>, <code>requires_internet</code>,
+<code>requires_network</code> and <code>no_gui_fallback</code>. Four fields default <code>False</code>: <code>gui_before_load</code>,
+<code>requires_gui</code>, <code>no_internet_fallback</code> and <code>no_network_fallback</code>. This is used by <code>SkillManager</code> to defer loading until the required connectivity is
 available.</p>
 <h2 id="system-bus-events-handled-per-skill">System Bus Events Handled (per skill)<a class="headerlink" href="#system-bus-events-handled-per-skill" title="Permanent link">&para;</a></h2>
 <table>
