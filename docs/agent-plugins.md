@@ -30,7 +30,7 @@ parallel `*.config` group for config metadata). The discovery helpers live in
 | `opm.agents.retrieval` | `RetrievalEngine` | Retrieval-augmented generation |
 | `opm.agents.retrieval.documents` | `DocumentIndexerEngine` | Index + retrieve over a document corpus |
 | `opm.agents.retrieval.qa` | `QAIndexerEngine` | Index + retrieve over a Q/A corpus |
-| `opm.agents.toolbox` | none | Tool / function-calling registry |
+| `opm.agents.toolbox` | `ToolBox` (in `ovos_plugin_manager.templates.agent_tools`; finder `find_toolbox_plugins` in `ovos_plugin_manager.persona`) | Tool / function-calling registry |
 
 To write your own engine, see [Building Agent Plugins](building-agent-plugins.md) for
 the base-class decision guide, method contracts, packaging walkthroughs, and the solver
@@ -59,8 +59,7 @@ All base classes live in `ovos_plugin_manager.templates.agents`. The deprecated 
 **Base class:** `ReRankerEngine`
 
 Scores a list of candidate answers by relevance to a query and returns them ranked highest-first.
-Used internally by the [Common Query pipeline](cq-pipeline.md) and
-[OCP](ocp-pipeline.md) media search.
+Used internally by the [Common Query pipeline](cq-pipeline.md).
 
 ```python
 from ovos_plugin_manager.templates.agents import ReRankerEngine
@@ -75,9 +74,10 @@ best = engine.select_answer("play bohemian rhapsody", candidates)
     `ReRankerEngine.rerank()` returns `(score, option)` pairs, but the base class does
     **not** fix the score's scale. It is whatever the underlying model produces. No
     OpenVoiceOS-org repository ships a `ReRankerEngine` implementation. The reranker in
-    use, `ovos-flashrank-reranker-plugin`, registers only the
-    legacy `opm.solver.multiple_choice` group (a `MultipleChoiceSolver`), which is what
-    the Common Query pipeline actually loads. Its scores land in **`[0, 1]`** because
+    use, `ovos-flashrank-reranker-plugin`, registers three legacy groups
+    (`opm.solver.multiple_choice`, `opm.solver.reading_comprehension` and
+    `opm.solver.summarization`) and no `opm.agents.*` group. The Common Query pipeline loads
+    its `opm.solver.multiple_choice` plugin, a `MultipleChoiceSolver`. Its scores land in **`[0, 1]`** because
     the underlying FlashRank library normalizes cross-encoder outputs, so
     `min_reranker_score` reads as a probability-like threshold there. A reranker backed
     by a raw-logit model would need its own calibration. Check the plugin's docs before
@@ -183,7 +183,6 @@ No OVOS org plugin implements this type. The base class and entry-point group ex
 ### Yes/No Classifier: `opm.agents.yesno`
 
 Classifies a user's ambiguous confirmation as `True` (yes), `False` (no), or `None` (unclear).
-Returns `None` on API error.
 
 ```python
 print(engine.yes_or_no("Do you want me to set a timer?", "sure, go ahead"))  # True
@@ -194,7 +193,7 @@ print(engine.yes_or_no("Ready?", "what do you mean?"))                        # 
 
 Use this in skills when `ask_yesno()` receives uncertain phrasing like "I guess" or "maybe".
 
-No OVOS org plugin implements this type. The base class and entry-point group exist so a plugin can provide one — see [Building Agent Plugins](building-agent-plugins.md).
+[`ovos-YesNo-plugin`](https://github.com/OpenVoiceOS/ovos-YesNo-plugin) (PyPI `ovos-yes-no-plugin`) implements this type with `HeuristicYesNoEngine`. To write another one, see [Building Agent Plugins](building-agent-plugins.md).
 
 ---
 
@@ -208,12 +207,12 @@ skill's `ask_selection()`.
 The reference implementation,
 [`ovos-option-matcher-fuzzy-plugin`](https://github.com/OpenVoiceOS/ovos-option-matcher-fuzzy-plugin)
 (`FuzzyOptionMatcherPlugin`), resolves in this order: fuzzy match via ovos-utils `match_one` (difflib `SequenceMatcher` ratio) when the score
-reaches `min_conf` (config key, default `0.65`), then locale-aware "last option" vocab, then
-ordinal/cardinal vocab (longest match wins), then a numeric fallback via `ovos-number-parser`.
+reaches `min_conf` (config key, default `0.65`), then locale-aware "last option" vocab, then the first ordinal or cardinal number from 1 to
+the number of options that `numtag` finds, in reading order.
 It returns `None` if nothing matches.
 
-`OVOSSkill.ask_selection()` loads the engine via `skills.ask_selection_plugin` (checked in the
-skill's `settings.json` first, then `mycroft.conf`), defaulting to
+`OVOSSkill.ask_selection()` loads the engine named by the top-level `ask_selection_plugin` key of the skill's
+`settings.json`, then by `skills.ask_selection_plugin` in `mycroft.conf`, defaulting to
 `ovos-option-matcher-fuzzy-plugin` when neither is set.
 
 ---
@@ -288,7 +287,8 @@ needs no API key and is always available when `ovos-persona` is installed.
 ### Multimodal Chat: `opm.agents.chat.multimodal`
 
 Extends `ChatEngine` with image input. Images are passed as base64-encoded strings in
-`MultimodalAgentMessage.image_content`. Data-URI headers are stripped automatically.
+`MultimodalAgentMessage.image_content`. OPM does not strip data-URI headers, so the plugin
+handles them.
 
 ```python
 from ovos_plugin_manager.templates.agents import MultimodalAgentMessage, MessageRole
@@ -333,9 +333,9 @@ by `PersonaService` and `QuestionSolversService`. Do not use them in a plugin yo
 | Plugin | Description | License | Maturity |
 |--------|-------------|---------|----------|
 | [ovos-qdrant-embeddings-plugin](agent-plugins-reference.md#ovos-qdrant-embeddings-plugin) | The `QdrantEmbeddingsDB` plugin integrates with the [qdrant](https://qdrant.tech/) database to store, retrieve, and query embeddings. This plugin extends the abstract `EmbeddingsDB` class, using qdrant's capabilities. | MIT | Beta |
-| [ovos-solver-plugin-aiml](agent-plugins-reference.md#ovos-solver-plugin-aiml) | A rule-based chatbot answer engine for OVOS, using AIML pattern matching. | MIT | Alpha |
+| [ovos-solver-plugin-aiml](agent-plugins-reference.md#ovos-solver-plugin-aiml) | A rule-based chatbot answer engine for OVOS, using AIML pattern matching. PyPI: `ovos-solver-aiml-plugin`. | MIT | Alpha |
 | [ovos-persona](agent-plugins-reference.md#ovos-persona) | The persona pipeline (the **`PersonaService`** class) brings multi-persona management to OpenVoiceOS (OVOS), enabling interactive conversations with virtual assistants. With personas, you can customize how queries are handled by assigning specific solvers to each persona. | Apache-2.0 | Stable |
-| [ovos-openai-plugin](agent-plugins-reference.md#ovos-openai-plugin) | Uses the [OpenAI Completions API](https://platform.openai.com/docs/api-reference/completions/create) to provide a chat engine, a dialog-rewriting transformer, and a summarizer, all pointed at any OpenAI-compatible endpoint. | Apache-2.0 | Beta |
+| [ovos-openai-plugin](agent-plugins-reference.md#ovos-openai-plugin) | Uses the [OpenAI Chat Completions API](https://platform.openai.com/docs/api-reference/chat/create) to provide a chat engine, a dialog-rewriting transformer, and a summarizer, all pointed at any OpenAI-compatible endpoint. | Apache-2.0 | Beta |
 | [ovos-messagebus-chat-plugin](agent-plugins-reference.md#ovos-messagebus-chat-plugin) | `OVOSMessagebusChatAgent`: a `ChatEngine` (`opm.agents.chat`, entry point `ovos-messagebus`) that proxies each turn through a connected OVOS messagebus pipeline. | Apache-2.0 | Alpha |
 | [ovos-wikipedia-plugin](agent-plugins-reference.md#ovos-wikipedia-plugin) | Answers factual questions by querying Wikipedia. | Apache-2.0 | Alpha |
 | [ovos-chromadb-embeddings-plugin](agent-plugins-reference.md#ovos-chromadb-embeddings-plugin) | The `ChromaEmbeddingsDB` plugin integrates with the [ChromaDB](https://www.trychroma.com/) database to store, retrieve, and query embeddings. This plugin extends the abstract `EmbeddingsDB` class, using ChromaDB's capabilities. | MIT | Beta |
@@ -346,7 +346,7 @@ by `PersonaService` and `QuestionSolversService`. Do not use them in a plugin yo
 | [ovos-solver-failure-plugin](agent-plugins-reference.md#ovos-solver-failure-plugin) | Extreme fallback, just complains it does not have a brain | MIT | Beta |
 | [ovos-gguf-plugin](agent-plugins-reference.md#ovos-gguf-plugin) | Unified GGUF wrapper for chat, summarization, dialog rewriting, translation, language detection, and text embeddings, all backed by quantized GGUF models via `llama-cpp-python`. | MIT | Beta |
 | [ovos-persona-server](agent-plugins-reference.md#ovos-persona-server) | Standalone server that exposes an OVOS persona over an HTTP API. | Apache-2.0 | Stable |
-| [ovos-solver-plugin-rivescript](agent-plugins-reference.md#ovos-solver-plugin-rivescript) | A rule-based chatbot answer engine for OVOS, using RiveScript pattern matching. | MIT | Alpha |
+| [ovos-solver-plugin-rivescript](agent-plugins-reference.md#ovos-solver-plugin-rivescript) | A rule-based chatbot answer engine for OVOS, using RiveScript pattern matching. PyPI: `ovos-solver-rivescript-plugin`. | MIT | Alpha |
 
 --8<-- "snippets/maturity-disclaimer.md"
 
