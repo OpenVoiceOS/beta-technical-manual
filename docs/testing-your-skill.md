@@ -47,14 +47,14 @@ contributor needs:
 test = ["ovoscope"]
 ```
 
-`padacioso` ships as part of `ovos-workshop`, a dependency of `ovos-core` itself, so no separate
+`padacioso` is a dependency of `ovos-workshop`, which `ovos-core` depends on, so no separate
 package is needed to test against it.
 
 ## Step 2: Write the first `End2EndTest`
 
 !!! note "The Padacioso pipeline plugin needs no extra install"
     This test drives `session.pipeline = ["ovos-padacioso-pipeline-plugin"]`. Unlike Adapt or
-    Padatious, that plugin ships with `ovos-workshop` and is always present once `ovos-core` is
+    Padatious, that plugin comes with `padacioso`, a dependency of `ovos-workshop`, and is always present once `ovos-core` is
     installed — there is nothing extra to `pip install`.
 
     If the test runs but reports no spoken output at all, the pipeline plugin is not the likely
@@ -278,8 +278,8 @@ ovoscope run test/fixtures/hello.json -v
     ```
     Timestamps, request IDs, and anything else that legitimately changes between runs will do this
     to any fixture that captures full message context. Compare only the fields you actually care
-    about instead of the whole context. Either pass `assert_spoke()`/`execute()` with a narrower
-    `expected_messages` list in a pytest test (as in Steps 2-4), or use `ovoscope diff` with the
+    about instead of the whole context. Either give `End2EndTest` a narrower `expected_messages` list and call
+    `execute()` in a pytest test (as in Steps 2-4), or use `ovoscope diff` with the
     default (context-skipping) comparison rather than `--include-context` when comparing fixtures.
 
 !!! tip "`ovoscope record` from the command line"

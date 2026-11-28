@@ -245,7 +245,9 @@ This efficiently matches many keywords against an utterance.
 OCP keywords are registered via `self.register_ocp_keyword`.
 
 !!! note "`ocp_voc_match` needs `ahocorasick_ner` for local matching"
-    `pip install ahocorasick_ner` to run keyword matching locally, inside the skill process
+    `ocp_voc_match` is deprecated (removal in ovos-workshop 10.0.0); use `voc_match_span`.
+    `ovos-core[plugins]` and the OCP pipeline already install `ahocorasick_ner`. On a bare
+    `ovos-workshop`, install it to run keyword matching locally, inside the skill process
     (e.g. to call `ocp_voc_match` directly, as in the example below). Without it, `ocp_voc_match`
     runs but returns `{}` — the registered keywords go to OCP over the bus, so
     matching works end to end through the normal OCP pipeline, only the local call returns
