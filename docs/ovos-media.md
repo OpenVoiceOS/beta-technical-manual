@@ -188,16 +188,17 @@ account current player state):
 - `"stop"`: requires media loaded
 
 
-- `"I like that song"`: **not matchable** — `like_song.intent` and
-  `play_favorites.intent` are commented out of the pipeline's intent list, so their files are
-  never loaded, on either stack. The `ocp:like_song` / `ocp:play_favorites` handlers exist and
-  the bus messages work; only the voice route is disabled.
+- `"I like this song"`: on the legacy stack, **not matchable**, because `like_song.intent` and
+  `play_favorites.intent` are commented out of the pipeline's intent list. With `ovos-media`,
+  `OCPVoiceSkill` registers `like.intent` and `unlike.intent`, so the phrase matches. The
+  `ocp:like_song` / `ocp:play_favorites` handlers and the bus messages work on both stacks.
 
 ### Now-Playing Intents
 
 `OCPVoiceSkill` (the built-in `ovos-media` skill described under [ovos-media
-Player](#ovos-media-player)) registers five regular padatious intents (en-us) about the
-currently playing track: `WhatSong`, `WhatArtist`, `WhatAlbum`, `ShuffleOn`, and `ShuffleOff`.
+Player](#ovos-media-player)) registers 14 padatious intents about the current playback: what song, what album, what
+artist, shuffle on, shuffle off, what shuffle, what next, like, unlike, repeat on, repeat off,
+repeat track, seek forward and seek backward.
 
 `WhatSong` and `WhatArtist` answer from the player's global status
 (`ovos.common_play.status`), the same read-only state every session gets back from a status
@@ -231,9 +232,9 @@ the Role A / Role B reflection-and-takeover behavior are on:
 ```jsonc
 {
   "media": {
-    "enable_mpris": false,       // expose OVOS playback on the MPRIS D-Bus interface
+    "enable_mpris": true,        // expose OVOS playback on the MPRIS D-Bus interface (default true)
     "mpris_poll_interval": 1,    // seconds between MPRIS state polls (when enable_mpris)
-    "ignored_players": [],       // MPRIS player names OVOS should not track/adopt
+    "ignored_players": ["org.mpris.MediaPlayer2.OCP", "org.mpris.MediaPlayer2.plasma-browser-integration"],  // default; MPRIS players OVOS does not track
     "dbus_type": "session",      // "session" (per-user, default) or "system" D-Bus
 
     // when true, the daemon only acts on the local ("default") session.
@@ -285,8 +286,9 @@ and `video_players` do, keyed by local name with a `module` entry-point name.
 
 Each entry's key is a local name. `module` is the plugin's **entry-point name**
 (e.g. `ovos-media-audio-plugin-vlc`), which can differ from its pip package name
-(`ovos-media-plugin-vlc`). `preferred_*_services` are ordered fallback lists. The
-audio list is also the generic fallback when a type-specific list is empty.
+(`ovos-media-plugin-vlc`). `preferred_*_services` are ordered fallback lists. An empty type list falls back to every
+loaded backend of that type. The audio list is used only when no backend of that type is
+loaded.
 
 To hand playback to the legacy GUI player, add the `qt5` entry points
 (`ovos-media-audio-plugin-qt5`, `…-video-plugin-qt5`, `…-web-plugin-qt5`). That
@@ -502,9 +504,10 @@ device's player state.
 
 Like a currently playing song through the GUI, or over the bus with `ovos.common_play.like`.
 
-The voice route is **disabled**: `like_song.intent` and `play_favorites.intent` are
-commented out of the OCP pipeline's intent list, so "I like that song" and "play my favorite
-songs" never match. Use the GUI or the bus messages.
+On the legacy stack the voice route is **disabled**: `like_song.intent` and
+`play_favorites.intent` are commented out of the OCP pipeline's intent list, so "I like this
+song" and "play my favorite songs" never match. With `ovos-media`, `OCPVoiceSkill` matches
+"I like this song". "Play my favorite songs" has no voice route on either stack.
 
 A `like` request with nothing playing and no explicit `uri` is refused, with spoken
 feedback, instead of silently storing a junk entry with no way to remove it later.

@@ -62,9 +62,17 @@ def handle_my(self, message): ...
 @intent_handler(IntentBuilder("GreetIntent").require("Hello"))
 def handle_greet(self, message): ...
 
-# With voc blacklist — suppress adapt keywords in this handler
+# With voc blacklist: an utterance with a StopKeyword word does not match this intent
 @intent_handler("my.intent", voc_blacklist=["StopKeyword"])
 def handle_my_no_stop(self, message): ...
+
+# Required slots: the intent matches only when {city} is filled (template intents only)
+@intent_handler("weather.intent", required_slots=["city"])
+def handle_weather(self, message): ...
+
+# Context gates: match only while "Location" is set, never while "Busy" is set
+@intent_handler("where.intent", requires_context=["Location"], excludes_context=["Busy"])
+def handle_where(self, message): ...
 
 ```
 

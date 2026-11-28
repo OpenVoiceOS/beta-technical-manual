@@ -48,22 +48,27 @@ warning.
 
 1. Find the skill ID and the dialog file you want to replace. The file lives in the skill's
    `locale/en-US/dialog` directory.
-2. Write a replacement file with the same name, `time_current.dialog`. Change, add, or remove
-   lines as you like.
-3. Copy it into the matching path under the user resources directory:
+2. Copy all the `.dialog` files of that language into the user resources directory. The
+   language folder sits directly under the skill ID, with no `locale/` level:
 
     ```bash
-    mkdir -p ~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/en-us/dialog
-    cp time_current.dialog \
-      ~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/en-us/dialog/
+    mkdir -p ~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/en-us
+    cp <skill>/locale/en-us/*.dialog \
+      ~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/en-us/
     ```
+
+3. Edit `time_current.dialog` in that folder. Change, add, or remove lines as you like.
 
 4. Restart OpenVoiceOS so the skill reloads its resources, then ask for the current time.
 
 You hear your own wording instead of the skill's built-in text. An override that has no effect usually means the path, the file name, the extension, or the language
 folder casing doesn't match exactly.
 
-!!! warning "Your file REPLACES the original, it does not merge with it"
+!!! warning "The folder replaces the skill's dialogs for that language"
+    When a user dialog folder exists for a language, the skill loads its dialogs for that
+    language only from that folder. A dialog that is missing there is spoken as its file name.
+    That is why step 2 copies every dialog file ([ovos-workshop#746](https://github.com/OpenVoiceOS/ovos-workshop/issues/746)).
+
     The user-specific file is used instead of the skill's own `time_current.dialog`, line for
     line. It is not appended to or merged with the original. If the skill is later updated
     upstream and new lines are added to its `time_current.dialog`, your override keeps
@@ -81,12 +86,16 @@ This example adds Spanish (`es-es`) to the same skill.
 2. Create the language folder under the user resources directory:
 
     ```bash
-    mkdir -p ~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/es-es
+    mkdir -p ~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/es-es
     ```
 
 3. Copy the resource files from an existing language folder, such as `en-us`, into it. This
-   covers dialogs, vocabularies and regex files, depending on what the skill uses. Keep the
-   same subdirectory structure.
+   covers dialogs, vocabularies and regex files, depending on what the skill uses.
+
+!!! bug "Known fault"
+    A user `.voc`, `.intent` or `.rx` file overrides that resource in every language, not only
+    in the folder's language. Your Spanish `hello.voc` therefore also replaces the English one
+    ([ovos-workshop#746](https://github.com/OpenVoiceOS/ovos-workshop/issues/746)). Dialogs are not affected.
 4. Translate the copied files.
 5. Restart OpenVoiceOS, then test the skill in the new language.
 
@@ -179,7 +188,7 @@ path = self.find_resource("my.dialog", "dialog")
 path = self.find_resource("hello.mp3", "snd")
 
 # Render a dialog (returns string, does not speak)
-text = self.resources.render_dialog("my.dialog", data={"key": "value"})
+text = self.resources.render_dialog("my", data={"key": "value"})
 
 # Check if a vocab word matches
 matches = self.voc_match("hello there", "hello")  # True

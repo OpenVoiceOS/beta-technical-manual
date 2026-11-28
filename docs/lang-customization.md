@@ -69,13 +69,14 @@ A language directory **may** contain subdirectories. A loader resolves a resourc
 The same resource, the same `(role, base name)` pair, may exist in three places. OVOS
 resolves it in this order (**first match wins**):
 
-1. **User overrides**: `<xdg_data>/resources/<skill_id>/locale/<lang>/`
+1. **User overrides**: `<xdg_data>/resources/<skill_id>/<lang>/`
 2. **Skill resources**: the skill's own bundled `locale/<lang>/`
 3. **Core resources**: fallback files shipped by the framework (e.g. `ovos-workshop`)
 
 Overrides apply at **whole-file granularity**: an override file replaces the corresponding
-lower-precedence file entirely. You do **not** merge line-by-line, and you do **not** need to
-copy files you aren't changing.
+lower-precedence file entirely. You do **not** merge line-by-line. For dialogs, the user folder
+replaces the skill's whole dialog set for that language, so copy every `.dialog` file into it.
+A user `.voc`, `.intent` or `.rx` file overrides that resource in every language ([ovos-workshop#746](https://github.com/OpenVoiceOS/ovos-workshop/issues/746)).
 
 The user-override tier honors `.dialog` files,
 the same as `.intent`, `.voc`, `.entity`, `.rx` (regex), and the other resource roles. The
@@ -87,13 +88,13 @@ The user override base is `<xdg_data>/resources/<skill_id>/`, where `<xdg_data>`
 data path, by default `~/.local/share/mycroft`. A typical override file path is:
 
 ```text
-~/.local/share/mycroft/resources/<skill_id>/locale/<lang>/<file>
+~/.local/share/mycroft/resources/<skill_id>/<lang>/<file>
 ```
 
 ### How to Override
 
 1. **Find the skill ID**, e.g. `ovos-skill-weather.openvoiceos`.
-2. **Create the folders**: `~/.local/share/mycroft/resources/<skill_id>/locale/<lang>/`.
+2. **Create the folder**: `~/.local/share/mycroft/resources/<skill_id>/<lang>/`. It has no `locale/` level.
 3. **Copy and edit**: copy the `.dialog`, `.intent`, `.voc`, `.entity`, or `.blacklist` file you want to change from the skill's source into that folder and edit it.
 4. **Restart** `ovos-core` to pick up the change.
 
