@@ -137,7 +137,7 @@ Runs on push to `master` (typically triggered by merging the release PR). Remove
 | `runner` | string | `ubuntu-latest` |  |
 | `version_file` | string | `""` | Path to version.py (relative to repo root). If empty, auto-detects root or pkg/version.py. |
 | `setup_py` | string | `setup.py` | Deprecated. Version is now read from version_file directly. |
-| `branch` | string | `master` | Stable branch where the release happens (e.g. master/main). If 'master' is requested but missing, detects default branch. |
+| `branch` | string | `master` | Stable branch where the release happens (e.g. master/main). If the requested branch does not exist, the default branch is used. |
 | `publish_release` | boolean | `true` |  |
 | `publish_pypi` | boolean | `false` | Publish to PyPI after declaring stable |
 | `sync_dev` | boolean | `false` | Push master -> dev to keep branches in sync after stable release |

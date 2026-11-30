@@ -46,6 +46,12 @@ Runs build, install, and optionally tests across a configurable matrix of Python
 | `pre_test_command` | string | `""` | Command run after the package is installed and before pytest, in the repository root. For test dependencies that are not pip packages: a model download, a generated fixture, a service the tests talk to. |
 | `espeak_ng_version` | string | `""` | Build espeak-ng from source at this tag (for example 1.52.0) before the tests and put it on PATH with ESPEAK_DATA_PATH set. The build is cached per version and runner. Empty skips it. |
 | `pr_comment` | boolean | `true` | Post a '🔨 Build Tests' section in the OVOS PR Checks comment. Only runs on pull_request events. |
+
+### Secrets
+
+| Secret | Required | Description |
+|--------|----------|-------------|
+| `gh_token` | no | Optional token (PAT/App installation token) used to authenticate git clones of PRIVATE org dependencies during pre_install_pip (e.g. an unpublished sibling package on a branch). No-op when unset, so existing callers are unaffected. SECURITY: the rewrite it installs is scoped to the calling repository's own org, but any org member/private dependency fetched during pre_install_pip still runs its own build backend with that token reachable via git config for the rest of the job. Callers MUST NOT pass this secret from a pull_request_target-triggered workflow (or any workflow that checks out and builds fork-controlled code) -- doing so hands the token to attacker-controlled build code. This workflow fails fast if it detects that combination. |
 <!-- END GENERATED -->
 
 ### Jobs
