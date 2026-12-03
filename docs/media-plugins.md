@@ -228,8 +228,9 @@ a specific CLI player. See [Media playback: legacy vs. ovos-media](ovos-media.md
 - **Description**: Hands playback off to a [Music Assistant](https://music-assistant.io/) server
   instead of playing the stream directly. It registers under both `opm.media.audio`
   (`ovos-media`) and the legacy `mycroft.plugin.audioservice` group (old `ovos-audio`), each
-  wrapping the same Music Assistant client — `next()`/`previous()`, play/pause, and seeking all
-  go through the Music Assistant queue API rather than a locally decoded stream.
+  wrapping the same Music Assistant client — `next()`/`previous()` and play/pause
+  go through the Music Assistant queue API and seeking through its player API, rather than a locally decoded stream.
+  The reverse direction, Music Assistant playing on an OVOS device, is [ovos-ma-player](https://github.com/OpenVoiceOS/ovos-ma-player), a Music Assistant player provider.
 
 ```bash
 pip install --pre ovos-media-plugin-mass

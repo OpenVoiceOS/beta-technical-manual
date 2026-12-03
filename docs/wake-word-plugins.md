@@ -115,8 +115,8 @@ The `hotwords` section in your `mycroft.conf` allows you to configure the wake-w
 ### Wake-word entry types and keys
 
 Each entry under `hotwords` is one of four types, set by a boolean key. `active: null` (the
-default) auto-enables the main wake word (`listener.wake_word`) and the stand-up word
-(`listener.stand_up_word`); every other entry stays disabled until you set `active: true`.
+default) auto-enables the main wake word (`listener.wake_word`), the stand-up word
+(`listener.stand_up_word`) and the stop word (`listener.stop_word`); every other entry stays disabled until you set `active: true`.
 
 ```mermaid
 flowchart TD
@@ -264,7 +264,7 @@ Where the authoritative detail lives, and the honest trade-offs:
 These two settings work together in the model-based Precise plugins (`ovos-ww-plugin-precise-lite`, `ovos-ww-plugin-precise-onnx`):
 
 - **`sensitivity`** (float, 0.0-1.0, default `0.5`) sets how close a single audio chunk's model output has to be to "yes" before it counts as a match. A chunk counts as activated when its probability exceeds `1.0 - sensitivity`. Raising `sensitivity` makes each individual chunk easier to trigger: more false positives, more sensitive to the word.
-- **`trigger_level`** (int, default `3`) is a debounce counter. It is the number of consecutive activated chunks required before the wake word actually fires, so a single lucky chunk isn't enough. Raising `trigger_level` requires a longer sustained match: fewer false positives, but slower and stricter detection.
+- **`trigger_level`** (int, default `3`) is a debounce counter. Each activated chunk adds one to a counter and each missed chunk takes one away, and the wake word fires when the counter goes above `trigger_level`: with the default, 4 more activated chunks than missed ones. A single lucky chunk is not enough. Raising `trigger_level` requires a longer sustained match: fewer false positives, but slower and stricter detection.
 
 In short, `sensitivity` controls how easily *one* chunk counts as a hit. `trigger_level` controls how many hits in a row are needed to confirm the wake word.
 
@@ -288,7 +288,9 @@ separately-licensed model, that is called out under "model".
 | [ovos-ww-plugin-openWakeWord](#ovos-ww-plugin-openwakeword) | Wake-word detection using the open-source openWakeWord neural models. | Apache-2.0 (model: see model card) | Stable |
 | [ovos-ww-plugin-vosk](#ovos-ww-plugin-vosk) | Mycroft wake-word plugin for [Vosk](https://alphacephei.com/vosk/) | Apache-2.0 (model: see model card) | Stable |
 | [ovos-ww-plugin-precise-onnx](#ovos-ww-plugin-precise-onnx) | The first `hey_mycroft` engine in the bundled `mycroft.conf`: a Precise wake-word model exported to ONNX. | Apache-2.0 | Beta |
-| [ovos-ww-plugin-wakewordlab](https://github.com/OpenVoiceOS/ovos-ww-plugin-wakewordlab) | Compact (~240 KB) neural wake-word models with a Silero VAD pre-filter (`.wkw`/`.onnx`). **Not on PyPI**, install from source. | Apache-2.0 | Alpha |
+| [ovos-ww-plugin-wakewordlab](https://github.com/OpenVoiceOS/ovos-ww-plugin-wakewordlab) | Compact (~240 KB) neural wake-word models with a Silero VAD pre-filter (`.wkw`/`.onnx`). **Not on PyPI**, install from source. | Apache-2.0 (the `wakewordlab` library it installs allows non-commercial use only) | Alpha |
+| [ovos-ww-plugin-efficientword-net](https://github.com/OpenVoiceOS/ovos-ww-plugin-efficientword-net) | Few-shot detection with EfficientWord-Net: give it 4 or more recordings of the wake word, with no training. | Apache-2.0 | Alpha |
+| [ovos-ww-plugin-local-wake](https://github.com/OpenVoiceOS/ovos-ww-plugin-local-wake) | Few-shot detection with local-wake: give it 3 or 4 recordings of the wake word, with no training. | MIT | Alpha |
 | [ovos-ww-plugin-microwakeword](https://github.com/OpenVoiceOS/ovos-ww-plugin-microwakeword) | Runs [microWakeWord](https://github.com/kahrendt/microWakeWord) streaming TFLite models (the ESPHome wake-word engine), `hey_mycroft` included. On PyPI as an alpha. | Apache-2.0 | Alpha |
 | [ovos-ww-plugin-wakeforge](https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge) | Runs [ready WakeForge models](#ready-wakeforge-models), zero-shot wake words typed as IPA phones (`ovos-ww-plugin-wakeforge-zeroshot`), and custom models trained with [wakeforge](https://github.com/TigreGotico/wakeforge). A fallback for `hey_mycroft` in the bundled `mycroft.conf`. | Apache-2.0 | Alpha |
 | ovos-ww-plugin-server | Remote wake-word detection: streams audio to an `ovos-ww-server` instance (offload detection from a thin satellite). **Not available**: not on PyPI, and both repositories are private. | Apache-2.0 | Alpha |
@@ -423,7 +425,7 @@ To use a ready model, set `model` to its name:
 The [model card](https://huggingface.co/OpenVoiceOS/wakehubert-wakewords) gives the default
 threshold, the measured recall and the false activations per hour for each model. A model
 named `wakehubert_<word>_streaming` runs the featurizer in streaming mode and uses less CPU.
-Streaming models exist for `alexa`, `hey_jarvis` and `hey_mycroft`.
+The plugin's `models.json`, at the revision that the plugin pins, lists which models have a streaming version.
 
 ### Wake words from IPA phones
 
