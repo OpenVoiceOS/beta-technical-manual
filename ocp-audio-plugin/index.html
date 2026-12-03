@@ -1636,8 +1636,8 @@ notification sounds are played.</p>
 <h2 id="status-today-legacy-but-the-default">Status: legacy, but the default<a class="headerlink" href="#status-today-legacy-but-the-default" title="Permanent link">&para;</a></h2>
 <p>The OCP audio plugin is <strong>still the default media playback path</strong>:</p>
 <ul>
-<li>It is installed as part of <a href="../audio-service/"><code>ovos-audio</code></a>'s media extra
-  (<code>ovos_plugin_common_play[extractors]</code>), so most installs already have it.</li>
+<li>It is installed as part of <a href="../audio-service/"><code>ovos-audio</code></a>'s <code>extras</code> extra
+  (<code>pip install ovos-audio[extras]</code>, which pulls in <code>ovos_plugin_common_play[extractors]</code>), so most installs already have it.</li>
 <li>The default config ships with <strong><code>"enable_old_audioservice": true</code></strong>, which turns on the old
   audio service that loads OCP.</li>
 <li>In the default config the <code>"OCP"</code> backend (<code>type: ovos_common_play</code>) is <code>active</code>.</li>
