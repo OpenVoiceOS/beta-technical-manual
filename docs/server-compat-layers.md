@@ -1,7 +1,7 @@
 # Server Compatibility Layers
 
 !!! abstract "In a nutshell"
-    The OVOS servers (for speech-to-text, text-to-speech, translation, and chat personas) can *impersonate* popular commercial services such as OpenAI, Google, DeepL, and ElevenLabs. This page lists which imitations each server offers. The benefit is simple: an app written to talk to one of those services can point at your own OVOS server instead, with no code changes. Think of it as a power adapter that lets the same plug fit a different socket. See the [STT Server](stt-server.md), [TTS Server](tts-server.md), [Translate Server](translate-server.md), and [Persona Server](persona-server.md) pages, or the [Glossary](glossary.md).
+    The OVOS servers (for speech-to-text, text-to-speech, translation, and chat personas) can *impersonate* popular commercial services such as OpenAI, Google, DeepL, and ElevenLabs. The tables below list which imitations each server offers. The benefit is simple: an app written to talk to one of those services can point at your own OVOS server instead, with no code changes. Think of it as a power adapter that lets the same plug fit a different socket. See the [STT Server](stt-server.md), [TTS Server](tts-server.md), [Translate Server](translate-server.md), and [Persona Server](persona-server.md) pages, or the [Glossary](glossary.md).
 
 Each OVOS service server exposes vendor-prefixed routers. Existing clients and integrations can connect without modification. Every router accepts the vendor's original request format and translates it to the native OVOS plugin call.
 
@@ -28,13 +28,13 @@ Each compat router is a self-contained FastAPI `APIRouter` mounted under a fixed
 2. Translates to the server's internal `process()` call.
 3. Returns the vendor's expected response format.
 
-All compat routers are always loaded. No feature flag is needed.
+All compat routers load with no feature flag, except `/vosk-webrtc` in the STT server, which needs `aiortc` installed.
 
 ---
 
 ## STT Server Compat Routes
 
-`pip install --pre "ovos-stt-http-server>=0.25.1a3"`. Routers are implemented in `ovos_stt_http_server.routers`.
+`pip install --pre ovos-stt-http-server`. Routers are implemented in `ovos_stt_http_server.routers`.
 
 | Prefix | Vendor |
 |--------|--------|
@@ -60,7 +60,7 @@ All compat routers are always loaded. No feature flag is needed.
 
 ## TTS Server Compat Routes
 
-`pip install ovos-tts-server`. Routers are implemented in `ovos_tts_server.routers`.
+`pip install --pre ovos-tts-server`. Routers are implemented in `ovos_tts_server.routers`.
 
 | Prefix | Vendor |
 |--------|--------|
@@ -79,7 +79,7 @@ All compat routers are always loaded. No feature flag is needed.
 
 ## Translate Server Compat Routes
 
-`pip install --pre "ovos-translate-server>=0.10.0a1"`. Routers are implemented in `ovos_translate_server.routers`.
+`pip install --pre ovos-translate-server`. Routers are implemented in `ovos_translate_server.routers`.
 
 | Prefix | Vendor |
 |--------|--------|
@@ -96,14 +96,12 @@ All compat routers are always loaded. No feature flag is needed.
 ## Persona Server Compat Routes
 
 !!! warning "Alpha channel only"
-    `pip install --pre ovos-persona-server`. The last stable `ovos-persona`, `0.7.1`, does not
-    declare `ovos-workshop`, so an install from the stable channel imports with
-    `ModuleNotFoundError: No module named 'ovos_workshop'`.
+    Install the persona server from the prerelease channel: `pip install --pre ovos-persona-server`.
 
 `create_persona_app()` mounts the routes below.
 It mounts a chat router at prefix `/openai/v1` (`POST /openai/v1/chat/completions`,
 OpenAI-compatible), an Ollama router at prefix `/ollama/api`, and a UTCP router at `/tools`.
-It also mounts `/mcp` when started with the `--mcp` flag (which requires the `mcp` extra — the extra alone no longer exposes the endpoint).
+It also mounts `/mcp` when started with the `--mcp` flag (which requires the `mcp` extra — the extra alone does not expose the endpoint).
 
 | Prefix | Vendor |
 |--------|--------|

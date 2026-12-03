@@ -15,8 +15,7 @@ Not in the default pipeline. Add its stage IDs to `intents.pipeline` explicitly 
 ## Install
 
 ```bash
-pip install palavreado            # the library
-pip install --pre "palavreado[ovos]>=1.0.0a1"    # + the OVOS pipeline plugin
+uv pip install --prerelease=allow "palavreado[ovos]>=1.0.0a1"    # the library and the OVOS pipeline plugin
 ```
 
 ## Usage

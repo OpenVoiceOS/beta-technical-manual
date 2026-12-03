@@ -1,7 +1,7 @@
 # Agentic Loop Architectures
 
 !!! abstract "In a nutshell"
-    Normally an AI answers in one shot. An "agentic loop" lets it work more like a person solving a problem: think a little, take an action (such as looking something up), see the result, then think again, repeating until it has a good answer. This page describes several ready-made styles of that step-by-step reasoning, each suited to different kinds of tasks. The "tools" it can reach for are described in [Tool Plugins](tool-plugins.md). See the [Glossary](glossary.md) for unfamiliar terms.
+    Normally an AI answers in one shot. An "agentic loop" lets it work more like a person solving a problem: think a little, take an action (such as looking something up), see the result, then think again, repeating until it has a good answer. OVOS ships several ready-made styles of that step-by-step reasoning, each suited to different kinds of tasks. The "tools" it can reach for are described in [Tool Plugins](tool-plugins.md). See the [Glossary](glossary.md) for unfamiliar terms.
 
 ??? info "📐 Formal specification"
     These loops run *inside* a **persona**, and a persona is a formal pipeline
@@ -10,7 +10,7 @@
     defines a persona as a **complete conversational agent**, summonable as a
     first-class pipeline stage. When the active persona (selected by
     `session.persona_id`) is reached, it claims the utterance and generates the
-    response, exactly the slot the agentic brains on this page fill. For the
+    response, exactly the slot the agentic brains below fill. For the
     full set see the **[spec index](architecture-specs.md)**.
 
 [ovos-agentic-loop](https://github.com/OpenVoiceOS/ovos-agentic-loop) implements eight agentic reasoning patterns as standard OPM `ChatEngine` plugins. Each pattern wires a configurable inner LLM brain with one or more `ToolBox` plugins to produce multi-step reasoning over OVOS personas.
@@ -61,9 +61,8 @@ pip install --pre 'ovos-agentic-loop[web]'
 ```
 
 !!! warning "Alpha channel only"
-    The stable `0.1.0` release ships seven of the eight loops below. The eighth,
-    `ovos-native-toolcall-loop`, arrives with `0.2.2a1`, so it needs `>=0.2.2a1` from the
-    prerelease channel.
+    `ovos-native-toolcall-loop` is in the prerelease channel only. Install the package with
+    `--pre` to get it.
 
 ---
 
@@ -149,7 +148,7 @@ the engine config (each defaults if unset):
 
 ## SKILL.md Integration
 
-Any package shipping a `SKILL.md` file is automatically discovered and exposed as an agent tool. The `name` frontmatter field becomes the tool name. The body becomes the system prompt for a sub-LLM call:
+Any package shipping a `SKILL.md` file is automatically discovered and exposed as an agent tool. The `name` frontmatter field, lowercased with each non-alphanumeric character replaced by `_`, becomes the tool name (`my-skill` becomes `my_skill`). A `SKILL.md` without a `description` field is skipped. The body becomes the system prompt for a sub-LLM call:
 
 ```markdown
 ---
@@ -201,10 +200,10 @@ These keys go in the per-toolbox config block:
 
 ## External Tool Servers
 
-Use [ovos-tool-adapters](agent-interop.md) to wire any MCP or UTCP server into the loop as a `ToolBox`.
+Use `ovos-tool-adapters` to wire any MCP or UTCP server into the loop as a `ToolBox`. See [Give a persona MCP and UTCP tools](ai-agent-persona-uses-tools.md).
 
 ---
 
 ---
 **Read next:** [Agent Tool Plugins](tool-plugins.md)
-**Related:** [Agent Engine Types](agent-plugins.md) · [Building Agent Plugins](building-agent-plugins.md) · [Interoperability (MCP/UTCP/A2A)](agent-interop.md) · [Personas & PersonaService](personas.md)
+**Related:** [Agent Engine Types](agent-plugins.md) · [Building Agent Plugins](building-agent-plugins.md) · [AI Agents: MCP, UTCP and A2A](ai-agents.md) · [Personas & PersonaService](personas.md)

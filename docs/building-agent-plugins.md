@@ -1,7 +1,7 @@
 # Building Agent Plugins
 
 !!! abstract "In a nutshell"
-    This page teaches you how to write your own agent engine plugin: which base class to
+    To write your own agent engine plugin, you choose a base class to
     subclass, what each method contract expects, how to register the entry point, and how
     to test the result. If you only want to *use* existing plugins, read
     [Agent Engine Types](agent-plugins.md) and [Agents & Personas](personas.md) instead.
@@ -12,9 +12,8 @@ toolboxes) and registers under one `opm.agents.*` entry-point group. OVOS discov
 through the entry point. There is no registration API to call and no framework to inherit
 beyond the one base class.
 
-!!! note "Version requirement"
-    The `opm.agents.*` groups need **`ovos-plugin-manager >= 2.4.0a1`** (cap below
-    `<3.0.0`; the option-matcher group arrived last, in `2.4.0a1`). The legacy `QuestionSolver` family (`opm.solver.*`) is deprecated. See the
+!!! note "Legacy solvers"
+    The legacy `QuestionSolver` family (`opm.solver.*`) is deprecated. See the
     migration map in [Deprecated Solver Types](agent-plugins.md#deprecated-solver-types).
 
 ---
@@ -200,7 +199,7 @@ description, a Pydantic `ToolArguments` schema, a Pydantic `ToolOutput` schema, 
 callable itself. The base class handles everything else: input/output validation
 (`call_tool`), messagebus discovery and remote calls, and export to the OpenAI tool spec
 (`openai_tools`). See [Agent Tool Plugins](tool-plugins.md) for the full walkthrough and
-[Interoperability](agent-interop.md) for how toolboxes map to MCP.
+[Use persona tools over MCP and UTCP](ai-agent-persona-tools.md) for how toolboxes map to MCP.
 
 ---
 
@@ -211,7 +210,7 @@ callable itself. The base class handles everything else: input/output validation
   matters.
 - **Language**: every public method takes an optional BCP-47 `lang`. When it is `None`,
   fall back to `self.lang`, which reads `config["lang"]` and then the active OVOS
-  session. **Engines do not auto-translate.** The old solver family translated inputs
+  session. **Engines do not auto-translate.** The legacy solver family translates inputs
   behind your back. Agent engines must either support the language or fail honestly.
 - **No bus access**: engines are plain classes with no messagebus connection (only
   `ToolBox` binds to the bus, and only when asked). Keep them importable and testable

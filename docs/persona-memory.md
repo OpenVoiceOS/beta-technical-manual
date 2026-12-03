@@ -59,7 +59,7 @@ Two rules hold for every backend in this package:
 
 Short-term memory is a plugin under this interface like any other strategy, so all of them are composable.
 
-`update_history` normalizes what it is given before storing it: a leading message left over with no matching turn is dropped, and consecutive assistant messages are merged into one, so callers do not need to pre-clean the message list themselves.
+The longterm backend normalizes what `update_history` gives it: it drops a previous user message that has no reply, and merges consecutive assistant messages. The other backends store the messages as given.
 
 ---
 
@@ -137,20 +137,41 @@ The retrieval backends (`local-rag`, `lexical`) and the `composite` share a `Bas
 !!! warning "The default mode loses the context on an OpenAI chat engine"
 
     `ovos-openai-plugin` removes every `system` message from a request unless
-    `allow_system_prompts` is set, and that setting is off by default. A memory
-    plugin left on the default `inject_mode` hands its recalled text over as a
-    `system` message, so the engine discards it before the request is sent. The
-    modes `system` and `system_prompt` both lose it this way; `developer`, `user`
-    and `tool` all keep it.
+    `allow_system_prompts` is set, and that setting is off by default. The
+    `entity` and `longterm` backends always hand their recalled text over as a
+    `system` message. The retrieval backends `local-rag`, `lexical` and
+    `composite` do the same in their default `inject_mode`. The engine discards
+    the message before the request is sent. The modes `system` and
+    `system_prompt` both lose the text this way.
 
-    Nothing reports the loss. The reply comes back fluent and the persona simply
-    answers as though it recalled nothing, which reads as a memory plugin that
-    found nothing rather than a request that arrived without it.
+    The engine logs one warning for each engine instance, the first time it
+    drops a `system` message:
 
-    Set `inject_mode` to `developer` for a persona that needs memory on this
-    engine. Setting `allow_system_prompts` also works, and costs more than it
-    looks: it lets a caller's own system message through the chat API, which is
-    what the setting exists to prevent.
+    ```text
+    dropped 1 system message(s) before the request: 'allow_system_prompts' is off. Context a memory plugin injects as a system message is discarded with it; set 'allow_system_prompts', or, for a retrieval memory (lexical, local-rag, the passages of a composite, or ovos-openai-rag-memory-plugin), set its 'inject_mode' to 'user' and move its 'system_prompt' to this engine's 'system_prompt'.
+    ```
+
+    The reply still comes back fluent, and the persona answers as though it
+    recalled nothing. Read the log to tell this case from a memory plugin that
+    found nothing.
+
+    Set `allow_system_prompts` to `true`. This works for every backend. The
+    `entity` and `longterm` backends do not read `inject_mode`, so this is the
+    only fix for them. For `local-rag`, `lexical` and `composite`, you can
+    instead set `inject_mode` to `user`.
+    In a `composite`, this moves only the retrieved passages. The blocks of
+    `entity` and `longterm` members stay `system` messages and still need
+    `allow_system_prompts`. The `user` mode needs no change to the
+    system-message policy: it adds the text to the user message, and the engine
+    keeps that message. The `allow_system_prompts` setting also lets the
+    caller's own system message through the chat API, which is what the
+    setting exists to prevent.
+
+    The engine keeps `developer` and `tool` messages, so no warning appears for
+    them. A model can still ignore them. On the public demo server with the
+    `qwen2.5:7b` model, the `developer` mode delivered no context, and the
+    model answered as if the documents did not exist. Test these modes with
+    your own model before you rely on them.
 
 ### Retrieval knobs
 
@@ -178,7 +199,7 @@ Class `LongTermMemory`. Keeps a compact **rolling summary** of a long conversati
 | `max_summary_tokens` | `256` | `max_tokens` for the summarization request |
 | `recent_window` | `4` | Verbatim exchanges kept after summarization |
 | `backend` | `"json"` | `"json"` or `"sqlite"` |
-| `db_path` | `~/.local/share/ovos/longterm_memory.{json,db}` | Persistence path |
+| `db_path` | `$XDG_DATA_HOME/ovos/longterm_memory.{json,db}` (`~/.local/share` when unset) | Persistence path |
 | `system_prompt` | `""` | Persona system prompt prepended to every context |
 | `request_timeout` | `30` | HTTP timeout in seconds |
 
@@ -224,7 +245,7 @@ Class `LexicalMemory`. Recalls prior exchanges by **keyword** match using SQLite
 
 | Key | Default | Description |
 |---|---|---|
-| `db_path` | `~/.local/share/ovos/lexical_memory.db` | SQLite file. Use `":memory:"` for an ephemeral store |
+| `db_path` | `$XDG_DATA_HOME/ovos/lexical_memory.db` | SQLite file. Use `":memory:"` for an ephemeral store |
 | `table` | `lexical_memory` | FTS5 virtual-table name |
 | `retrieval.max_num_results` | `5` | Max documents per query |
 | `retrieval.min_score` | `null` | Drop hits below this BM25-derived score (`score = -bm25`) |
@@ -264,9 +285,9 @@ Class `EntityMemory`. Distills **durable facts** about the user (name, preferenc
 | `model` | auto-detected (`""`) | Model name; pulled from the server when empty |
 | `max_facts` | `50` | Cap per session (oldest dropped past the cap) |
 | `max_extract_tokens` | `128` | `max_tokens` for the extraction call |
-| `request_timeout` | `30` | HTTP timeout in seconds |
+| `request_timeout` | `10` | HTTP timeout in seconds |
 | `backend` | `"json"` | `"json"` (persisted) or `"memory"` (ephemeral) |
-| `db_path` | `~/.local/share/ovos/entity_memory.json` | JSON store path |
+| `db_path` | `$XDG_DATA_HOME/ovos/entity_memory.json` | JSON store path |
 | `extraction_prompt` | built-in | Override the extraction template (must contain `{exchange}`) |
 | `facts_header` | `Known facts about the user:` | Heading for the injected block |
 | `system_prompt` | `""` | Persona system prompt |
@@ -355,4 +376,4 @@ mutates `session.persona_id`.
 
 ---
 **Read next:** [Persona Server](persona-server.md)
-**Related:** [Personas & PersonaService](personas.md) · [Agent Engine Types](agent-plugins.md) · [Agent Tool Plugins](tool-plugins.md) · [Agent Interoperability](agent-interop.md)
+**Related:** [Personas & PersonaService](personas.md) · [Agent Engine Types](agent-plugins.md) · [Agent Tool Plugins](tool-plugins.md) · [AI Agents](ai-agents.md)

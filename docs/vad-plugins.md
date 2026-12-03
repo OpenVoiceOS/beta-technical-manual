@@ -65,7 +65,7 @@ You can configure the VAD plugin in your `mycroft.conf`. The example below uses
 
 ## Choosing a VAD engine
 
-- **Silero VAD** ([snakers4/silero-vad](https://github.com/snakers4/silero-vad)): a ~2MB
+- **Silero VAD** ([snakers4/silero-vad](https://github.com/snakers4/silero-vad)): a ~0.8MB (the bundled `silero_vad.onnx`)
   neural model, under 1ms per 30ms chunk on one CPU thread, the accuracy pick in noisy
   rooms and the recommended default.
 - **WebRTC VAD** ([py-webrtcvad](https://github.com/wiseman/py-webrtcvad)): the classical
@@ -166,7 +166,7 @@ There is a parallel `opm.VAD.config` group for a dict of config metadata used by
 installers and GUIs. It is optional. Add it once the plugin has settings worth
 advertising.
 
-> The legacy alias `ovos.plugin.VAD` is still accepted, but new plugins should use `opm.VAD`.
+> OPM accepts the legacy alias `ovos.plugin.VAD`. Register a plugin under `opm.VAD`.
 
 ### 3. Test it without OVOS
 
@@ -249,7 +249,7 @@ Detailed per-plugin configuration for the same roster listed in
 - **GitHub**: [OpenVoiceOS/ovos-vad-plugin-noise](https://github.com/OpenVoiceOS/ovos-vad-plugin-noise)
 
 
-- **Description**: simple VAD plugin extracted from the old [ovos-listener](https://github.com/OpenVoiceOS/ovos-listener/blob/dev/ovos_listener/silence.py)
+- **Description**: simple VAD plugin extracted from the archived [ovos-listener](https://github.com/OpenVoiceOS/ovos-listener/blob/dev/ovos_listener/silence.py)
 
 ---
 
@@ -292,7 +292,7 @@ Detailed per-plugin configuration for the same roster listed in
     `ovos-vad-plugin-silero` registers a second entry point, `ovos-ww-verifier-silero`
     (`opm.wake_word.verifier`), which re-checks that a wake word activation actually
     contains speech before waking. It works as a "noise filter" that cuts false wakes.
-    It has its own `threshold` (default `0.1`). See the Pre-Wake VAD blog post below.
+    It has its own `threshold`: the plugin default is `0.5`, and the shipped config sets `0.1`. The shipped config disables this verifier, because the listener's pre-wake VAD gate (`vad_pre_wake_enabled`, on by default) does the same job. See the Pre-Wake VAD blog post below.
 
 ---
 

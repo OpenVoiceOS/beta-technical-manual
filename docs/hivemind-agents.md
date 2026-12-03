@@ -13,15 +13,17 @@
     GitHub organization (not `OpenVoiceOS`), with its own
     [community docs](https://jarbashivemind.github.io/HiveMind-community-docs/). The OVOS
     [Maturity Scale](maturity.md), which rates OVOS-org repository health, does not apply to
-    it. This page covers only how HiveMind relates to OVOS.
+    it. This manual covers only how HiveMind relates to OVOS.
 
     HiveMind has its own documentation site. This manual covers only the OVOS-side
     integration. See the [community docs](https://jarbashivemind.github.io/HiveMind-community-docs/)
     for HiveMind itself.
 
     HiveMind is the **voice-satellite transport**: how a mic/speaker device or remote client
-    reaches an OVOS brain. MCP and A2A (see [Agent Interop](agent-interop.md)) are different:
-    LLM/agent tool protocols that let AI systems call each other's tools.
+    reaches an OVOS brain. MCP and A2A (see [AI Agents](ai-agents.md)) are different:
+    LLM/agent tool protocols that let AI systems call each other's tools. The two meet in one
+    place: `hivemind-a2a-agent-plugin` lets a HiveMind master send satellite queries to an
+    A2A agent. See [Connect a HiveMind satellite to an A2A agent](ai-agent-hivemind-a2a.md).
 
     If you are writing a remote or native (non-Python) client that connects over HiveMind,
     this manual is **not** the place to look for the wire details. HiveMind defines its own
@@ -70,9 +72,9 @@ pip install --pre hivemind-core
 
 !!! warning "Alpha channel only"
 
-    `--pre` is not optional here. Without it the install resolves a release that
-    reads its plugins through `pkg_resources`, which recent setuptools no longer
-    ships, so the first command below fails with `ModuleNotFoundError: No module
+    `--pre` is not optional here. Without it the install resolves the stable release,
+    which reads its plugins through `pkg_resources`. Setuptools does not ship
+    that module, so the first command below fails with `ModuleNotFoundError: No module
     named 'pkg_resources'` and nothing warns at install time.
 
     The satellite is installed with `--pre` as well, further down. Use the same
@@ -96,8 +98,8 @@ of the admin CLI.
 
     The server chooses its database backend from configuration, so this message
     means the machine's configuration selects a backend that is not installed.
-    Install that backend, or set the configured one back to the JSON backend
-    that ships with the server. A fresh install selects the JSON backend and
+    Install that backend, or set the configured one back to the SQLite backend
+    that ships with the server. A fresh install selects the SQLite backend and
     does not raise this.
 
 !!! warning "A new client is allowed nothing until you say otherwise"
@@ -107,18 +109,21 @@ of the admin CLI.
     from it. The command prints a note saying so; the failure it prevents is a
     satellite that authenticates, connects, and is mute.
 
-    Grant each type the client needs, one call per type:
+    Grant the types the client needs. One call takes several types, and the
+    last argument is the client id:
 
     ```bash
-    hivemind-core allow-msg recognizer_loop:utterance <client_id>
+    hivemind-core allow-msg recognizer_loop:utterance ovos.utterance.handle <client_id>
     ```
 
-    The whitelist covers both directions. A satellite sends `recognizer_loop:*`
-    and receives `speak`, `speak:b64_audio.response`, `mycroft.audio.play_sound`
-    and `ovos.utterance.handled`, so a client granted only what it sends will
-    talk to the hub and hear nothing back. Messages the hub addresses to one
-    connection by name bypass the whitelist; the ones a bridge infers from
-    session ownership, which is how a spoken reply reaches a satellite, do not.
+    The hub admits a client on the exact topic that it sends. It treats both
+    utterance topics as an utterance, and a satellite sends one of them. Grant
+    both, so that the hub admits an older and a newer satellite.
+
+    The whitelist gates only what a client sends: it lists the message types the
+    client may inject onto the agent bus (`MessageTypeACLPolicy`). Replies such as
+    `speak` are not filtered; the agent sends each one to the peer that the
+    message's `context.destination` names.
 
 **2. Start the server:**
 
@@ -144,12 +149,12 @@ issued in step 1. This step makes everything else work:
 
 ```bash
 pip install --pre hivemind-bus-client   # repo name is hivemind-websocket-client;
-# the plain PyPI "stable" (0.4.4) predates the current protocol -- --pre is required
+# --pre is required: the satellite and the server must speak the same protocol
 hivemind-client set-identity --key <access_key> --password <password> --host <hostname-or-ip> --port 5678
 ```
 
 Use the access key and password printed by `add-client` in step 1. `set-identity` needs at
-least one of `--key`, `--password` or `--siteid`. Give `--host` a bare hostname or IP address, not a URL. The port is stored separately, so a `ws://host:port` value is accepted without complaint and then builds a malformed address at connect time.
+least one of `--key`, `--password`, `--siteid`, `--host` or `--port`. Give `--host` a bare hostname or IP address, not a URL. The port is stored separately, so a `ws://host:port` value is accepted without complaint and then builds a malformed address at connect time.
 
 After `set-identity`, clients (and the [solver](#using-hivemind-as-a-solver) below) can connect
 without being handed connection details each time.
@@ -187,10 +192,7 @@ Exposes just one [persona](personas.md), with no `ovos-core` and no messagebus, 
 surface stays minimal. It answers straight from the configured persona.
 
 Pointing the persona at an OpenAI-compatible endpoint, as in the example below, is a working
-LLM-fallback deployment: the remote node just forwards chat to that endpoint. Pin
-`ovos-persona>=0.9.0a17`. Versions before that mixed up the `lang` and `system_unit` arguments
-in `Persona.chat`/`Persona.stream`, which could break a retrieval-backed persona or 500 the
-`/v1/chat/completions` endpoint.
+LLM-fallback deployment: the remote node just forwards chat to that endpoint.
 
 ```json
 {
@@ -222,7 +224,7 @@ Installs as `hivemind-player-protocol` from the
 [`hivemind-media-player`](https://github.com/JarbasHiveMind/hivemind-media-player) repo, and
 registers the `hivemind-player-agent-plugin` entry point under the `hivemind.agent.protocol`
 group. The package name, the repo name and the plugin id all differ, so
-`pip install hivemind-player-agent-plugin` finds nothing. Set `agent_protocol.module` to it and the node runs `ovos-audio` and OCP as a remote
+`pip install hivemind-player-agent-plugin` finds nothing. Set `agent_protocol.module` to it and the node runs `ovos-media` for playback (and `ovos-audio` for TTS only) as a remote
 media renderer. Any OCP-speaking client can send it play/pause/seek commands over HiveMind. It
 answers no natural-language queries; a `natural_language_query` yields only the end-of-query
 sentinel.
@@ -237,14 +239,14 @@ A server is only useful once something connects to it. On the client side:
 
 - **[`hivemind-websocket-client`](https://github.com/JarbasHiveMind/hivemind-websocket-client)**: the client library and the `hivemind-client` CLI (`set-identity`, send utterances, and more). It installs as `hivemind-bus-client`. The repository and the distribution have different names.
 - **[`hivemind-mic-satellite`](https://github.com/JarbasHiveMind/hivemind-mic-satellite)**: the thinnest device. Only microphone and VAD run locally. Wake word, STT and TTS all run server-side. Run it with the `hivemind-mic-sat` command, and note the server must have `hivemind-audio-binary-protocol` installed (see below).
-- **[`hivemind-audio-binary-protocol`](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol)**: the server-side audio entry point that performs wake word/STT/TTS for audio satellites, with binary audio moving over the mesh. Plain `hivemind-core` does no audio processing without it. (Formerly named `hivemind-listener`. The old PyPI package name still exists.)
+- **[`hivemind-audio-binary-protocol`](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol)**: the server-side audio entry point that performs wake word/STT/TTS for audio satellites, with binary audio moving over the mesh. Plain `hivemind-core` does no audio processing without it.
 
-This split is the real "voice satellite" story: cheap devices listen and speak, and the server thinks.
+This split is how a voice satellite deployment works: cheap devices listen and speak, and the server thinks.
 
 HiveMind also ships bridges into existing chat and telephony surfaces.
 Matrix, Mattermost, Telegram, HackChat, and Twitch each have one, and so does VOIP through [HiveMind-baresip-bridge](https://github.com/JarbasHiveMind/HiveMind-baresip-bridge).
 Each bridge is a client like any other, addressing a different end-user surface.
-The community docs list the current [integrations](https://jarbashivemind.github.io/HiveMind-community-docs/gpt_bridges/).
+The community docs list the [integrations](https://jarbashivemind.github.io/HiveMind-community-docs/gpt_bridges/).
 
 ---
 
@@ -273,9 +275,7 @@ unchanged. Reaching the orchestrator's real sessions by name is what admin stand
 
 A client multiplexes several conversations over one connection by declaring a distinct
 `session_id` per message. A chat-room or telephony bridge does this per end-user
-conversation. Each declared name maps to its own isolated session. This needs
-`hivemind-bus-client >= 1.0.16a1`; older clients overwrite a per-message `session_id` with
-the connection-level one. Session contents merge over the established baseline, so a
+conversation. Each declared name maps to its own isolated session. Session contents merge over the established baseline, so a
 bridged peer that omits a field keeps its own last value, never the orchestrator's default.
 
 ---
@@ -364,7 +364,7 @@ delegate at the intent-matching stage, for example as a late, catch-all matcher.
 
 HiveMind and the [persona-server](persona-server.md) cover different trust boundaries:
 
-| Use case | Tools | Secure? | Notes |
+| Deployment | Tools | Secure? | Notes |
 |---|---|---|---|
 | Local interface + persona | `ovos-persona-server` + `persona.json` | ❌ | OpenAI-compatible HTTP, no auth, quick setups only |
 | Local interface + OpenVoiceOS | `ovos-persona-server` + the `ovos-messagebus` handler | ❌ | Exposes the OVOS bus to the persona server; HTTP, no auth |
@@ -389,4 +389,4 @@ satellites or untrusted networks.
 
 ---
 **Read next:** [Home Assistant](home-assistant.md)
-**Related:** [Privacy & Security](privacy-security.md) · [Persona Server](persona-server.md) · [Agent Interop](agent-interop.md) · [Production Operations](production-operations.md)
+**Related:** [Privacy & Security](privacy-security.md) · [Persona Server](persona-server.md) · [AI Agents](ai-agents.md) · [Production Operations](production-operations.md)

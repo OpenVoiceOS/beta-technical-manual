@@ -1,7 +1,7 @@
 # RaspOVOS Troubleshooting
 
 !!! abstract "In a nutshell"
-    raspOVOS is the ready-made, actively maintained OVOS image for the Raspberry Pi mini-computer, and this page is a fix-it guide for the common things that go wrong on those devices: weak power supplies, no sound, a wake word that won't trigger, or wrong speech-to-text results. It walks through hands-on commands you type into a terminal to diagnose and correct each problem. See the [Glossary](glossary.md) for unfamiliar terms.
+    raspOVOS is the ready-made, actively maintained OVOS image for the Raspberry Pi mini-computer. This fix-it guide covers the common things that go wrong on those devices: weak power supplies, no sound, a wake word that won't trigger, or wrong speech-to-text results. It walks through hands-on commands you type into a terminal to diagnose and correct each problem. See the [Glossary](glossary.md) for unfamiliar terms.
 
 !!! warning "raspOVOS-specific commands"
     This guide applies to raspOVOS and may assume some raspOVOS-exclusive utilities are available. If you are not using raspOVOS, [some command line utilities](https://github.com/OpenVoiceOS/raspOVOS/tree/dev/overlays/base_ovos/usr/local/bin) will not be available.
@@ -293,16 +293,16 @@ Wake-word detection can misfire or fail to trigger depending on your microphone,
     can help resolve potential issues and improve performance.
 
     By default, raspOVOS uses the `precise-onnx` engine with the wake word "hey mycroft"
-    (with `precise-lite` configured only as a fallback when precise-onnx is not installed).
+    (with a WakeForge streaming model configured as the fallback when precise-onnx is not installed).
     The underlying model was trained by MycroftAI for their Mark2 device. However, there are
     a few things to consider:
 
     - **Microphone Compatibility:** The performance of precise models can be impacted if the specific properties of your
       microphone (e.g., sensitivity, frequency response) do not match the data used to train the model. While the default
-      `precise-lite` model was trained with a balanced dataset from a variety of Mycroft users, there is no guarantee it
+      precise model was trained with a balanced dataset from a variety of Mycroft users, there is no guarantee it
       will work optimally with your microphone.
 
-    - **Speaker Demographics:** Precise models, including `precise-lite`, are often trained with datasets predominantly
+    - **Speaker Demographics:** Precise models are often trained with datasets predominantly
       featuring adult male voices. As a result, the model may perform poorly with voices that are outside this demographic,
       such as children's or women's voices. This is a common issue also seen in [Speech-to-Text](stt-plugins.md) ([STT](stt-plugins.md)) models.
 

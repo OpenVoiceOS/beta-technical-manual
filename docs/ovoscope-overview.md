@@ -4,14 +4,14 @@
     `ovoscope` is the official tool for testing OpenVoiceOS skills and core parts. It runs a small,
     fast, pretend version of the whole assistant in one process. This lets you confirm a request is
     understood and answered correctly without real hardware. "End-to-end" just means it checks the
-    whole journey, from what the user said to what the assistant did. This page gets you started.
+    whole journey, from what the user said to what the assistant did.
     The **full, always-current reference lives in the [ovoscope repo's `docs/`](https://github.com/OpenVoiceOS/ovoscope/tree/dev/docs)**. See the [Glossary](glossary.md).
 
-!!! info "This page is a guide; the reference is in the repo"
-    `ovoscope` is actively developed, so its detailed per-harness reference is kept **in the tool's
+!!! info "Guide here, reference in the repo"
+    The detailed per-harness reference is kept **in the tool's
     own [`docs/`](https://github.com/OpenVoiceOS/ovoscope/tree/dev/docs)** rather than copied here
-    (which would drift out of sync). This page gives you the concept and a working first test, then
-    links to the authoritative reference for each harness.
+    (which would drift out of sync). The sections below give the concept and a working first test, then
+    link to the authoritative reference for each harness.
 
 **ovoscope** provides a lightweight, in-process environment for running **End-to-End (E2E) tests**
 without a full system installation. Every official OVOS skill is required to pass `ovoscope` E2E
@@ -139,9 +139,10 @@ The low-level `FakeBus` it builds on lives in `ovos-utils` (`ovos_utils.fakebus`
 ## `MiniCroft` training timeouts
 
 `get_minicroft()` waits for `mycroft.skills.trained` to go quiet before returning. If training
-never completes within `OVOSCOPE_TRAINED_TIMEOUT` seconds, it raises `RuntimeError`. That
-timeout defaults to **180s** when the `CI` environment variable is set, and **5s** otherwise.
-Override either default with the env var. Fleet CI runs under coverage instrumentation on
+stays silent for `OVOSCOPE_TRAINED_TIMEOUT` seconds (default **180s**) after the trainer goes
+idle, it raises `RuntimeError`. While a trainer is still busy the deadline moves forward, up to
+`OVOSCOPE_TRAINED_MAX` seconds (default **600s**) for the whole wait. Override either default
+with its env var. Fleet CI runs under coverage instrumentation on
 throttled 2-core runners, and a large single-skill intent set has exceeded 60s in the field.
 
 Set `pytest-timeout` to at least the trained-wait ceiling plus 120s on any test suite that
@@ -149,7 +150,7 @@ uses `get_minicroft`. For single-language suites on the 180s CI default, use 300
 For multilingual suites, set `pytest-timeout` to at least `max_wait + 120s`. A `pytest-timeout`
 at or below the ceiling kills setup mid-wait, and the failure looks like a boot failure
 instead of a timeout. This applies to the **global** timeout in `pytest.ini` or `pyproject.toml`
-too, not just a per-test `@pytest.mark.timeout`: a low global floor kills `setUpClass` before
+too, as well as a per-test `@pytest.mark.timeout`: a low global floor kills `setUpClass` before
 `get_minicroft` even returns, regardless of any per-test marker. Full detail:
 [minicroft.md](https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/minicroft.md).
 

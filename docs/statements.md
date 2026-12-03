@@ -1,7 +1,7 @@
 # Statements
 
 !!! abstract "In a nutshell"
-    A "statement" is simply something the assistant says out loud. Instead of writing the exact words inside the program, OVOS keeps them in plain-text "dialog" files — one phrase per line — so the same skill can speak any language and pick from several wordings to sound less robotic. This page walks through writing those reply files, slotting in details like a name or a number, and waiting for speech to finish. For the broader file layout see [Resource Files](resource-files.md); for term definitions see the [Glossary](glossary.md).
+    A "statement" is simply something the assistant says out loud. Instead of writing the exact words inside the program, OVOS keeps them in plain-text "dialog" files — one phrase per line — so the same skill can speak any language and pick from several wordings to sound less robotic. The sections below show how to write those reply files, slotting in details like a name or a number, and waiting for speech to finish. For the broader file layout see [Resource Files](resource-files.md); for term definitions see the [Glossary](glossary.md).
 
 ??? info "📐 Formal specification"
     The `.dialog` file is a formal resource format.
@@ -25,7 +25,7 @@ To support multilingualism, the text that OVOS speaks must come from a file. Tha
 
 By convention, the dialog filename is formed by _dot connected_ _words_ and must end with ".dialog". The dialog filename should describe the contents as a whole. Sometimes the filename describes the question being answered, and other times it describes the answer itself. For the example above, the dialog filename might be **how.are.you.dialog** or **i.am.fine.dialog**.
 
-Multilingualism is accomplished by translating the dialog files into other languages, and storing them in their own directory named for the country and language. The filenames remain the same. Using the same filenames in separate language-dependent directories keeps Skills language-agnostic, with no hard-coded text strings. Adjust the language setting for your device, and OVOS uses the corresponding set of dialog files. If the desired file does not exist in the directory for that language, OVOS uses the file from the USA English directory.
+Multilingualism is accomplished by translating the dialog files into other languages, and storing them in their own directory named for the country and language. The filenames remain the same. Using the same filenames in separate language-dependent directories keeps Skills language-agnostic, with no hard-coded text strings. Adjust the language setting for your device, and OVOS uses the corresponding set of dialog files. If no directory exists for that language, OVOS may use a close variant of the same language, for example `en-US` for `en-AU`. It does not fall back to another language.
 
 As an example of the concept, the contents of **how.are.you.dialog** in the directory for the French language in France (fr-fr) might include the statement: "Je vais bien".
 
@@ -58,7 +58,7 @@ what defines a tomato
 ```text
 The tomato is a fruit of the nightshade family
 A tomato is an edible berry of the plant Solanum lycopersicum
-A tomato is a fruit but nutrionists consider it a vegetable
+A tomato is a fruit but nutritionists consider it a vegetable
 
 ```
 
@@ -153,7 +153,7 @@ When the User says "Hey Mycroft, do you like RED tomatoes?", the second of the t
 
 The line `tomato_type = message.data.get('type')` extracts the value from the dictionary for the entry 'type'. In this case, the variable `tomato_type` receives the value 'RED'. `speak_dialog()` is called with the 'like.tomato.type' dialog file, and a dictionary with 'RED' assigned to 'type'. The statement "I do like {type} tomatoes" might be randomly selected. After inserting the value 'RED' for the placeholder variable {type}, OVOS would say: "I do like RED tomatoes".
 
-Should the User say "Hey Mycroft, do you like tomatoes?", the first line in the Intent file, "do you like tomatoes", is recognized. There is no variable in this line. When `handle_do_you_like()` is called, the dictionary in the message is empty. This means `tomato_type` is `None`. `speak_dialog('like.tomato.generic')` is called, and Mycroft might reply with "Yes, I do like tomatoes".
+Should the User say "Hey Mycroft, do you like tomatoes?", the first line in the Intent file, "do you like tomatoes", is recognized. There is no variable in this line. When `handle_do_you_like()` is called, the dictionary in the message is empty. This means `tomato_type` is `None`. `speak_dialog('like.tomato.generic')` is called, and OVOS might reply with "I do like tomatoes".
 
 ## Waiting for speech
 

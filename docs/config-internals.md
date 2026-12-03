@@ -1,7 +1,7 @@
 # Configuration Internals
 
 !!! abstract "In a nutshell"
-    This page covers how `ovos-config` is built under the hood: the Python classes
+    The sections below cover how `ovos-config` is built under the hood: the Python classes
     backing each config layer, the in-memory patch overlay, the bus events that keep
     processes in sync, environment-variable overrides, XDG path helpers, and the
     package layout. Most users never need this. If you only want to change a setting,
@@ -35,7 +35,7 @@ are driven by the bus handlers below rather than called directly.
 | `configuration.updated` | `Configuration.updated` | Reload the default, distribution, system, assistant, and XDG layers |
 | `configuration.patch` | `Configuration.patch` | Apply `data["config"]` as an in-memory patch |
 | `configuration.patch.clear` | `Configuration.patch_clear` | Clear the in-memory patch |
-| `configuration.cache.clear` | `Configuration.clear_cache` | Drop the memoized merged config stack, then re-emit `configuration.updated` |
+| `configuration.cache.clear` | `Configuration.clear_cache` | Drop the memoized merged config stack, then reload every layer in the same process. It sends no bus message |
 
 `configuration.updated` reloads **every** layer: `reload()` re-reads default, distribution,
 system, assistant, and all the XDG configs from disk (the read-only layers included — their
@@ -45,11 +45,10 @@ emits this event sees the change immediately, without waiting for the file watch
 `Configuration.set_config_watcher()` uses `ovos-utils`' `FileWatcher` (watchdog) to monitor
 config files on disk, and reloads when a watched file changes.
 
-The watch list is built once, from the files that exist at that moment
-(`[p for p in paths if isfile(p)]`), and is never rebuilt. A config file created **after** the
-service started is therefore not watched at all. On a fresh install with no
-`~/.config/mycroft/mycroft.conf`, creating one later needs a restart before live reload
-applies to it.
+The watcher covers every config path (distribution, system, assistant and all XDG paths),
+including files that do not exist yet. A file created after the service started is watched
+when its parent directory exists. `~/.config/mycroft` always exists, because importing
+`ovos_config.locations` creates it.
 
 ---
 
@@ -71,15 +70,15 @@ Each layer is a `LocalConf` instance, a file-backed `dict` subclass.
 
 `MycroftDefaultConfig`/`OvosDistributionConfig`/`MycroftSystemConfig`/`MycroftUserConfig` are
 deprecated aliases of the classes above, kept for backward compatibility and slated for removal.
-`MycroftXDGConfig` is a deprecated alias of `UserConfig`. `RemoteConf` (the old backend /
+`MycroftXDGConfig` is a deprecated alias of `UserConfig`. `RemoteConf` (the legacy backend /
 paired-server cache) is deprecated without replacement — constructing it emits a
-`DeprecationWarning`, and `Configuration` no longer instantiates it at all.
+`DeprecationWarning`, and `Configuration` does not instantiate it.
 
 ```python
-from ovos_config.models import LocalConf, MycroftUserConfig
+from ovos_config.models import LocalConf, UserConfig
 
 # Direct access to a layer
-user = MycroftUserConfig()
+user = UserConfig()
 user["tts"] = {"module": "ovos-tts-plugin-phoonnx"}
 user.store()   # write to disk
 ```
@@ -119,18 +118,18 @@ Configuration.assistant     # AssistantConfig — OVOS's own runtime-write layer
 Configuration.xdg_configs   # list[LocalConf] — the user/XDG layer(s)
 ```
 
-There is no `Configuration.remote` — the old Mycroft Home / `mycroft.ai` backend layer was
-removed as a breaking change (`ovos-config` `5a7d1a3`, #194, first tag `3.0.0a1`). Accessing
-`Configuration.remote` now raises `AttributeError`, both from the class and from an instance.
+There is no `Configuration.remote`: `ovos-config` has no Mycroft Home / `mycroft.ai` backend
+layer. Accessing `Configuration.remote` raises `AttributeError`, both from the class and from an instance.
 `RemoteConf` stays importable as a deprecated class that warns on construction.
 
 There is no `.user` attribute. The editable user config is the **last** entry in
 `Configuration.xdg_configs`. The list runs from lowest to highest precedence — system-wide
 XDG dirs such as `/etc/xdg/mycroft/mycroft.conf` first, then `$XDG_CONFIG_HOME` — and the
 merge runs left to right, so the last entry wins: the user's own file. See [Config Layer
-Stack](config.md#config-layer-stack). To write the user file directly, use `MycroftUserConfig()`
-(see Config Models above). Or call `update_mycroft_config()` to merge a change and emit the
-`configuration.patch` bus notification in one step.
+Stack](config.md#config-layer-stack). To write the user file directly, use `UserConfig()`
+(see Config Models above). To persist a runtime change and notify other processes, call
+`update_assistant_config(config, bus)`, which writes `runtime.conf`. `update_mycroft_config()`
+is deprecated, and it emits `configuration.patch` only when you pass `bus=`.
 
 ---
 

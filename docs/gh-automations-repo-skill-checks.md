@@ -2,7 +2,7 @@
 # Reusable Workflow Reference: Skill and Locale Checks
 
 !!! abstract "In a nutshell"
-    This page documents the shared workflows that check OVOS skill packaging: `skill-check.yml`, `locale-check.yml`, and `spec-lint.yml`. For build and OVOS-plugin (OPM) checks, see [Build Checks](gh-automations-build-checks.md) and [Plugin, License, and Repo Checks](gh-automations-plugin-repo-checks.md). For end-to-end skill test execution, see [Skill Test Workflows](gh-automations-skill-test-workflows.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
+    Three shared workflows check OVOS skill packaging: `skill-check.yml`, `locale-check.yml`, and `spec-lint.yml`. For build and OVOS-plugin (OPM) checks, see [Build Checks](gh-automations-build-checks.md) and [Plugin, License, and Repo Checks](gh-automations-plugin-repo-checks.md). For end-to-end skill test execution, see [Skill Test Workflows](gh-automations-skill-test-workflows.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 
 All reusable workflows are in `.github/workflows/` and are called via:
 
@@ -13,7 +13,7 @@ uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
 
 > **Ref:** Always use `@dev`.
 
-**Workflows on this page:**
+**Workflows:**
 
 - [`skill-check.yml`](#skill-checkyml)
 - [`locale-check.yml`](#locale-checkyml)
@@ -33,6 +33,7 @@ Analyses an OVOS skill repository for locale structure, language coverage, and `
 
 | Input | Type | Default | Description |
 |-------|------|---------|-------------|
+| `gh_automations_ref` | string | `dev` | Branch or sha of OpenVoiceOS/gh-automations to take the helper scripts from. A caller testing a gh-automations branch passes that branch here so the scripts match the workflow it calls. |
 | `runner` | string | `ubuntu-latest` | Runner label |
 | `python_version` | string | `3.14` | Python version |
 | `locale_dir` | string | `""` | Locale root path. Empty = auto-detect. |
@@ -64,7 +65,7 @@ Follows the canonical 3-phase pattern (`continue-on-error` → format → post �
 | Fail if skill.json is invalid | Exits 1 if JSON malformed or required fields missing and `fail_on_invalid_skill_json: true` |
 | Fail job if skill check failed | Re-raises error after comment is posted |
 
-Since the `spec_lint` input landed (default `true`), the workflow also runs a **second job**. It calls [`spec-lint.yml`](#spec-lintyml) as a nested reusable workflow against the skill's locale folder (`spec_lint_locale_path`, default `locale`).
+With the `spec_lint` input (default `true`), the workflow also runs a **second job**. It calls [`spec-lint.yml`](#spec-lintyml) as a nested reusable workflow against the skill's locale folder (`spec_lint_locale_path`, default `locale`).
 
 Calling `skill-check.yml` therefore also runs spec-lint, with its own check, its own PR-comment section, and its own failure gate. Opt a repo out with `spec_lint: false`.
 
@@ -127,6 +128,7 @@ Verifies that locale folders are correctly included in the package build, by che
 
 | Input | Type | Default | Description |
 |-------|------|---------|-------------|
+| `gh_automations_ref` | string | `dev` | Branch or sha of OpenVoiceOS/gh-automations to take the helper scripts from. A caller testing a gh-automations branch passes that branch here so the scripts match the workflow it calls. |
 | `uv_prerelease` | string | `allow` | uv prerelease resolution mode (allow \| if-necessary \| explicit \| disallow). Defaults to "allow": the OVOS ecosystem ships pre-1.0 alphas and relies on prerelease floor-pins resolving the way pip did. |
 | `runner` | string | `ubuntu-latest` |  |
 | `python_version` | string | `3.11` |  |
@@ -148,6 +150,7 @@ Runs `ovos-spec-lint` against a skill's locale folder to validate it against OVO
 
 | Input | Type | Default | Description |
 |-------|------|---------|-------------|
+| `gh_automations_ref` | string | `dev` | Branch or sha of OpenVoiceOS/gh-automations to take the helper scripts from. A caller testing a gh-automations branch passes that branch here so the scripts match the workflow it calls. |
 | `uv_prerelease` | string | `allow` | uv prerelease resolution mode (allow \| if-necessary \| explicit \| disallow). Defaults to "allow": the OVOS ecosystem ships pre-1.0 alphas and relies on prerelease floor-pins resolving the way pip did. |
 | `runner` | string | `ubuntu-latest` | Runner label |
 | `python_version` | string | `3.14` | Python version |

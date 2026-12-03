@@ -7,7 +7,7 @@
     removal. Fix it by moving every producer and consumer to `ovos.*` spec
     topics now, while both spellings still work.
 
-    This page is the migration checklist. For how the bridge works and its
+    The checklist below is the migration path. For how the bridge works and its
     flags, see [Bus Namespace Migration](bus-namespace-migration.md).
 
 !!! warning ""Dual-emit" is literal again for canonical emits"
@@ -46,7 +46,7 @@ The commit-level history of that bridge:
    every message on the raw `on_message` firehose between #230 and this fix.
 5. Planned removal: the open kill-switch pull request
    [ovos-bus-client#272](https://github.com/OpenVoiceOS/ovos-bus-client/pull/272)
-   (commit `f1a481d` on its branch, not merged to `dev`) deletes the bridge
+   (not merged to `dev`) deletes the bridge
    entirely: `MessageBusClient` then speaks OVOS-MSG-1 spec topics only, the
    `emit_legacy`/`modernize`/`intent_reemit_blanket` flags are deleted, and
    passing them raises `RuntimeError`. Its stated merge condition is a fleet

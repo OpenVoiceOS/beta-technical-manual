@@ -77,7 +77,7 @@ what are your thoughts on {type} tomatoes
 Note the `{type}` in the above examples. These are wild cards where matching content is
 forwarded to the skill's intent handler.
 
-> **WARNING**: digits are not allowed in the entity name inside the `{}`. **Do NOT** use `{room1}`, use `{room_one}`.
+> **WARNING**: a slot name uses lowercase ASCII letters, digits and underscores. It does not begin with a digit, so `{room1}` is a valid name. Padatious supports a digit in a slot name only in part. The neural matcher binds `{room1}`. The exact-match tier and the context slot fill do not recognize a digit in a slot name. Use `{room_one}` to get all three.
 
 ### Specific Entities
 
@@ -104,7 +104,7 @@ pale
 ```
 
 Every `.entity` file shipped under the skill's locale resources auto-registers when the
-skill's resources load for a language (since ovos-workshop 9.5.0a1; opt out with
+skill's resources load for a language (opt out with
 `"skills": {"auto_register_entity_files": false}`). An explicit call is only needed for
 entity files outside the locale resources, and still works:
 
@@ -141,15 +141,15 @@ that means in practice.
     back to neural-only matching. Past 64 options, use a slot with an `.entity` file instead.
 
 !!! note "Out-of-list matches land in the medium stage"
-    In `ovos-padatious-pipeline-plugin` (2.0.3a1+), an out-of-list value is floored at
+    In `ovos-padatious-pipeline-plugin`, an out-of-list value is floored at
     `ENTITY_HINT_FLOOR = 0.8` rather than collapsing the candidate. A listed value scores
-    exactly `1.0` through a deterministic exact-match fast path (2.0.5a1+), the same as if
+    exactly `1.0` through a deterministic exact-match fast path, the same as if
     no entity were attached at all. That floor lands in the plugin's **medium**-confidence band
     (`conf_med = 0.8`, `conf_high = 0.95` by default), below `conf_high`. The floor applies to
     the per-slot entity contribution, not the final confidence, so the exact final score
     varies with the rest of the match, but in practice an out-of-list value drags the match
     below `conf_high`. The stock `mycroft.conf` pipeline includes
-    `ovos-padatious-pipeline-plugin-medium` (since ovos-config `2.3.9a1`) precisely so these
+    `ovos-padatious-pipeline-plugin-medium` so these
     matches still fire. On a deployment that trims the pipeline to the high stage only,
     out-of-list slot values silently produce no match at all.
 
@@ -182,12 +182,11 @@ free-form numeric slot like this.
 > **Engine-specific, deprecated:** an inline `#` digit token (matching only bare digit runs) and
 > the `:0` unknown-token below are **Padatious extensions**, not part of the
 > [OVOS-INTENT-1](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md) Sentence
-> Template Grammar, so they're not portable to other pipeline plugins. Since
-> `ovos-padatious-pipeline-plugin` `2.0.8a2`, an unescaped inline `#` in a template line logs a
-> one-time deprecation warning (`#` still matches digits exactly as before — nothing breaks this
-> cycle). Prefer the `{slot}` pattern above for new skills. A non-normative spec note on this is
-> **pending** [OpenVoiceOS/architecture#166](https://github.com/OpenVoiceOS/architecture/pull/166),
-> not yet merged.
+> Template Grammar, so they're not portable to other pipeline plugins. In
+> `ovos-padatious-pipeline-plugin`, an unescaped inline `#` in a template line logs a
+> one-time deprecation warning, and `#` still matches digits. Prefer the `{slot}` pattern above
+> for new skills. A non-normative spec note covers this:
+> [OpenVoiceOS/architecture#166](https://github.com/OpenVoiceOS/architecture/pull/166).
 
 ### Typed slots
 
@@ -232,12 +231,31 @@ matching; a handler never has to reach into that map directly.
 
 A typed slot does not make the slot required. An utterance that matches
 the template without producing a `{date:when}` still fires the handler,
-with `typed_slot` returning `None` for `when`. Forcing a match to fail
-unless a given slot bound something is a separate, orchestrator-level
-`required_slots` check tied to an intent's registration; there is no
-skill-facing API yet to declare it directly, so a handler that truly
-cannot proceed without a value still validates for `None` itself, as in
-the example above.
+with `typed_slot` returning `None` for `when`. To reject a match that
+does not bind a slot, declare the slot as required.
+
+### Required slots
+
+`@intent_handler`, `register_intent` and `register_intent_file` take a
+`required_slots` keyword. It lists bare slot names, with no braces and
+no type prefix. `required_slots` applies only to a `.intent` template.
+
+```python
+@intent_handler("set.reminder.intent", required_slots=["when", "task"])
+def handle_reminder_intent(self, message):
+    when = self.typed_slot(message, "when")
+    task = message.data["task"]
+    ...
+```
+
+A slot name must match `[a-z_][a-z0-9_]*`. A name that does not match,
+or a value that is not a list of strings, raises `ValueError` when the
+skill registers the intent.
+
+`ovos-core` checks each match against the required slots of its intent.
+A match that does not have a value for each required slot is a decline:
+the pipeline continues to the next plugin, and no bus event is emitted.
+A slot that the session's intent context can fill counts as present.
 
 ### Entities with unknown tokens
 
@@ -263,7 +281,7 @@ San Francisco
 
 ```
 
-The problem is that now anything that is not specifically a mix of New York City, San
+The problem is that anything that is not specifically a mix of New York City, San
 Francisco, or something on Georgia Street won't match. Instead, we can specify an unknown word
 with `:0`. This would be written as:
 
@@ -275,11 +293,11 @@ with `:0`. This would be written as:
 
 ```
 
-Now, while this will still match quite a lot, it will match things like "Directions to
+This still matches quite a lot, but it matches things like "Directions to
 Baldwin City" more than "How do I get to the boss in my game?"
 
-_NOTE: Currently, the number of `:0` words is not fully taken into account, so the above might
-match quite liberally. This will change in the future._
+_NOTE: The engine does not fully count the number of `:0` words, so the above can
+match quite liberally._
 
 ### Parentheses Expansion
 
@@ -334,13 +352,57 @@ syntax can be much clearer to read. However, break more complex structures down 
 lines to aid readability and reduce false utterances in the model. Overuse can even cause the
 model training to time out, making the skill unusable.
 
+### Required keywords: the `.required` file
+
+A `<intent>.required` file in the same locale folder as `<intent>.intent`
+lists keywords, one for each line. The intent matches only when the
+utterance contains one or more of these keywords. When the utterance
+contains none of them, Padatious suppresses the intent.
+
+This is a hard
+reject: the confidence of the match is not important, and an exact
+template match is also suppressed.
+
+For `locale/en-us/weather.intent`, the file `locale/en-us/weather.required` can contain:
+
+```text
+weather
+forecast
+(rain|snow)
+```
+
+### Blocked phrases: the `.blacklist` file
+
+A `<intent>.blacklist` file lists phrases, one for each line. When the
+utterance contains one of these phrases, Padatious suppresses the intent.
+This is also a hard reject.
+
+Both files use the same rules:
+
+- The skill loads each file when it registers the intent with `register_intent_file` or `@intent_handler`.
+- A line can use alternation `(a|b)`, optional words `[the]` and `<name>` references to a `.voc` file. Each line expands to all of its phrases.
+- A keyword or phrase matches at word boundaries, without case. `install` occurs in "install firefox", but not in "installment".
+
+A `<slot>.blacklist` file has a different function. It lists values that
+must not bind to the slot `{slot}`. When the full slot value is in the
+list, Padatious does not fill the slot.
+
+For example, a `person.blacklist` file that contains `he` and `she` keeps
+pronouns out of `{person}`.
+
 ## Using it in a Skill
 
 The `intent_handler()` decorator can create an examples-based intent handler by passing in the
 filename of the `.intent` file as a string.
 
-You may also see the `@intent_file_handler` decorator used in skills. This is deprecated. You
-can now replace any instance of this with the simpler `@intent_handler` decorator.
+Older skills use the `@intent_file_handler` decorator. `ovos-workshop` does not have this
+decorator, so an import of it fails. Replace each instance with `@intent_handler`:
+
+```python
+# before: from ovos_workshop.decorators import intent_file_handler
+# before: @intent_file_handler("what.is.a.tomato.intent")
+@intent_handler("what.is.a.tomato.intent")
+```
 
 From our first example above, we created a file `locale/en-us/what.is.a.tomato.intent`. To
 register an intent using this file we can use the following decorator, shown on its own.

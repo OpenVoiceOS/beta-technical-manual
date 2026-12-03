@@ -29,7 +29,7 @@ Transformers run sorted by `priority`, **lowest first**. A transformer with `pri
 
 ## Default Transformers
 
-`ovos-core` declares these two plugins as dependencies, so a standard install ships with them present. Each one only *runs* when its plugin name is listed under `intent_transformers` in your config:
+`ovos-core[plugins]` installs these two plugins; a bare `ovos-core` does not. Each one only *runs* when its plugin name is listed under `intent_transformers` in your config:
 
 | Plugin name (config key)        | PyPI package                | Description                                                                                         | Priority | License | Maturity |
 |---------------------------------|-----------------------------| -------------------------------------------------------------------------------------------------- | -------- | ------- | -------- |
@@ -74,7 +74,7 @@ config section is never loaded, no matter what it calls itself internally.
 `ovos-keyword-template-matcher` registers itself under the shorter name
 `keyword-templates` (`super().__init__("keyword-templates", 1, config)`). That
 internal name only matters when the plugin is instantiated with no config passed
-in at all. The deployer-facing config key is still the entry-point name.
+in, or an empty dict. The deployer-facing config key is the entry-point name.
 
 
 ---
@@ -198,7 +198,7 @@ from the `Configuration()` singleton, which touches the on-disk config layers:
 from my_module import MyCustomTransformer
 from ovos_plugin_manager.templates.pipeline import IntentHandlerMatch
 
-transformer = MyCustomTransformer(config={})
+transformer = MyCustomTransformer(config={"active": True})  # an empty dict still reads the global config
 match = IntentHandlerMatch(match_type="my_skill:intent", match_data={},
                            skill_id="my_skill", utterance="hello")
 result = transformer.transform(match)

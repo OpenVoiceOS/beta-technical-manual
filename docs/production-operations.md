@@ -6,13 +6,12 @@
     OVOS) is a different job. You need services that restart themselves when they crash,
     a way to know the assistant is actually ready before you rely on it, logs you can ship
     somewhere central, and a safe way to upgrade a device (and undo the upgrade if it goes
-    wrong) without physically touching it. This page collects the real, verified pieces for
-    that job: systemd units, a readiness probe, log locations, staged upgrades with
+    wrong) without physically touching it. The pieces for that job are: systemd units, a readiness probe, log locations, staged upgrades with
     rollback, and how to run one shared speech backend for many thin clients. It assumes you
     are already comfortable with [installing OVOS](ovos-installer.md) and the
-    [release channels](release-channels.md) page.
+    [release channels](release-channels.md).
 
-!!! tip "Is this page for you?"
+!!! tip "When to read this"
     One assistant on your desk needs almost none of this. Read
     [Privacy & Security](privacy-security.md) instead. Several devices, a shared backend, or
     an assistant you don't sit next to: keep reading here.
@@ -148,8 +147,7 @@ voice pipeline can actually hear and answer you yet.
 !!! note "Requires the boot-finished skill to be installed"
     `mycroft.ready` is emitted by a skill, not by `ovos-core` itself. It is pulled in by the
     `skills-audio` [extra](release-channels.md#what-are-ovos-extras)
-    (`ovos-core[skills-audio]`, which pins `ovos-skill-boot-finished>=0.5.5a2` in `ovos-core`'s
-    own `pyproject.toml`) and is installed by default on most full setups, but a from-scratch,
+    (`ovos-core[skills-audio]`) and is installed by default on most full setups, but a from-scratch,
     headless, or minimal install must include it explicitly for the readiness probe below to
     ever get a response.
 
@@ -181,10 +179,11 @@ ExecStartPost=/usr/local/bin/ovos-ready-probe
     A bare `response.data` on a timed-out call raises `AttributeError`, not a clean failure.
 
 !!! danger "The 30s timeout only applies once connected"
-    `wait_for_response` calls `emit()` internally to send the request, and `emit()` waits on an
-    internal connected-event with **no timeout** if the bus was never reachable. If the
-    messagebus service isn't up yet when this probe runs — a real possibility right at
-    `ExecStartPost` — the probe hangs forever instead of failing after 30s, and `systemd` never
+    `wait_for_response` calls `emit()` internally to send the request. In `ovos-bus-client`
+    releases before 2.11.15a1 (stable 1.5.0 included), `emit()` waits with **no timeout** when the
+    bus was never reachable. Later alphas bound that wait to 10 s and drop the frame. On an
+    older client, a probe that runs before the messagebus is up — a real possibility right at
+    `ExecStartPost` — hangs forever instead of failing after 30s, and `systemd` never
     gets past the post-start check. Give the unit its own `TimeoutStartSec`, or add a bus-reachability
     check (e.g. a plain socket connect) before calling `wait_for_response`.
 
@@ -209,8 +208,8 @@ ready_sound: false   # don't play a ready chime either
 service exposing an OVOS `ProcessStatus` (including `PHAL`) can be named by its status key.
 
 !!! warning "`mycroft.ready` only covers what you list"
-    `mycroft.ready` only tracks the components named in `ready_settings`: skills, voice, and
-    audio by default. It does **not** track the GUI or the media daemon unless you add
+    `mycroft.ready` only tracks the components named in `ready_settings`. By default that is `skills` and each
+    installed skill that is not blacklisted; `voice` and `audio` count only when listed. It does **not** track the GUI or the media daemon unless you add
     `gui_connected` (or a media status key) yourself. That means a fleet can report "ready"
     while the screen is stuck (see [GUI status](gui-status.md)) or the media daemon
     (see [ovos-media](ovos-media.md)) is non-functional. The health check simply never asked
@@ -261,7 +260,7 @@ does not include a log-shipping client.
 
 Two kinds of state matter on an OVOS device: the packages that are installed, and everything
 under a user's config/data directories. The full backup recipe, the restore-onto-fresh-install
-steps, and the exact config/data paths have moved to their own page:
+steps, and the exact config/data paths are on their own page:
 **[Backup and Restore](backup-restore.md)**.
 
 ---
@@ -270,7 +269,7 @@ steps, and the exact config/data paths have moved to their own page:
 
 Upgrading safely means freezing the current package set before you touch anything, so you can
 roll back with `--force-reinstall` if the upgrade misbehaves. The single-device recipe, the
-fleet canary pattern, and how to detect a partially-failed rollback have moved to their own
+fleet canary pattern, and how to detect a partially-failed rollback are on their own
 page: **[Staged Upgrades and Rollback](staged-upgrades.md)**.
 
 !!! warning "Check the breaking-change reference before any version jump"
@@ -323,7 +322,7 @@ leaves localhost, and the HiveMind alternative to opening the bus directly: see
 OVOS has no built-in metrics endpoint or dashboard. Day-to-day debugging leans on `ovos-busmon`
 (a live bus monitor) and the logs described above. Fleet-wide alerting is something you build
 yourself on top of the readiness probe. The full picture, including a ready-to-adapt
-`systemd` timer for polling the readiness probe, has moved to its own page:
+`systemd` timer for polling the readiness probe, is on its own page:
 **[Observability](observability.md)**.
 
 ---

@@ -8,7 +8,7 @@
 
 Not in the default pipeline. Add its stage IDs to `intents.pipeline` explicitly to use it.
 
-The rest of this page is for people deploying or customizing OVOS. If you only wanted to know what this stage does, you are done.
+The sections below are for people who deploy or customize OVOS.
 
 ??? info "📐 Formal specification"
     The persona plugin is specified by **[OVOS-PERSONA-1 — Persona Pipeline Plugin](https://github.com/OpenVoiceOS/architecture/blob/dev/persona.md)**, built on **[OVOS-PIPELINE-1](https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md)**. See the [spec index](architecture-specs.md).
@@ -251,7 +251,7 @@ Personas are loaded from the XDG persona config directory (typically `~/.config/
 
 ```
 
-Each persona defines a `handlers` list (the older key `solvers` is still accepted as a fallback).
+Each persona defines a `handlers` list (the key `solvers` is an alias for it).
 
 - Handlers are attempted **in order**.
 
@@ -276,7 +276,7 @@ These intents control the Persona Service directly, without extra setup. The bac
 | `list_personas.intent` | `persona:list` |
 | `active_persona.intent` | `persona:check` |
 
-A spoken persona name is matched against the registered personas by fuzzy string matching (`PARTIAL_TOKEN_SET_RATIO`, minimum score `0.7`), so close matches like "chat gpt" resolve to a persona named "ChatGPT".
+A spoken persona name is matched against the registered personas by exact case-insensitive name first, then by fuzzy string matching (`PARTIAL_TOKEN_SET_RATIO`, minimum score `0.7`), so close matches like "chat gpt" resolve to a persona named "ChatGPT".
 
 ### **List Personas**
 
@@ -320,7 +320,7 @@ Enables users to query a persona directly without entering an interactive sessio
 - "Deactivate the chatbot"
 - "Shut up"
 
-Releasing a persona (via the `Release.voc` keyword match) ends the active session. The service marks the session inactive, so any in-flight streaming response stops and subsequent utterances flow back through the normal pipeline. Persona uses `skill_id` `persona.openvoiceos`.
+Releasing a persona (via the `Release.voc` keyword match) ends the active session. The service clears the session's persona and emits `ovos.persona.dismissed`, so later utterances flow back through the normal pipeline. To end an in-flight streaming answer, use stop. Persona uses `skill_id` `persona.openvoiceos`.
 
 ---
 
@@ -335,10 +335,10 @@ The Persona Service listens for these bus events:
 | `persona:list` | List available personas |
 | `persona:check` | Report which persona is active |
 | `persona:release` | Deactivate the active persona |
-| `recognizer_loop:utterance` | Utterance routed in from the pipeline while a persona is active |
-| `speak` | Persona response delivered back to the user |
 | `ovos.persona.query` → `ovos.persona.answer` | Out-of-band, stateless Q&A to a **named** persona (OVOS-PERSONA-1 §8.5). Bypasses the pipeline and session; never touches `session.persona_id` |
 | `ovos.persona.list` → `ovos.persona.list.response` | Out-of-band persona discovery (§8.7) |
+
+The service records each exchange that it answers for `persona:query`, in the memory of the persona that answered. It does not listen to `recognizer_loop:utterance` or `speak`.
 
 Responses use these dialog keys: `activated_persona`, `release_persona`, `active_persona`, `no_active_persona`, `unknown_persona`, `no_personas`, `list_personas`, `persona_error`.
 

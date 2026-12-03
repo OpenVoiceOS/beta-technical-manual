@@ -1,7 +1,7 @@
 # Agent Plugins Reference
 
 !!! abstract "In a nutshell"
-    This page holds the full technical entry for each agent plugin in the catalog: repository
+    The full technical entry for each agent plugin in the catalog: repository
     link, description, entry-point group where it differs from the obvious one, and config keys.
     Start at [Agent Plugins](agent-plugins.md) to pick a plugin, come here for the exact settings.
 
@@ -20,7 +20,7 @@
 |---|---|---|
 | `vector_size` | none | **Required.** Dimension of the stored embedding vectors. |
 | `distance_metric` | `cosine` | One of `cosine`, `euclidean`, `dot`. |
-| `host` | none | When set, connects to a remote Qdrant server (otherwise a persistent local client is used). |
+| `host` | none | When set, connects to a remote Qdrant server. Otherwise `path` gives a persistent local store, and with neither key the store is in memory and is lost on exit. |
 | `port` | `6333` | HTTP port for the remote client. |
 | `grpc_port` | `6334` | gRPC port for the remote client. |
 
@@ -30,7 +30,7 @@
 
 - **GitHub**: [OpenVoiceOS/ovos-solver-plugin-aiml](https://github.com/OpenVoiceOS/ovos-solver-plugin-aiml)
 
-- **Install**: `pip install ovos-solver-aiml-plugin`. The package and handler name put the words in a different order from the repo name.
+- **Install**: `pip install --pre ovos-solver-aiml-plugin`. The package and handler name put the words in a different order from the repo name.
 
 
 - **Description**: A rule-based chatbot answer engine for OVOS, using AIML pattern matching.
@@ -106,9 +106,9 @@ Per-collection metadata defaults `hnsw:space` to `cosine` when not specified.
 
 - **Description**: Answers computational and factual questions via the Wolfram Alpha API.
 
-- **Config**: `"appid"`: your own Wolfram Alpha AppID. Without one, queries go to Wolfram's
-  servers on a shared demo key. Either way this solver is a call to a third-party cloud
-  service. It has no offline mode.
+- **Config**: `"appid"`: your own Wolfram Alpha AppID. It is required: the plugin has no
+  built-in key, and without one it logs an error and returns no answer. This solver is a
+  call to a third-party cloud service. It has no offline mode.
 
 ---
 
@@ -142,8 +142,7 @@ Per-collection metadata defaults `hnsw:space` to `cosine` when not specified.
 - **Config**: no config keys. It works out of the box with no settings to tune.
 
 !!! note "Deprecated"
-    Superseded by [ovos-YesNo-plugin](https://github.com/OpenVoiceOS/ovos-YesNo-plugin)
-    (needs `ovos-plugin-manager>=2.4.0`). See [Deprecated Repos](deprecated-repos.md).
+    Use [ovos-YesNo-plugin](https://github.com/OpenVoiceOS/ovos-YesNo-plugin) instead. See [Deprecated Repos](deprecated-repos.md).
 
 ---
 
@@ -174,9 +173,7 @@ Per-collection metadata defaults `hnsw:space` to `cosine` when not specified.
 - **Install**: see [Persona server](persona-server.md).
 
     !!! warning "Alpha channel only"
-        `pip install --pre ovos-persona-server`. The last stable `ovos-persona`, `0.7.1`, does
-        not declare `ovos-workshop`, so an install from the stable channel imports with
-        `ModuleNotFoundError`.
+        Install the server from the prerelease channel: `pip install --pre ovos-persona-server`.
 
 
 - **Description**: Standalone server that exposes an OVOS persona over an HTTP API (e.g. `ovos-persona-server --persona rivescript_bot.json`).
@@ -187,7 +184,7 @@ Per-collection metadata defaults `hnsw:space` to `cosine` when not specified.
 
 - **GitHub**: [OpenVoiceOS/ovos-solver-plugin-rivescript](https://github.com/OpenVoiceOS/ovos-solver-plugin-rivescript)
 
-- **Install**: `pip install ovos-solver-rivescript-plugin`. The package and handler name put the words in a different order from the repo name.
+- **Install**: `pip install --pre ovos-solver-rivescript-plugin`. The package and handler name put the words in a different order from the repo name.
 
 
 - **Description**: A rule-based chatbot answer engine for OVOS, using RiveScript pattern matching.

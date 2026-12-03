@@ -58,7 +58,7 @@ flowchart TD
 
     **Footprint:** phoonnx voices are small, single-purpose ONNX models. The class of model
     ONNX Runtime is built to run efficiently on-device, unlike the heavier general-purpose
-    engines further down this page (Coqui, Whisper-class transformers, etc.). Exact size varies
+    engines further down (Coqui, Whisper-class transformers, etc.). Exact size varies
     per voice, since each one is a separate model fetched on first use.
 
     **Licensing:** the phoonnx code is **Apache-2.0**, but individual voices carry their
@@ -79,8 +79,11 @@ flowchart TD
      }
     }
     ```
-    Leaving out a `"voice"` key like this is a valid, minimal config. The plugin picks the
-    first bundled model that supports the configured language. See the
+    Leaving out a `"voice"` key like this is a valid, minimal config. The plugin then
+    uses the `lang2voice` entry for the language, then the `PHOONNX_DEFAULT_VOICE_<LANG>`
+    environment variable, then the bundled `default_voices.json` entry for the language, then the first voice-index entry for the language. It downloads
+    that voice on the first synthesis. If no voice matches the language, it raises
+    `ValueError`. See the
     [ovos-tts-plugin-phoonnx](tts-plugins-reference.md#ovos-tts-plugin-phoonnx) entry for how to pin a
     specific voice.
 
@@ -89,12 +92,22 @@ flowchart TD
     or container first, the same way [Your First Skill](first-skill.md) does before installing
     a skill.
 
-3. Save the file. It's JSONC (comments allowed). Restart OVOS for the change to take effect.
+3. Save the file. It's JSONC (comments allowed). `ovos-audio` sees the change and loads the
+    new voice, with no restart. On the stable and testing channels, a change of `module` alone, when
+    neither plugin has a settings block, needs a restart. See
+    [Make It Yours](personalize.md#change-your-voice).
 
 !!! tip
     Don't want to hand-pick a plugin and voice yourself? `ovos-config autoconfigure -l <lang> ...`
     picks a recommended offline/online voice for your language automatically. See
     [Language Support](lang-support.md#auto-configuration).
+
+## Train your own voice
+
+The [ngi0-notebooks](https://github.com/OpenVoiceOS/ngi0-notebooks/blob/dev/README.md) repository holds Jupyter notebooks that train a TTS voice for a language, for
+free on Kaggle or Colab. The voice is an `.onnx` file for `ovos-tts-plugin-phoonnx`, the plugin of the `phoonnx`
+package. [`tts_dataset_gen`](https://github.com/OpenVoiceOS/ngi0-notebooks/blob/dev/notebooks/tts_dataset_gen.ipynb) or [`asr2tts`](https://github.com/OpenVoiceOS/ngi0-notebooks/blob/dev/notebooks/asr2tts.ipynb) makes the dataset, and [`train_vits`](https://github.com/OpenVoiceOS/ngi0-notebooks/blob/dev/notebooks/train_vits.ipynb) trains the voice.
+[Train a TTS voice](https://github.com/OpenVoiceOS/ngi0-notebooks/blob/dev/docs/pipeline.md) explains each step.
 
 ## TTS Plugins Reference
 
@@ -110,7 +123,7 @@ separately-licensed model or a paid cloud service, that is called out under "mod
 | [ovos-tts-plugin-matxa-multispeaker-cat](tts-plugins-reference.md#ovos-tts-plugin-matxa-multispeaker-cat) | [Matxa-TTS](https://huggingface.co/projecte-aina/matxa-tts-cat-multiaccent), the multispeaker, multidialectal neural TTS model. It works together with the vocoder model [alVoCat](https://huggingface.co/projecte-aina/alvocat-vocos-22khz) to generate speech in four Catalan dialects. Warning: archived, deprecated. | Apache-2.0 (model: see model card) | Deprecated |
 | [ovos-tts-plugin-marytts](tts-plugins-reference.md#ovos-tts-plugin-marytts) | TTS Plugin for [MaryTTS](https://github.com/marytts/marytts) | Apache-2.0 | Stable |
 | [ovos-tts-plugin-piper](tts-plugins-reference.md#ovos-tts-plugin-piper) | Offline neural TTS with the [Piper](https://github.com/rhasspy/piper) engine. Default TTS on the raspOVOS hybrid/offline images. Warning: archived, deprecated — [phoonnx](https://github.com/TigreGotico/phoonnx) is the maintained successor. | Apache-2.0 | Deprecated |
-| [ovos-tts-plugin-espeakNG](tts-plugins-reference.md#ovos-tts-plugin-espeakng) | eSpeak NG offline text-to-speech (robotic, supports many languages). | GPL-3.0 | Mature |
+| [ovos-tts-plugin-espeakNG](tts-plugins-reference.md#ovos-tts-plugin-espeakng) | eSpeak NG offline text-to-speech (robotic, supports many languages). Set `module` to `ovos-tts-plugin-espeakng`, in lower case. | GPL-3.0 | Mature |
 | [ovos-tts-plugin-beepspeak](tts-plugins-reference.md#ovos-tts-plugin-beepspeak) | Novelty R2-D2-style beep text-to-speech. | see repo (no license file) | Stable |
 | [ovos-tts-plugin-cotovia](tts-plugins-reference.md#ovos-tts-plugin-cotovia) | OVOS TTS plugin for [Cotovia TTS](https://web.archive.org/web/2023/http://gtm.uvigo.es/cotovia) | Apache-2.0 | Mature |
 | [ovos-tts-plugin-mimic](tts-plugins-reference.md#ovos-tts-plugin-mimic) | OVOS TTS plugin for [Mimic](https://github.com/MycroftAI/mimic1) | Apache-2.0 | Mature |
@@ -120,7 +133,7 @@ separately-licensed model or a paid cloud service, that is called out under "mod
 | [ovos-tts-plugin-server](tts-plugins-reference.md#ovos-tts-server-plugin) | Companion plugin for an [OVOS TTS Server](https://github.com/OpenVoiceOS/ovos-tts-server). Install name is `ovos-tts-plugin-server`; the repo is `ovos-tts-server-plugin` (words swapped). **Uses public community servers unless you set `host`** | Apache-2.0 | Mature |
 | [ovos-tts-plugin-coqui](tts-plugins-reference.md#ovos-tts-plugin-coqui) | OVOS TTS plugin for [Coqui TTS](https://coqui-tts.readthedocs.io/en/latest) | Apache-2.0 | Stable |
 | [ovos-tts-plugin-pico](tts-plugins-reference.md#ovos-tts-plugin-pico) | SVOX Pico lightweight offline text-to-speech. | Apache-2.0 | Mature |
-| [ovos-tts-plugin-lux](https://github.com/OpenVoiceOS/ovos-tts-plugin-lux) | LuxTTS: zipvoice-based voice-cloning TTS (48 kHz, en-US). *(not yet packaged, no dedicated section, see repo)* | Apache-2.0 | Beta |
+| [ovos-tts-plugin-lux](https://github.com/OpenVoiceOS/ovos-tts-plugin-lux) | LuxTTS: zipvoice-based voice-cloning TTS (48 kHz, en-US). Warning: archived, deprecated. *(not on PyPI, no dedicated section, see repo)* | Apache-2.0 | Deprecated |
 | [ovos-tts-plugin-phoonnx](tts-plugins-reference.md#ovos-tts-plugin-phoonnx) | Built into [phoonnx](https://pypi.org/project/phoonnx), OVOS's own ONNX-based multilingual neural TTS engine. It is the default choice for fully offline synthesis, with automatic model fetching. | Apache-2.0 (code); models: see model card | Stable |
 | [ovos-tts-plugin-omnivoice](https://github.com/OpenVoiceOS/ovos-tts-plugin-omnivoice) | Wraps [OmniVoice](https://github.com/k2-fsa/OmniVoice), a massively multilingual (600+ languages) zero-shot TTS model with `auto`, voice-design (`instruct`), and voice-cloning (`ref_audio`) modes. *(alpha on PyPI, no dedicated section, see repo)* | Apache-2.0 (model: see model card) | Alpha |
 
@@ -158,11 +171,11 @@ toolkit (VITS, XTTS, YourTTS, Bark, and more) with top naturalness and voice clo
 but transformer/diffusion-class weights that prefer a GPU for real-time use. MPL-2.0
 code, per-model licenses vary.
 
-**Zero-shot cloning engines** (lux/ZipVoice, omnivoice). Clone any voice from a few
-seconds of reference audio. OmniVoice
+**Zero-shot cloning engines** (omnivoice). Clone any voice from a few seconds of
+reference audio. OmniVoice
 ([k2-fsa/OmniVoice](https://github.com/k2-fsa/OmniVoice), Apache-2.0) claims 600+
-languages and ~40x real-time. LuxTTS is ZipVoice-based, English-only, GPU-oriented. Both
-are early-stage: promising, not proven for production.
+languages and ~40x real-time. It is early-stage: promising, not proven for production.
+The ZipVoice-based LuxTTS plugin (English only, GPU-oriented) is archived.
 
 **Pre-neural engines** (mimic, espeak-ng, pico, marytts). [Mimic
 1](https://github.com/MycroftAI/mimic1) (Festival/Flite concatenative) and

@@ -2,7 +2,7 @@
 # Reusable Workflow Reference
 
 !!! abstract "In a nutshell"
-    This page is the index to the detailed reference for every shared automation recipe ("workflow") that OVOS projects can plug in. The full specs are split by lifecycle stage: [release](gh-automations-release-workflows.md) (publish, version bump), [PR](gh-automations-pr-workflows.md) (build, test, and check gates run on pull requests, itself an index to several topic pages), and [quality](gh-automations-quality-workflows.md) (lint, coverage, security scans, notifications). This index is aimed at maintainers wiring up a project's testing and release machinery; if you just want the big picture of what these automations are for, start with the [gh-automations overview](gh-automations-overview.md). See also the [Glossary](glossary.md).
+    An index to the detailed reference for every shared automation recipe ("workflow") that OVOS projects can plug in. The full specs are split by lifecycle stage: [release](gh-automations-release-workflows.md) (publish, version bump), [PR](gh-automations-pr-workflows.md) (build, test, and check gates run on pull requests, itself an index to several topic pages), and [quality](gh-automations-quality-workflows.md) (lint, coverage, security scans, notifications). This index is aimed at maintainers wiring up a project's testing and release machinery; if you just want the big picture of what these automations are for, start with the [gh-automations overview](gh-automations-overview.md). See also the [Glossary](glossary.md).
 
 All reusable workflows are in `.github/workflows/` and are called via:
 
@@ -38,8 +38,12 @@ uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
 | `downstream-check.yml` | Reports which packages depend on a given package, using `pipdeptree`. | [Coverage and Security Workflows](gh-automations-coverage-security.md#downstream-checkyml) |
 | `lint.yml` | Runs `ruff` and/or `pre-commit`. | [Lint and Docs Workflows](gh-automations-lint-docs.md#lintyml) |
 | `type-check.yml` | Runs `mypy`, informational only unless `fail_on_errors: true`. | [Lint and Docs Workflows](gh-automations-lint-docs.md#type-checkyml) |
-| `docs-check.yml` | Verifies required documentation files exist and optionally lints Markdown. | [Lint and Docs Workflows](gh-automations-lint-docs.md#docs-checkyml) |
+| `docs-check.yml` | Verifies required documentation files exist and optionally lints Markdown. With `docs_standard: true` it also runs the OVOS docs standard check; `hf_space` names the Space the README must link, and `fail_on_standard: true` fails the job on a finding. | [Lint and Docs Workflows](gh-automations-lint-docs.md#docs-checkyml) |
 | `notify-matrix.yml` | Sends a message to the OVOS Matrix channel. | [Lint and Docs Workflows](gh-automations-lint-docs.md#notify-matrixyml) |
+| `golden-utterances.yml` | Runs a skill's golden-utterance corpus with `ovoscope golden`. | [Source](https://github.com/OpenVoiceOS/gh-automations/blob/dev/.github/workflows/golden-utterances.yml) |
+| `locale-lint.yml` | Runs `ovos-spec-lint` on the locale folder in one job, and the OVOS locale checks in a second job. | [Source](https://github.com/OpenVoiceOS/gh-automations/blob/dev/.github/workflows/locale-lint.yml) |
+| `markdown-check.yml` | Lints a Markdown-content repository (a spec set, a docs tree, a blog) with `markdownlint-cli2`, and checks every link with `lychee`. Both jobs block. | [Source](https://github.com/OpenVoiceOS/gh-automations/blob/dev/.github/workflows/markdown-check.yml) |
+| `redistribution-guard.yml` | Fails a build that redistributes a library whose licence exception holds only without redistribution. | [Source](https://github.com/OpenVoiceOS/gh-automations/blob/dev/.github/workflows/redistribution-guard.yml) |
 
 The [PR Checks Comment Pattern](gh-automations-pr-comment-scripts.md#pr-checks-comment-pattern) and [Scripts Reference](gh-automations-pr-comment-scripts.md#scripts-reference) sections, describing the shared PR-comment mechanism and the Python scripts used across all of the above workflows, live on the PR Comment Pattern and Scripts page.
 

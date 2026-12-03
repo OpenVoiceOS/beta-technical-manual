@@ -337,7 +337,7 @@ from the `Configuration()` singleton, which touches the on-disk config layers:
 ```python
 from my_module import MyCustomTransformer
 
-transformer = MyCustomTransformer(config={})
+transformer = MyCustomTransformer(config={"active": True})  # an empty dict still reads Configuration()
 utterances, context = transformer.transform(["Hello World"])
 assert utterances == ["hello world"]
 ```

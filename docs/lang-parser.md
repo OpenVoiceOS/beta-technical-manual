@@ -10,8 +10,7 @@
     [Language Selection](lang-selection.md) for how OVOS decides which language to use.
 
 !!! warning "Alpha channel only"
-    Like the rest of the rolling-release ecosystem, this page documents the latest
-    prerelease: `pip install --pre ovos-lang-parser` (a plain `pip install` without
+    Install the latest prerelease: `pip install --pre ovos-lang-parser` (a plain `pip install` without
     `--pre` or a [constraints file](release-channels.md) lands on an old build with
     different matching behavior).
 
@@ -50,10 +49,10 @@ the closest one, and raises `ValueError` if nothing is close.
 
 | File | Responsibility |
 |------|---------------|
-| `ovos_lang_parser/__init__.py` | Entire public API — 3 functions plus the `LANGS` constant |
+| `ovos_lang_parser/__init__.py` | Entire public API — 4 functions plus the `LANGS` constant |
 | `ovos_lang_parser/res/<lang>/langs.json` | Per-UI-language JSON files mapping BCP-47 codes to their spoken name(s) in that UI language |
 
-The public surface is these three functions plus the `LANGS` constant: the list of UI-language codes that ship a wordlist.
+The public surface is four functions (`get_lang_data`, `extract_langcode`, `extract_language`, `pronounce_lang`) plus the `LANGS` constant: the list of UI-language codes that ship a wordlist.
 
 Dependencies: `ovos-spec-tools` (BCP-47 tag resolution: `standardize_lang`, `closest_lang`, `lang_distance` per OVOS-INTENT-2 §2.2), `langcodes` and `language_data` (CLDR display names / fuzzy name lookup), `ovos-utils` (fuzzy `match_one`). Alternative-name template expansion is handled internally by the module's own `_expand()` regex, not by `ovos-utils`.
 
@@ -61,7 +60,7 @@ Dependencies: `ovos-spec-tools` (BCP-47 tag resolution: `standardize_lang`, `clo
 
 ## Architecture
 
-The library is intentionally minimal. `__init__.py` contains three functions and a module-level resource directory scan:
+The library is intentionally minimal. `__init__.py` contains four public functions and a module-level resource directory scan:
 
 ```python
 RES_DIR = f"{os.path.dirname(__file__)}/res"
@@ -91,7 +90,7 @@ The `langs.json` format maps BCP-47 codes to one or more spoken names, either as
 
 ## API reference
 
-All three public functions are defined in `ovos_lang_parser/__init__.py`.
+All four public functions are defined in `ovos_lang_parser/__init__.py`.
 
 ### `get_lang_data`
 
@@ -141,6 +140,11 @@ extract_langcode("switch to Spanish please", "en")
 
 ---
 
+### `extract_language`
+
+`extract_language(text, lang) -> List[Dict]` finds every language name in `text` and returns
+OVOS-INTENT-1 §5.6 slot entries, each with its span, surface text and `{code, name}` value.
+
 ### `pronounce_lang`
 
 ```python
@@ -158,8 +162,8 @@ Returns a single spoken name string. Resolution is most-specific-first: the full
 name, then the **base-language** curated name (a regioned or private-use tag like `ar-EG` or
 `pt-BR-x-caipira` resolves to the name of `ar` / `pt`). If the wordlist has no curated name
 either way, it falls back to the CLDR display name via `langcodes` (`mwl` → `"Mirandese"`, `lij`
-→ `"Ligurian"`), covering the long tail of ISO-639 codes no wordlist bundles. Only a code CLDR
-itself doesn't know, or a private-use tag, is returned unchanged.
+→ `"Ligurian"`), covering the long tail of ISO-639 codes no wordlist bundles. A code is returned unchanged only
+when neither it nor its base language has a curated or CLDR name (for example `qaa-x-foo`).
 
 Example:
 ```python

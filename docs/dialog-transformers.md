@@ -47,19 +47,19 @@ Replace `"plugin_name"` with the identifier of the desired plugin and provide an
 
 ### **OVOS Dialog Normalizer Plugin**
 
-* **Purpose**: Prepares text for TTS by expanding contractions, expanding title abbreviations (`Dr.`→`Doctor`, `Mr.`→`Mister`, `Prof.`→`Professor`), normalizing currency (`€`→`euros`), and converting digits to spoken words, ensuring clearer pronunciation.
+* **Purpose**: Prepares text for TTS. It passes each dialog to [`text2spoken`](https://github.com/TigreGotico/text2spoken) in the session language, which reads numbers, dates, times, money, units, symbols and abbreviations as spoken words.
 
 
-* **Multilingual coverage**: Contractions are English-only, while title abbreviations are defined per language (en/ca/es/pt/gl/fr/it/nl/de). Numbers are pronounced via `ovos-number-parser`, falling back to `unicode-rbnf` for languages it doesn't yet cover. A few language-specific rules exist too (for example, `ºC`→`graos centígrados` for Galician).
+* **Multilingual coverage**: The languages and forms that `text2spoken` supports. The plugin has no language tables of its own.
 
 
 * **Example**:
 
 
-    * Input: `"I'm 5 years old."`
+    * Input: `"Dr. Smith paid 5 €"`
 
 
-    * Output: `"I am five years old."`
+    * Output: `"Doctor Smith paid five euros"`
 
 
 * **Installation**:
@@ -221,7 +221,7 @@ from the `Configuration()` singleton, which touches the on-disk config layers:
 ```python
 from my_module import MyCustomTransformer
 
-transformer = MyCustomTransformer(config={})
+transformer = MyCustomTransformer(config={"active": True})  # an empty dict still reads Configuration()
 dialog, context = transformer.transform("hello world")
 assert dialog == "HELLO WORLD"
 ```

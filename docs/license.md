@@ -14,9 +14,6 @@ Individual plugins or skills may carry their own license when they wrap a depend
 This also means avoiding LGPL code, for the reasons explained in
 [this discussion of the GPL classpath exception](https://softwareengineering.stackexchange.com/questions/119436/what-does-gpl-with-classpath-exception-mean-in-practice/326325#326325).
 
-Padatious used to be listed here. It was ported from libfann to pure numpy, so
-it is Apache-2.0 with no reservations and is no longer an exception.
-
 ## Policy properties
 
 The license policy has the following properties:
@@ -50,7 +47,7 @@ The repositories below do not follow the universal donor policy. Check their lic
 | [ovos-tts-plugin-lux](https://github.com/OpenVoiceOS/ovos-tts-plugin-lux) | see repo (no license file) | zipvoice-based voice-cloning TTS plugin. The package self-declares Apache-2.0 in its `setup.py` (with the OSI Apache classifier), but the repository ships no standalone `LICENSE` file |
 | [ovos-stt-plugin-HiTZ](https://github.com/OpenVoiceOS/ovos-stt-plugin-HiTZ) | no license file | archived/deprecated Basque STT plugin. The repository ships no `LICENSE` file |
 | [ovos-lang-detector-classics-plugin](https://github.com/OpenVoiceOS/ovos-lang-detector-classics-plugin) | see repo (no license file) | heuristic language-detector plugin. The `pyproject.toml` declares Apache-2.0, but the repository ships no `LICENSE` file |
-| [kw-template-matcher](https://github.com/OpenVoiceOS/kw-template-matcher) | see repo (no license file) | template-matching library + `opm.transformer.intent` plugin. The `setup.py` classifier says MIT, but the repository ships no `LICENSE` file |
+| [kw-template-matcher](https://github.com/OpenVoiceOS/kw-template-matcher) | see repo (no license file) | template-matching library + `opm.transformer.intent` plugin. `pyproject.toml` declares MIT, but the repository ships no `LICENSE` file |
 
 The rows above with **no license file** are not a rejection of the universal donor policy.
 They are repositories that never declared one, so no license can be assumed for redistribution

@@ -8,7 +8,7 @@
 
 This is a flow stage: part of every standard pipeline rather than a matcher you choose between.
 
-The rest of this page is for people deploying or customizing OVOS. If you only wanted to know what this stage does, you are done.
+The sections below are for people who deploy or customize OVOS.
 
 ??? info "📐 Formal specification"
     The stop plugin is specified by **[OVOS-STOP-1: Stop Pipeline Plugin](https://github.com/OpenVoiceOS/architecture/blob/dev/stop-1.md)**, built on **[OVOS-PIPELINE-1](https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md)**. See the [spec index](architecture-specs.md).
@@ -20,7 +20,7 @@ Because stopping is a **fundamental feature of a voice assistant**, it is implem
 !!! note "Spec model and topic names"
     STOP-1 distinguishes two outcomes, both via reserved `intent_name`s. A generic **stop** cascades to the handler with the strongest claim on the session: the plugin builds its candidate list from `session.response_mode` and `session.active_handlers` (the recency record, PIPELINE-1 §7.1), pings them with `ovos.stop.ping`, collects `ovos.stop.pong` (`can_handle`) within a recommended 0.5s ceiling, and returns a `Match` on the reserved `stop` name targeting the first positive responder in candidate order, dispatched on `<skill_id>:stop`. A handler that does not answer within the timeout counts as `can_handle: false`.
 
-    `global_stop` covers the three cases where there is nothing to target (STOP-1 §5.1): explicit "stop everything" vocabulary, a generic stop with `active_handlers` empty (or containing only the stop plugin itself), and a ping round that produced **no positive responder** (§4.1 step 5). Its `Match` clears `active_handlers`, `converse_handlers` and `response_mode` atomically, and its handler broadcasts `ovos.stop`, which every active component subscribes to.
+    `global_stop` covers two cases (STOP-1 §5.1): explicit "stop everything" vocabulary, and a generic stop with `active_handlers` empty (or containing only the stop plugin itself). When a ping round produces **no positive responder** and `active_handlers` is not empty, STOP-1 §4.1 step 5 says that the plugin MUST fall back to recency and select the most recent `active_handlers` entry, and MUST NOT escalate to `global_stop`. Its `Match` clears `active_handlers`, `converse_handlers` and `response_mode` atomically, and its handler broadcasts `ovos.stop`, which every active component subscribes to.
 
     | Spec topic (STOP-1 §8) | Legacy name |
     |---|---|
@@ -94,13 +94,14 @@ The plugin:
 1. Collects the session's stop candidates, skipping session-blacklisted ones and the stop plugin itself. A skill holding the session's `response_mode` window comes first, ahead of the recency list; the session's active handlers follow in recency order.
 
 
-2. Emits the `ovos.stop.ping` broadcast STOP-1 defines, and also pings each active handler on its per-skill topic `{skill_id}.stop.ping`. Both go out on every stop. The per-skill form is what reaches skills today, because the `ovos-workshop` base class subscribes to that one and not to the broadcast; keep the per-skill subscription until the base class moves. `ovos-core` logs a warning that the per-skill emission is a compatibility measure and names the release that drops it. The plugin then waits up to `0.5s` for `ovos.stop.pong` (legacy: `skill.stop.pong`) replies carrying `can_handle`.
+2. Emits the `ovos.stop.ping` broadcast STOP-1 defines, and also pings each active handler on its per-skill topic `{skill_id}.stop.ping`. Both go out on every stop. The `ovos-workshop` base class answers both forms with the same reply. The per-skill form serves skills that subscribe only to their own topic, and `ovos-core` logs a warning that names the release that removes it (`ovos-core` 4.0.0) and tells skill authors to subscribe to `ovos.stop.ping`. The plugin then waits up to `0.5s` for `ovos.stop.pong` (legacy: `skill.stop.pong`) replies carrying `can_handle`.
 
 
 3. Dispatches `<skill_id>:stop` (legacy: `{skill_id}.stop`) to the first positive responder in candidate order. Pongs are re-sorted into that order before the winner is picked, so the answer that arrived first does not decide the round.
 
 
-4. If no skill is active, no responder answered positively, or the utterance matched `global_stop`, emits a **global stop**: `ovos.stop` (legacy: `mycroft.stop`).
+4. If no skill is active, or the utterance matched `global_stop`, emits a **global stop**: `ovos.stop` (legacy: `mycroft.stop`). If skills are active but no responder answered positively, the plugin falls back to recency and dispatches `<skill_id>:stop` to the most recent candidate (STOP-1 §4.1 step 5). It does not escalate to a global stop.
+
 
 ### Medium-confidence (`stop_medium`)
 
@@ -118,10 +119,11 @@ flowchart TD
     V -->|yes, skills active| P[Ping active skills\n{skill_id}.stop.ping]
     P --> W{Any skill replies\ncan_handle?}
     W -->|yes| D[Dispatch stop to\nfirst candidate responder]
-    W -->|no, timeout| G
+    W -->|no, high tier| N
+    W -->|no, medium or low tier| G
 ```
 
-*Diagram: an utterance that matches the stop vocabulary either targets the highest-ranked candidate skill that confirms it can stop, or falls back to a global stop broadcast when there is nothing to target or no skill responds in time.*
+*Diagram: an utterance that matches the stop vocabulary either targets the highest-ranked candidate skill that confirms it can stop, or falls back to a global stop broadcast when there is nothing to target. When no skill confirms, the stop goes to the most recent candidate.*
 
 ---
 
@@ -164,8 +166,8 @@ The stop plugin interfaces with the OVOS session system:
 |---|---|---|
 | `<pipeline_id>:global_stop` (legacy: `stop:global`) | in | Global-stop dispatch — its handler emits the `ovos.stop` broadcast (and `ovos.utterance.handled`) |
 | `<skill_id>:stop` (legacy: `stop:skill` → `{skill_id}.stop`) | out | Targeted stop dispatch to one skill |
-| `ovos.stop.ping` | out | Broadcast asking active handlers whether they can stop, per STOP-1. The `ovos-workshop` base class does not subscribe to it yet |
-| `{skill_id}.stop.ping` | out | The same question addressed to one skill, emitted alongside the broadcast. The form skills actually answer, since the base class subscribes to it rather than the broadcast. Removed in a future `ovos-core` |
+| `ovos.stop.ping` | out | Broadcast asking active handlers whether they can stop, per STOP-1. The `ovos-workshop` base class answers it |
+| `{skill_id}.stop.ping` | out | The same question addressed to one skill, emitted alongside the broadcast. A compatibility form for skills that subscribe only to their own topic. `ovos-core` 4.0.0 removes it. The base class answers it too |
 | `ovos.stop.pong` (legacy: `skill.stop.pong`) | in | Handler's `can_handle` reply |
 | `ovos.stop` (legacy: `mycroft.stop`) | out | Universal stop broadcast |
 
@@ -185,6 +187,8 @@ The service reads its config from `mycroft.conf` under `skills.stop`. The only k
 }
 ```
 
+The orchestrator bounds each match call of the plugin with `intents.ovos-stop-pipeline-plugin.match_timeout` (else `intents.match_timeout`, default 10 s; see [Core](core.md)). PIPELINE-1 §4.4 says that a deployment MUST set a plugin's match bound at or above any collection wait that the plugin runs internally. For this plugin, that wait is the 0.5 s pong window of STOP-1 §4.1 step 2, so a bound below 0.5 s stops each stop round before the pongs arrive.
+
 ## Design Philosophy
 
 * **Low latency**: skills are pinged with a 0.5s wait, so stop resolves quickly
@@ -196,7 +200,7 @@ The service reads its config from `mycroft.conf` under `skills.stop`. The only k
 * **Localized**: matching is language-aware via per-language vocab
 
 
-* **Resilient**: falls back to a global `ovos.stop` broadcast if no handler responds positively
+* **Resilient**: falls back to a global `ovos.stop` broadcast when there is nothing to target. When no handler responds positively, it stops the most recent candidate
 
 ---
 

@@ -1,7 +1,7 @@
 # Skill Classes
 
 !!! abstract "In a nutshell"
-    A "skill" is an add-on that gives your voice assistant a new ability. Rather than building each one from scratch, you start from a ready-made template (a "base class") and customize it. This page lists the available templates: a general-purpose one and specialized ones for things like games, media playback, or catch-all replies, so you can pick the closest fit. Unsure what a term means? See the [Glossary](glossary.md). For hands-on basics see [Skill Best Practices](skill-best-practices.md).
+    A "skill" is an add-on that gives your voice assistant a new ability. Rather than building each one from scratch, you start from a ready-made template (a "base class") and customize it. The available templates are a general-purpose one and specialized ones for things like games, media playback, or catch-all replies, so you can pick the closest fit. Unsure what a term means? See the [Glossary](glossary.md). For hands-on basics see [Skill Best Practices](skill-best-practices.md).
 
 `ovos-workshop` provides all base classes needed to write skills for OpenVoiceOS. Every skill ultimately inherits from `OVOSSkill`.
 
@@ -201,7 +201,7 @@ the `validator`, `on_fail`, and `num_retries` options.
 ### RuntimeRequirements
 
 !!! note
-    `RuntimeRequirements` is a deprecated mechanism. See [Runtime Requirements](skill-runtime-requirements.md) for what it currently does.
+    `RuntimeRequirements` is a deprecated mechanism. See [Runtime Requirements](skill-runtime-requirements.md) for what it does.
 
 Override the class property to declare connectivity needs:
 
@@ -240,10 +240,10 @@ implement, lives on **[Skill Classes Reference](skill-classes-reference.md)**.
 
 | If you need... | Use | Extends |
 |---|---|---|
-| A plain intent-driven skill | `OVOSSkill` (this page) | — |
+| A plain intent-driven skill | [`OVOSSkill`](#ovosskill) | — |
 | Explicit converse control (`activate()`/`deactivate()`) | [ConversationalSkill](skill-classes-reference.md#conversationalskill) | `OVOSSkill` |
 | A skill that's always in the converse active-skills list | [ActiveSkill](skill-classes-reference.md#activeskill) | `ConversationalSkill` |
-| A skill that passively hears every utterance without claiming any (e.g. metrics) | `PassiveSkill` | `ActiveSkill` |
+| A skill that passively hears every utterance without claiming any (e.g. metrics). The subclass must implement `can_converse` (return `True`) and `handle_utterance(utterances, lang)` ([ovos-workshop#748](https://github.com/OpenVoiceOS/ovos-workshop/issues/748)) | `PassiveSkill` | `ActiveSkill` |
 | To catch utterances that matched no intent | [FallbackSkill](skill-classes-reference.md#fallbackskill) | `OVOSSkill` |
 | To answer natural-language questions with a confidence score | [`@common_query`](skill-classes-reference.md#commonquery-common_query-on-ovosskill) decorator | `OVOSSkill` |
 | To play audio/video and appear in the OCP media browser | [OVOSCommonPlaybackSkill](skill-classes-reference.md#ovoscommonplaybackskill) | `OVOSSkill` |
@@ -251,11 +251,11 @@ implement, lives on **[Skill Classes Reference](skill-classes-reference.md)**.
 | A voice game with a converse loop for free-form commands | [ConversationalGameSkill](skill-classes-reference.md#conversationalgameskill) | `OVOSGameSkill` |
 | A skill that auto-translates utterances and speech | [UniversalSkill](skill-classes-reference.md#universalskill) | `OVOSSkill` |
 | A fallback skill that also auto-translates | [UniversalFallback](skill-classes-reference.md#universalfallback) | `UniversalSkill` + `FallbackSkill` |
-| A standalone app with no intent service | [OVOSAbstractApplication](skill-classes-reference.md#ovosabstractapplication) | — |
+| A standalone app with no intent service | [OVOSAbstractApplication](skill-classes-reference.md#ovosabstractapplication) | `OVOSSkill` |
 
 See also [Skill Launcher](skill-classes-reference.md#skill-launcher) for how plugin-based
 skills are loaded, and [Decorators Quick Reference](skill-classes-reference.md#decorators-quick-reference)
-for the full decorator list.
+for the main decorators.
 
 ---
 

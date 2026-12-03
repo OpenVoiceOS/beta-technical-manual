@@ -1,9 +1,9 @@
 # OVOS Repository Index
 
 !!! abstract "In a nutshell"
-    OVOS is a large ecosystem of small, focused repositories: core services, plus hundreds of swappable [plugins](plugins-index.md) and [skills](skills-overview.md). This page is the map. It lists every **public** repository in the [OpenVoiceOS GitHub organization](https://github.com/OpenVoiceOS), grouped by what it does. For each one: why it exists, what it does, and which part of the stack consumes it. Archived repositories are omitted here. See [Deprecated & Legacy Repositories](deprecated-repos.md).
+    OVOS is a large ecosystem of small, focused repositories: core services, plus hundreds of swappable [plugins](plugins-index.md) and [skills](skills-overview.md). The map below lists every **public** repository in the [OpenVoiceOS GitHub organization](https://github.com/OpenVoiceOS), grouped by what it does. For each one: why it exists, what it does, and which part of the stack consumes it. Archived repositories that the page still lists are marked **Archived.** See [Deprecated & Legacy Repositories](deprecated-repos.md).
 
-There are roughly **260** public, non-archived repositories in the [`OpenVoiceOS`](https://github.com/OpenVoiceOS) organization. The exact count drifts as repos are added or archived; check `gh repo list OpenVoiceOS --no-archived` for the current figure. Browse them by category below. Click any name to open it on GitHub. Entries marked ⚠️ are experimental or pre-release. Read the repository's own README before you adopt them.
+For the current list and count of public, non-archived repositories in the [`OpenVoiceOS`](https://github.com/OpenVoiceOS) organization, run `gh repo list OpenVoiceOS --no-archived`. Browse them by category below. Click any name to open it on GitHub. Entries marked ⚠️ are experimental or pre-release. Read the repository's own README before you adopt them.
 
 > Generated from the live organization repository list. If a repository is missing here it is either archived, private, or newly created — check the [organization page](https://github.com/OpenVoiceOS) for the authoritative list.
 
@@ -570,7 +570,7 @@ Most register under the `opm.tts` entry-point group and are loaded by ovos-audio
 :   OVOS TTS plugin for gTTS.
 
 **[ovos-tts-plugin-lux](https://github.com/OpenVoiceOS/ovos-tts-plugin-lux)**
-:   LuxTTS plugin for OpenVoiceOS voice assistant platform.
+:   **Archived.** LuxTTS plugin for OpenVoiceOS voice assistant platform.
 
 **[ovos-tts-plugin-marytts](https://github.com/OpenVoiceOS/ovos-tts-plugin-marytts)**
 :   TTS Plugin for MaryTTS.
@@ -612,7 +612,7 @@ Most register under the `opm.tts` entry-point group and are loaded by ovos-audio
 :   OVOS wake-word plugin using wakewordlab — compact neural wake-word detection with Silero VAD pre-filtering. Registers under `opm.wake_word`; loaded by ovos-dinkum-listener when configured as the active wake-word engine.
 
 **[precise-lite-models](https://github.com/OpenVoiceOS/precise-lite-models)**
-:   Free models for usage with precise-lite. Registers under `opm.wake_word`; loaded by ovos-dinkum-listener when configured as the active wake-word engine.
+:   **Archived.** Free models for usage with precise-lite. Registers under `opm.wake_word`; loaded by ovos-dinkum-listener when configured as the active wake-word engine.
 
 **[wyoming-ovos-wakeword](https://github.com/OpenVoiceOS/wyoming-ovos-wakeword)**
 :   expose OVOS wake-word plugins via wyoming for usage with the Home Assistant Voice PE. Registers under `opm.wake_word`; loaded by ovos-dinkum-listener when configured as the active wake-word engine.
@@ -648,7 +648,7 @@ Most register under the `opm.tts` entry-point group and are loaded by ovos-audio
 ## Agent Engine plugins (8)
 
 **[ovos-a2a-agent-plugin](https://github.com/OpenVoiceOS/ovos-a2a-agent-plugin)**
-:   An OVOS ChatEngine plugin that lets an ovos-persona delegate its reasoning to any external agent that speaks the Agent2Agent (A2A) protocol. Used by ovos-persona and the Common Query/fallback pipelines (via Agent Engines) to answer free-form questions or drive agentic behavior.
+:   An OVOS ChatEngine plugin that lets an ovos-persona delegate its reasoning to any external agent that speaks the Agent2Agent (A2A) protocol. It registers one plugin, `ovos-a2a-solver`, in the `opm.agents.chat` entry-point group. ovos-persona loads it as a persona handler.
 
 **[ovos-agentic-loop](https://github.com/OpenVoiceOS/ovos-agentic-loop)**
 :   Agent-loop ChatEngine plugins for OVOS. Implements eight agentic reasoning patterns (ReAct, Native-ToolCall, Plan-and-Execute, Reflexion, Self-Ask, Chain-of-Thought, CRITIC, Tree-of-Thoughts), six built-in toolboxes, SKILL.md integration, and AGENTS.md context management — all as standard OPM plugins. Used by ovos-persona and the Common Query/fallback pipelines (via Agent Engines) to answer free-form questions or drive agentic behavior.
@@ -737,12 +737,13 @@ Unless noted otherwise, these are part of the OVOS Common Play (OCP) media stack
 
 ### MediaProvider plugins
 
-These register under the upcoming `opm.media.provider` plugin type (see [ovos-media](ovos-media.md)). The OCP pipeline calls `search()` on them directly, in-process, taking over the catalog/search half of the older OCP skill each one names.
+These register under the `opm.media.provider` plugin type (see [ovos-media](ovos-media.md)). The OCP pipeline calls `search()` on them directly, in-process, taking over the catalog/search half of the OCP skill each one names.
 
-!!! note "Early days: repos public, loading not wired up yet"
-    All eleven MediaProvider repositories are now public and ship PyPI alphas. Installing
-    one does nothing yet — `ovos-media` does not load `opm.media.provider` plugins
-    in-process yet, so OCP skills remain the way to provide media today.
+!!! note "Loaded by the OCP pipeline"
+    All eleven MediaProvider repositories ship PyPI alphas. The OCP pipeline
+    (`ovos-ocp-pipeline-plugin`) loads every installed `opm.media.provider` plugin and
+    calls `search()` on it in-process. Set `media_providers.enabled` to `false` in the OCP
+    pipeline config to turn this off.
 
 **[ovos-media-provider-bandcamp](https://github.com/OpenVoiceOS/ovos-media-provider-bandcamp)**
 :   MediaProvider plugin for Bandcamp, replacing [ovos-skill-bandcamp](https://github.com/OpenVoiceOS/ovos-skill-bandcamp).

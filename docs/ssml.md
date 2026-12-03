@@ -4,14 +4,14 @@
     See the [Maturity Scale](maturity.md). SSML handling works end to end, but almost no
     TTS plugin acts on the tags, so treat every SSML effect as optional polish. SSML support
     is **experimental** and engine-dependent, not universal. Most TTS plugins ignore or strip
-    SSML tags entirely rather than acting on them. Currently only the **espeakNG** and
+    SSML tags entirely rather than acting on them. Only the **espeakNG** and
     **Amazon Polly** plugins actually interpret SSML markup; every other plugin just reads
     the plain words underneath. Sending SSML is always harmless (unsupported tags are
     stripped), but do not build a skill that *depends* on SSML for meaning. If a voice
     effect matters, choose a TTS plugin/voice that can actually produce it instead.
 
 !!! abstract "In a nutshell"
-    Normally the assistant just reads text aloud in a flat voice. SSML is a way to add stage directions to that text: pause here, say this word louder, slow down, whisper, change the pitch. This makes speech sound more natural and expressive. The `SSMLBuilder` helper on this page lets you add those directions without memorizing the markup by hand. **Most TTS voices do not actually support SSML.** That is harmless: OVOS just strips the directions and reads the plain words, so it is always safe to send. For spoken replies in general, see [Statements](statements.md). For term definitions, see the [Glossary](glossary.md).
+    Normally the assistant just reads text aloud in a flat voice. SSML is a way to add stage directions to that text: pause here, say this word louder, slow down, whisper, change the pitch. This makes speech sound more natural and expressive. The `SSMLBuilder` helper lets you add those directions without memorizing the markup by hand. **Most TTS voices do not actually support SSML.** That is harmless: OVOS just strips the directions and reads the plain words, so it is always safe to send. For spoken replies in general, see [Statements](statements.md). For term definitions, see the [Glossary](glossary.md).
 
 ## What is SSML?
 
@@ -180,16 +180,17 @@ handle) to the `TTS` base class. The base class then does the filtering for it:
 
 - **SSML Validation**: `validate_ssml()` runs on the text *before* it reaches the engine's
   `get_tts()`. If `ssml_tags` is empty (the common case), **every** tag is stripped via
-  `remove_ssml()`. If the engine declared some supported tags, only those are kept and any other
-  tags are removed.
+  `remove_ssml()`. If the engine declared some supported tags, a tag is kept when a declared
+  name is a substring of it. A short declared name such as `"p"` or `"s"` therefore keeps most
+  tags, and an undeclared tag can reach the engine.
 
 
 - **SSML Tag Handling**: for the tags an engine *does* support, `modify_tag()` lets the plugin
   rewrite each one (e.g. translate a standard tag into a vendor-specific form) before it is passed
   through to synthesis.
 
-In other words, the plugin never has to worry about unsupported tags. By the time its `get_tts()`
-sees the text, the markup has already been reduced to what it declared it can handle.
+Only a plugin with an empty `ssml_tags` is sure to get plain text. A plugin that declares tags
+must handle undeclared tags in `get_tts()`.
 
 Source: `TTS.modify_tag()` and `TTS.validate_ssml()` in
 [`ovos_plugin_manager/templates/tts.py`](https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/ovos_plugin_manager/templates/tts.py)

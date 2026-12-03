@@ -1,7 +1,7 @@
 # Writing a Wake-word Plugin
 
 !!! abstract "In a nutshell"
-    This page is the tutorial for building your own wake-word plugin: the `HotWordEngine` base class, its key methods, the entry point that makes a plugin installable, and how to test it. Looking for a plugin to use instead of writing one? Go to [Wake-word Plugins](wake-word-plugins.md).
+    A tutorial for building your own wake-word plugin: the `HotWordEngine` base class, its key methods, the entry point that makes a plugin installable, and how to test it. Looking for a plugin to use instead of writing one? Go to [Wake-word Plugins](wake-word-plugins.md).
 
 
 All wake-word plugins inherit from the `HotWordEngine` base class provided by
@@ -131,9 +131,8 @@ ovos-ww-plugin-mymodel.config = "ovos_ww_plugin_mymodel:MyWWConfig"
 
 ```
 
-> **Backward Compatibility**: `ovos-plugin-manager` still supports legacy
-> `mycroft.plugin.wake_word` entry points, but new plugins should use the `opm.*`
-> namespace.
+> **Entry point group**: `ovos-plugin-manager` also reads the
+> `mycroft.plugin.wake_word` group. Register a plugin under `opm.wake_word`.
 
 ### 3. Test it without OVOS
 

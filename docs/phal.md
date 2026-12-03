@@ -73,11 +73,11 @@ phal = PHAL(
     config=None,      # dict from mycroft.conf["PHAL"], or None to auto-read
     bus=None,         # MessageBusClient; created automatically if None
     skill_id="PHAL",
-    on_ready=...,
-    on_error=...,
-    on_stopping=...,
-    on_started=...,
-    on_alive=...,
+    ready_hook=...,   # the constructor reads *_hook keywords; on_* keywords are ignored
+    error_hook=...,
+    stopping_hook=...,
+    started_hook=...,
+    alive_hook=...,
     watchdog=lambda: None
 )
 phal.start()     # load_plugins(), set ProcessStatus to ready
@@ -176,7 +176,7 @@ admin = AdminPHAL(
     config=None,
     bus=None,
     skill_id="PHAL.admin",
-    # same on_ready / on_error / on_stopping / on_started / on_alive / watchdog
+    # same ready_hook / error_hook / stopping_hook / started_hook / alive_hook / watchdog
     # hooks as PHAL above
 )
 
@@ -268,7 +268,7 @@ skill as a voice frontend.
 | [ovos-PHAL-plugin-network-manager](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager) | Provides the network manager interface for NetworkManager-based plugins |
 | [ovos-PHAL-plugin-connectivity-events](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-connectivity-events) | Reports network connectivity changes to the messagebus |
 | [ovos-PHAL-plugin-ipgeo](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-ipgeo) | Autoconfigure default location based on IP address via [ip-api.com](https://ip-api.com) |
-| [ovos-PHAL-plugin-gpsd](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-gpsd) | Provides GPS location to OVOS via gpsd. Warning: the released version imports a `MycroftUserConfig` symbol that no longer exists in `ovos-utils`, so it fails to load on a current install; a fix is pending upstream review |
+| [ovos-PHAL-plugin-gpsd](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-gpsd) | Provides GPS location to OVOS via gpsd. Warning: the released version imports a `MycroftUserConfig` symbol that `ovos-utils` does not provide, so it fails to load. A fix is in an open pull request on the plugin repository. |
 | [ovos-PHAL-plugin-camera](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-camera) | Interact with cameras using OpenCV or libcamera: snapshots, video streams over HTTP, and messagebus control |
 | [ovos-PHAL-plugin-wallpaper-manager](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-wallpaper-manager) | Central wallpaper management interface for homescreens and other desktops |
 | [ovos-PHAL-plugin-oauth](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-oauth) | Handles OAuth authentication flows for OVOS skills and services |

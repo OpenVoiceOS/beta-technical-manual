@@ -35,14 +35,14 @@ Install: `pip install --pre ovos-gguf-plugin`
 !!! note "Scope"
     This plugin does **not** ship coref / reranker / extractive-QA / NLI / yes-no / memory
     engines, a chat-summarizer, or an utterance transformer. For reranking, install a
-    reranker plugin such as `ovos-flashrank-reranker-plugin` (no `opm.agents.reranker`
-    implementation ships yet, see [Agent Plugins](agent-plugins.md)).
+    reranker plugin such as `ovos-flashrank-reranker-plugin` (no OVOS org plugin implements
+    `opm.agents.reranker`, see [Agent Plugins](agent-plugins.md)).
 
 ---
 
 ## Common Configuration Keys
 
-Model loading happens in `GGUFChatEngine`, which the other engines delegate to.
+Model loading happens in `GGUFChatEngine`, which the other engines delegate to, except `GGUFEmbeddings`: it loads its own model, and its `model` defaults to `"labse"`.
 
 | Key | Type | Default | Description |
 |---|---|---|---|

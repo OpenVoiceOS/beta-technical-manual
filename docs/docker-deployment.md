@@ -4,8 +4,8 @@
     [`ovos-docker`](https://github.com/OpenVoiceOS/ovos-docker) publishes one container image
     per OVOS service, plus reference `docker-compose.yml` files that wire them together. Every
     compose service uses `network_mode: host`, so containers reach each other and the bus over
-    the host's own loopback and network interfaces, not a private bridge network. This page
-    covers the compose layout, audio device passthrough, networking, and the headless-server
+    the host's own loopback and network interfaces, not a private bridge network. The sections below
+    cover the compose layout, audio device passthrough, networking, and the headless-server
     pattern for STT/TTS.
 
 ## What ovos-docker ships
@@ -17,8 +17,8 @@
 - `ovos-gui-websocket`
 - `ovos-skill-base` and default skill images, e.g. `ovos-skill-ggwave`
 
-There is no single "OVOS in one container" image. Each image installs one Python package and
-runs one process. This mirrors the split described in
+There is no single "OVOS in one container" image. Each image runs one service, built from
+one main package plus the plugins that service needs. This mirrors the split described in
 [Composable Deployments](composable-deployments.md): scale, restart, or relocate any one
 service without touching the rest.
 
@@ -100,7 +100,7 @@ the host path you manage yourself.
 
 The [full reference file](https://github.com/OpenVoiceOS/ovos-docker/blob/dev/compose/docker-compose.yml)
 also runs `ovos_phal` and `ovos_phal_admin` with `privileged: true` and `cap_add: [SYS_ADMIN,
-DAC_OVERRIDE]`, plus `/dev` and `/sys` mounts, for hardware access (LEDs, buttons, power
+DAC_OVERRIDE]` for hardware access, and `ovos_phal_admin` also mounts `/dev` and `/sys` read-only (LEDs, buttons, power
 control). Add those only for the services that need direct hardware access.
 
 ## Audio device passthrough
@@ -274,6 +274,35 @@ journalctl -k | grep -iE "oom-kill|Killed process"
 
 A container that "keeps getting slow" while showing `Up` in `docker ps` is the classic
 presentation of this failure mode.
+
+## Speech on the device
+
+The listener and audio images can run speech recognition and the voice on the device, with no
+STT or TTS server.
+
+!!! warning "Alpha channel only"
+    Only the alpha listener image installs `ovos-stt-plugin-onnx-asr`. That plugin needs
+    `ovos-plugin-manager` 2 or later, so the stable image skips it.
+
+The compose files declare two volumes for the models, so an image update does not download
+them again:
+
+| Volume | Service | Path in the container |
+|---|---|---|
+| `ovos_stt_models` | listener | `~/.local/share/ovos_stt_plugin_onnxasr` |
+| `ovos_tts_models` | audio | `~/.cache/phoonnx` |
+
+The recognition model needs more memory than the standard limit. Set the limit for each service
+with these variables. Each one falls back to `STANDARD_MEMORY_LIMIT` when you do not set it:
+
+| Variable | Service |
+|---|---|
+| `LISTENER_MEMORY_LIMIT` | listener |
+| `AUDIO_MEMORY_LIMIT` | audio |
+
+When you choose `local` speech with the `containers` method, the
+[`ovos-installer`](ovos-installer-scenarios.md#speech-if-applicable) sets
+`LISTENER_MEMORY_LIMIT` for you.
 
 ## Containerized HiveMind
 

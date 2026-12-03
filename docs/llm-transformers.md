@@ -21,8 +21,9 @@ backends.
 LLM-backed implementations are provided by `ovos-openai-plugin` / `ovos-gguf-plugin`
 (dialog transformers).
 
-Multiple transformers of each type can be stacked. The `priority` config key controls
-execution order (lower priority runs first, OVOS-TRANSFORM-1 §4 ascending order).
+Multiple transformers of each type can be stacked. Each plugin sets its own `priority`
+(lower runs first, OVOS-TRANSFORM-1 §4), and an `"order"` list of plugin names in the config
+section overrides it.
 
 ---
 
@@ -34,8 +35,8 @@ dict.
 
 A typical utterance transformer normalises informal or noisy speech to standard form, or
 classifies ASR output as valid or invalid *before* it reaches intent matching so that garbled
-speech like `"Potato stop green light now yes."` is discarded. The `priority` config key
-controls where each runs in the chain (lower priority runs first).
+speech like `"Potato stop green light now yes."` is discarded. Its place in the chain follows
+the same priority and `"order"` rules.
 
 ---
 
@@ -108,25 +109,26 @@ implementations:
 ## Stacking Transformers
 
 Multiple transformers of the same type can be active at once. Each configured entry under
-`dialog_transformers` runs in turn, **lower `priority` first** (ascending). Each one's output feeds into
+`dialog_transformers` runs in turn, in the `"order"` list when one is set, else **lower
+`priority` first**. Both LLM plugins have the fixed priority 10 and ignore a `priority`
+config key, so set the order with the list. Each one's output feeds into
 the next. For example, you can run a cheap local pass to strip markdown and jargon, then let an
 expensive cloud model add personality on top:
 
 ```json
 {
   "dialog_transformers": {
+    "order": ["ovos-dialog-transformer-gguf-plugin", "ovos-dialog-transformer-openai-plugin"],
     "ovos-dialog-transformer-gguf-plugin": {
       "model": "/path/to/model.gguf",
       "rewrite_prompt": "Remove all markdown and technical jargon; keep it plain and short.",
-      "n_gpu_layers": 20,
-      "priority": 40
+      "n_gpu_layers": 20
     },
     "ovos-dialog-transformer-openai-plugin": {
       "api_url": "https://api.openai.com/v1",
       "key": "sk-...",
       "model": "gpt-4o-mini",
-      "rewrite_prompt": "Rewrite in the style of a grumpy old pirate.",
-      "priority": 60
+      "rewrite_prompt": "Rewrite in the style of a grumpy old pirate."
     }
   }
 }
@@ -134,9 +136,9 @@ expensive cloud model add personality on top:
 ```
 
 With this configuration, a skill's dialog is rewritten twice before TTS: first the GGUF
-transformer (`priority: 40`) runs locally to clean the raw text, then its output is passed to
-the OpenAI transformer (`priority: 60`) to apply the character voice. If either call fails, it
-falls back to passing its input through unchanged, so the chain degrades gracefully.
+transformer runs locally to clean the raw text, then its output is passed to
+the OpenAI transformer to apply the character voice. If either call fails, the transformer
+service passes its input through unchanged, so the chain degrades gracefully.
 
 Utterance transformers work the same way but run before intent matching (cleaning or validating
 ASR output), with lower priority also running first.
@@ -144,9 +146,9 @@ ASR output), with lower priority also running first.
 ---
 
 !!! note "Where this code actually lives"
-    `ovos-core` only defines the `opm.transformer.text` / `opm.transformer.dialog` entry-point
-    contracts and calls into whatever is installed. It does not implement any transformer
-    itself. The LLM-backed implementations documented on this page live in their own plugin
+    `ovos-plugin-manager` defines the `opm.transformer.text` / `opm.transformer.dialog`
+    entry-point groups. `ovos-core` runs the utterance transformers and `ovos-audio` runs the
+    dialog transformers. Neither implements a transformer itself. The LLM-backed implementations documented here live in their own plugin
     repos: [`ovos-openai-plugin`](https://github.com/OpenVoiceOS/ovos-openai-plugin) and
     [`ovos-gguf-plugin`](https://github.com/OpenVoiceOS/ovos-gguf-plugin).
 

@@ -3,7 +3,7 @@
 !!! abstract "In a nutshell"
     OVOS ships as a dozen independently versioned packages, not one product with one
     version number. If you maintain a skill or plugin that must run on more than one
-    of those version combinations at once, this page lists the four sanctioned ways to
+    of those version combinations at once, use one of the four sanctioned ways to
     write that compatibility, with a worked example for each drawn from a real break
     described in [Updating From Older OVOS](updating-from-older-ovos.md). It also says
     when to stop shimming and pin a dependency floor instead.
@@ -285,8 +285,8 @@ is not.
 bridge (`modernize`/`emit_legacy`, both default ON from `e25ab12`, 2026-06-25) is
 scheduled for deletion by the open kill-switch
 [ovos-bus-client#272](https://github.com/OpenVoiceOS/ovos-bus-client/pull/272). After
-it merges, `MessageBusClient` speaks OVOS-MSG-1 spec topics only and passing
-`emit_legacy`, `modernize`, or `intent_reemit_blanket` to the constructor raises
+it merges, `MessageBusClient` speaks OVOS-MSG-1 spec topics only. Setting `emit_legacy`, `modernize` or
+`intent_reemit_blanket` to true in the environment or in the `websocket` config then raises
 `RuntimeError`.
 
 The bridge re-dispatches incoming messages on the **receive** side, and since bus-client

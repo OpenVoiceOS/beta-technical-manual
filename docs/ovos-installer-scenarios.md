@@ -1,7 +1,7 @@
 # The `ovos-installer` Wizard, Screen by Screen
 
 !!! abstract "In a nutshell"
-    This page walks through every screen the `ovos-installer` TUI shows you, in order, from
+    Every screen the `ovos-installer` TUI shows you is described below, in order, from
     language selection to the final telemetry prompts. Use it as a reference while the
     installer is running, or to see what a screen means before you get to it. For the
     commands that launch the installer, see [How to Install Open Voice OS](ovos-installer.md).
@@ -33,8 +33,8 @@
 
 ## Language Selection
 
-The first screen lets you select your preferred language for the installer's own text, not
-the assistant's spoken language. See [Language Support](lang-support.md) for how the
+The first screen lets you select your preferred language. It sets the installer's own text and
+also the assistant's `lang` in the generated `mycroft.conf`, which also decides the speech plugins. See [Language Support](lang-support.md) for how the
 assistant's language is actually chosen.
 
 Setting the global `lang` key is enough on its own. STT, TTS, and plugins follow it
@@ -106,8 +106,8 @@ already in use is offered (you can't switch method in place).
 ## Choose Channel
 
 `testing`
-:   Recommended for most users. Generally stable with newer features, but may
-    occasionally contain regressions — distinct from the `stable` channel, which
+:   Recommended for most users. Generally stable with more recent features, but may
+    occasionally contain regressions. The `stable` channel
     pins an older snapshot (see [Release Channels](release-channels.md)).
 
 `alpha`
@@ -122,7 +122,7 @@ already in use is offered (you can't switch method in place).
 A radio-button list of installation profiles:
 
 `ovos`
-:   The classic, all-in-one experience. Voice pipeline, skills, and (optionally) GUI all run locally. It is the default and the profile the rest of this page assumes.
+:   The classic, all-in-one experience. Voice pipeline, skills, and (optionally) GUI all run locally. It is the default, and the other sections use it as the base profile.
 
 `satellite`
 :   A microphone/speaker endpoint that talks to a separate OVOS core over the network. See [composable deployments](composable-deployments.md). It skips the feature-selection screen (no local skills/GUI/LLM/Home Assistant to configure), but adds four HiveMind connection prompts: host, port, access key, and password.
@@ -163,6 +163,39 @@ A checklist (only shown for the `ovos`/`listener`/`server` profiles, not `satell
 ![Feature selection checklist with skills and gui both checked on](https://gist.github.com/user-attachments/assets/bdb65ba6-18d6-42fd-aff6-22fab0826870)
 
 > ⚠️ Note: Some features (like the GUI) may be unavailable on lower-end hardware like the Raspberry Pi 3B+.
+
+---
+
+## Speech *(if applicable)*
+
+This screen asks where OVOS processes speech:
+
+`local`
+:   Recognition and the voice run on this machine. The installer downloads the speech
+    models, from hundreds of megabytes to a few gigabytes. If local recognition fails or
+    returns no text, OVOS sends that recording to the public servers. If a local model cannot
+    be set up, that part uses the public servers, and the installer tells you. This is not a
+    fully offline mode.
+
+`public`
+:   Community servers process your recordings and the spoken replies over the internet.
+    These volunteer-run servers are not a production service and can go offline at any time.
+
+The screen preselects `local`, or `public` when you run the installer on a device that already
+has OVOS. The installer shows this screen only when all of these are true:
+
+- The channel is `alpha`.
+- The profile has audio: any profile except `server` with `virtualenv`, or `ovos` or
+  `listener` with `containers`.
+- The machine is a 64-bit Linux on x86-64 or ARM64, or macOS on Apple Silicon, with a CPU
+  that the installer detects as capable.
+- The machine has at least 7680 MiB of memory. On a Raspberry Pi, only the Raspberry Pi 5
+  family qualifies.
+
+In all other cases the installer uses `public`. With the `containers` method, the
+listener and audio containers keep the downloaded models in the `ovos_stt_models` and
+`ovos_tts_models` volumes, so an image update does not download them again. See
+[Docker deployment](docker-deployment.md#speech-on-the-device).
 
 ---
 
@@ -237,6 +270,9 @@ audio and no personal identifiers are in this report.
 | `sound_server`         | What PulseAudio or PipeWire used                             |
 | `tuning_enabled`       | Whether the Raspberry Pi tuning feature was used              |
 | `venv`                 | OVOS installed into a Python virtual environment              |
+| `local_speech_capable` | Whether the machine passed the local-speech hardware check     |
+| `stt_engine`           | The STT plugin the install selected                           |
+| `tts_engine`           | The TTS plugin the install selected                           |
 
 ### Ongoing usage telemetry (`share_usage_telemetry`)
 
@@ -260,9 +296,9 @@ Here is a demo of how the process should go if everything works as intended.
 The recording shows a full run of the wizard on a fresh machine, from launching
 `installer.sh` through the summary screen to the final "installation complete"
 message — in order: the language screen, installation method, release channel,
-profile, feature selection, Raspberry Pi tuning, the two telemetry prompts, the
-summary confirmation, and then the unattended install itself. Each of those screens
-is described with a screenshot earlier on this page, so the recording adds pacing,
+profile, feature selection, speech engine, Raspberry Pi tuning, the summary
+confirmation, the two telemetry prompts (skipped on an existing install), and then the unattended install itself. Each of those screens
+is described with a screenshot above, so the recording adds pacing,
 not information.
 
 [![Terminal recording of the full installer wizard run described above](https://asciinema.org/a/710286.svg)](https://asciinema.org/a/710286)

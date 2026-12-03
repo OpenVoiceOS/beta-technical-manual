@@ -3,6 +3,8 @@
 !!! abstract "In a nutshell"
     A "wake word" is the phrase that gets the assistant's attention, like "Hey Mycroft". Sometimes the assistant thinks it heard that phrase when it didn't. A wake-word verifier is a second pair of ears: after the wake word seems to have been detected, it double-checks the recorded audio and can cancel a false alarm before the assistant starts listening. This cuts down on the device waking up by accident. See the [Wake-word plugins](wake-word-plugins.md) for the detectors themselves, or the [Glossary](glossary.md) for terms.
 
+To make the assistant answer only enrolled voices, see [Make OVOS Answer Only Your Voice](answer-only-your-voice.md).
+
 The wake-word verifier framework lets one or more secondary plugins inspect the audio captured during a wake-word detection event and veto false triggers. This is separate from the detection plugin itself and runs as a post-detection gate.
 
 ---
@@ -86,7 +88,7 @@ The reference verifier wraps the Silero VAD model to confirm that captured audio
 A lower `threshold` accepts quieter speech. Raise it to require stronger speech confidence.
 
 !!! note
-    `ovos-ww-verifier-silero` is the reference verifier used throughout the listener's own examples and end-to-end tests. It is not a separate PyPI package. It is an `opm.wake_word.verifier` entry point registered by [`ovos-vad-plugin-silero`](vad-plugins.md). Run `pip install ovos-vad-plugin-silero` to make it available.
+    `ovos-ww-verifier-silero` is the reference verifier used throughout the listener's own examples and end-to-end tests. It is not a separate PyPI package. It is an `opm.wake_word.verifier` entry point registered by [`ovos-vad-plugin-silero`](vad-plugins.md). Run `pip install --pre ovos-vad-plugin-silero` to make it available.
 
 ---
 
@@ -166,7 +168,7 @@ Use case: household authorization, a shared-wake-word deployment where each regi
 
 ## microWakeWord Plugin
 
-> **Status:** [OpenVoiceOS/ovos-ww-plugin-microwakeword](https://github.com/OpenVoiceOS/ovos-ww-plugin-microwakeword) is published to PyPI as an early alpha (`pip install --pre ovos-ww-plugin-microwakeword`) and still in active development.
+> **Status:** [OpenVoiceOS/ovos-ww-plugin-microwakeword](https://github.com/OpenVoiceOS/ovos-ww-plugin-microwakeword) is on PyPI as an alpha: `pip install --pre ovos-ww-plugin-microwakeword`.
 
 OVOS wake-word plugin wrapping [microWakeWord](https://github.com/kahrendt/microWakeWord) TFLite streaming models from the ESPHome ecosystem. Enables zero-cost sub-1 MB wake-word models originally designed for microcontrollers.
 

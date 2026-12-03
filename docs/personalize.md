@@ -4,11 +4,12 @@
     You just installed OVOS and it works. Now you want it to sound like *your* assistant: a
     different name to wake it up, a different voice answering you, or a different language
     altogether. All three are small edits to the same file, `~/.config/mycroft/mycroft.conf`.
-    This page is a quick-reference for all three. Each section links to the full page with
+    Each section below is a quick reference for one of them, and links to the full page with
     more detail and more options.
 
 !!! tip "Want to do this by voice instead of editing files?"
-    Everything below needs opening a text file and a restart. If you'd rather change your wake
+    Everything below needs opening a text file, and most of it needs a restart. A voice change
+    does not need a restart: see [Change your voice](#change-your-voice). If you'd rather change your wake
     word, voice, or volume by *talking* to your assistant, see
     [What can I say?](skill-examples.md) and [It's Not Working: Quick Fixes](everyday-help.md)
     for what's already possible hands-free (e.g. volume) versus what still needs a config edit
@@ -61,6 +62,8 @@ for the full CLI). Once the file parses cleanly, apply the change:
 }
 ```
 
+To pick your own phrase with no training, see [Change the Wake Word Without Training](change-wake-word-without-training.md). To make the assistant answer only your voice, see [Make OVOS Answer Only Your Voice](answer-only-your-voice.md).
+
 As with voices below, the plugin must be installed into the same environment OVOS runs in
 before the config can use it (`pip install ovos-ww-plugin-vosk` for this example). Take a
 custom hotword like this one, with no `fallback_ww` configured. A module that fails to
@@ -68,16 +71,17 @@ load is logged loudly (an `ERROR` with a traceback in the listener log) and simp
 so the assistant stops responding to that wake word.
 
 The shipped default `hey_mycroft`
-behaves differently. Its config chains through `fallback_ww` entries (tflite → precise →
-vosk → pocketsphinx), so a failed primary engine there falls back to the next engine.
+behaves differently. Its config chains through `fallback_ww` entries, so a failed primary
+engine there falls back to the next engine. On the stable and testing channels the chain is
+precise-lite → precise → vosk → pocketsphinx. On the alpha channel it is precise-onnx → WakeForge → vosk.
 The assistant keeps listening, though each failed engine still logs its own `ERROR`
 (see [Wake-word Plugins](wake-word-plugins.md)). Full walkthrough,
 plugin choices, and tuning: [Wake-word Plugins](wake-word-plugins.md#change-your-wake-word).
 
 ## Change your voice
 
-Install the plugin's package first. Unlike most tweaks on this page, this one does
-require a terminal today. There is no on-device UI for installing plugins yet. `phoonnx`
+Install the plugin's package first. Unlike most tweaks here, this one needs a terminal.
+OVOS has no on-device UI to install plugins. `phoonnx`
 ships the `ovos-tts-plugin-phoonnx` plugin,
 so without it OVOS has nothing to load and the voice won't actually change. Activate the
 same Python [virtual environment](glossary.md) OVOS runs in
@@ -99,6 +103,19 @@ note in [TTS Plugins](tts-plugins.md#change-your-voice).
   }
 }
 ```
+
+You do not need to restart OVOS for a voice change. `ovos-audio` watches the configuration
+files. When `tts.module` or the settings block of that plugin changes, it shuts down the old
+voice and loads the new one. A change to another key in the `tts` section, such as `lang`,
+does not reload the voice. The
+log of `ovos-audio` shows `(re)loading TTS engine` when this happens.
+
+!!! warning "Alpha channel only"
+    On the stable channel (`ovos-audio` 0.4.0) and the testing channel (`ovos-audio` 1.2.0),
+    the voice reloads only when the settings block of the plugin changes, for example a new
+    `voice` value. If you change only `module`, and neither plugin has a settings block, the
+    old voice keeps speaking until you restart OVOS. On the alpha channel, `ovos-audio` also
+    reloads when `module` changes.
 
 Browse voice samples and see every available plugin: [TTS Plugins](tts-plugins.md#change-your-voice).
 

@@ -1,10 +1,10 @@
 # Development Environment
 
 !!! abstract "In a nutshell"
-    This page covers the workflow for fixing a bug in `ovos-core` or another core repository:
-    cloning the repo, installing it editable in an isolated environment, running the service
-    you are changing against the rest of an installed stack, reloading a skill while you edit
-    it, attaching a debugger, and running the repo's own test suite. For the day-to-day
+    Fix a bug in `ovos-core` or another core repository with this workflow:
+    clone the repo, install it editable in an isolated environment, run the service
+    you change against the rest of an installed stack, reload a skill while you edit
+    it, attach a debugger, and run the repo's own test suite. For the day-to-day
     commands OVOS ships once installed, see [Command-line Tools](cli-tools.md). For the
     release pipeline a change goes through after it leaves your machine, see
     [Contributing](contributing.md).
@@ -50,7 +50,7 @@ uv pip install -e ".[mycroft,plugins,skills-essential]"
 Other core repos follow the same pattern but define their own extras. `ovos-dinkum-listener`
 (the listener service) declares `extras` (STT/VAD/microphone/wake-word plugins), a Linux-only
 `linux` extra (ALSA), and a `tests` extra. `ovos-audio` declares `extras` and `test`.
-`ovos-messagebus` declares `webrockets`, `benchmark`, and `test`. Check the repo's own
+`ovos-messagebus` declares `ssl`, `webrockets`, `benchmark`, and `test`. Check the repo's own
 `pyproject.toml` for the exact extra name and its dependency versions before assuming it
 matches another repo.
 
@@ -151,9 +151,9 @@ To see what a service is doing without stepping through code, raise its log leve
 ```
 
 A per-service block (`bus`, `skills`, `audio`, `voice`, and so on) overrides the default
-`log_level` just for that service. `LOG.set_level()` also takes effect immediately: OVOS
-watches the configuration file and applies a new level to a running process without a
-restart. The `OVOS_DEFAULT_LOG_LEVEL` and `OVOS_DEFAULT_LOG_NAME` environment variables set
+`log_level` just for that service. A service that `init_service_logger` starts watches the
+configuration file, and it applies a changed `logging` section without a restart.
+`LOG.set_level()` sets a level by hand in the running process. The `OVOS_DEFAULT_LOG_LEVEL` and `OVOS_DEFAULT_LOG_NAME` environment variables set
 the logger's default before any configuration is loaded.
 
 Once a service is emitting the log level you want, read it back with
@@ -176,9 +176,9 @@ pytest
 
 Test layout is consistent across the core repos: a top-level `test/` directory (not `tests/`)
 with a `unittests/` subdirectory, and `end2end/` for repos that ship end-to-end suites
-(`ovos-core`, `ovos-audio`). `ovos-dinkum-listener` configures `[tool.pytest.ini_options]` in
+(`ovos-core`, `ovos-audio`, `ovos-workshop`). `ovos-dinkum-listener` configures `[tool.pytest.ini_options]` in
 its own `pyproject.toml`. Check that section if `pytest` does not pick up its tests
-automatically. `ovoscope` (installed as part of most `test` extras) is the same in-process
+automatically. `ovoscope` (in the test extras of `ovos-core`, `ovos-audio`, `ovos-workshop` and `ovos-dinkum-listener`) is the same in-process
 end-to-end tool used for skill and plugin testing. See [Test Your Skill](testing-your-skill.md)
 for how it works.
 

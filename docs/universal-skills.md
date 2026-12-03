@@ -105,7 +105,14 @@ class MyMultilingualSkill(UniversalSkill):
 
 ### Intents and Utterances
 
-Use the `register_intent` and `register_intent_file` methods to register intents with universal intent handlers. The usual decorators also work.
+Use the `register_intent` and `register_intent_file` methods to register intents with universal intent handlers.
+
+!!! bug "Known faults"
+    A `UniversalSkill` that uses `@intent_handler` fails at load with a `TypeError`, because
+    its `register_intent` override does not accept the keywords that the decorator passes.
+    With `translate_tags=True`, a message that has no `__tags__` key raises `KeyError`. Until
+    [ovos-workshop#745](https://github.com/OpenVoiceOS/ovos-workshop/issues/745) is fixed, register intents with `register_intent` and `register_intent_file`, and
+    pass `translate_tags=False` unless every message comes from Adapt.
 
 The `speak` method is used to generate spoken responses.
 It automatically translates utterances if the output language is different from the skill's internal language or autodetection is enabled.
@@ -169,7 +176,7 @@ class EnglishCatFactsSkill(UniversalSkill):
 
 ```
 
-In this example, the `CatFactsSkill` class extends `UniversalSkill`. This lets it translate cat facts into the user's preferred language.
+In this example, the `EnglishCatFactsSkill` class extends `UniversalSkill`. This lets it translate cat facts into the user's preferred language.
 
 
 ## SpanishDatabase Skill Example

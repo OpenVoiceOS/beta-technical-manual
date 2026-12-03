@@ -23,19 +23,16 @@ The companion client plugin `ovos-translate-server-plugin` can point an OVOS dev
 ## Installation
 
 !!! warning "Alpha channel only"
-    The latest stable release, `0.0.2`, is years behind the `0.10.0a1` line this page
-    documents. It looks installed and serves nothing described here, so this server installs
-    from the prerelease channel with a floor pin. After installing, confirm what you actually
-    got: `pip show ovos-translate-server`.
+    Install the server from the prerelease channel:
 
     ```bash
-    pip install --pre "ovos-translate-server>=0.10.0a1"
+    pip install --pre ovos-translate-server
     ```
 
 Install the translation plugin(s) you intend to serve:
 
 ```bash
-pip install ovos-translate-plugin-nllb
+pip install --pre ovos-translate-plugin-nllb
 pip install --pre ovos-lang-detector-classics-plugin pycld2 langdetect fastlang
 ```
 
@@ -83,7 +80,7 @@ uvicorn.run(app, host="0.0.0.0", port=9686)
 
 ## HTTP API Endpoints
 
-All endpoints accept `GET` requests. There is no authentication.
+The native endpoints accept `GET` requests. The vendor-compatible routers and `/mcp` use `POST`. There is no authentication.
 
 ### `GET /status`
 
@@ -144,7 +141,7 @@ Translate text to the target language, auto-detecting the source language.
 | `tgt_lang` | Target language code (e.g. `"en"`, `"pt"`) |
 | `utterance` | Text to translate |
 
-Response: translated string, returned directly from `LanguageTranslator.translate(utterance, target=lang)`.
+Response: translated string, from `LanguageTranslator.translate(utterance, target=lang)`. When a detector is set, the server first detects the source language and passes it as `source`.
 
 Example:
 ```text
@@ -176,18 +173,17 @@ GET /translate/pt/en/o meu nome é Casimiro
 
 ### `GET /utcp`
 
-Returns the UTCP (Universal Tool Calling Protocol) manual describing every HTTP endpoint. UTCP-compatible agents can use it to discover and invoke the translation tools. No extra dependency is required.
+Returns the UTCP (Universal Tool Calling Protocol) manual describing the native HTTP endpoints. UTCP-compatible agents can use it to discover and invoke the translation tools. No extra dependency is required.
 
 ### Error responses
 
-Every endpoint reports failures as JSON `{"error": "<ExceptionType>", "detail": "<message>"}`
-(0.9.1a1+):
+A `ValueError` or `RuntimeError` gives a JSON reply `{"error": "<ExceptionType>", "detail": "<message>"}`:
 
 | Status | Meaning |
 |---|---|
 | **400** | The request itself is wrong: an unsupported or unknown language pair (`ValueError`). Fix the request. |
 | **503** | The translation engine or model is unavailable (`RuntimeError`). Transient, but retrying the same request immediately will not help. |
-| **500** | Any other unexpected failure. |
+| **500** | Any other unexpected failure. The reply is plain text `Internal Server Error`, not JSON. |
 
 ---
 
@@ -200,22 +196,22 @@ Beyond the native endpoints above, the app mounts drop-in compatible routers. Cl
 ## MCP Server
 
 A Model Context Protocol endpoint exposes the translate/detect tools to MCP clients, served with
-the third-party `fastmcp` package (`fastmcp>=3,<4`). It requires the `mcp` extra:
+the third-party `fastmcp` package (`fastmcp>=4.1.1`). It requires the `mcp` extra:
 
 ```bash
-pip install --pre 'ovos-translate-server[mcp]>=0.10.0a1'
+pip install --pre 'ovos-translate-server[mcp]'
 ```
 
 !!! note "The `mcp` extra installs `fastmcp`, not the `mcp` SDK"
-    The extra name is unchanged, but it resolves `fastmcp`, not the official `mcp` SDK — MCP SDK
-    2.0 removed `mcp.server.fastmcp.FastMCP`, so a server still importing that symbol fails to
-    start on the 2.x SDK. This server serves with `fastmcp`; a client consuming a different MCP
+    The extra is called `mcp`. It resolves `fastmcp`, not the official `mcp` SDK. MCP SDK 2.0
+    has no `mcp.server.fastmcp.FastMCP`, so a server that imports that symbol fails to start on
+    the 2.x SDK. This server serves with `fastmcp`; a client consuming a different MCP
     server (like `ovos-mcp-toolbox`, see [Agent Tool Plugins](tool-plugins.md)) uses the official
     `mcp` SDK instead.
 
 With the extra installed **and** the `--mcp` flag passed at startup, the HTTP server mounts
 MCP at `/mcp` on its own port (`0.0.0.0:9686` by default). The flag is required — installing
-the extra alone no longer auto-mounts the endpoint; `--mcp` without the extra logs a warning
+the extra alone does not mount the endpoint; `--mcp` without the extra logs a warning
 and runs without it. A standalone MCP-only process is also available, useful for running
 MCP on its own host/port without exposing the HTTP API:
 
@@ -230,7 +226,7 @@ The standalone process defaults to host `127.0.0.1` and port `9687`, distinct fr
 server's `0.0.0.0:9686`. The `FastMCP` instance can also be embedded into an existing FastAPI app.
 
 Either way it exposes two tools: `translate(text, target_lang, source_lang=None)` returns the
-translated string (omit `source_lang` to auto-detect), and `detect_language(text)` returns a
+translated string (omit `source_lang` and the server detects the source language first), and `detect_language(text)` returns a
 BCP-47 tag. A minimal MCP client call to `translate` looks like:
 
 ```json
@@ -296,7 +292,7 @@ A minimal Dockerfile for serving a single plugin:
 ```dockerfile
 FROM python:3.11
 
-RUN pip install --pre "ovos-translate-server>=0.10.0a1"
+RUN pip install --pre ovos-translate-server
 RUN pip install --pre <plugin-package>
 
 ENTRYPOINT ovos-translate-server --tx-engine <plugin-name>
@@ -309,15 +305,11 @@ docker build . -t my-translate-server
 docker run -p 9686:9686 my-translate-server
 ```
 
-!!! note "Upcoming — Docker Compose"
-    A default Docker Compose setup and custom-container documentation are in progress
-    ([ovos-translate-server#33](https://github.com/OpenVoiceOS/ovos-translate-server/pull/33)).
-
 ---
 
 ## Gotchas
 
-- **All endpoints are `GET` with the text in the URL path.** Long or special-character utterances must be URL-encoded by the client. There is no request body and no authentication. Don't expose this server directly to untrusted networks. Front it with a reverse proxy.
+- **The native endpoints are `GET` with the text in the URL path.** Long or special-character utterances must be URL-encoded by the client. They take no request body, and no endpoint has authentication. Don't expose this server directly to untrusted networks. Front it with a reverse proxy.
 - MCP mounts at `/mcp` on the same HTTP server and port (`9686`) only when the server starts
   with the `--mcp` flag and the `mcp` extra is installed. The extra alone does not
   auto-mount the endpoint. The standalone MCP-only process (`python -m

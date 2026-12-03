@@ -22,29 +22,25 @@ pip install --pre ovos-persona-server
 Install the agent-engine plugin(s) your persona references, e.g.:
 
 ```bash
-pip install ovos-openai-plugin
+pip install --pre ovos-openai-plugin
 ```
 
-Optional extras: `rag` (file/vector-store endpoints), `mcp` (pulls in `fastmcp>=3,<4` to serve the
+Optional extras: `rag` (file/vector-store endpoints), `mcp` (pulls in `fastmcp>=4.1.1` to serve the
 `/mcp` endpoint below), and `a2a` (Agent-to-Agent endpoint).
 
 !!! warning "Alpha channel only"
-    The last stable release, `0.5.0`, declares no extras at all, and `a2a` alone arrives
-    with `0.6.0a1`, so an extra needs the prerelease channel and a floor pin that carries
-    the extra you want:
+    The extras are in the prerelease channel only. Install an extra from that channel:
 
     ```bash
-    pip install --pre 'ovos-persona-server[a2a]>=0.17.2a1'
+    pip install --pre 'ovos-persona-server[a2a]'
     ```
 
 !!! note "The `mcp` extra installs `fastmcp`, not the `mcp` SDK"
-    The extra is still called `mcp`, so `pip install --pre 'ovos-persona-server[mcp]'` is unchanged,
-    but it resolves the third-party `fastmcp` package (`fastmcp>=3,<4`), not the official `mcp`
-    SDK. The split is deliberate: this server *serves* MCP with `fastmcp`, while a client
-    consuming another MCP server (like [`ovos-mcp-toolbox`](tool-plugins.md)) uses the official
-    `mcp` SDK instead. The two packages diverged because MCP SDK 2.0 removed
-    `mcp.server.fastmcp.FastMCP`, so a server still importing that symbol fails to start on the
-    2.x SDK. `fastmcp` is the maintained standalone project that symbol used to alias.
+    The extra is called `mcp`. It resolves the third-party `fastmcp` package (`fastmcp>=4.1.1`),
+    not the official `mcp` SDK. The split is deliberate: this server *serves* MCP with `fastmcp`,
+    while a client consuming another MCP server (like [`ovos-mcp-toolbox`](tool-plugins.md)) uses
+    the official `mcp` SDK instead. MCP SDK 2.0 has no `mcp.server.fastmcp.FastMCP`, so a server
+    that imports that symbol fails to start on the 2.x SDK. `fastmcp` is the maintained standalone project.
 
 ---
 
@@ -56,13 +52,13 @@ ovos-persona-server --persona my_persona.json --host 0.0.0.0 --port 8337
 
 | Argument | Default | Description |
 |----------|---------|-------------|
-| `--persona` | `None` | Path to a single persona `.json` file to load |
+| `--persona` | `None` | Path to a persona `.json` file to load. Repeat the flag to load several |
 | `--personas-dir` | `None` | Directory whose `*.json` files are all loaded as personas, one process serving all of them |
-| `--default-persona` | `None` | Name of the persona that answers requests which do not select one; only meaningful with `--personas-dir` |
+| `--default-persona` | `None` | Name of the persona that answers requests which do not select one; the first persona loaded when not set |
 | `--host` | `0.0.0.0` | Host to bind |
 | `--port` | `8337` | TCP port |
 | `--mcp` | off | Mount the MCP endpoint at `/mcp` (requires the `mcp` extra; the extra alone does not expose it) |
-| `--a2a-base-url` | `None` | Mounts an [A2A](https://a2aproject.github.io/A2A/)-compatible endpoint at `/a2a`, using this URL as the public base URL in the Agent Card (e.g. `http://myhost:8337/a2a`). Requires the `a2a` extra (`pip install --pre 'ovos-persona-server[a2a]>=0.17.2a1'`) |
+| `--a2a-base-url` | `None` | Mounts an [A2A](https://a2aproject.github.io/A2A/)-compatible endpoint at `/a2a`, using this URL as the public base URL in the Agent Card (e.g. `http://myhost:8337/a2a`). Requires the `a2a` extra (`pip install --pre 'ovos-persona-server[a2a]'`) |
 
 The console script is `ovos-persona-server` (module `ovos_persona_server.__main__:main`).
 
@@ -124,17 +120,17 @@ Solvers are tried in order. The first that returns an answer wins. Some solvers 
 | `/ollama/api/ps` | GET | Ollama running-model listing (stub) |
 | `/ollama/api/pull`, `/ollama/api/push` | POST | Ollama pull/push (stubs; there is nothing to pull or push) |
 | `/ollama/api/embed`, `/ollama/api/embeddings` | POST | Ollama embeddings |
-| `/anthropic/v1/...` | POST/GET | Anthropic-compatible messages API |
-| `/gemini/v1beta/models/...` | POST/GET | Gemini-compatible API |
-| `/cohere/v1/...` | POST/GET | Cohere-compatible API |
-| `/bedrock/model/...` | POST/GET | AWS Bedrock-compatible API |
+| `/anthropic/v1/...` | POST | Anthropic-compatible messages API |
+| `/gemini/v1beta/models/...` | POST | Gemini-compatible API |
+| `/cohere/v1/...` | POST | Cohere-compatible API |
+| `/bedrock/model/...` | POST | AWS Bedrock-compatible API |
 | `/tgi/...` | POST/GET | HuggingFace TGI-compatible API |
 | `/tools/manual` | GET | UTCP tool-discovery manual |
 | `/tools/{name}` | POST | UTCP tool invocation |
 | `/mcp` | * | MCP streamable-HTTP transport (opt-in: start with `--mcp`, requires the `mcp` extra) |
 | `/a2a` | * | A2A agent endpoint (mounted when `--a2a-base-url` is set and the `a2a` extra is installed) |
-| `/openai/v1/files` | POST/GET/DELETE | OpenAI **Files** API (`{id}`, `{id}/content`) — mounted when the `rag` extra is installed |
-| `/openai/v1/vector_stores` | POST/GET/DELETE | OpenAI **Vector Stores** API (`{id}`, `{id}/files`, `{id}/search`) — mounted when the `rag` extra is installed |
+| `/openai/v1/files` | POST/GET/DELETE | OpenAI **Files** API (`{id}`, `{id}/content`) |
+| `/openai/v1/vector_stores` | POST/GET/DELETE | OpenAI **Vector Stores** API (`{id}`, `{id}/files`, `{id}/search`); search needs the `rag` extra |
 
 The legacy unprefixed paths `/v1/...` and `/api/...` (OpenAI and Ollama respectively) remain
 mounted as deprecated aliases of `/openai/v1/...` and `/ollama/api/...`. Responses on these
@@ -161,11 +157,12 @@ By default the server is a **stateless passthrough**. The client owns conversati
 state. Two modes are selected by the `CHAT_MEMORY` environment variable:
 
 - `off` (default): *backend* mode, stateless. The client drives the Files /
-  Vector-Stores endpoints itself. Use this for multi-user / drop-in-OpenAI
-  deployments (a shared server memory would leak across users).
-- `transparent`: single-user *hosted agent* mode. The server keys history by
+  Vector-Stores endpoints itself. Use this for drop-in-OpenAI
+  deployments and untrusted clients (a shared server memory would leak across callers).
+- `transparent`: *hosted agent* mode for one user or several trusted users. The server keys history by
   session (the OpenAI `user` field, else a default session) and folds the persona's
-  `memory_module` into every turn.
+  `memory_module` into every turn. The server trusts the `user` field and does not
+  check it, so keep this mode off for untrusted clients.
 
 The embeddings endpoints and vector-store search share one embeddings backend,
 configured via environment variables:
@@ -222,14 +219,14 @@ sides of the connection:
   executes these itself, in a bounded agentic loop. When the model calls one, the server runs it,
   appends the result as a `role: "tool"` message, and re-invokes the engine, up to
   `MAX_TOOL_ITERS` (5) rounds before it gives up and returns whatever the last response was.
-  `tool_calls` for a server-side tool never reach the client. The client was never offered that
-  tool, so it could not run it anyway.
+  `tool_calls` for a server-side tool do not reach the client, except when the model returns
+  server and client calls in one response: then the whole assistant message goes to the client.
 
 Both kinds can appear in the same request. The server merges client-supplied specs with the
 persona's own tool specs before offering them to the model.
 
 !!! warning "A name collision is decided in the persona's favor"
-    Nothing deduplicates the merged tool list by name. Take a client that sends a tool whose name
+    The server drops a client tool whose name matches a persona tool, and logs a warning. Take a client that sends a tool whose name
     matches one of the persona's `ToolBox` tools. A generic name like `search` is enough. The
     persona's tool wins. Only one copy of that name is offered to the model, and a call to it
     always runs server-side, even though the client believes it owns that tool. The model never
@@ -297,27 +294,26 @@ instructions added after). Applied once per chat/completions call.
 
 ## Choosing tools with `tool_choice`
 
-The OpenAI route honors `tool_choice` by shaping which tools it offers the engine
-(0.17.4a1+; before that it was accepted and silently ignored):
+The OpenAI route honors `tool_choice` by shaping which tools it offers the engine:
 
 | Value | Effect |
 |---|---|
 | absent or `"auto"` | every available tool is offered, the engine decides |
 | `"none"` | no tools are offered, so no tool call can come back |
 | `{"type": "function", "function": {"name": "..."}}` | only that one tool is offered |
-| `"tool"` / `"required"` (force *some* tool) | rejected with HTTP **422**: the engine contract has no lever to force an unspecified call |
+| `"tool"` / `"required"` (force *some* tool) | rejected with HTTP **422** when the persona's engine takes tools and a tool is offered; otherwise ignored. A named function that is not offered also gives 422 |
 
 ## Error responses
 
 When every handler in the persona's chain declines to answer, the server returns
-HTTP **422** rather than a 500 or an empty 200 (0.17.3a1+). Every vendor router maps
+HTTP **422** rather than a 500 or an empty 200. Every vendor router maps
 this the same way; on a streaming request it arrives as an in-band SSE error event.
 
 ## Tips
 
 - **Mind the prefix.** Clients must hit `/openai/v1` (OpenAI) or `/ollama/api` (Ollama), not the
   bare host root. Pointing a client at `http://localhost:8337` alone will 404. The legacy
-  `/v1` and `/api` aliases still work but are deprecated.
+  `/v1` and `/api` aliases work but are deprecated.
 
 - Make sure your persona file's `handlers` and their config are complete. A missing plugin or model means the persona cannot answer.
 
