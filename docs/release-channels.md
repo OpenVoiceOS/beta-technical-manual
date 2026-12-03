@@ -125,13 +125,11 @@ uv pip install ovos-core[mycroft] -c https://raw.githubusercontent.com/OpenVoice
 - ⚠️ May include breaking changes
 - 🧪 Not suitable for production use
 
-The alpha channel is the prerelease channel. Its constraints file is
-`constraints-alpha.txt`, in the same [ovos-releases](https://github.com/OpenVoiceOS/ovos-releases)
-repository as the other two. Two things make the alpha install command different from the
-stable and testing ones above: this file in place of `constraints-stable.txt` or
-`constraints-testing.txt`, and the flag that lets `pip`/`uv` resolve a prerelease at all.
-The two warnings below tell you what that flag does to the rest of the resolution. Read
-both before you use this channel.
+The alpha channel is the prerelease channel. It differs from the stable and testing
+channels in two things: its constraints file, `constraints-alpha.txt`, in the same
+[ovos-releases](https://github.com/OpenVoiceOS/ovos-releases) repository, and the `--pre`
+flag, which lets `pip`/`uv` resolve a prerelease at all. The two warnings below tell you
+what that flag does to the rest of the resolution. Read both before you use this channel.
 
 !!! warning "`--pre` is not scoped to OVOS"
     `--pre` tells `pip`/`uv` to allow pre-release versions of **every** dependency it
