@@ -361,6 +361,7 @@ rather than refusing to serve the language.
 |---|---|---|
 | `onnx_providers` (alias `providers`) | Ordered list of ONNX Runtime execution providers, for example `["ROCMExecutionProvider", "CPUExecutionProvider"]`. A string sets one provider. | unset: `PHOONNX_ONNX_PROVIDERS`, else auto-detection |
 | `onnx_threads` | Threads per graph operator in each ONNX session. `0` gives the ONNX Runtime default. | unset: `PHOONNX_ORT_THREADS`, else the ONNX Runtime default |
+| `precision` | The model files to load: `int8`, `full` or `auto`. `auto` loads an int8 variant marked `"auto": true` when no GPU provider is in use, and full files in all other cases. `int8` or `full` raises an error when the voice has no such files. | unset: `PHOONNX_PRECISION`, else `auto` |
 | `stretch_pace` | For an engine that cannot change its pace, apply `length_scale` and the SSML rate with a time stretch. | `false` |
 
 The plugin accepts these SSML tags: `speak`, `break`, `prosody`, `emphasis`, `say-as`,
