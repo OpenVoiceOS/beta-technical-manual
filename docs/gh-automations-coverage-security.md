@@ -54,6 +54,12 @@ Runs `pytest --cov`, generates a coverage report, and posts it to the job summar
 | `pr_comment` | boolean | `true` | Post a section in the shared 'OVOS PR Checks' comment on the PR. Only runs when the workflow is triggered by a pull_request event. Shows total coverage, threshold status, and files below 80% coverage. |
 | `artifact_name` | string | `coverage-report` | Name of the uploaded coverage artifact |
 | `artifact_retention_days` | number | `14` | Days to retain the coverage XML artifact |
+
+### Secrets
+
+| Secret | Required | Description |
+|--------|----------|-------------|
+| `gh_token` | no | Optional token (PAT/App installation token) used to authenticate git clones of PRIVATE org dependencies during pre_install_pip. No-op when unset. SECURITY: the rewrite it installs is scoped to the calling repository's own org, but any dependency fetched during pre_install_pip still runs its own build backend with that token reachable via git config for the rest of the job. Callers MUST NOT pass this secret from a pull_request_target-triggered workflow (or any workflow that checks out and builds fork-controlled code) -- doing so hands the token to attacker-controlled build code. This workflow fails fast if it detects that combination. |
 <!-- END GENERATED -->
 
 ### Jobs
