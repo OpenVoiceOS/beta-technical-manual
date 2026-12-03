@@ -17,7 +17,7 @@ extract_datetime("remind me next friday at 3pm", lang="en")
 nice_time(datetime(2024, 1, 1, 15, 0), lang="en")   # "three o'clock"
 ```
 
-Every function takes an explicit `lang` (BCP-47 code). The readers `extract_datetime` and `extract_duration` go through the `chronologia` library for every language in the set `CHRONOLOGIA_LOCALES`. For a language outside that set, `extract_datetime` falls back to the [dateparser](https://dateparser.readthedocs.io/en/latest/) library, and `extract_duration` returns `(None, text)`. Only the `nice_*` writers are local to `ovos-date-parser`. For a language with no implementation they raise `NotImplementedError`, except `nice_weekday`, which returns English.
+Every function takes an explicit `lang` (BCP-47 code). The readers `extract_datetime` and `extract_duration` go through the `chronologia` library for every language in the set `CHRONOLOGIA_LOCALES`. For a language outside that set, `extract_datetime` falls back to the [dateparser](https://dateparser.readthedocs.io/en/latest/) library, and `extract_duration` returns `(None, text)`. Only the `nice_*` writers are local to `ovos-date-parser`. For a language with no implementation they raise `NotImplementedError`, except `nice_day`, `nice_month` and `nice_weekday`, which return English.
 
 `ovos-date-parser` also re-exports `extract_timespan` and `explain` from `chronologia`, the reckoning core (astronomical dates, calendars, eras, cycles).
 
@@ -159,7 +159,7 @@ print(remainder)       # It will take about
 
 `extract_duration` also accepts two keyword-only arguments:
 
-- **`resolution`** (`DurationResolution`, default `TIMEDELTA`): controls the return type. `TIMEDELTA` returns a `timedelta`. `RELATIVEDELTA` returns a `dateutil.relativedelta` that holds the length in days. A month or a year counts as the days it has from the day of the call. A single-unit total such as `TOTAL_SECONDS`/`TOTAL_MINUTES` is returned as a `float`.
+- **`resolution`** (`DurationResolution`, default `TIMEDELTA`): controls the return type. `TIMEDELTA` returns a `timedelta`. `RELATIVEDELTA` returns a `dateutil.relativedelta`. A length of a day or more is held in days, and a shorter length in its own unit ("two hours" gives `relativedelta(hours=+2)`). A month or a year counts as the days it has from the day of the call. A single-unit total such as `TOTAL_SECONDS`/`TOTAL_MINUTES` is returned as a `float`.
 - **`replace_token`** (`str`, default `""`): the string each consumed duration phrase is replaced with in the remainder, marking where it was found instead of stripping it out.
 
 ```python
