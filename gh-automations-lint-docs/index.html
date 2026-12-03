@@ -2196,6 +2196,24 @@
 <td>When true, the job fails if any required file is absent. Default is false — docs check is informational.</td>
 </tr>
 <tr>
+<td><code>docs_standard</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>Check README.md and docs/ against the OVOS docs standard with scripts/check_docs_standard.py: README length, agent hints, page footers, agent scratch files and relative links. Informational unless fail_on_standard is true.</td>
+</tr>
+<tr>
+<td><code>hf_space</code></td>
+<td>string</td>
+<td><code>""</code></td>
+<td>The owner/name of the Hugging Face Space that demonstrates the repository. With docs_standard, the README must link it.</td>
+</tr>
+<tr>
+<td><code>fail_on_standard</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>When true, the job fails if the docs standard check has a finding.</td>
+</tr>
+<tr>
 <td><code>pr_comment</code></td>
 <td>boolean</td>
 <td><code>true</code></td>

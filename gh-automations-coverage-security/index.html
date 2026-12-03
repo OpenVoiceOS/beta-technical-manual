@@ -1589,6 +1589,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#secrets" class="md-nav__link">
+    <span class="md-ellipsis">
+      Secrets
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#jobs" class="md-nav__link">
     <span class="md-ellipsis">
       Jobs
@@ -1886,6 +1895,15 @@
   <a href="#inputs" class="md-nav__link">
     <span class="md-ellipsis">
       Inputs
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#secrets" class="md-nav__link">
+    <span class="md-ellipsis">
+      Secrets
     </span>
   </a>
   
@@ -2218,6 +2236,23 @@
 <td>number</td>
 <td><code>14</code></td>
 <td>Days to retain the coverage XML artifact</td>
+</tr>
+</tbody>
+</table>
+<h3 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Secret</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gh_token</code></td>
+<td>no</td>
+<td>Optional token (PAT/App installation token) used to authenticate git clones of PRIVATE org dependencies during pre_install_pip. No-op when unset. SECURITY: the rewrite it installs is scoped to the calling repository's own org, but any dependency fetched during pre_install_pip still runs its own build backend with that token reachable via git config for the rest of the job. Callers MUST NOT pass this secret from a pull_request_target-triggered workflow (or any workflow that checks out and builds fork-controlled code) -- doing so hands the token to attacker-controlled build code. This workflow fails fast if it detects that combination.</td>
 </tr>
 </tbody>
 </table>

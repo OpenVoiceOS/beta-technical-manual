@@ -1484,6 +1484,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#secrets" class="md-nav__link">
+    <span class="md-ellipsis">
+      Secrets
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#jobs" class="md-nav__link">
     <span class="md-ellipsis">
       Jobs
@@ -1850,6 +1859,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#secrets" class="md-nav__link">
+    <span class="md-ellipsis">
+      Secrets
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#jobs" class="md-nav__link">
     <span class="md-ellipsis">
       Jobs
@@ -2087,10 +2105,33 @@
 <td>Build espeak-ng from source at this tag (for example 1.52.0) before the tests and put it on PATH with ESPEAK_DATA_PATH set. The build is cached per version and runner. Empty skips it.</td>
 </tr>
 <tr>
+<td><code>extra_test_command</code></td>
+<td>string</td>
+<td><code>""</code></td>
+<td>Command run after the test step, in the repository root, once per Python version: a benchmark, a smoke script, a second pytest run. A non-zero exit fails the job and the version reports tests_failed. Empty skips it.</td>
+</tr>
+<tr>
 <td><code>pr_comment</code></td>
 <td>boolean</td>
 <td><code>true</code></td>
 <td>Post a '🔨 Build Tests' section in the OVOS PR Checks comment. Only runs on pull_request events.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Secret</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gh_token</code></td>
+<td>no</td>
+<td>Optional token (PAT/App installation token) used to authenticate git clones of PRIVATE org dependencies during pre_install_pip (e.g. an unpublished sibling package on a branch). No-op when unset, so existing callers are unaffected. SECURITY: the rewrite it installs is scoped to the calling repository's own org, but any org member/private dependency fetched during pre_install_pip still runs its own build backend with that token reachable via git config for the rest of the job. Callers MUST NOT pass this secret from a pull_request_target-triggered workflow (or any workflow that checks out and builds fork-controlled code) -- doing so hands the token to attacker-controlled build code. This workflow fails fast if it detects that combination.</td>
 </tr>
 </tbody>
 </table>
