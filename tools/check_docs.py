@@ -588,7 +588,9 @@ def check_signatures(allowlist) -> tuple[int, int, list[str]]:
             import_map = _resolve_import_map(body)
             if not import_map:
                 continue
-            for m in list(CALL_RE.finditer(body)) + []:
+            # Output comments hold reprs such as datetime.datetime(...), not calls.
+            code = "\n".join("" if l.lstrip().startswith("#") else l for l in body.split("\n"))
+            for m in CALL_RE.finditer(code):
                 name, attr = m.group(1), m.group(2)
                 base, *rest = name.split(".")
                 if base not in import_map:
@@ -600,7 +602,7 @@ def check_signatures(allowlist) -> tuple[int, int, list[str]]:
                 if ok:
                     passed += 1
                 else:
-                    rel_line = body[: m.start()].count("\n") + 1
+                    rel_line = code[: m.start()].count("\n") + 1
                     failures.append(f"{f}:{lineno + rel_line - 1}: {msg}")
     return passed, len(failures), failures
 
