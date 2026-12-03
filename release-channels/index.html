@@ -1877,6 +1877,11 @@ matches the guidance in <a href="https://github.com/OpenVoiceOS/ovos-releases">o
 <li>⚠️ May include breaking changes</li>
 <li>🧪 Not suitable for production use</li>
 </ul>
+<p>The alpha channel is the prerelease channel. It differs from the stable and testing
+channels in two things: its constraints file, <code>constraints-alpha.txt</code>, in the same
+<a href="https://github.com/OpenVoiceOS/ovos-releases">ovos-releases</a> repository, and the
+prerelease flag, which lets <code>pip</code>/<code>uv</code> resolve a prerelease at all. The two warnings below
+name that flag and tell you what it does to the rest of the resolution. Read both before you use this channel.</p>
 <div class="admonition warning">
 <p class="admonition-title"><code>--pre</code> is not scoped to OVOS</p>
 <p><code>--pre</code> tells <code>pip</code>/<code>uv</code> to allow pre-release versions of <strong>every</strong> dependency it
