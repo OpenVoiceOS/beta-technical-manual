@@ -11,7 +11,7 @@ Pick one of the two install routes below, then move on to the three pages that f
 
 First, pick your install route:
 
-- **[Install with ovos-installer](ovos-installer.md)** (recommended): the guided path for most hardware, including an existing Raspberry Pi OS setup.
+- **[Install with ovos-installer](ovos-installer.md)** (recommended): the guided path for most hardware, including an existing Raspberry Pi OS setup. The web wizard at [start.openvoiceos.org](https://start.openvoiceos.org) asks for your language, device and voice, and gives you the install command.
 - **[RaspOVOS image](install-raspovos.md)** (alternative): a flash-and-boot SD card image for a spare Raspberry Pi. Its **stable** images get no updates, and the DEV builds on the [releases page](https://github.com/OpenVoiceOS/raspOVOS/releases) are untested, so check status first. The installer is the supported route.
 
 Once the assistant is installed:

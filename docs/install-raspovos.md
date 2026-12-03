@@ -114,8 +114,8 @@ tier (see [STT Plugins](stt-plugins.md), [TTS Plugins](tts-plugins.md),
     (or fasterwhisper) and piper. The published hybrid images (2025-06-18) have the same fault
     for TTS. On a freshly built image, set `stt.module`/`tts.module` yourself (as below) to
     a plugin that is actually present rather than trusting the generated defaults. The base image of every variant installs
-  `ovos-stt-plugin-fasterwhisper`, so you can select it with a larger model. `ovos-tts-plugin-phoonnx`
-  is an optional swap on images that ship piper.
+    `ovos-stt-plugin-fasterwhisper`, so you can select it with a larger model. `ovos-tts-plugin-phoonnx`
+    is an optional swap on images that ship piper.
 
   ```jsonc
   // ~/.config/mycroft/mycroft.conf — Pi 5-class tier: shipped Citrinet STT, Piper TTS
@@ -253,7 +253,7 @@ A Pi 3 user should pick `lite`. A Pi 5 user who wants to stay fully offline shou
 
 2. **Reboots:**
 
-    - The device will reboot **up to three times** during this process.
+    - The device reboots during this process, and it can reboot more than once.
 
 3. **Autologin:**
 
