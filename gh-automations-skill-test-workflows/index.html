@@ -1644,6 +1644,72 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#golden-utterancesyml" class="md-nav__link">
+    <span class="md-ellipsis">
+      golden-utterances.yml
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="golden-utterances.yml">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inputs_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      Inputs
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      Usage
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#locale-lintyml" class="md-nav__link">
+    <span class="md-ellipsis">
+      locale-lint.yml
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="locale-lint.yml">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inputs_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      Inputs
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usage_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      Usage
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1938,6 +2004,72 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#golden-utterancesyml" class="md-nav__link">
+    <span class="md-ellipsis">
+      golden-utterances.yml
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="golden-utterances.yml">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inputs_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      Inputs
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      Usage
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#locale-lintyml" class="md-nav__link">
+    <span class="md-ellipsis">
+      locale-lint.yml
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="locale-lint.yml">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inputs_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      Inputs
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usage_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      Usage
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1959,7 +2091,7 @@
 <h1 id="reusable-workflow-reference-skill-test-workflows">Reusable Workflow Reference: Skill Test Workflows<a class="headerlink" href="#reusable-workflow-reference-skill-test-workflows" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>This page documents the shared workflows that execute skill tests: <code>ovoscope.yml</code> for hand-written end-to-end skill tests, <code>intent-case-tests.yml</code> for the bulk generated intent-routing accuracy matrix, and <code>tts-intelligibility.yml</code> for synthesize-then-transcribe TTS scoring. For build and OVOS-plugin (OPM) checks, see <a href="../gh-automations-build-checks/">Build Checks</a> and <a href="../gh-automations-plugin-repo-checks/">Plugin, License, and Repo Checks</a>. For skill-packaging checks, see <a href="../gh-automations-repo-skill-checks/">Skill and Locale Checks</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
+<p>This page documents the shared workflows that execute skill tests: <code>ovoscope.yml</code> for hand-written end-to-end skill tests, <code>intent-case-tests.yml</code> for the bulk generated intent-routing accuracy matrix, <code>tts-intelligibility.yml</code> for synthesize-then-transcribe TTS scoring, <code>golden-utterances.yml</code> for golden-utterance corpora, and <code>locale-lint.yml</code> for locale linting. For build and OVOS-plugin (OPM) checks, see <a href="../gh-automations-build-checks/">Build Checks</a> and <a href="../gh-automations-plugin-repo-checks/">Plugin, License, and Repo Checks</a>. For skill-packaging checks, see <a href="../gh-automations-repo-skill-checks/">Skill and Locale Checks</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
 </div>
 <p>All reusable workflows are in <code>.github/workflows/</code> and are called via:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/&lt;name&gt;.yml@dev</span>
@@ -1972,6 +2104,8 @@
 <li><a href="#ovoscopeyml"><code>ovoscope.yml</code></a></li>
 <li><a href="#intent-case-testsyml"><code>intent-case-tests.yml</code></a></li>
 <li><a href="#tts-intelligibilityyml"><code>tts-intelligibility.yml</code></a></li>
+<li><a href="#golden-utterancesyml"><code>golden-utterances.yml</code></a></li>
+<li><a href="#locale-lintyml"><code>locale-lint.yml</code></a></li>
 </ul>
 <hr />
 <h2 id="ovoscopeyml"><code>ovoscope.yml</code><a class="headerlink" href="#ovoscopeyml" title="Permanent link">&para;</a></h2>
@@ -2477,6 +2611,150 @@
 </table>
 <!-- END GENERATED -->
 
+<hr />
+<h2 id="golden-utterancesyml"><code>golden-utterances.yml</code><a class="headerlink" href="#golden-utterancesyml" title="Permanent link">&para;</a></h2>
+<p>Runs a skill's golden-utterance corpus with <code>ovoscope golden</code>. The workflow installs the skill editable, reads the skill id from the installed entry point, and runs one MiniCroft per locale. Every row fires as an utterance with a Session in the row's language, and the fired intent is read back from the bus. The job uploads <code>scoreboard.json</code> and <code>predictions.jsonl</code> and writes a summary table to the job summary.</p>
+<p><strong>Source:</strong> <code>.github/workflows/golden-utterances.yml</code></p>
+<!-- BEGIN GENERATED: workflow-io:golden-utterances.yml -->
+<!-- This section is auto-generated by tools/gen_reference.py from the upstream source of truth. Do not hand-edit. Re-run the script instead. -->
+<h3 id="inputs_3">Inputs<a class="headerlink" href="#inputs_3" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rows</code></td>
+<td>string</td>
+<td><code>test/end2end/golden_utterances*.jsonl</code></td>
+<td>Glob(s) of the golden .jsonl files, space-separated.</td>
+</tr>
+<tr>
+<td><code>skill_extra</code></td>
+<td>string</td>
+<td><code>test</code></td>
+<td>Extra of the skill to install with it, editable. Bare name ('test'), bracketed ('[test,plugins]') or empty for none. The extra must carry the pipeline plugins the corpus needs.</td>
+</tr>
+<tr>
+<td><code>pipeline</code></td>
+<td>string</td>
+<td><code>""</code></td>
+<td>What <code>ovoscope golden --pipeline</code> receives: a named preset (repo, m2v-prototype, m2v-dual; the command resolves them, T-3533) or an explicit comma-separated list of pipeline plugin ids. Empty takes MiniCroft's lean default, which includes the stop pipeline: on ovos-skill-parrot that default took 11 stop_parrot rows before padacioso (T-3515), so a caller names its pipeline. A preset needs the ovoscope release that ships it; raise ovoscope_floor with it.</td>
+</tr>
+<tr>
+<td><code>locales</code></td>
+<td>string</td>
+<td><code>""</code></td>
+<td>Comma-separated lang list to run; empty runs every locale in the rows.</td>
+</tr>
+<tr>
+<td><code>python_versions</code></td>
+<td>string</td>
+<td><code>["3.11"]</code></td>
+<td>JSON list of Python versions, one job each.</td>
+</tr>
+<tr>
+<td><code>ovoscope_floor</code></td>
+<td>string</td>
+<td><code>1.10.0a1</code></td>
+<td>The ovoscope release floor; the first with <code>ovoscope golden</code> is 1.10.0a1.</td>
+</tr>
+<tr>
+<td><code>runner</code></td>
+<td>string</td>
+<td><code>ubuntu-latest</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>system_deps</code></td>
+<td>string</td>
+<td><code>""</code></td>
+<td>Extra apt packages, space-separated.</td>
+</tr>
+<tr>
+<td><code>uv_prerelease</code></td>
+<td>string</td>
+<td><code>allow</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>timeout_per_utterance</code></td>
+<td>string</td>
+<td><code>30</code></td>
+<td>Seconds ovoscope waits for one utterance.</td>
+</tr>
+</tbody>
+</table>
+<!-- END GENERATED -->
+
+<h3 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h3>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">jobs</span><span class="p">:</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">golden-utterances</span><span class="p">:</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/golden-utterances.yml@dev</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="nt">pipeline</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">repo</span>
+</span></code></pre></div>
+<hr />
+<h2 id="locale-lintyml"><code>locale-lint.yml</code><a class="headerlink" href="#locale-lintyml" title="Permanent link">&para;</a></h2>
+<p>Lints a skill's locale folders in two jobs. The <code>spec</code> job runs <code>ovos-spec-lint</code> on every directory named <code>locale</code> or <code>res</code> that holds locale files. With <code>spec_scope: changed</code> it fails only on findings in files the pull request touches. The <code>policy</code> job runs <code>scripts/locale_gate.py</code> on each skill path that holds a <code>locale/</code> directory and compares the findings with the base branch. It runs on <code>pull_request</code> events only; on other events it prints the reason and passes.</p>
+<p><strong>Source:</strong> <code>.github/workflows/locale-lint.yml</code></p>
+<!-- BEGIN GENERATED: workflow-io:locale-lint.yml -->
+<!-- This section is auto-generated by tools/gen_reference.py from the upstream source of truth. Do not hand-edit. Re-run the script instead. -->
+<h3 id="inputs_4">Inputs<a class="headerlink" href="#inputs_4" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gh_automations_ref</code></td>
+<td>string</td>
+<td><code>dev</code></td>
+<td>Branch or sha of OpenVoiceOS/gh-automations to take scripts/locale_gate.py from. A caller testing a gh-automations branch passes that branch here.</td>
+</tr>
+<tr>
+<td><code>runner</code></td>
+<td>string</td>
+<td><code>ubuntu-latest</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>python_version</code></td>
+<td>string</td>
+<td><code>3.12</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>locale_paths</code></td>
+<td>string</td>
+<td><code>""</code></td>
+<td>Space-separated locale directories to lint. Empty auto-detects every directory named locale/ or res/ that holds .intent, .dialog, .voc, .entity or .rx files. The policy job reads locale/ directories only; a res/ directory is linted by the spec job and not by the policy job.</td>
+</tr>
+<tr>
+<td><code>spec_scope</code></td>
+<td>string</td>
+<td><code>changed</code></td>
+<td>"changed" fails the spec job only on findings in files this pull request adds or modifies; "all" fails on any finding in scope.</td>
+</tr>
+</tbody>
+</table>
+<!-- END GENERATED -->
+
+<h3 id="usage_1">Usage<a class="headerlink" href="#usage_1" title="Permanent link">&para;</a></h3>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">jobs</span><span class="p">:</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">locale-lint</span><span class="p">:</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/locale-lint.yml@dev</span>
+</span></code></pre></div>
 <hr />
 <p><strong>Read next:</strong> <a href="../gh-automations-quality-workflows/">Quality Workflows</a>
 <strong>Related:</strong> <a href="../gh-automations-overview/">gh-automations Overview</a> · <a href="../gh-automations-build-checks/">Build Checks</a> · <a href="../gh-automations-plugin-repo-checks/">Plugin, License, and Repo Checks</a> · <a href="../gh-automations-repo-skill-checks/">Skill and Locale Checks</a> · <a href="../gh-automations-workflows/">Workflow Reference</a></p>

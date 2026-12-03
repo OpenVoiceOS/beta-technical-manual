@@ -1704,6 +1704,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#markdown-checkyml" class="md-nav__link">
+    <span class="md-ellipsis">
+      markdown-check.yml
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="markdown-check.yml">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inputs_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      Inputs
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      Usage
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1932,6 +1965,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#markdown-checkyml" class="md-nav__link">
+    <span class="md-ellipsis">
+      markdown-check.yml
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="markdown-check.yml">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inputs_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      Inputs
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      Usage
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1953,7 +2019,7 @@
 <h1 id="reusable-workflow-reference-lint-docs-and-notification-workflows">Reusable Workflow Reference: Lint, Docs, and Notification Workflows<a class="headerlink" href="#reusable-workflow-reference-lint-docs-and-notification-workflows" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Four shared workflows cover lint, type-checking, docs presence, and Matrix chat notifications: <code>lint.yml</code>, <code>type-check.yml</code>, <code>docs-check.yml</code>, and <code>notify-matrix.yml</code>. For coverage and dependency security scans, see <a href="../gh-automations-coverage-security/">Coverage and Security Workflows</a>. For the PR-comment aggregation pattern and the shared Python scripts, see <a href="../gh-automations-pr-comment-scripts/">PR Comment Pattern and Scripts</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
+<p>Five shared workflows cover lint, type-checking, docs presence, Markdown content checks, and Matrix chat notifications: <code>lint.yml</code>, <code>type-check.yml</code>, <code>docs-check.yml</code>, <code>markdown-check.yml</code>, and <code>notify-matrix.yml</code>. For coverage and dependency security scans, see <a href="../gh-automations-coverage-security/">Coverage and Security Workflows</a>. For the PR-comment aggregation pattern and the shared Python scripts, see <a href="../gh-automations-pr-comment-scripts/">PR Comment Pattern and Scripts</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
 </div>
 <p>All reusable workflows are in <code>.github/workflows/</code> and are called via:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/&lt;name&gt;.yml@dev</span>
@@ -1967,6 +2033,7 @@
 <li><a href="#type-checkyml"><code>type-check.yml</code></a></li>
 <li><a href="#docs-checkyml"><code>docs-check.yml</code></a></li>
 <li><a href="#notify-matrixyml"><code>notify-matrix.yml</code></a></li>
+<li><a href="#markdown-checkyml"><code>markdown-check.yml</code></a></li>
 </ul>
 <hr />
 <h2 id="lintyml"><code>lint.yml</code><a class="headerlink" href="#lintyml" title="Permanent link">&para;</a></h2>
@@ -2293,6 +2360,70 @@
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nt">secrets</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inherit</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">      </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;new</span><span class="nv"> </span><span class="s">${{</span><span class="nv"> </span><span class="s">github.event.repository.name</span><span class="nv"> </span><span class="s">}}</span><span class="nv"> </span><span class="s">PR</span><span class="nv"> </span><span class="s">merged!</span><span class="nv"> </span><span class="s">https://github.com/${{</span><span class="nv"> </span><span class="s">github.repository</span><span class="nv"> </span><span class="s">}}/pull/${{</span><span class="nv"> </span><span class="s">github.event.number</span><span class="nv"> </span><span class="s">}}&quot;</span>
+</span></code></pre></div>
+<hr />
+<h2 id="markdown-checkyml"><code>markdown-check.yml</code><a class="headerlink" href="#markdown-checkyml" title="Permanent link">&para;</a></h2>
+<p>Checks a repository whose content is Markdown, such as a specification set, a documentation tree or a blog. The <code>markdownlint</code> job runs <code>markdownlint-cli2</code> on the files that the <code>globs</code> input selects. The <code>links</code> job runs <code>lychee</code> on every link in those files. Both jobs block the pull request.</p>
+<p><strong>Source:</strong> <code>.github/workflows/markdown-check.yml</code></p>
+<!-- BEGIN GENERATED: workflow-io:markdown-check.yml -->
+<!-- This section is auto-generated by tools/gen_reference.py from the upstream source of truth. Do not hand-edit. Re-run the script instead. -->
+<h3 id="inputs_4">Inputs<a class="headerlink" href="#inputs_4" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>runner</code></td>
+<td>string</td>
+<td><code>ubuntu-latest</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>globs</code></td>
+<td>string</td>
+<td><code>**/*.md</code></td>
+<td>Space-separated markdownlint-cli2 globs.</td>
+</tr>
+<tr>
+<td><code>markdownlint_config</code></td>
+<td>string</td>
+<td><code>""</code></td>
+<td>Path to a markdownlint-cli2 configuration file in the caller. When empty, markdownlint-cli2 finds .markdownlint-cli2.* at the repository root by itself, and falls back to its built-in defaults.</td>
+</tr>
+<tr>
+<td><code>lychee_args</code></td>
+<td>string</td>
+<td><code>--no-progress --accept 200..=299,403,429 --timeout 20 --max-retries 2 .</code></td>
+<td>Arguments for lychee. The default checks every link under the repository root and accepts 403 and 429 as reachable (bot-hostile hosts). Mail addresses are skipped unless --include-mail is given.</td>
+</tr>
+<tr>
+<td><code>lychee_fail</code></td>
+<td>boolean</td>
+<td><code>true</code></td>
+<td>Fail the job when lychee reports a dead link.</td>
+</tr>
+<tr>
+<td><code>lychee_fail_if_empty</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>Fail the links job when lychee finds no link at all. lychee-action fails on that by default; a small Markdown repository may carry none.</td>
+</tr>
+</tbody>
+</table>
+<!-- END GENERATED -->
+
+<h3 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h3>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">jobs</span><span class="p">:</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">markdown-check</span><span class="p">:</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/markdown-check.yml@dev</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">markdownlint_config</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.markdownlint-cli2.yaml</span>
 </span></code></pre></div>
 <hr />
 <p><strong>Read next:</strong> <a href="../gh-automations-quality-workflows/">gh-automations Quality Workflows</a>
