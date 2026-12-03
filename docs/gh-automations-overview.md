@@ -250,7 +250,7 @@ VERSION_ALPHA = 4   # 0 = stable
 
 | Repo | Role |
 |---|---|
-| [OpenVoiceOS/OpenVoiceOS](https://github.com/OpenVoiceOS/OpenVoiceOS) | Holds `constraints-alpha/testing/stable.txt`, updated after stable releases. `release-preview.yml` reads these files. `downstream-check.yml` reads `constraints-alpha.txt` from [OpenVoiceOS/ovos-releases](https://github.com/OpenVoiceOS/ovos-releases) by default (`constraints_url` input). `channel-compat.yml` reads the `channel_url` input, which the caller must pass. |
+| [OpenVoiceOS/OpenVoiceOS](https://github.com/OpenVoiceOS/OpenVoiceOS) | Holds `constraints-alpha/testing/stable.txt`, updated after stable releases. `release-preview.yml` reads the release channels from [OpenVoiceOS/ovos-releases](https://github.com/OpenVoiceOS/ovos-releases), not from this repository. `downstream-check.yml` reads `constraints-alpha.txt` from [OpenVoiceOS/ovos-releases](https://github.com/OpenVoiceOS/ovos-releases) by default (`constraints_url` input). `channel-compat.yml` reads the `channel_url` input, which the caller must pass. |
 | [raspOVOS](https://github.com/OpenVoiceOS/raspOVOS) | Uses a `constraints-*.txt` URL as the `CONSTRAINTS` env var during image builds. |
 
 ---
