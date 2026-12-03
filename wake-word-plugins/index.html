@@ -2179,8 +2179,8 @@ actually does is below.</p>
 </blockquote>
 <h3 id="wake-word-entry-types-and-keys">Wake-word entry types and keys<a class="headerlink" href="#wake-word-entry-types-and-keys" title="Permanent link">&para;</a></h3>
 <p>Each entry under <code>hotwords</code> is one of four types, set by a boolean key. <code>active: null</code> (the
-default) auto-enables the main wake word (<code>listener.wake_word</code>) and the stand-up word
-(<code>listener.stand_up_word</code>); every other entry stays disabled until you set <code>active: true</code>.</p>
+default) auto-enables the main wake word (<code>listener.wake_word</code>), the stand-up word
+(<code>listener.stand_up_word</code>) and the stop word (<code>listener.stop_word</code>); every other entry stays disabled until you set <code>active: true</code>.</p>
 <pre class="mermaid"><code>flowchart TD
     A["Wake-word entry in&lt;br/&gt;mycroft.conf"] --&gt; B{"listen: true, or&lt;br/&gt;matches&lt;br/&gt;listener.wake_word?"}
     B --&gt;|yes| C["Listen word: starts&lt;br/&gt;VAD/STT recording"]
@@ -2359,7 +2359,7 @@ the other.</p>
 <p>These two settings work together in the model-based Precise plugins (<code>ovos-ww-plugin-precise-lite</code>, <code>ovos-ww-plugin-precise-onnx</code>):</p>
 <ul>
 <li><strong><code>sensitivity</code></strong> (float, 0.0-1.0, default <code>0.5</code>) sets how close a single audio chunk's model output has to be to "yes" before it counts as a match. A chunk counts as activated when its probability exceeds <code>1.0 - sensitivity</code>. Raising <code>sensitivity</code> makes each individual chunk easier to trigger: more false positives, more sensitive to the word.</li>
-<li><strong><code>trigger_level</code></strong> (int, default <code>3</code>) is a debounce counter. It is the number of consecutive activated chunks required before the wake word actually fires, so a single lucky chunk isn't enough. Raising <code>trigger_level</code> requires a longer sustained match: fewer false positives, but slower and stricter detection.</li>
+<li><strong><code>trigger_level</code></strong> (int, default <code>3</code>) is a debounce counter. Each activated chunk adds one to a counter and each missed chunk takes one away, and the wake word fires when the counter goes above <code>trigger_level</code>: with the default, 4 more activated chunks than missed ones. A single lucky chunk is not enough. Raising <code>trigger_level</code> requires a longer sustained match: fewer false positives, but slower and stricter detection.</li>
 </ul>
 <p>In short, <code>sensitivity</code> controls how easily <em>one</em> chunk counts as a hit. <code>trigger_level</code> controls how many hits in a row are needed to confirm the wake word.</p>
 <div class="admonition tip">
@@ -2420,7 +2420,19 @@ separately-licensed model, that is called out under "model".</p>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-wakewordlab">ovos-ww-plugin-wakewordlab</a></td>
 <td>Compact (~240 KB) neural wake-word models with a Silero VAD pre-filter (<code>.wkw</code>/<code>.onnx</code>). <strong>Not on PyPI</strong>, install from source.</td>
+<td>Apache-2.0 (the <code>wakewordlab</code> library it installs allows non-commercial use only)</td>
+<td>Alpha</td>
+</tr>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-efficientword-net">ovos-ww-plugin-efficientword-net</a></td>
+<td>Few-shot detection with EfficientWord-Net: give it 4 or more recordings of the wake word, with no training.</td>
 <td>Apache-2.0</td>
+<td>Alpha</td>
+</tr>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-local-wake">ovos-ww-plugin-local-wake</a></td>
+<td>Few-shot detection with local-wake: give it 3 or 4 recordings of the wake word, with no training.</td>
+<td>MIT</td>
 <td>Alpha</td>
 </tr>
 <tr>
@@ -2581,7 +2593,7 @@ only. Install it with <code>pip install --pre ovos-ww-plugin-wakeforge</code>.</
 <p>The <a href="https://huggingface.co/OpenVoiceOS/wakehubert-wakewords">model card</a> gives the default
 threshold, the measured recall and the false activations per hour for each model. A model
 named <code>wakehubert_&lt;word&gt;_streaming</code> runs the featurizer in streaming mode and uses less CPU.
-Streaming models exist for <code>alexa</code>, <code>hey_jarvis</code> and <code>hey_mycroft</code>.</p>
+The plugin's <code>models.json</code>, at the revision that the plugin pins, lists which models have a streaming version.</p>
 <h3 id="wake-words-from-ipa-phones">Wake words from IPA phones<a class="headerlink" href="#wake-words-from-ipa-phones" title="Permanent link">&para;</a></h3>
 <p><code>ovos-ww-plugin-wakeforge-zeroshot</code> detects a wake word from its IPA phones. It needs no
 recordings and no trained model. Get the phones with eSpeak NG:</p>
