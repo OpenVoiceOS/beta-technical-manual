@@ -2671,6 +2671,11 @@ rather than refusing to serve the language.</p>
 <td>unset: <code>PHOONNX_ORT_THREADS</code>, else the ONNX Runtime default</td>
 </tr>
 <tr>
+<td><code>precision</code></td>
+<td>The model files to load: <code>int8</code>, <code>full</code> or <code>auto</code>. <code>auto</code> loads an int8 variant marked <code>"auto": true</code> when no GPU provider is in use, and full files in all other cases. <code>int8</code> or <code>full</code> raises an error when the voice has no such files.</td>
+<td>unset: <code>PHOONNX_PRECISION</code>, else <code>auto</code></td>
+</tr>
+<tr>
 <td><code>stretch_pace</code></td>
 <td>For an engine that cannot change its pace, apply <code>length_scale</code> and the SSML rate with a time stretch.</td>
 <td><code>false</code></td>
