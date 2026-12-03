@@ -1970,10 +1970,10 @@ tier (see <a href="../stt-plugins/">STT Plugins</a>, <a href="../tts-plugins/">T
 <code>ovos-stt-plugin-onnx-asr</code> and <code>ovos-tts-plugin-phoonnx</code>, but the build installs citrinet
 (or fasterwhisper) and piper. The published hybrid images (2025-06-18) have the same fault
 for TTS. On a freshly built image, set <code>stt.module</code>/<code>tts.module</code> yourself (as below) to
-a plugin that is actually present rather than trusting the generated defaults. The base image of every variant installs</p>
+a plugin that is actually present rather than trusting the generated defaults. The base image of every variant installs
+<code>ovos-stt-plugin-fasterwhisper</code>, so you can select it with a larger model. <code>ovos-tts-plugin-phoonnx</code>
+is an optional swap on images that ship piper.</p>
 </div>
-<p><code>ovos-stt-plugin-fasterwhisper</code>, so you can select it with a larger model. <code>ovos-tts-plugin-phoonnx</code>
-  is an optional swap on images that ship piper.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>// ~/.config/mycroft/mycroft.conf — Pi 5-class tier: shipped Citrinet STT, Piper TTS
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>{
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  &quot;stt&quot;: {
@@ -2130,7 +2130,7 @@ change it at first boot, if the device will be reachable on a network you don't 
 <li>
 <p><strong>Reboots:</strong></p>
 <ul>
-<li>The device will reboot <strong>up to three times</strong> during this process.</li>
+<li>The device reboots during this process, and it can reboot more than once.</li>
 </ul>
 </li>
 <li>
