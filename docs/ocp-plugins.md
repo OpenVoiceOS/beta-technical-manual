@@ -27,7 +27,7 @@ Writing a plugin instead of choosing one? See [Writing an OCP Stream Extractor P
 
 !!! note "Maturity not rated for this family"
     The manual does not rate these plugins individually (see the OCP comparison
-    table in [Choosing Plugins](choosing-plugins.md#speech-input)). "not rated" means
+    table in [Choosing Plugins](choosing-plugins.md#ocp-stream-extractors)). "not rated" means
     unrated, not unmature.
 
 ## ovos-ocp-files-plugin

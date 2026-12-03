@@ -94,7 +94,7 @@ unchanged. See the [Supported languages](https://github.com/OpenVoiceOS/ovos-num
 section of the repo README for the current full list.
 
 !!! note
-    Several Romance languages (`ast`, `an`, `oc`, `fr`, `it`, `ca`, `es`, `gl`, `pt`, `mwl`, `ro`) share a common `NumberVocabulary` engine for pronunciation. Their extraction goes through `numtag`, as for every language in `NUMTAG_LANGS`.
+    Several Romance languages (`ast`, `an`, `oc`, `fr`, `ca`, `es`, `gl`, `pt`, `mwl`, `ro`) share a common `NumberVocabulary` engine for pronunciation. Italian keeps its own `pronounce_number_it` for cardinals, because the engine does not elide vowels ("venticinque"). Their extraction goes through `numtag`, as for every language in `NUMTAG_LANGS`.
 
 ## Installation
 
@@ -115,7 +115,7 @@ Convert a number to its spoken equivalent.
 def pronounce_number(number: Union[int, float], lang: str, places: int = 3, short_scale: Optional[bool] = None,
                      scientific: bool = False, ordinals: bool = False,
                      digits: Optional[DigitPronunciation] = None,
-                     gender: GrammaticalGender = GrammaticalGender.MASCULINE,
+                     gender: Optional[GrammaticalGender] = None,
                      scale: Optional[Scale] = None,
                      case: Optional[str] = None) -> str:
     """
@@ -129,7 +129,7 @@ def pronounce_number(number: Union[int, float], lang: str, places: int = 3, shor
         scientific (bool): Pronounce in scientific notation if True.
         ordinals (bool): Pronounce as an ordinal if True.
         digits (DigitPronunciation): Digit-reading style (e.g. read digit-by-digit). Honored by pt/mwl.
-        gender (GrammaticalGender): Grammatical gender for languages that inflect numbers. Honored by pt/mwl.
+        gender (GrammaticalGender): Grammatical gender for languages that inflect numbers. None gives the language's own form: feminine in Hebrew, masculine elsewhere.
         scale (Scale): Preferred way to select short/long scale; resolved to an effective
             scale for every language whose backend takes one.
 
@@ -142,7 +142,7 @@ def pronounce_number(number: Union[int, float], lang: str, places: int = 3, shor
 
 ```
 
-> The `digits` and `gender` arguments (`DigitPronunciation`/`GrammaticalGender`, importable from `ovos_number_parser.util`) affect every language backend built on the shared `NumberVocabulary` base class: Catalan (`ca`), Asturian (`ast`), Occitan (`oc`), Aragonese (`an`), Galician (`gl`), Spanish (`es`), French (`fr`), Portuguese (`pt`), Mirandese (`mwl`), and Romanian (`ro`). `scale` (`Scale`, same module) is different: every dispatch function except `pronounce_fraction` resolves it to an effective short/long scale and threads it into the majority of language backends (English, German, Dutch, the Nordic and Slavic families, and more); only backends that take no scale parameter at all ignore it, and that set differs per function. `pronounce_fraction` passes `scale` through unresolved to the backends that accept it.
+> `digits` (`DigitPronunciation`, from `ovos_number_parser.util`) affects the languages built on the shared `NumberVocabulary` base class: `ca`, `ast`, `oc`, `an`, `gl`, `es`, `fr`, `pt`, `mwl` and `ro`. `gender` (`GrammaticalGender`, same module) reaches these and the other languages whose number words inflect for gender, such as `cs`, `de`, `pl`, `ru`, `he` and `ar`. `scale` (`Scale`, same module) selects the short or long scale in the backends that take one. A backend that takes no scale ignores it.
 
 > `pronounce_number` also accepts a Python `complex` value and speaks it in rectangular `a+bi` form, e.g. `pronounce_number(complex(3, 2), "en")` → `"three plus two i"`. The number itself is composed from the per-language cardinal pronunciation. Only the "plus"/"minus"/"i" connectives are language-specific (English used as the default).
 
@@ -163,7 +163,7 @@ Convert a number to its ordinal spoken equivalent.
 
 ```python
 def pronounce_ordinal(number: Union[int, float], lang: str, short_scale: Optional[bool] = None,
-                      gender: GrammaticalGender = GrammaticalGender.MASCULINE,
+                      gender: Optional[GrammaticalGender] = None,
                       scale: Optional[Scale] = None,
                       case: Optional[str] = None) -> str:
     """
@@ -173,7 +173,7 @@ def pronounce_ordinal(number: Union[int, float], lang: str, short_scale: Optiona
         number: The number to pronounce.
         lang (str): A BCP-47 language code.
         short_scale (bool): DEPRECATED, use the `scale` enum instead. Short (True) or long scale (False) for large numbers.
-        gender (GrammaticalGender): Grammatical gender (honored by pt/mwl).
+        gender (GrammaticalGender): Grammatical gender, for languages whose ordinals inflect.
 
     Returns:
         str: The pronounced ordinal number.

@@ -85,8 +85,8 @@ a proper home as a standalone service instead of masquerading as an audio backen
 
 The OCP audio plugin is **still the default media playback path**:
 
-- It is installed as part of [`ovos-audio`](audio-service.md)'s media extra
-  (`ovos_plugin_common_play[extractors]`), so most installs already have it.
+- It is installed as part of [`ovos-audio`](audio-service.md)'s `extras` extra
+  (`pip install ovos-audio[extras]`, which pulls in `ovos_plugin_common_play[extractors]`), so most installs already have it.
 - The default config ships with **`"enable_old_audioservice": true`**, which turns on the old
   audio service that loads OCP.
 - In the default config the `"OCP"` backend (`type: ovos_common_play`) is `active`.
