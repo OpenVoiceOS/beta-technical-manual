@@ -50,7 +50,7 @@ The commit-level history of that bridge:
    entirely: `MessageBusClient` then speaks OVOS-MSG-1 spec topics only, the
    `emit_legacy`/`modernize`/`intent_reemit_blanket` flags are deleted, and
    passing them raises `RuntimeError`. Its stated merge condition is a fleet
-   already upgraded. See [Upcoming Changes](upcoming-changes.md).
+   already upgraded.
 
 Migration: move every producer and consumer to `ovos.*` spec topics now,
 while the bridge still covers both spellings. Remove explicit

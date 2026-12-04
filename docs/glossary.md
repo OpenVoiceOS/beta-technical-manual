@@ -99,7 +99,7 @@ This glossary defines common terms, acronyms, and concepts used throughout the O
 :   The process of converting written text into phonetic representations for pronunciation. See [G2P plugins](g2p-plugins.md).
 
 **GUI Service**
-:   The component (`ovos-gui`) that manages visual displays and [QML](qt5-gui.md)/HTML interfaces. Warning: the current ("legacy") GUI is [deprecated](gui-service.md). There is no usable OVOS GUI. [OVOS-GUI-1](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md) specifies the target display subsystem. [ovos-legacy-mycroft-gui-plugin](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin) is the reference `opm.gui_adapter` implementation. The `ovos-gui` adapter changes that are not merged are in [Upcoming Changes](upcoming-changes.md).
+:   The component (`ovos-gui`) that manages visual displays and [QML](qt5-gui.md)/HTML interfaces. Warning: the current ("legacy") GUI is [deprecated](gui-service.md). There is no usable OVOS GUI. [OVOS-GUI-1](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md) specifies the target display subsystem. [ovos-legacy-mycroft-gui-plugin](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin) is the reference `opm.gui_adapter` implementation.
 
 ## H
 

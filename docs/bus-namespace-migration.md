@@ -117,7 +117,7 @@ Two practical rules for authors:
     clients speak `ovos.*` spec topics and nothing else, and setting the `modernize` /
     `emit_legacy` flags raises `RuntimeError`. Its stated merge condition is a fleet
     already upgraded to spec topics. Migrate remote consumers to the spec names ahead of
-    it. See [Upcoming Changes](upcoming-changes.md).
+    it.
 
 !!! note "Bridged is not the same as conformant"
     [`ovos-test-harness`](spec-tooling.md) asserts spec behavior on the
@@ -127,4 +127,4 @@ Two practical rules for authors:
 
 ---
 **Read next:** [messagebus Service](bus-service.md)
-**Related:** [Bus Events Reference](bus-events.md) · [Bus-Client Dual-Emit Bridge (migration checklist)](migration-bus-dual-emit.md) · [Spec Tooling](spec-tooling.md) · [Upcoming Changes](upcoming-changes.md)
+**Related:** [Bus Events Reference](bus-events.md) · [Bus-Client Dual-Emit Bridge (migration checklist)](migration-bus-dual-emit.md) · [Spec Tooling](spec-tooling.md)

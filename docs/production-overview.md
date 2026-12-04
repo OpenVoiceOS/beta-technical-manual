@@ -20,7 +20,6 @@ Keeping a production deployment current means reading these together:
   Deployers go straight to [For Device & Fleet Operators](updating-deployers.md). The others:
   [Skill Maintainers](updating-skills.md), [Plugin Maintainers](updating-plugins.md),
   [Remote Bus Clients](updating-remote-clients.md).
-- [Upcoming Changes](upcoming-changes.md): what's changing next, so upgrades don't surprise you.
 - [Server Compatibility Layers](server-compat-layers.md): keeping self-hosted servers working across versions.
 
 ## Self-hosting Servers

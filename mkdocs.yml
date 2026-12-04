@@ -49,6 +49,7 @@ plugins:
   - search
   - redirects:
       redirect_maps:
+        upcoming-changes.md: updating-from-older-ovos.md
         advanced-solvers.md: agent-plugins.md
         agent-interop.md: ai-agents.md
 
@@ -362,7 +363,6 @@ nav:
           - For Plugin Maintainers: updating-plugins.md
           - For Device & Fleet Operators: updating-deployers.md
           - For Remote Bus Clients: updating-remote-clients.md
-      - Upcoming Changes: upcoming-changes.md
       - Self-hosting Servers:
           - Public Server Stack: public-server-stack.md
           - STT Server: stt-server.md

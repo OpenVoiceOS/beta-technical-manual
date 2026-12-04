@@ -208,5 +208,5 @@ Lifecycle:
 
 ---
 
-**Read next:** [Version-Compatible Skills & Plugins](version-compat-guide.md) · [Upcoming Changes](upcoming-changes.md)
+**Read next:** [Version-Compatible Skills & Plugins](version-compat-guide.md)
 **Related:** [Updating from Older OVOS](updating-from-older-ovos.md) · [Migrating From Mycroft](migrating-from-mycroft.md)

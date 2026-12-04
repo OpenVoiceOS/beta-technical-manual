@@ -195,9 +195,8 @@ class) was already removed outright in `d526e99` (#207, 2026-05-18,
 Three further breaking changes to plugin templates (GUI adapters gaining
 `session_id`, the PHAL enclosure-abstraction drop, and the `MediaProvider`
 surface) exist only as open pull requests. Nothing shipped implements them.
-See [Upcoming Changes](upcoming-changes.md) for the PR-by-PR status.
 
 ---
 
-**Read next:** [Version-Compatible Skills & Plugins](version-compat-guide.md) · [Upcoming Changes](upcoming-changes.md)
+**Read next:** [Version-Compatible Skills & Plugins](version-compat-guide.md)
 **Related:** [Updating from Older OVOS](updating-from-older-ovos.md) · [Media Service (ovos-media)](ovos-media.md)

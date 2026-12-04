@@ -39,8 +39,7 @@ Use it like this:
 | [Updating Remote Clients](updating-remote-clients.md) | Bus package/wire changes for HiveMind satellites and other remote bus consumers | The [bus-client dual-emit bridge](migration-bus-dual-emit.md) |
 
 !!! tip "What is coming, not what shipped"
-    This guide covers released changes only. Open pull requests and the expected next
-    breaking changes live on [Upcoming Changes](upcoming-changes.md).
+    This guide covers released changes only. Open pull requests are not released, so do not build against them.
 
 !!! tip "Supporting several versions from one codebase"
     This guide tells you what changed. If you maintain a skill or plugin that must run on
@@ -171,8 +170,7 @@ includes `pipeline` (the matcher ids from `session.pipeline` that produced the m
 
 ## Unreleased work {#coming-next}
 
-Unmerged work is not released, and you must not build against it. Open pull requests and
-expected breaking changes are listed on [Upcoming Changes](upcoming-changes.md).
+Unmerged work is not released, and you must not build against it.
 
 ---
 
@@ -194,4 +192,4 @@ named sibling repositories directly.
 
 ---
 **Read next:** [For Skill Maintainers](updating-skills.md) · [For Device & Fleet Operators](updating-deployers.md)
-**Related:** [Upcoming Changes](upcoming-changes.md) · [Version-Compatible Skills & Plugins](version-compat-guide.md) · [Production Operations](production-operations.md)
+**Related:** [Version-Compatible Skills & Plugins](version-compat-guide.md) · [Production Operations](production-operations.md)
