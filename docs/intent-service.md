@@ -93,7 +93,7 @@ The language for an utterance is chosen based on a priority list from message co
 
 4. Config default / `message.data["lang"]`.
 
-The chosen language is validated against `valid_langs` from config using `closest_lang()` (from `ovos_spec_tools`), which tolerates near-matches such as `en` vs `en-us`.
+The chosen language is validated against `valid_langs` from the message context, or the configured languages when the context has none, using `closest_lang()` (from `ovos_spec_tools`), which tolerates near-matches such as `en` vs `en-us`.
 
 !!! note "This ordering is the orchestrator's own consolidation"
     OVOS-SESSION-1 §3.2 treats these language signals as *informative* and deliberately does
@@ -237,15 +237,13 @@ write-through). See [Session Aware Skills](session.md).
     `response`, `stop`, `fallback` and `common_query`. A skill or pipeline **must not** register
     a reserved name under INTENT-4. A skill subscribes to the reserved dispatch topic by
     framework convention instead. The spec reserves these names, but `ovos-core`'s intent
-    manifest does not reject a reserved-name registration. It only warns on
-    registrations missing required fields, so this is a contract skills must honor, not one the
-    orchestrator enforces.
+    manifest logs a reserved-name registration at WARN and does not index it.
     A reservation is a namespace lease, not a dispatch change. Reserved-name dispatches fire
     context stamping, routing and the handler trio like any other, except that the
     `session.active_handlers` push is suppressed, since a reserved name continues or terminates
-    an already-active skill's participation rather than starting a fresh one. (Converse,
-    fallback, and common-query are suppressed by pipeline identity; stop instead sets
-    `IntentHandlerMatch.suppress_activation` on the match — see
+    an already-active skill's participation rather than starting a fresh one. (`ovos-core` suppresses the
+    push for converse and common-query by pipeline identity, and for stop by the reserved name
+    `stop`. A fallback dispatch pushes an activation. See
     [Life of an Utterance](life-of-an-utterance.md).) See
     [Converse](converse.md) for how reserved names interact with converse/context handling.
 

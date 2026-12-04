@@ -133,7 +133,7 @@ into core's environment would not reach the target process.
 
 ## Post-Install Discovery
 
-After a successful skill installation, `ovos-plugin-manager`'s entry point cache is reloaded. `SkillManager` listens for `ovos.skills.install.complete` and `ovos.pip.install.complete` and loads the new skill at once. Its 30-second scan is a backstop.
+After a successful skill installation, the installer reloads the `ovos_plugin_manager` module, so it reads the new entry points. `SkillManager` listens for `ovos.skills.install.complete` and `ovos.pip.install.complete` and loads the new skill at once. Its 30-second scan is a backstop.
 
 ## InstallError Types
 

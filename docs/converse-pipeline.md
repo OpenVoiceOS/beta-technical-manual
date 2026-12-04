@@ -18,7 +18,7 @@ The **Converse Pipeline** in **OpenVoiceOS (OVOS)** manages active conversationa
 !!! note "Spec model vs. current code names"
     OVOS-CONVERSE-1 frames converse as an **ordinary pipeline plugin**. It is not a special case in the orchestrator. During `match` it inspects two session fields and returns a `Match` on a **reserved `intent_name`** (PIPELINE-1 §7.3), which the orchestrator then dispatches like any other intent: `<skill_id>:converse` for a converse claim, `<skill_id>:response` for delivery of a solicited reply.
 
-    Converse depends on session state ("is a skill still active?", "is someone awaiting a reply?"), so it must be placed **before** the other pipeline plugins in `session.pipeline`. First-match-wins then lets converse intercept before a generic matcher sees the utterance. The code uses the spec names. This table maps each spec name to the code that implements it:
+    Converse depends on session state ("is a skill still active?", "is someone awaiting a reply?"), so it must be placed **before** the other pipeline plugins in `session.pipeline`. First-match-wins then lets converse intercept before a generic matcher sees the utterance. The code uses its own names: a converse claim is a `Match` with `match_type` `converse:skill` and the skill in the `skill_id` field. This table maps each spec name to the code that implements it:
 
     | OVOS-CONVERSE-1 | `ovos-core` code |
     |---|---|

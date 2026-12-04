@@ -60,7 +60,7 @@ For more detail on each subsystem:
 
 - **[Skill Manager](skill-manager.md)**: finds, loads, and manages skill lifecycles, including connectivity gating (skills only load once requirements like internet access are met).
 - **[Intent Service](intent-service.md)**: the utterance handling flow, language disambiguation, and the query API.
-- **Intent Pipeline**: the ordered sequence of **pipeline plugins** that decide what the user wants. Each exposes a single `match(utterances, lang, session) → Match | None` contract, and they run **first-match-wins**, with no cross-plugin confidence scoring (OVOS-PIPELINE-1 §4, §6.2). See [Adapt](adapt-pipeline.md), [Padatious](padatious-pipeline.md), and [Common Query](cq-pipeline.md).
+- **Intent Pipeline**: the ordered sequence of **pipeline plugins** that decide what the user wants. Each exposes a single `match(utterances, lang, message) → Match | None` contract, and they run **first-match-wins**, with no cross-plugin confidence scoring (OVOS-PIPELINE-1 §4, §6.2). See [Adapt](adapt-pipeline.md), [Padatious](padatious-pipeline.md), and [Common Query](cq-pipeline.md).
 - **Transformer Plugins**: modify utterances, metadata, or intent matches as they move through the pipeline.
 - **[Skill Installer](skill-installer.md)**: installs and manages skills and Python packages dynamically at runtime.
 
@@ -95,14 +95,14 @@ If you are running OVOS manually, you can use these commands:
 
 | Command | Module |
 |---|---|
-| `ovos-core` | `ovos_core.__main__:main` |
+| `ovos-core` | `ovos_core.__main__:cli` |
 | `ovos-intent-service` | `ovos_core.intent_services.service:launch_standalone` |
 | `ovos-skill-installer` | `ovos_core.skill_installer:launch_standalone` |
 
 ## Subsystem Enable Flags
 
-You can customize which parts of `ovos-core` start, but only from the **CLI**. These are
-constructor arguments to `main()`/`SkillManager`, not `mycroft.conf` keys, so there is no
+You can customize which parts of `ovos-core` start from the **CLI** flags, or from Python. These are
+keyword arguments to `main()`/`SkillManager`, not `mycroft.conf` keys, so there is no
 configuration-file equivalent:
 
 | Flag | Subsystem |

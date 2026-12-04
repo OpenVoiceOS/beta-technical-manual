@@ -18,7 +18,7 @@ The **Fallback Pipeline** in **OpenVoiceOS (OVOS)** manages how fallback skills 
 !!! note "How the spec frames it"
     A **fallback skill** declares no intent patterns. Instead it receives the raw utterance at query time and decides for itself whether it can respond (FALLBACK-1 §2). This is the right pattern for open-domain QA, LLM completions, and any coverage that cannot be modelled as a grammar.
 
-    The plugin builds an ordered handler pool from each skill's registered `priority` and the session preference `session.fallback_handlers` (FALLBACK-1 §4; `ovos-core` orders purely by registered `priority` and does not consult `session.fallback_handlers`). It queries pool members one at a time via `ovos.skills.fallback.ping` / `.pong`, and returns a `Match` on the **reserved `intent_name` `fallback`** (PIPELINE-1 §7.3) targeting the first willing skill, dispatched on `ovos.skills.fallback.{skill_id}.request`. If the pool is exhausted it returns `None`, and the orchestrator emits `ovos.intent.unmatched`.
+    The plugin builds an ordered handler pool from each skill's registered `priority` and the session preference `session.fallback_handlers` (FALLBACK-1 §4; `ovos-core` orders purely by registered `priority` and does not consult `session.fallback_handlers`). It queries pool members one at a time via `ovos.skills.fallback.ping` / `.pong`, and returns a `Match` for the first willing skill. The spec names this the **reserved `intent_name` `fallback`** (PIPELINE-1 §7.3). In `ovos-core` the `Match` carries the `match_type` `ovos.skills.fallback.{skill_id}.request` and no `intent_name`. If the pool is exhausted it returns `None`, and the orchestrator emits `ovos.intent.unmatched`.
 
     The high/medium/low stages below are one fallback plugin loaded at several pipeline positions, each restricted to a `priority` range (FALLBACK-1 §8.2).
 
@@ -89,7 +89,7 @@ flowchart TD
 
 Skills integrate as fallbacks by:
 
-* Inheriting from `FallbackSkill` and decorating one or more handlers with `@fallback_handler(priority=...)` (lower number = higher priority; default `50`)
+* Inheriting from `FallbackSkill` and decorating one handler with `@fallback_handler(priority=...)` (lower number = higher priority; default `50`). A skill has one fallback handler. When a skill decorates more than one, the handler with the lowest priority value is registered, and the others are refused with an error log
 
 
 * Implementing `can_answer(self, message)` to declare upfront whether the skill is willing to try (utterances are in `message.data["utterances"]`) — this is mandatory, the method is abstract and a skill without it does not load
@@ -172,12 +172,11 @@ whose fallback handler is added to or removed from the registry.
 
 A message also carries `context.skill_id`, which names the **source** that
 emitted it. The two are the same whenever a skill registers itself, which is the
-ordinary case, and `ovos-workshop` emits the registration that way on startup.
+ordinary case.
 They are not required to match. The service indexes under the payload value, does
 not substitute the context value for it, and rejects nothing on the strength of a
 difference or of a missing context `skill_id` — a source that is not a skill at
-all, such as a provisioning tool, registers on a skill's behalf. A plugin logs
-both at DEBUG when they differ.
+all, such as a provisioning tool, registers on a skill's behalf.
 
 Removing another skill's fallback handler is a form of remote uninstall, so a
 deployment may block cross-skill messages as hardening. The shape of that policy
