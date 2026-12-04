@@ -1889,7 +1889,7 @@ lifecycle ends in <code>ovos.intent.unmatched</code> instead of a dispatch.</p>
 <p>Config default / <code>message.data["lang"]</code>.</p>
 </li>
 </ol>
-<p>The chosen language is validated against <code>valid_langs</code> from config using <code>closest_lang()</code> (from <code>ovos_spec_tools</code>), which tolerates near-matches such as <code>en</code> vs <code>en-us</code>.</p>
+<p>The chosen language is validated against <code>valid_langs</code> from the message context, or the configured languages when the context has none, using <code>closest_lang()</code> (from <code>ovos_spec_tools</code>), which tolerates near-matches such as <code>en</code> vs <code>en-us</code>.</p>
 <div class="admonition note">
 <p class="admonition-title">This ordering is the orchestrator's own consolidation</p>
 <p>OVOS-SESSION-1 §3.2 treats these language signals as <em>informative</em> and deliberately does
@@ -2051,15 +2051,13 @@ keeps a registry of <code>intent_name</code> values leased to a pipeline-plugin 
 <code>response</code>, <code>stop</code>, <code>fallback</code> and <code>common_query</code>. A skill or pipeline <strong>must not</strong> register
 a reserved name under INTENT-4. A skill subscribes to the reserved dispatch topic by
 framework convention instead. The spec reserves these names, but <code>ovos-core</code>'s intent
-manifest does not reject a reserved-name registration. It only warns on
-registrations missing required fields, so this is a contract skills must honor, not one the
-orchestrator enforces.
+manifest logs a reserved-name registration at WARN and does not index it.
 A reservation is a namespace lease, not a dispatch change. Reserved-name dispatches fire
 context stamping, routing and the handler trio like any other, except that the
 <code>session.active_handlers</code> push is suppressed, since a reserved name continues or terminates
-an already-active skill's participation rather than starting a fresh one. (Converse,
-fallback, and common-query are suppressed by pipeline identity; stop instead sets
-<code>IntentHandlerMatch.suppress_activation</code> on the match — see
+an already-active skill's participation rather than starting a fresh one. (<code>ovos-core</code> suppresses the
+push for converse and common-query by pipeline identity, and for stop by the reserved name
+<code>stop</code>. A fallback dispatch pushes an activation. See
 <a href="../life-of-an-utterance/">Life of an Utterance</a>.) See
 <a href="../converse/">Converse</a> for how reserved names interact with converse/context handling.</p>
 </div>

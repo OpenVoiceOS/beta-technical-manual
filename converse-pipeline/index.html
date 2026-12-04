@@ -1744,7 +1744,7 @@
 <div class="admonition note">
 <p class="admonition-title">Spec model vs. current code names</p>
 <p>OVOS-CONVERSE-1 frames converse as an <strong>ordinary pipeline plugin</strong>. It is not a special case in the orchestrator. During <code>match</code> it inspects two session fields and returns a <code>Match</code> on a <strong>reserved <code>intent_name</code></strong> (PIPELINE-1 §7.3), which the orchestrator then dispatches like any other intent: <code>&lt;skill_id&gt;:converse</code> for a converse claim, <code>&lt;skill_id&gt;:response</code> for delivery of a solicited reply.</p>
-<p>Converse depends on session state ("is a skill still active?", "is someone awaiting a reply?"), so it must be placed <strong>before</strong> the other pipeline plugins in <code>session.pipeline</code>. First-match-wins then lets converse intercept before a generic matcher sees the utterance. The code uses the spec names. This table maps each spec name to the code that implements it:</p>
+<p>Converse depends on session state ("is a skill still active?", "is someone awaiting a reply?"), so it must be placed <strong>before</strong> the other pipeline plugins in <code>session.pipeline</code>. First-match-wins then lets converse intercept before a generic matcher sees the utterance. The code uses its own names: a converse claim is a <code>Match</code> with <code>match_type</code> <code>converse:skill</code> and the skill in the <code>skill_id</code> field. This table maps each spec name to the code that implements it:</p>
 <table>
 <thead>
 <tr>

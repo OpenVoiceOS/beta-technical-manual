@@ -1672,7 +1672,7 @@
 <div class="admonition note">
 <p class="admonition-title">How the spec frames it</p>
 <p>A <strong>fallback skill</strong> declares no intent patterns. Instead it receives the raw utterance at query time and decides for itself whether it can respond (FALLBACK-1 §2). This is the right pattern for open-domain QA, LLM completions, and any coverage that cannot be modelled as a grammar.</p>
-<p>The plugin builds an ordered handler pool from each skill's registered <code>priority</code> and the session preference <code>session.fallback_handlers</code> (FALLBACK-1 §4; <code>ovos-core</code> orders purely by registered <code>priority</code> and does not consult <code>session.fallback_handlers</code>). It queries pool members one at a time via <code>ovos.skills.fallback.ping</code> / <code>.pong</code>, and returns a <code>Match</code> on the <strong>reserved <code>intent_name</code> <code>fallback</code></strong> (PIPELINE-1 §7.3) targeting the first willing skill, dispatched on <code>ovos.skills.fallback.{skill_id}.request</code>. If the pool is exhausted it returns <code>None</code>, and the orchestrator emits <code>ovos.intent.unmatched</code>.</p>
+<p>The plugin builds an ordered handler pool from each skill's registered <code>priority</code> and the session preference <code>session.fallback_handlers</code> (FALLBACK-1 §4; <code>ovos-core</code> orders purely by registered <code>priority</code> and does not consult <code>session.fallback_handlers</code>). It queries pool members one at a time via <code>ovos.skills.fallback.ping</code> / <code>.pong</code>, and returns a <code>Match</code> for the first willing skill. The spec names this the <strong>reserved <code>intent_name</code> <code>fallback</code></strong> (PIPELINE-1 §7.3). In <code>ovos-core</code> the <code>Match</code> carries the <code>match_type</code> <code>ovos.skills.fallback.{skill_id}.request</code> and no <code>intent_name</code>. If the pool is exhausted it returns <code>None</code>, and the orchestrator emits <code>ovos.intent.unmatched</code>.</p>
 <p>The high/medium/low stages below are one fallback plugin loaded at several pipeline positions, each restricted to a <code>priority</code> range (FALLBACK-1 §8.2).</p>
 </div>
 <hr />
@@ -1753,7 +1753,7 @@
 <p>Skills integrate as fallbacks by:</p>
 <ul>
 <li>
-<p>Inheriting from <code>FallbackSkill</code> and decorating one or more handlers with <code>@fallback_handler(priority=...)</code> (lower number = higher priority; default <code>50</code>)</p>
+<p>Inheriting from <code>FallbackSkill</code> and decorating one handler with <code>@fallback_handler(priority=...)</code> (lower number = higher priority; default <code>50</code>). A skill has one fallback handler. When a skill decorates more than one, the handler with the lowest priority value is registered, and the others are refused with an error log</p>
 </li>
 <li>
 <p>Implementing <code>can_answer(self, message)</code> to declare upfront whether the skill is willing to try (utterances are in <code>message.data["utterances"]</code>) — this is mandatory, the method is abstract and a skill without it does not load</p>
@@ -1880,12 +1880,11 @@ the <code>skill_id</code> in the message payload. That field names the <strong>t
 whose fallback handler is added to or removed from the registry.</p>
 <p>A message also carries <code>context.skill_id</code>, which names the <strong>source</strong> that
 emitted it. The two are the same whenever a skill registers itself, which is the
-ordinary case, and <code>ovos-workshop</code> emits the registration that way on startup.
+ordinary case.
 They are not required to match. The service indexes under the payload value, does
 not substitute the context value for it, and rejects nothing on the strength of a
 difference or of a missing context <code>skill_id</code> — a source that is not a skill at
-all, such as a provisioning tool, registers on a skill's behalf. A plugin logs
-both at DEBUG when they differ.</p>
+all, such as a provisioning tool, registers on a skill's behalf.</p>
 <p>Removing another skill's fallback handler is a form of remote uninstall, so a
 deployment may block cross-skill messages as hardening. The shape of that policy
 is left to the deployment.</p>
