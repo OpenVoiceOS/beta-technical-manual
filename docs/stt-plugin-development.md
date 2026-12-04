@@ -21,8 +21,13 @@ The bare minimum STT class will look something like
 
 ```python
 from ovos_plugin_manager.templates.stt import STT
+from ovos_utils import classproperty
 
 class MySTT(STT):
+    @classproperty
+    def available_languages(cls) -> set:
+        return {"en"}
+
     def execute(self, audio, language=None):
         # Handle audio data and return transcribed text
         [...]
@@ -43,6 +48,10 @@ candidates read it. `execute()` then remains the single-best convenience wrapper
 
 ```python
 class MySTT(STT):
+    @classproperty
+    def available_languages(cls) -> set:
+        return {"en"}
+
     def execute(self, audio, language=None):
         return self.transcribe(audio, language)[0][0]
 

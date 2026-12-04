@@ -11,8 +11,8 @@
 A media backend plays **one track at a time**. OCP owns the playlist. Your plugin only
 starts, stops, pauses, resumes, and reports position/length for whatever URI it was just
 handed. All three families subclass `ovos_plugin_manager.templates.media.MediaBackend`
-through a media-type-specific parent that only differs in which `TrackState` it emits on
-`load_track`/`ocp_start`:
+through a media-type-specific parent. The parent selects the entry-point group, and the
+`Remote*` variants add only `is_remote = True`:
 
 | Your plugin plays... | Base class | Group | `.config` group |
 |---|---|---|---|
@@ -39,10 +39,13 @@ class MyPlayer(AudioPlayerBackend):
     def supported_uris(self) -> list:
         """List of supported uri schemes, e.g. ['file', 'http', 'https']."""
 
-    def play(self):
-        """Start playback of the uri passed to load_track()."""
+    def load_track(self, uri: str, metadata: dict = None) -> bool:
+        """Store the uri for play(). Return True if the track loaded."""
 
-    def stop(self) -> bool:
+    def play(self):
+        """Start playback of the uri that load_track() stored."""
+
+    def _stop(self) -> bool:
         """Stop playback. Return True if playback was stopped, else False."""
 
     def pause(self):
@@ -50,41 +53,28 @@ class MyPlayer(AudioPlayerBackend):
 
     def resume(self):
         """Resume playback after pause()."""
-
-    def lower_volume(self):
-        """Duck the volume while OVOS is listening or speaking."""
-
-    def restore_volume(self):
-        """Restore the volume lower_volume() ducked."""
-
-    def get_track_length(self) -> int:
-        """Duration of the current track, in milliseconds."""
-
-    def get_track_position(self) -> int:
-        """Current playback position, in milliseconds."""
-
-    def set_track_position(self, milliseconds):
-        """Seek to an absolute position, in milliseconds."""
 ```
 
-`load_track(uri, metadata=None)`, `seek_forward(seconds)`, `seek_backward(seconds)`,
-`track_info()`, and `shutdown()` are implemented by the base class and normally left
-alone. `load_track` only records the URI and metadata and emits `LOADED_MEDIA`. It does
-**not** start playback. Playback itself is driven by `ocp_start()` / `ocp_pause()` /
-`ocp_resume()` / `ocp_stop()`, which the base class also implements — each emits a
-different subset of the `ovos.common_play.player.state` / `.media.state` / `.track.state`
-bus events before calling your plain method:
+These six methods are abstract in `MediaBackend`
+(`ovos_plugin_manager/templates/media.py`). Implement `_stop()`, not `stop()`: the
+concrete `stop()` records that a stop was requested and then calls `_stop()`.
 
-| Wrapper | Emits | Then calls |
-|---|---|---|
-| `ocp_start()` | `player.state` + `media.state` | `play()` |
-| `ocp_pause()` | `player.state` only | `pause()` |
-| `ocp_resume()` | `player.state` + `track.state` | `resume()` |
-| `ocp_stop()` | `player.state` + `media.state` | `stop()` |
+The base class gives defaults for the other methods. Override them when the engine
+supports them:
 
-`ocp_pause()`, `ocp_resume()`, and `ocp_stop()` are no-ops (they neither emit nor call your
-method) when no track is currently loaded. Implement the plain methods, not the `ocp_*`
-wrappers.
+| Method | Default |
+|---|---|
+| `lower_volume()`, `restore_volume()` | do nothing |
+| `get_track_length()` | `None` (unknown); otherwise the duration in milliseconds |
+| `get_track_position()` | `None` (unknown); otherwise the position in milliseconds |
+| `set_track_position(milliseconds)` | logs a warning and ignores the seek |
+
+`load_track()` stores the track and returns `True` or `False`. It reports nothing: the
+ovos-media daemon changes the media state when `load_track()` returns `True`. The daemon
+calls `play()`, `pause()`, `resume()` and `stop()`, and it owns the
+`ovos.common_play.*` bus messages. A backend must not emit them. A backend tells the
+daemon what happened with `self.report(PlaybackEvent.X)`, where `PlaybackEvent` has the
+values `TRACK_START`, `PAUSED`, `RESUMED`, `STOPPED`, `END_OF_MEDIA` and `ERROR`.
 
 Two constructor arguments matter: `config` (your plugin's settings dict) and `bus` (the
 `MessageBusClient` OCP passes in). `bus` falls back to a `FakeBus()` when unset, which is
@@ -116,17 +106,22 @@ class NoopAudioService(AudioPlayerBackend):
     def __init__(self, config=None, bus=None):
         super().__init__(config, bus)
         self._volume = 100
-        self._player = None  # lazily created in play()
+        self._uri = None
+        self._player = None  # created in play()
 
     def supported_uris(self) -> list:
         return ["file", "http", "https"]
 
+    def load_track(self, uri: str, metadata: dict = None) -> bool:
+        self._uri = uri
+        return True
+
     def play(self):
         import myplayer
         self._player = myplayer.Player()
-        self._player.play(self._now_playing)
+        self._player.play(self._uri)
 
-    def stop(self) -> bool:
+    def _stop(self) -> bool:
         if self._player:
             self._player.stop()
             self._player = None
@@ -149,11 +144,11 @@ class NoopAudioService(AudioPlayerBackend):
         if self._player:
             self._player.set_volume(self._volume)
 
-    def get_track_length(self) -> int:
-        return self._player.duration_ms() if self._player else 0
+    def get_track_length(self):
+        return self._player.duration_ms() if self._player else None
 
-    def get_track_position(self) -> int:
-        return self._player.position_ms() if self._player else 0
+    def get_track_position(self):
+        return self._player.position_ms() if self._player else None
 
     def set_track_position(self, milliseconds):
         if self._player:
@@ -188,13 +183,9 @@ from ovos_media_plugin_noop import NoopAudioService
 
 backend = NoopAudioService()
 assert "https" in backend.supported_uris()
-backend.load_track("https://example.com/track.mp3")
-assert backend._now_playing == "https://example.com/track.mp3"
+assert backend.load_track("https://example.com/track.mp3")
+assert backend._uri == "https://example.com/track.mp3"
 ```
-
-Exercise `ocp_start()` / `ocp_pause()` / `ocp_resume()` / `ocp_stop()` too, not just the
-plain `play()`/`pause()`/`resume()`/`stop()` methods. OCP calls the `ocp_*` wrappers,
-and that is also where you can assert on the bus events a `FakeBus` recorded.
 
 ## Verify discovery
 
@@ -212,18 +203,16 @@ other two groups (all three live in `ovos_plugin_manager.ocp`).
 ## Publish checklist
 
 1. The class subclasses `AudioPlayerBackend`, `VideoPlayerBackend`, or
-   `WebPlayerBackend` (or their `Remote*` variant) and implements all ten abstract
-   methods with the documented signatures and return types: `supported_uris`, `play`,
-   `stop`, `pause`, `resume`, `lower_volume`, `restore_volume`, `get_track_length`,
-   `get_track_position`, `set_track_position`. `MediaBackend` uses `ABCMeta`, so leaving
-   any one of them out is a `TypeError` the first time the plugin is instantiated, not a
-   runtime surprise later.
+   `WebPlayerBackend` (or their `Remote*` variant) and implements the six abstract
+   methods: `supported_uris`, `load_track`, `play`, `_stop`, `pause`, `resume`.
+   `MediaBackend` uses `ABCMeta`, so a missing one is a `TypeError` the first time the
+   plugin is instantiated.
 2. The entry-point group in `pyproject.toml` matches that base class
    (`opm.media.audio` / `.video` / `.web`).
 3. `__init__` accepts `config=None, bus=None` and works with an empty config and a
    `FakeBus()`.
-4. `play()`/`pause()`/`resume()`/`stop()` operate on `self._now_playing`, set by the
-   base class's `load_track()`. Do not require callers to pass the URI again.
+4. `load_track()` stores the URI, and `play()` reads it from there. Do not require
+   callers to pass the URI again.
 5. Unit tests exercise the backend directly, with no OVOS services running.
 6. `find_ocp_audio_plugins()` (or the `_video`/`_web` equivalent) discovers the
    installed plugin under the expected name.

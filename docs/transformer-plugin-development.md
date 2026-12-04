@@ -67,9 +67,8 @@ my-transformer = "my_package.module:MyTransformer"
 
 ## Package and publish
 
-1. **Pin the dependency version.** Put a floor and a ceiling on `ovos-plugin-manager` in
-   `pyproject.toml`, for example `ovos-plugin-manager>=0.5.0,<1.0.0`, so a future breaking
-   release does not silently pull in.
+1. **Pin the dependency version.** Put a floor on `ovos-plugin-manager` in `pyproject.toml`
+   at the release that has the template you use, for example `ovos-plugin-manager>=3.1.0a1`.
 
 2. **Install for local development.** Run `pip install -e .` from the plugin's own repository.
    See [OVOS Plugin Manager: Install and verify](plugin-manager.md#3-install-and-verify) for the

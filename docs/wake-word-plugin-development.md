@@ -37,7 +37,7 @@ class HotWordEngine:
 
 ```
 
-`self.config` is the plugin's own sub-dict from `hotwords.<name>` in `mycroft.conf`,
+`self.config` is the plugin's own sub-dict from `hotwords.<key phrase>` in `mycroft.conf` (the lowercased wake-word phrase, for example `hey_mycroft`),
 already resolved by the base `__init__` when a subclass doesn't pass its own `config`.
 
 ### Key Methods
@@ -115,7 +115,7 @@ MyWWConfig = {
 ### 2. Registration
 
 `pyproject.toml`. The entry-point name (left of `=`) is the string users put in the
-`hotwords.<name>.module` key of `mycroft.conf`:
+`hotwords.<key phrase>.module` key of `mycroft.conf`:
 
 ```toml
 [project]
@@ -127,7 +127,7 @@ dependencies = ["ovos-plugin-manager"]
 ovos-ww-plugin-mymodel = "ovos_ww_plugin_mymodel:MyWWPlugin"
 
 [project.entry-points."opm.wake_word.config"]
-ovos-ww-plugin-mymodel.config = "ovos_ww_plugin_mymodel:MyWWConfig"
+"ovos-ww-plugin-mymodel.config" = "ovos_ww_plugin_mymodel:MyWWConfig"
 
 ```
 

@@ -54,8 +54,8 @@ class MyExtractor(OCPStreamExtractor):
 starts with `"{sei}//"` for one of `supported_seis`. Override it too if your plugin
 should also claim *bare* URLs it recognizes without the `sei//` prefix (the pattern
 [ovos-ocp-bandcamp-plugin](ocp-plugins.md#ovos-ocp-bandcamp-plugin) uses for any URL containing
-`bandcamp.`). `StreamHandler` falls back to calling `validate_uri` on every extractor
-for URIs no SEI claimed.
+`bandcamp.`). After the SEI step, `StreamHandler` calls `validate_uri` on every extractor, and a match
+there replaces the SEI result.
 
 Override `runtime_requirements` (a `classproperty` returning a `RuntimeRequirements`
 from `ovos_utils.process_utils`) if the plugin needs network/internet before it can even
