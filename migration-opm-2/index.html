@@ -1735,8 +1735,7 @@ now runs with zero arguments where it used to expect the audio chunk.</p>
 <p>The <code>HotWordEngine</code> contract changed in <code>ovos-plugin-manager</code> <code>1.0.0</code>
 (<code>ce1c97b</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/314" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #314">#314</a>): audio is fed separately, then detection is polled with
 no arguments. Plugins only started breaking when the listener services
-adopted the caller side on the opm <code>2.0.0</code> bump, which is why their
-commits cite opm 2.0.</p>
+adopted the caller side, in their own commits after that release.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># old (pre-split, opm &lt; 1.0.0)</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">class</span> <span class="nc">MyWakeWordPlugin</span><span class="p">(</span><span class="n">HotWordEngine</span><span class="p">):</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="k">def</span> <span class="nf">found_wake_word</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -1750,7 +1749,7 @@ commits cite opm 2.0.</p>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        <span class="o">...</span>  <span class="c1"># poll with no arguments</span>
 </span></code></pre></div>
 <p>Both listener services in the org landed the caller-side half of this
-change on the same underlying opm bump: <code>mycroft-classic-listener</code>
+change in their own commits: <code>mycroft-classic-listener</code>
 <code>19d9961</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/12" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #12">#12</a>, 2026-01-09) and <code>ovos-simple-listener</code> <code>34e2219</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/20" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #20">#20</a>,
 2026-01-23, commit message: "opm 2.0.0 introduced breaking change"). If
 your wake-word plugin still implements the one-argument form, it will be
@@ -1769,9 +1768,9 @@ updated past these commits.</p>
 <tbody>
 <tr>
 <td><code>found_wake_word(audio_data)</code> one-arg form</td>
-<td>before opm <code>2.0.0</code></td>
+<td>before opm <code>1.0.0</code></td>
 <td>unverified</td>
-<td>opm <code>2.0.0</code> · caller-side landed in <code>19d9961</code> / <code>34e2219</code></td>
+<td>opm <code>1.0.0</code> (<code>ce1c97b</code>) · caller-side landed in <code>19d9961</code> / <code>34e2219</code></td>
 </tr>
 </tbody>
 </table>
