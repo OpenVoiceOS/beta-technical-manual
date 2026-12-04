@@ -72,10 +72,9 @@ pip install --pre hivemind-core
 
 !!! warning "Alpha channel only"
 
-    `--pre` is not optional here. Without it the install resolves the stable release,
-    which reads its plugins through `pkg_resources`. Setuptools does not ship
-    that module, so the first command below fails with `ModuleNotFoundError: No module
-    named 'pkg_resources'` and nothing warns at install time.
+    Install with `--pre`. The stable `hivemind-plugin-manager` release reads plugins
+    through `pkg_resources`, which current setuptools does not ship, so an install that
+    resolves it cannot load plugins.
 
     The satellite is installed with `--pre` as well, further down. Use the same
     form on both: the server and the satellite negotiate a protocol, and
