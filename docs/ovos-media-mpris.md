@@ -11,8 +11,8 @@
     Plugin](ocp-audio-plugin.md).
 
     Note the two stacks spell the setting differently and with opposite polarity: legacy
-    `disable_mpris` (shipped `true`) versus `ovos-media`'s `media.enable_mpris` (default
-    `false`).
+    `disable_mpris` (shipped `true`) versus `ovos-media`'s `media.enable_mpris` (on unless
+    set to `false`).
 
 ---
 
@@ -80,10 +80,10 @@ already running on the same machine (Spotify, VLC, Firefox, and so on):
 With `manage_external_players` enabled, OCP periodically scans D-Bus for other
 `org.mpris.MediaPlayer2.*` players and mirrors their metadata and playback state onto
 its own OCP bus messages, so an external player's now-playing info shows up the same way
-native OCP media does. When an external player starts playing, OCP automatically pauses
-itself, and vice versa when the external player stops, so only one thing is audibly
-playing at a time. OCP's own transport controls (skip/pause/shuffle/repeat) are proxied
-through to whichever external player is currently active, letting one set of controls
+native OCP media does. When an external player takes over, OCP stops its own playback, so only one thing is
+audibly playing at a time. OCP does not resume when the external player stops. OCP's
+skip, pause and play controls are proxied to the active external player, and that
+player's shuffle and repeat state are mirrored into OCP, letting one set of controls
 (voice, GUI, or a remote MPRIS client) drive both native OCP media and third-party
 players interchangeably.
 

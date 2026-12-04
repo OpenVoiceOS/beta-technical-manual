@@ -202,12 +202,12 @@ handlers = persona_cfg.get("handlers", []) + persona_cfg.get("solvers", [])
 The OCP-to-`ovos-media` config split is the same pattern at the deployer-config level.
 `ovos-media` `89a50c0` (#19, 2024-03-29) renamed the config root key `OCP` to `media`
 and flipped the MPRIS toggle's polarity (`disable_mpris`, on by default, became
-`enable_mpris`, off by default). Reading both root keys keeps a shared `mycroft.conf`
+`enable_mpris`, on unless set to `false`). Reading both root keys keeps a shared `mycroft.conf`
 working across mixed-version devices:
 
 ```python
 media_cfg = config.get("media", config.get("OCP", {}))
-enable_mpris = media_cfg.get("enable_mpris", not media_cfg.get("disable_mpris", True))
+enable_mpris = media_cfg.get("enable_mpris", not media_cfg.get("disable_mpris", False))
 ```
 
 ## Dependency-floor discipline

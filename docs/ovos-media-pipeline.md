@@ -23,25 +23,27 @@ sequenceDiagram
     participant Skills as OCP skills
     participant Player as active player
 
-    Note over Pipeline: Classify media type<br/>(AhocorasickNER)
+    Note over Pipeline: Classify media type<br/>(keyword classifier)
     Pipeline->>Skills: ovos.common_play.query
     Skills-->>Pipeline: ovos.common_play.query.response
     Note over Pipeline: Sort by score,<br/>pick best result
-    Pipeline->>Player: ovos.common_play.play
+    Pipeline->>Player: ovos.common_play.play (via the skill handler)
 ```
 
 *Diagram: the pipeline classifies the media type, queries OCP skills, picks the best-scoring result, and hands it to the active player.*
 
 1. **Classification**: determines the media type (music, podcast, radio, video, audiobook, news, etc.)
-   using a trained `AhocorasickNER` classifier and vocabulary files from `ocp_pipeline/locale/`.
+   using the `ovos-media-classifier` keyword backend (`ContextAwareClassifier`). `AhocorasickNER` extracts entities such as artist or show names.
 
-2. **Search dispatch**: emits `ovos.common_play.query` on the bus. All registered OCP skills
-   respond with `ovos.common_play.query.response`, providing `MediaEntry`/`Playlist` objects scored 0–100.
+2. **Search dispatch**: calls each installed in-process `MediaProvider` plugin, and emits
+   `ovos.common_play.query` on the bus. All registered OCP skills respond with
+   `ovos.common_play.query.response`, providing `MediaEntry`/`Playlist` objects scored 0–100.
 
 3. **Result selection**: collects responses up to a timeout, sorts by score, picks the best result.
 
 
-4. **Playback routing**: emits `ovos.common_play.play` with the selected result to the active player.
+4. **Playback routing**: returns the selected result as the intent match. The OCP skill
+   handler then emits `ovos.common_play.play` to the active player.
 
 ### Per-[Session](session.md) Player State
 
@@ -121,17 +123,16 @@ Skills must NOT handle playback. They must NOT have intents for play/pause/stop/
 | `ovos.common_play.status.response` | Player and media state, in `player_state` / `media_state` |
 | `ovos.common_play.track.state` | Track state update |
 
-#### Outbound (from pipeline to skills / player)
+#### Outbound (from the pipeline)
 
 | Message | Description |
 |---|---|
 | `ovos.common_play.query` | Dispatch search to all OCP skills |
-| `ovos.common_play.play` | Tell player to play selected result |
-| `ovos.common_play.pause` | Pause |
-| `ovos.common_play.resume` | Resume |
-| `ovos.common_play.stop` | Stop |
-| `ovos.common_play.next` | Next track |
-| `ovos.common_play.previous` | Previous track |
+| `ovos.common_play.query.<skill_id>` | Dispatch search to one named OCP skill |
+| `ovos.common_play.search.start` / `.end` / `.stop` | Search lifecycle |
+
+The playback topics (`ovos.common_play.play`, `.pause`, `.resume`, `.stop`, `.next`,
+`.previous`) come from the OCP skill handlers in `ovos-workshop`, not from the pipeline.
 
 ---
 **Read next:** [ovos-media](ovos-media.md)
