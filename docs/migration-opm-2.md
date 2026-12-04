@@ -18,8 +18,7 @@ now runs with zero arguments where it used to expect the audio chunk.
 The `HotWordEngine` contract changed in `ovos-plugin-manager` `1.0.0`
 (`ce1c97b`, #314): audio is fed separately, then detection is polled with
 no arguments. Plugins only started breaking when the listener services
-adopted the caller side on the opm `2.0.0` bump, which is why their
-commits cite opm 2.0.
+adopted the caller side, in their own commits after that release.
 
 ```python
 # old (pre-split, opm < 1.0.0)
@@ -36,7 +35,7 @@ class MyWakeWordPlugin(HotWordEngine):
 ```
 
 Both listener services in the org landed the caller-side half of this
-change on the same underlying opm bump: `mycroft-classic-listener`
+change in their own commits: `mycroft-classic-listener`
 `19d9961` (#12, 2026-01-09) and `ovos-simple-listener` `34e2219` (#20,
 2026-01-23, commit message: "opm 2.0.0 introduced breaking change"). If
 your wake-word plugin still implements the one-argument form, it will be
@@ -47,7 +46,7 @@ Lifecycle:
 
 | Change | Active | Deprecated but functional | Dropped |
 |---|---|---|---|
-| `found_wake_word(audio_data)` one-arg form | before opm `2.0.0` | unverified | opm `2.0.0` · caller-side landed in `19d9961` / `34e2219` |
+| `found_wake_word(audio_data)` one-arg form | before opm `1.0.0` | unverified | opm `1.0.0` (`ce1c97b`) · caller-side landed in `19d9961` / `34e2219` |
 
 ---
 **Read next:** [Updating From Older OVOS](updating-from-older-ovos.md)
