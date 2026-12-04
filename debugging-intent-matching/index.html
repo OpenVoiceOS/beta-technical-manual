@@ -1522,7 +1522,7 @@ and <a href="../troubleshooting/#stage-4-which-pipeline-stage-matched-or-didnt">
   <a href="../m2v-pipeline/#gotcha-ordering-against-the-deterministic-engines">Model2Vec Pipeline: gotcha</a>
   and <a href="../building-your-pipeline/#ordering-rules-of-thumb">Building Your Pipeline: ordering rules of thumb</a>.</li>
 <li><strong>Inspect which stage actually claimed it.</strong> <code>skills.log</code> logs the winning matcher by name
-  (for example <code>adapt_high match (en-us): IntentMatch(...)</code>), and <code>ovos-busmon</code> shows the same
+  (for example <code>ovos-adapt-pipeline-plugin-high match (en-us): IntentMatch(...)</code>), and <code>ovos-busmon</code> shows the same
   information in the <code>ovos.intent.matched</code> payload. Reproduce with <code>ovos-say-to</code> first so the
   utterance is fixed while you inspect. See
   <a href="../troubleshooting/#stage-4-which-pipeline-stage-matched-or-didnt">Troubleshooting: Stage 4</a>.</li>
@@ -1541,8 +1541,8 @@ a while, but the first attempt (or every attempt) feels sluggish.</p>
   all) until training finishes, which can look like "it started working after a minute." Set
   <code>instant_train: true</code> if you need synchronous, deterministic training instead. See
   <a href="../padatious-pipeline/#advanced">Padatious Pipeline: gotcha</a>.</li>
-<li><strong>Converse and stop both wait up to 0.5s</strong> for each active skill to answer a ping before
-  moving on, so a slow-to-respond skill process adds latency to every turn while it is active.
+<li><strong>Converse and stop both wait up to 0.5s</strong> for the active skills to answer a ping (one shared
+  window per turn) before moving on, so a slow-to-respond skill process adds latency to every turn while it is active.
   See <a href="../converse-pipeline/#how-it-works">Converse Pipeline</a> and
   <a href="../stop-pipeline/#how-it-works">Stop Pipeline</a>.</li>
 <li><strong>Common Query can add several seconds.</strong> It waits <code>min_response_wait</code> (1s) before evaluating

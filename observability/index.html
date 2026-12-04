@@ -1501,7 +1501,7 @@ of the <a href="../production-operations/#knowing-when-the-assistant-is-actually
 <p>OVOS does not expose a Prometheus-style <code>/metrics</code> endpoint or any built-in dashboard. The
 closest thing is usage-metric uploads, and those are <strong>explicitly opt-in</strong>: disabled by
 default, with nothing sent anywhere unless you deliberately configure an endpoint (see the
-commented-out <code>opendataConfig</code>-style keys in the default <code>mycroft.conf</code>, and
+<code>open_data.intent_urls</code> list in the default <code>mycroft.conf</code>, empty by default, and
 <a href="../ecosystem-index/"><code>ovos-opendata-server</code></a> if you want to run your own collector). That
 is a telemetry pipeline you opt into, not an operational metrics/monitoring system.</p>
 </div>

@@ -1709,7 +1709,7 @@ with no message argument:</p>
 </tbody>
 </table>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
-<p><code>dig_for_message</code> calls <code>inspect.stack()</code>, then walks the frames from the most recent
+<p><code>dig_for_message</code> walks the frames directly (<code>frame.f_back</code>), without <code>inspect.stack()</code>, from the most recent
 outward. In each frame it inspects the <strong>named parameters</strong> of that function. It returns
 the value of the first parameter that is a <code>Message</code> instance.</p>
 <p>The scan stops after <code>max_records</code> frames, which defaults to <strong>10</strong>.</p>

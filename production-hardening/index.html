@@ -1653,8 +1653,8 @@ defeats the point of the check on a server reachable from more than one network.
 <p>To confirm this is the bug rather than something else, compare the <code>Location</code> header of a
 redirect hit directly against the container versus through the proxy: a scheme change
 (<code>https://</code> direct, <code>http://</code> through the proxy) is the whole fault, and confirms the proxy's
-address needs adding to <code>FORWARDED_ALLOW_IPS</code>. A convenient probe on servers with the MCP
-extra: <code>GET /mcp</code> always answers with a <code>307</code> to <code>/mcp/</code>, so through the proxy a <code>Location</code>
+address needs adding to <code>FORWARDED_ALLOW_IPS</code>. A convenient probe on a server started with its MCP endpoint
+enabled (for example <code>--mcp</code> on the translate server): <code>GET /mcp</code> always answers with a <code>307</code> to <code>/mcp/</code>, so through the proxy a <code>Location</code>
 starting <code>https://</code> means the trust list is right, and <code>http://</code> means it is not.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../production-operations/">Production Operations</a>

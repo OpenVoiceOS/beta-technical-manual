@@ -1587,8 +1587,8 @@
 <h1 id="bus-restart-reconnect-behavior">Bus restart / reconnect behavior<a class="headerlink" href="#bus-restart-reconnect-behavior" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>When <code>ovos-messagebus</code> restarts, every connected client detects the drop, backs off, and
-reconnects on its own. Messages sent during the outage are lost, not queued. The sections below
+<p>When a client's connection to <code>ovos-messagebus</code> fails with a socket error, the client backs
+off and reconnects on its own. A clean close does not start a reconnect. Messages sent during the outage are lost, not queued. The sections below
 cover the reconnect mechanics and how to serve the bus over TLS.</p>
 </div>
 <h2 id="bus-restart-reconnect-behavior_1">Bus restart / reconnect behavior<a class="headerlink" href="#bus-restart-reconnect-behavior_1" title="Permanent link">&para;</a></h2>
@@ -1597,29 +1597,28 @@ other service (<code>ovos-core</code>, <code>ovos-dinkum-listener</code>, <code>
 <code>MessageBusClient</code> connection to it. What each of those clients does when that connection drops
 is defined once, in <code>ovos-bus-client</code>'s <code>MessageBusClient</code>, and applies identically to every
 service built on it.</p>
-<p><strong>Detecting the drop.</strong> A closed socket reaches the client's <code>on_error</code> handler. A clean close
-that never errors is not distinguished from one that does. Both a <code>WebSocketConnectionClosedException</code>
-and a plain <code>ConnectionRefusedError</code>/<code>ConnectionResetError</code> land there. <code>on_error</code> clears the
-"connected" flag, closes the socket, and reconnects.</p>
+<p><strong>Detecting the drop.</strong> A socket error reaches the client's <code>on_error</code> handler, for example a
+<code>WebSocketConnectionClosedException</code> or a <code>ConnectionRefusedError</code>/<code>ConnectionResetError</code>.
+<code>on_error</code> clears the "connected" flag, closes the socket, and schedules a reconnect. A clean
+close reaches <code>on_close</code> instead, which clears the flag and emits <code>close</code> but schedules no
+reconnect, so the receive loop ends.</p>
 <p><strong>Backoff.</strong> Reconnection starts at a 5-second delay and doubles on each further failure, capped
 at 60 seconds (<code>self.retry = min(self.retry * 2, 60)</code>), so a device left disconnected for a while
 does not overload the bus with reconnect attempts. A successful reconnect resets the delay back to
 5 seconds for next time.</p>
 <p><strong>In-flight calls during the outage.</strong> <code>emit()</code> (and therefore <code>wait_for_response()</code>, which calls
 <code>emit()</code> internally) waits for the connection to come back rather than failing fast. It waits up
-to 10 seconds, and if the client had already started running before that, it then waits with
-<strong>no further timeout</strong> until the socket reconnects.</p>
-<p><code>wait_for_message()</code> / <code>wait_for_response()</code>'s
-own reply-timeout only starts counting once the message is actually sent. So a call made while
-the bus is down can block well past the <code>timeout</code> value you passed it, for as long as the bus
-stays down. Once the client is reconnected, waits resume normally and time out as documented.</p>
+to 10 seconds, then up to 10 seconds more if the client had already started running. If the
+socket is still down, it logs <code>bus client did not reconnect</code> and drops the message.</p>
+<p><code>wait_for_message()</code> / <code>wait_for_response()</code>'s own reply-timeout only starts counting after
+that send step, so a call made while the bus is down can take about 20 seconds plus the
+<code>timeout</code> value you passed it before it returns <code>None</code>.</p>
 <p><strong>Messages sent during the outage are lost, not queued.</strong> The client does not buffer messages
 while disconnected. Nothing is stored and re-sent once the socket reopens. Any <code>emit()</code> that was
 allowed through only unblocks (and actually sends) after reconnection, but nothing produced by a
 process that isn't running a client at all during the gap is retried later. Downstream services
-should treat a bus restart as a full session reset for anything time-sensitive: session state
-communicated over the bus is fine (a fresh <code>ovos.session.sync</code> happens automatically once the
-socket reopens), but any request/response pair straddling the restart is simply lost from the
+should treat a bus restart as a full session reset for anything time-sensitive: the client sends no session sync on connect and keeps the default session it derives from
+its configuration, but any request/response pair straddling the restart is simply lost from the
 requester's point of view until it emits again.</p>
 <p><strong>Malformed frames don't trigger a reconnect.</strong> A frame that fails to deserialize, or whose
 session carrier isn't a JSON object, is dropped and logged. It does not tear the connection down

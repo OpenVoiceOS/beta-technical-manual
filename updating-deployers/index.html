@@ -2004,8 +2004,8 @@ Lifecycle:</li>
 <td></td>
 </tr>
 <tr>
-<td>Dropped</td>
-<td>landed pre-<code>0.1.0</code></td>
+<td>Added</td>
+<td><code>3781f01</code> (2024-06-22)</td>
 <td>(ovos-config <code>3781f01</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/128" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #128">#128</a>)</td>
 </tr>
 </tbody>
@@ -2090,7 +2090,7 @@ feature), the default language-detection plugin switched to a
 public-server-based one, and <code>mpris</code> under <code>Audio.backends.OCP</code> was
 disabled by default.</p>
 <ul>
-<li>Migration: set <code>mpris: true</code> under <code>Audio.backends.OCP</code> (pre-<code>ovos-media</code>
+<li>Migration: set <code>"disable_mpris": false</code> under <code>Audio.backends.OCP</code> (pre-<code>ovos-media</code>
   split. See the <a href="../ocp-pipeline/">OCP</a>→<a href="../ovos-media/">ovos-media</a> entry in the hub's Big-ticket migrations)
   if MPRIS is wanted. Pin the old <a href="../translation-plugins/">lang-detect plugin</a> explicitly if
   network-free detection is required.
@@ -2150,8 +2150,8 @@ Lifecycle:</li>
 </tr>
 <tr>
 <td>Deprecated but functional</td>
-<td>unverified</td>
-<td>the gating decorator was introduced in <code>c5d95a4</code>, 2024-06-06, then replaced outright</td>
+<td>n/a</td>
+<td>the <code>require_default_session</code> decorator arrived in <code>01499ee</code>, the same commit that dropped this feature</td>
 </tr>
 <tr>
 <td>Dropped</td>
@@ -2220,8 +2220,8 @@ exclusively to environment variables.</p>
 <li>Migration: replace <code>ovos.conf</code> <code>[core] base_folder=...</code> /
   <code>config_filename=...</code> / <code>default_config_path=...</code> with the env vars
   <code>OVOS_CONFIG_BASE_FOLDER</code>, <code>OVOS_CONFIG_FILENAME</code>, and
-  <code>OVOS_DEFAULT_CONFIG</code> (all introduced in the same commit that
-  deprecated <code>ovos.conf</code>, <code>76d9310</code>, <code>ovos_config/meta.py</code>).
+  <code>OVOS_DEFAULT_CONFIG</code> (introduced in <code>6ba27bc</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/54" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #54">#54</a>, before <code>76d9310</code>
+  deprecated <code>ovos.conf</code>; both in <code>ovos_config/meta.py</code>).
 Lifecycle:</li>
 </ul>
 <table>

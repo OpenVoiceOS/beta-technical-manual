@@ -1640,8 +1640,8 @@ the catch-all fallback skills get a turn.</p>
   assistant behavior" while the persona "fills in where skills fall short."
   See <a href="../persona-pipeline/">Persona Pipeline</a>.</li>
 <li><strong><code>ovos-persona-pipeline-plugin-high</code></strong>: placed after the deterministic high tiers but before
-  their medium tiers. It engages only for a persona already summoned in the session; it never
-  consults <code>default_persona</code>.</li>
+  their medium tiers. It handles the summon, list and ask-persona intents, and answers for a
+  persona already summoned in the session. It never consults <code>default_persona</code>.</li>
 <li><strong><code>ovos-persona-pipeline-plugin-low</code></strong>: the stage where <code>handle_fallback: true</code> and
   <code>default_persona</code> actually take effect. Without it those keys are dead config and a fresh
   session never reaches the persona: the low stage is what catches open-ended chat and
