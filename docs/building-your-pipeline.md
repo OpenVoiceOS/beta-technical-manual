@@ -190,8 +190,8 @@ Why each stage sits where it does:
   assistant behavior" while the persona "fills in where skills fall short."
   See [Persona Pipeline](persona-pipeline.md).
 - **`ovos-persona-pipeline-plugin-high`**: placed after the deterministic high tiers but before
-  their medium tiers. It engages only for a persona already summoned in the session; it never
-  consults `default_persona`.
+  their medium tiers. It handles the summon, list and ask-persona intents, and answers for a
+  persona already summoned in the session. It never consults `default_persona`.
 - **`ovos-persona-pipeline-plugin-low`**: the stage where `handle_fallback: true` and
   `default_persona` actually take effect. Without it those keys are dead config and a fresh
   session never reaches the persona: the low stage is what catches open-ended chat and

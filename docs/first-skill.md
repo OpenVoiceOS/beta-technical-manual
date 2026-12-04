@@ -97,9 +97,9 @@ from ovos_workshop.decorators import intent_handler
 class MyFirstSkill(OVOSSkill):
 
     def initialize(self):
-        # runs once, after the skill is fully loaded and connected to the bus —
-        # this is the place for setup that needs self.settings, self.bus, etc.
-        # (a plain __init__ still runs too early for that; see Skill Settings)
+        # runs once, after the skill is loaded and connected to the bus.
+        # Code in __init__ after super().__init__() also sees self.settings
+        # and self.bus; the framework marks initialize() as legacy.
         self.log.info("MyFirstSkill is ready")
 
     @intent_handler("Hello.intent")

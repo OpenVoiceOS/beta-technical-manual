@@ -40,7 +40,7 @@ with no message argument:
 
 ## How it works
 
-`dig_for_message` calls `inspect.stack()`, then walks the frames from the most recent
+`dig_for_message` walks the frames directly (`frame.f_back`), without `inspect.stack()`, from the most recent
 outward. In each frame it inspects the **named parameters** of that function. It returns
 the value of the first parameter that is a `Message` instance.
 

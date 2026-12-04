@@ -78,7 +78,7 @@ The pipeline claimed the utterance, and something spoke, but it was not the skil
   [Model2Vec Pipeline: gotcha](m2v-pipeline.md#gotcha-ordering-against-the-deterministic-engines)
   and [Building Your Pipeline: ordering rules of thumb](building-your-pipeline.md#ordering-rules-of-thumb).
 - **Inspect which stage actually claimed it.** `skills.log` logs the winning matcher by name
-  (for example `adapt_high match (en-us): IntentMatch(...)`), and `ovos-busmon` shows the same
+  (for example `ovos-adapt-pipeline-plugin-high match (en-us): IntentMatch(...)`), and `ovos-busmon` shows the same
   information in the `ovos.intent.matched` payload. Reproduce with `ovos-say-to` first so the
   utterance is fixed while you inspect. See
   [Troubleshooting: Stage 4](troubleshooting.md#stage-4-which-pipeline-stage-matched-or-didnt).
@@ -100,8 +100,8 @@ a while, but the first attempt (or every attempt) feels sluggish.
   all) until training finishes, which can look like "it started working after a minute." Set
   `instant_train: true` if you need synchronous, deterministic training instead. See
   [Padatious Pipeline: gotcha](padatious-pipeline.md#advanced).
-- **Converse and stop both wait up to 0.5s** for each active skill to answer a ping before
-  moving on, so a slow-to-respond skill process adds latency to every turn while it is active.
+- **Converse and stop both wait up to 0.5s** for the active skills to answer a ping (one shared
+  window per turn) before moving on, so a slow-to-respond skill process adds latency to every turn while it is active.
   See [Converse Pipeline](converse-pipeline.md#how-it-works) and
   [Stop Pipeline](stop-pipeline.md#how-it-works).
 - **Common Query can add several seconds.** It waits `min_response_wait` (1s) before evaluating

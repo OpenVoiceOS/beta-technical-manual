@@ -1,8 +1,8 @@
 # Bus restart / reconnect behavior
 
 !!! abstract "In a nutshell"
-    When `ovos-messagebus` restarts, every connected client detects the drop, backs off, and
-    reconnects on its own. Messages sent during the outage are lost, not queued. The sections below
+    When a client's connection to `ovos-messagebus` fails with a socket error, the client backs
+    off and reconnects on its own. A clean close does not start a reconnect. Messages sent during the outage are lost, not queued. The sections below
     cover the reconnect mechanics and how to serve the bus over TLS.
 
 ## Bus restart / reconnect behavior
@@ -13,10 +13,11 @@ other service (`ovos-core`, `ovos-dinkum-listener`, `ovos-audio`, `ovos-PHAL`) h
 is defined once, in `ovos-bus-client`'s `MessageBusClient`, and applies identically to every
 service built on it.
 
-**Detecting the drop.** A closed socket reaches the client's `on_error` handler. A clean close
-that never errors is not distinguished from one that does. Both a `WebSocketConnectionClosedException`
-and a plain `ConnectionRefusedError`/`ConnectionResetError` land there. `on_error` clears the
-"connected" flag, closes the socket, and reconnects.
+**Detecting the drop.** A socket error reaches the client's `on_error` handler, for example a
+`WebSocketConnectionClosedException` or a `ConnectionRefusedError`/`ConnectionResetError`.
+`on_error` clears the "connected" flag, closes the socket, and schedules a reconnect. A clean
+close reaches `on_close` instead, which clears the flag and emits `close` but schedules no
+reconnect, so the receive loop ends.
 
 **Backoff.** Reconnection starts at a 5-second delay and doubles on each further failure, capped
 at 60 seconds (`self.retry = min(self.retry * 2, 60)`), so a device left disconnected for a while
@@ -25,21 +26,19 @@ does not overload the bus with reconnect attempts. A successful reconnect resets
 
 **In-flight calls during the outage.** `emit()` (and therefore `wait_for_response()`, which calls
 `emit()` internally) waits for the connection to come back rather than failing fast. It waits up
-to 10 seconds, and if the client had already started running before that, it then waits with
-**no further timeout** until the socket reconnects.
+to 10 seconds, then up to 10 seconds more if the client had already started running. If the
+socket is still down, it logs `bus client did not reconnect` and drops the message.
 
-`wait_for_message()` / `wait_for_response()`'s
-own reply-timeout only starts counting once the message is actually sent. So a call made while
-the bus is down can block well past the `timeout` value you passed it, for as long as the bus
-stays down. Once the client is reconnected, waits resume normally and time out as documented.
+`wait_for_message()` / `wait_for_response()`'s own reply-timeout only starts counting after
+that send step, so a call made while the bus is down can take about 20 seconds plus the
+`timeout` value you passed it before it returns `None`.
 
 **Messages sent during the outage are lost, not queued.** The client does not buffer messages
 while disconnected. Nothing is stored and re-sent once the socket reopens. Any `emit()` that was
 allowed through only unblocks (and actually sends) after reconnection, but nothing produced by a
 process that isn't running a client at all during the gap is retried later. Downstream services
-should treat a bus restart as a full session reset for anything time-sensitive: session state
-communicated over the bus is fine (a fresh `ovos.session.sync` happens automatically once the
-socket reopens), but any request/response pair straddling the restart is simply lost from the
+should treat a bus restart as a full session reset for anything time-sensitive: the client sends no session sync on connect and keeps the default session it derives from
+its configuration, but any request/response pair straddling the restart is simply lost from the
 requester's point of view until it emits again.
 
 **Malformed frames don't trigger a reconnect.** A frame that fails to deserialize, or whose

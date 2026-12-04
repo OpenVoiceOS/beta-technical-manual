@@ -28,7 +28,7 @@ Lifecycle:
 |---|---|---|
 | Active | additive, not a removal | |
 | Deprecated but functional | n/a | |
-| Dropped | landed pre-`0.1.0` | (ovos-config `3781f01`, #128) |
+| Added | `3781f01` (2024-06-22) | (ovos-config `3781f01`, #128) |
 
 ### `mimic3` no longer the default TTS fallback
 
@@ -74,7 +74,7 @@ feature), the default language-detection plugin switched to a
 public-server-based one, and `mpris` under `Audio.backends.OCP` was
 disabled by default.
 
-- Migration: set `mpris: true` under `Audio.backends.OCP` (pre-`ovos-media`
+- Migration: set `"disable_mpris": false` under `Audio.backends.OCP` (pre-`ovos-media`
   split. See the [OCP](ocp-pipeline.md)→[ovos-media](ovos-media.md) entry in the hub's Big-ticket migrations)
   if MPRIS is wanted. Pin the old [lang-detect plugin](translation-plugins.md) explicitly if
   network-free detection is required.
@@ -102,7 +102,7 @@ Lifecycle:
 | Phase | Version | Notes |
 |---|---|---|
 | Active | before `01499ee` | |
-| Deprecated but functional | unverified | the gating decorator was introduced in `c5d95a4`, 2024-06-06, then replaced outright |
+| Deprecated but functional | n/a | the `require_default_session` decorator arrived in `01499ee`, the same commit that dropped this feature |
 | Dropped | `01499ee` (2025-03-06) | (ovos-audio `01499ee`, #121) |
 
 `ovos-media` landed the matching change with `require_default_session()`
@@ -149,8 +149,8 @@ exclusively to environment variables.
 - Migration: replace `ovos.conf` `[core] base_folder=...` /
   `config_filename=...` / `default_config_path=...` with the env vars
   `OVOS_CONFIG_BASE_FOLDER`, `OVOS_CONFIG_FILENAME`, and
-  `OVOS_DEFAULT_CONFIG` (all introduced in the same commit that
-  deprecated `ovos.conf`, `76d9310`, `ovos_config/meta.py`).
+  `OVOS_DEFAULT_CONFIG` (introduced in `6ba27bc`, #54, before `76d9310`
+  deprecated `ovos.conf`; both in `ovos_config/meta.py`).
 Lifecycle:
 
 | Phase | Version | Notes |

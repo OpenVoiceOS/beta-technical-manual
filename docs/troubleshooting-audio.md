@@ -71,7 +71,7 @@ failure, not a media-specific bug:
   Plugin](ocp-audio-plugin.md#configuration). A missing or misconfigured backend in that list can
   leave OCP with nothing to hand the stream to.
 
-In [`ovos-busmon`](troubleshooting-bus.md), filter by `ovos.common_play.status` to see the
+In [`ovos-busmon`](troubleshooting-bus.md), filter by `ovos.common_play.player.state` to see the
 player's own state (playing, paused, stopped) regardless of whether sound is actually audible,
 useful for telling apart "OCP thinks it's playing" (an audio sink problem) from "OCP never
 started playing" (extractor or search problem, (a)/(b) above).

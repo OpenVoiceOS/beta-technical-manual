@@ -11,7 +11,7 @@
     OVOS does not expose a Prometheus-style `/metrics` endpoint or any built-in dashboard. The
     closest thing is usage-metric uploads, and those are **explicitly opt-in**: disabled by
     default, with nothing sent anywhere unless you deliberately configure an endpoint (see the
-    commented-out `opendataConfig`-style keys in the default `mycroft.conf`, and
+    `open_data.intent_urls` list in the default `mycroft.conf`, empty by default, and
     [`ovos-opendata-server`](ecosystem-index.md) if you want to run your own collector). That
     is a telemetry pipeline you opt into, not an operational metrics/monitoring system.
 

@@ -98,8 +98,8 @@ defeats the point of the check on a server reachable from more than one network.
 To confirm this is the bug rather than something else, compare the `Location` header of a
 redirect hit directly against the container versus through the proxy: a scheme change
 (`https://` direct, `http://` through the proxy) is the whole fault, and confirms the proxy's
-address needs adding to `FORWARDED_ALLOW_IPS`. A convenient probe on servers with the MCP
-extra: `GET /mcp` always answers with a `307` to `/mcp/`, so through the proxy a `Location`
+address needs adding to `FORWARDED_ALLOW_IPS`. A convenient probe on a server started with its MCP endpoint
+enabled (for example `--mcp` on the translate server): `GET /mcp` always answers with a `307` to `/mcp/`, so through the proxy a `Location`
 starting `https://` means the trust list is right, and `http://` means it is not.
 
 ---
