@@ -164,9 +164,10 @@ separate project with its own protocol and docs.
     instead of running a full listener/audio pair locally. Three things the package name
     does not tell you:
 
-    - The **server** needs `pip install hivemind-audio-binary-protocol`. Plain
-      `hivemind-core` does no audio processing, so without it the satellite streams
-      audio into a void.
+    - The **server** needs `pip install hivemind-audio-binary-protocol` and
+      `"binary_protocol": {"module": "hivemind-audio-binary-protocol-plugin"}` in
+      `~/.config/hivemind-core/server.json`. The default is no binary protocol, so
+      without both the server ignores the satellite's audio.
     - The satellite's run command is **`hivemind-mic-sat`** (after the same
       `set-identity` step as above, or pass `--key/--password/--host` directly).
     - The package pulls in **no microphone or VAD plugin**, so install them yourself:

@@ -6,8 +6,8 @@ Make a HiveMind master send the questions of its clients to an A2A agent, in pla
 
 The HiveMind agent protocol `hivemind-a2a-agent-plugin`. The HiveMind master loads it in place of the OVOS agent protocol. The plugin answers each `QUERY` and `CASCADE` message: it sends the question to the A2A agent and sends the reply back as `speak` messages.
 
-!!! warning "The plugin answers `QUERY` and `CASCADE` messages"
-    A voice satellite and `hivemind-client terminal` send `BUS` messages. The plugin does not answer them. A client must send the question in a `QUERY` or `CASCADE` message.
+!!! note "Messages that the plugin answers"
+    The plugin answers `QUERY` and `CASCADE` messages. It also answers a `BUS` message that carries `recognizer_loop:utterance` (sent by `hivemind-client terminal`) or `ovos.utterance.handle` (sent by a voice satellite). It ignores other `BUS` messages.
 
 ## Steps
 
@@ -51,7 +51,7 @@ When the agent cannot answer, the plugin sends an error sentence to the client, 
 
 | What you see | Cause | What to do |
 |---|---|---|
-| `Error validating A2A agent ... (HTTP 404)` | `agent_url` is wrong, or the agent publishes only the A2A 0.2 card path | Make sure that `<agent_url>/.well-known/agent-card.json` answers. |
+| `Error validating A2A agent ... (HTTP 404)` | `agent_url` is wrong, or the agent does not serve the agent card at that path | Make sure that `<agent_url>/.well-known/agent-card.json` answers. |
 | `Error contacting A2A agent: Client Request timed out` | The agent took longer than `timeout` | Increase `timeout`. |
 | `A2A agent not configured` | `agent_url` is not set | Set `agent_url`. |
 

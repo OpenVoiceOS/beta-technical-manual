@@ -287,9 +287,9 @@ enforced per message type. The
 [Security & Permissions community docs](https://jarbashivemind.github.io/HiveMind-community-docs/16_permissions/)
 cover the model and the admin CLI. One OVOS-side caveat: the skill/intent blacklist verbs
 (`blacklist-skill`, `blacklist-intent`, and their allow counterparts) only write client
-metadata. Enforcing them requires the `OVOSAgentPolicy` plugin (from
-`hivemind-ovos-agent-plugin`) in the server's policy chain. The CLI verbs alone block
-nothing without it.
+metadata. The `OVOSAgentPolicy` plugin (from `hivemind-ovos-agent-plugin`) enforces them.
+The default `policy.chain` in `server.json` contains it. A `chain` that you set yourself
+must keep the `hivemind-ovos-agent-policy` entry, or the verbs block nothing.
 
 This is what makes HiveMind safe to expose to satellites or other users, unlike the plain
 [persona-server](persona-server.md), which is HTTP with no auth.
