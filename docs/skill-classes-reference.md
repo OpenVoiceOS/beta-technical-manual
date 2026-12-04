@@ -77,7 +77,7 @@ class AlwaysListeningSkill(ActiveSkill):
 
 **Module:** `ovos_workshop.skills.fallback.FallbackSkill`
 
-Handles utterances that matched no intent. Must implement `can_answer()` and provide at least one `@fallback_handler`.
+Handles utterances that matched no intent. Must implement `can_answer()` and provide one `@fallback_handler`. A skill has one fallback handler: when more than one method is decorated, the one with the lowest priority value is registered and the others are refused with an error log.
 
 ```python
 from ovos_workshop.skills.fallback import FallbackSkill
