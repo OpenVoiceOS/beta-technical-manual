@@ -142,8 +142,7 @@ separate project with its own protocol and docs.
 
     !!! warning "Alpha channel only"
         Install both sides from the prerelease channel. The two sides negotiate a protocol
-        version, and the stable `hivemind-bus-client` release, `0.4.4`, predates the protocol
-        described here, so a satellite from the stable channel connects to nothing here.
+        version, and this page describes the prerelease line of both.
         [HiveMind agents](hivemind-agents.md) explains why.
 
 2. Provision each satellite with its own access key: `hivemind-core add-client`. A new client's message-type whitelist is empty and denies everything, so grant the message types the satellite sends with `hivemind-core allow-msg`, or it will connect and stay mute. See [HiveMind agents](hivemind-agents.md) for the list.
@@ -171,10 +170,7 @@ separate project with its own protocol and docs.
     - The satellite's run command is **`hivemind-mic-sat`** (after the same
       `set-identity` step as above, or pass `--key/--password/--host` directly).
     - The package pulls in **no microphone or VAD plugin**, so install them yourself:
-      `pip install --pre ovos-microphone-plugin-alsa ovos-vad-plugin-silero`. Without
-      them the satellite connects to the hub and only then fails, with
-      `TypeError: 'NoneType' object is not callable` from the microphone and VAD
-      factories once their default fallback chains find nothing installed. Silero runs
+      `pip install --pre ovos-microphone-plugin-alsa ovos-vad-plugin-silero`. Silero runs
       on onnxruntime and needs no torch, so the pair stays light enough for a Pi Zero.
 
     The device runs only a microphone and VAD plugin. Cheap hardware like a Pi Zero
