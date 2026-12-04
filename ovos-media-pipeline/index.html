@@ -1277,9 +1277,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#outbound-from-pipeline-to-skills-player" class="md-nav__link">
+  <a href="#outbound-from-the-pipeline" class="md-nav__link">
     <span class="md-ellipsis">
-      Outbound (from pipeline to skills / player)
+      Outbound (from the pipeline)
     </span>
   </a>
   
@@ -1915,9 +1915,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#outbound-from-pipeline-to-skills-player" class="md-nav__link">
+  <a href="#outbound-from-the-pipeline" class="md-nav__link">
     <span class="md-ellipsis">
-      Outbound (from pipeline to skills / player)
+      Outbound (from the pipeline)
     </span>
   </a>
   
@@ -1971,26 +1971,28 @@ It does NOT handle playback.</p>
     participant Skills as OCP skills
     participant Player as active player
 
-    Note over Pipeline: Classify media type&lt;br/&gt;(AhocorasickNER)
+    Note over Pipeline: Classify media type&lt;br/&gt;(keyword classifier)
     Pipeline-&gt;&gt;Skills: ovos.common_play.query
     Skills--&gt;&gt;Pipeline: ovos.common_play.query.response
     Note over Pipeline: Sort by score,&lt;br/&gt;pick best result
-    Pipeline-&gt;&gt;Player: ovos.common_play.play</code></pre>
+    Pipeline-&gt;&gt;Player: ovos.common_play.play (via the skill handler)</code></pre>
 <p><em>Diagram: the pipeline classifies the media type, queries OCP skills, picks the best-scoring result, and hands it to the active player.</em></p>
 <ol>
 <li>
 <p><strong>Classification</strong>: determines the media type (music, podcast, radio, video, audiobook, news, etc.)
-   using a trained <code>AhocorasickNER</code> classifier and vocabulary files from <code>ocp_pipeline/locale/</code>.</p>
+   using the <code>ovos-media-classifier</code> keyword backend (<code>ContextAwareClassifier</code>). <code>AhocorasickNER</code> extracts entities such as artist or show names.</p>
 </li>
 <li>
-<p><strong>Search dispatch</strong>: emits <code>ovos.common_play.query</code> on the bus. All registered OCP skills
-   respond with <code>ovos.common_play.query.response</code>, providing <code>MediaEntry</code>/<code>Playlist</code> objects scored 0–100.</p>
+<p><strong>Search dispatch</strong>: calls each installed in-process <code>MediaProvider</code> plugin, and emits
+   <code>ovos.common_play.query</code> on the bus. All registered OCP skills respond with
+   <code>ovos.common_play.query.response</code>, providing <code>MediaEntry</code>/<code>Playlist</code> objects scored 0–100.</p>
 </li>
 <li>
 <p><strong>Result selection</strong>: collects responses up to a timeout, sorts by score, picks the best result.</p>
 </li>
 <li>
-<p><strong>Playback routing</strong>: emits <code>ovos.common_play.play</code> with the selected result to the active player.</p>
+<p><strong>Playback routing</strong>: returns the selected result as the intent match. The OCP skill
+   handler then emits <code>ovos.common_play.play</code> to the active player.</p>
 </li>
 </ol>
 <h3 id="per-session-player-state">Per-<a href="../session/">Session</a> Player State<a class="headerlink" href="#per-session-player-state" title="Permanent link">&para;</a></h3>
@@ -2072,7 +2074,7 @@ satellite has its own player:</p>
 </tr>
 </tbody>
 </table>
-<h4 id="outbound-from-pipeline-to-skills-player">Outbound (from pipeline to skills / player)<a class="headerlink" href="#outbound-from-pipeline-to-skills-player" title="Permanent link">&para;</a></h4>
+<h4 id="outbound-from-the-pipeline">Outbound (from the pipeline)<a class="headerlink" href="#outbound-from-the-pipeline" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -2086,31 +2088,17 @@ satellite has its own player:</p>
 <td>Dispatch search to all OCP skills</td>
 </tr>
 <tr>
-<td><code>ovos.common_play.play</code></td>
-<td>Tell player to play selected result</td>
+<td><code>ovos.common_play.query.&lt;skill_id&gt;</code></td>
+<td>Dispatch search to one named OCP skill</td>
 </tr>
 <tr>
-<td><code>ovos.common_play.pause</code></td>
-<td>Pause</td>
-</tr>
-<tr>
-<td><code>ovos.common_play.resume</code></td>
-<td>Resume</td>
-</tr>
-<tr>
-<td><code>ovos.common_play.stop</code></td>
-<td>Stop</td>
-</tr>
-<tr>
-<td><code>ovos.common_play.next</code></td>
-<td>Next track</td>
-</tr>
-<tr>
-<td><code>ovos.common_play.previous</code></td>
-<td>Previous track</td>
+<td><code>ovos.common_play.search.start</code> / <code>.end</code> / <code>.stop</code></td>
+<td>Search lifecycle</td>
 </tr>
 </tbody>
 </table>
+<p>The playback topics (<code>ovos.common_play.play</code>, <code>.pause</code>, <code>.resume</code>, <code>.stop</code>, <code>.next</code>,
+<code>.previous</code>) come from the OCP skill handlers in <code>ovos-workshop</code>, not from the pipeline.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../ovos-media/">ovos-media</a>
 <strong>Related:</strong> <a href="../ocp-pipeline/">OCP Pipeline</a> · <a href="../ocp-skills/">OCP Skills</a> · <a href="../ovos-media-mpris/">ovos-media MPRIS Integration</a></p>

@@ -1832,8 +1832,8 @@ shipped <code>mycroft.conf</code> sets <code>Audio.backends.OCP.disable_mpris: t
 you turn it on. You do not have to migrate to <code>ovos-media</code> to get MPRIS — see <a href="../ocp-audio-plugin/">OCP Audio
 Plugin</a>.</p>
 <p>Note the two stacks spell the setting differently and with opposite polarity: legacy
-<code>disable_mpris</code> (shipped <code>true</code>) versus <code>ovos-media</code>'s <code>media.enable_mpris</code> (default
-<code>false</code>).</p>
+<code>disable_mpris</code> (shipped <code>true</code>) versus <code>ovos-media</code>'s <code>media.enable_mpris</code> (on unless
+set to <code>false</code>).</p>
 </div>
 <hr />
 <h2 id="mpris-integration">MPRIS Integration<a class="headerlink" href="#mpris-integration" title="Permanent link">&para;</a></h2>
@@ -1883,10 +1883,10 @@ already running on the same machine (Spotify, VLC, Firefox, and so on):</p>
 <p>With <code>manage_external_players</code> enabled, OCP periodically scans D-Bus for other
 <code>org.mpris.MediaPlayer2.*</code> players and mirrors their metadata and playback state onto
 its own OCP bus messages, so an external player's now-playing info shows up the same way
-native OCP media does. When an external player starts playing, OCP automatically pauses
-itself, and vice versa when the external player stops, so only one thing is audibly
-playing at a time. OCP's own transport controls (skip/pause/shuffle/repeat) are proxied
-through to whichever external player is currently active, letting one set of controls
+native OCP media does. When an external player takes over, OCP stops its own playback, so only one thing is
+audibly playing at a time. OCP does not resume when the external player stops. OCP's
+skip, pause and play controls are proxied to the active external player, and that
+player's shuffle and repeat state are mirrored into OCP, letting one set of controls
 (voice, GUI, or a remote MPRIS client) drive both native OCP media and third-party
 players interchangeably.</p>
 <p>Not every external player reports an <code>xesam:url</code> in its metadata. When one does not, OCP

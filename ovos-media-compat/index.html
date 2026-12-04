@@ -1948,7 +1948,7 @@ that does not map to a release.</p>
 <h3 id="ocpvoiceskill-is-a-skill">OCPVoiceSkill is a skill<a class="headerlink" href="#ocpvoiceskill-is-a-skill" title="Permanent link">&para;</a></h3>
 <p><code>OCPVoiceSkill</code> in <code>ovos_media/skill.py</code> inherits from <code>OVOSCommonPlaybackSkill</code>, constructed
 separately from the player and given a reference to its <code>MediaCatalog</code> (<code>OCPMediaCatalog</code> is
-a back-compat alias for the plain, skill-free catalog object). <code>OCPVoiceSkill</code> registers
+an alias of the same class). <code>OCPVoiceSkill</code> registers
 <code>ovos-media</code> as a skill on the bus and loads skill infrastructure (settings, locale, etc.). It
 registers <code>@ocp_search()</code> to expose liked songs as a search result. There is no
 <code>@ocp_featured_media()</code> handler.</p>

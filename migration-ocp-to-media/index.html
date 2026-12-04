@@ -1724,7 +1724,7 @@
 affected. Splitting audio-service responsibility into a dedicated
 <code>ovos-media</code> daemon renamed the config root key and flipped the MPRIS
 toggle's polarity. Fix it by moving <code>OCP</code> to <code>media</code> and setting
-<code>enable_mpris</code> explicitly if you want MPRIS on.</p>
+<code>enable_mpris: false</code> if you want MPRIS off.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Legacy audioservice and ovos-media are alternatives — pick one</p>
@@ -1759,11 +1759,8 @@ itself off after the upgrade with no explicit setting to blame.</p>
 <p>The config root key <code>OCP</code> was renamed to <code>media</code>. Anything still under
 <code>"OCP"</code> is silently ignored by <code>ovos-media</code>. The MPRIS toggle was also
 polarity-flipped. <code>disable_mpris</code> (default off, meaning MPRIS was <strong>on</strong> by
-default) became <code>enable_mpris</code> (default <code>False</code>, meaning MPRIS is <strong>off</strong>
-by default). A deployment that never touched this key gets a behavior
-change. MPRIS integration silently turns off after upgrading past
-<code>89a50c0</code> (ovos-media <code>89a50c0</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/19" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #19">#19</a>, 2024-03-29), unless <code>media.enable_mpris: true</code>
-is set explicitly.</p>
+default) became <code>enable_mpris</code> (ovos-media <code>89a50c0</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/19" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #19">#19</a>). MPRIS is <strong>on</strong> unless
+<code>media.enable_mpris</code> is <code>false</code>.</p>
 <p>On the <code>ovos-audio</code> side, <code>AudioService.find_ocp()</code> stopped
 auto-discovering OCP from the generic plugin list and instead instantiates
 it directly, reading its config from the legacy <code>Audio.backends.OCP</code>
@@ -1790,7 +1787,7 @@ location as a documented transitional shim (ovos-audio <code>3983816</code>, <a 
 <td><code>disable_mpris</code> (MPRIS on by default)</td>
 <td>before <code>89a50c0</code></td>
 <td>n/a</td>
-<td><code>89a50c0</code> (now <code>enable_mpris</code>, off by default)</td>
+<td><code>89a50c0</code> (now <code>enable_mpris</code>, on unless set to <code>false</code>)</td>
 </tr>
 </tbody>
 </table>
