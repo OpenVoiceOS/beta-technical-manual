@@ -61,7 +61,7 @@ Every core service is a console script defined under `[project.scripts]` in its 
 
 | Repo | Console script | Entry point |
 |---|---|---|
-| `ovos-core` | `ovos-core` | `ovos_core.__main__:main` |
+| `ovos-core` | `ovos-core` | `ovos_core.__main__:cli` |
 | `ovos-core` | `ovos-intent-service` | `ovos_core.intent_services.service:launch_standalone` |
 | `ovos-core` | `ovos-skill-installer` | `ovos_core.skill_installer:launch_standalone` |
 | `ovos-messagebus` | `ovos-messagebus` | `ovos_messagebus.__main__:main` |

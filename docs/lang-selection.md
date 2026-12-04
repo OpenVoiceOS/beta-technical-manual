@@ -42,7 +42,7 @@ flowchart TD
     C -- yes, valid --> V
     C -- no / invalid --> D{context has detected_lang?}
     D -- yes, valid --> V
-    D -- no / invalid --> F[Fall back to configured default lang]
+    D -- no / invalid --> F[Fall back to the message language: session lang, else configured default]
     V --> M[Match intent in resolved language]
     F --> M
 ```
@@ -100,7 +100,7 @@ Returns the primary language tag for the system (the `lang` key).
 Returns just the two-letter primary code (e.g. `en`) rather than the full BCP-47 tag.
 
 ### `get_valid_languages()`
-Returns the list of all enabled language tags (`lang` plus `secondary_langs`). This is what the Intent Service validates candidate languages against.
+Returns the set of all enabled language tags (`lang` plus `secondary_langs`). This is what the Intent Service validates candidate languages against.
 
 ---
 
