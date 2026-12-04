@@ -30,7 +30,7 @@ before late 2024, check it against this table.
 | `messagebus.dig_for_message`, `.FakeMessage`, `.Message`, `.FakeBus` | `ovos_utils.fakebus` |
 | `messagebus.EventContainer` | `ovos_utils.events.EventContainer` |
 | `messagebus.BusService`, `.BusFeedProvider`, `.BusQuery`, `.BusFeedConsumer` | removed, no replacement |
-| `enclosure.api.EnclosureApi` | `ovos_bus_client.apis.enclosure.EnclosureApi` |
+| `enclosure.api.EnclosureApi` | `ovos_bus_client.apis.enclosure.EnclosureAPI` |
 | `enclosure.mark1.*` (Mark1 eyes/faceplate/animations) | removed, no replacement in this repo. `ovos-PHAL-plugin-mk1` carries the eyes/faceplate/mouth handling instead |
 | `configuration.*` (`get_default_lang`, `find_user_config`, `read_mycroft_config`, ...) | `ovos_config.config.*` / `ovos_config.locations` / `ovos_config.locale` |
 | `fingerprinting.*` (`detect_platform`, `is_mycroft_core`, ...) | removed, no direct successor |
@@ -76,7 +76,7 @@ Lifecycle:
 | Phase | Version | Notes |
 |---|---|---|
 | Active | any tag before `V0.1.0` | mycroft-core-derived helpers, no shims |
-| Deprecated but functional | `80a2f7c` (2023-12-29) through the `0.1.0` alpha stream (`0.1.0a1`..`0.1.0a16`) | `@deprecated`/`log_deprecation` shims naming the replacement |
+| Deprecated but functional | `80a2f7c` (2023-12-29) through the `0.1.0` alpha stream (`0.1.0a2`..`0.1.0a32`, with gaps) | `@deprecated`/`log_deprecation` shims naming the replacement |
 | Dropped | `V0.1.0` (2024-09-10; the mass deletion landed earlier in `3a77617`, 2023-12-29) | (ovos-utils `3a77617`) |
 
 The `ovos_utils.messagebus` shim module itself had a bumpy exit: deleted in `9c1fd55`
