@@ -165,7 +165,7 @@ However, there are times when we need to wait until the statement has been spoke
 
 ### Wait Parameter
 
-We can pass a `wait=True` parameter to our `speak_dialog()` method. This makes the method blocking and no other code will execute until the statement has been spoken.
+We can pass a `wait=True` parameter to our `speak_dialog()` method. The method then blocks until the statement has been spoken, or for at most 15 seconds. Pass a number instead of `True` to set another limit in seconds.
 
 ```python
 @intent_handler('what.is.a.tomato.intent')

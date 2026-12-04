@@ -149,7 +149,7 @@ play (?P<Title>.*) by (?P<Artist>.*)
 
 ```
 
-The captured group's name becomes an Adapt entity, available the same way a
+The captured group's name, prefixed with the skill id, becomes an Adapt entity, available the same way a
 `.voc` file's file name would be. An unnamed group (`(.*)` without `?P<Name>`)
 captures nothing usable: Adapt registers the pattern but no entity comes out
 of a match. `.rx` is deprecated alongside the Adapt engine itself; write new

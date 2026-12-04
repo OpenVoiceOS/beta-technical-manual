@@ -148,9 +148,9 @@ After classifying, OCP emits `ovos.common_play.query` and gathers
 
 * **Confidence**: drops results whose `match_confidence` is below `min_score`.
 * **Media-type consistency**: when a non-GENERIC type was classified, results of
-  other types are removed (`filter_media`).
+  other types are removed (config key `filter_media`, default `true`).
 * **Stream-extractor availability**: results needing a Stream Extractor plugin
-  (SEI) that is not installed are removed (`filter_SEI`). Available extractors come
+  (SEI) that is not installed are removed (config key `filter_SEI`, default `true`). Available extractors come
   from the `opm.ocp.extractor` plugin group, queried via
   `ovos.common_play.SEI.get`.
 * **Playback mode**: audio-only / video-only preferences drop incompatible
