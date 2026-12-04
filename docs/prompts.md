@@ -131,11 +131,10 @@ class IceCreamSkill(OVOSSkill):
 - Returns `None` if no valid response is detected.
 
 > Yes/No detection is a pluggable OPM agent plugin (group `opm.agents.yesno`). Override
-> it per skill via the `ask_yesno_plugin` setting. `OVOSSkill._get_yesno_engine` uses the
-> default plugin name `ovos-solver-yes-no-plugin`, but no registered `opm.agents.yesno`
-> entry point uses that name. The shipped plugin registers as `ovos-yes-no-plugin`. In
-> practice, loading falls back to the bundled `HeuristicYesNoEngine`, a heuristic engine
-> that understands complex affirmations and denials, even double negations.
+> it per skill via the `ask_yesno_plugin` setting, or for all skills via
+> `skills.ask_yesno_plugin` in `mycroft.conf`. The default is `ovos-yes-no-plugin`. When the
+> plugin does not load, the skill uses the bundled `HeuristicYesNoEngine`, a heuristic
+> engine that understands complex affirmations and denials, even double negations.
 
 Example mappings:
 
