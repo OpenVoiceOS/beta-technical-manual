@@ -1405,9 +1405,9 @@
 <p>Make a HiveMind master send the questions of its clients to an A2A agent, in place of an OVOS brain. Use the HiveMind A2A agent plugin when the questions of the clients of a HiveMind master must go to an agent that speaks A2A. The answers come back to the client that asked.</p>
 <h2 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h2>
 <p>The HiveMind agent protocol <code>hivemind-a2a-agent-plugin</code>. The HiveMind master loads it in place of the OVOS agent protocol. The plugin answers each <code>QUERY</code> and <code>CASCADE</code> message: it sends the question to the A2A agent and sends the reply back as <code>speak</code> messages.</p>
-<div class="admonition warning">
-<p class="admonition-title">The plugin answers <code>QUERY</code> and <code>CASCADE</code> messages</p>
-<p>A voice satellite and <code>hivemind-client terminal</code> send <code>BUS</code> messages. The plugin does not answer them. A client must send the question in a <code>QUERY</code> or <code>CASCADE</code> message.</p>
+<div class="admonition note">
+<p class="admonition-title">Messages that the plugin answers</p>
+<p>The plugin answers <code>QUERY</code> and <code>CASCADE</code> messages. It also answers a <code>BUS</code> message that carries <code>recognizer_loop:utterance</code> (sent by <code>hivemind-client terminal</code>) or <code>ovos.utterance.handle</code> (sent by a voice satellite). It ignores other <code>BUS</code> messages.</p>
 </div>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <ol>
@@ -1453,7 +1453,7 @@
 <tbody>
 <tr>
 <td><code>Error validating A2A agent ... (HTTP 404)</code></td>
-<td><code>agent_url</code> is wrong, or the agent publishes only the A2A 0.2 card path</td>
+<td><code>agent_url</code> is wrong, or the agent does not serve the agent card at that path</td>
 <td>Make sure that <code>&lt;agent_url&gt;/.well-known/agent-card.json</code> answers.</td>
 </tr>
 <tr>
