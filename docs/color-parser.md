@@ -2,7 +2,7 @@
 # ovos-color-parser
 
 !!! abstract "In a nutshell"
-    This is a small library that turns everyday color descriptions into exact color values a computer can use. Say "make the lamp a bright, slightly warm muted blue" and it figures out the actual red/green/blue numbers. This is handy for voice-controlled smart lights. It knows nearly 15,000 English color names plus words like "bright", "warm", and "muted", and can even handle "set it to 520 nanometres" for the science-minded. See the [Glossary](glossary.md) for related terms.
+    This is a small library that turns everyday color descriptions into exact color values a computer can use. Say "make the lamp a bright, slightly warm muted blue" and it figures out the actual red/green/blue numbers. This is handy for voice-controlled smart lights. It knows nearly 15,000 English color names plus words like "bright", "warm", and "muted". See the [Glossary](glossary.md) for related terms.
 
 OpenVoiceOS's multilingual color parsing and color-space conversion library. It turns natural-language color descriptions ("bright, slightly warm muted blue") into concrete RGB/HLS/HSV values, and provides color-space utilities needed for smart-light control and similar voice-driven color applications.
 
@@ -21,7 +21,7 @@ print(color.hex_str, color.r, color.g, color.b)   # an sRGBAColor, or None if no
 
 Voice assistants frequently need to interpret color commands: "change the lamp to moss green", "make it darker", "a bit more saturated". Standard CSS/X11 color name lookups only cover exact matches. `ovos-color-parser` layers on top of a multilingual color-name database (nearly 15,000 English name-to-hex mappings across its bundled catalogs) and a language-keyed adjective/modifier system. This resolves fuzzy descriptions and modifier words ("bright", "warm", "muted") to a real sRGB value.
 
-A secondary use case is scientific. The library supports the full electromagnetic spectrum (including UV, IR, microwaves, and radio waves), mapped through spectral color palettes. Physicists who say "set the lamp to 520 nanometres" are handled without special-casing in skills.
+A secondary use case is scientific. The library supports the full electromagnetic spectrum (including UV, IR, microwaves, and radio waves), mapped through spectral color palettes. `color_from_description` does not parse a wavelength such as "520 nanometres": it returns `None`.
 
 ---
 
@@ -186,7 +186,7 @@ from ovos_color_parser import color_distance, color_from_description
 
 a = color_from_description("green")
 b = color_from_description("purple")
-print(color_distance(a, b))   # ~63.72
+print(color_distance(a, b))   # 66.80788537927624 with ovos-color-parser 0.12.8a3
 ```
 
 ### Closest color from a custom palette

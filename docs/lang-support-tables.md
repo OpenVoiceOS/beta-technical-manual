@@ -138,8 +138,9 @@ The testing channel installs `ovos-config` 2.1.1. It covers the same 11 language
     | **zh-CN** | `OpenVoiceOS/stt_zh_citrinet_1024_gamma_0_25_onnx` | none | none |
 
 A language that is in neither table has no bundled recommendation. Thai is one example:
-`ovos-config` ships no `th-*` recommendation file, so `autoconfigure -l th-th` has nothing to
-select. Configure Thai by hand until somebody contributes a recommendation.
+`ovos-config` ships a `th-TH` base file with wake-word settings only, and no STT or TTS
+recommendation, so `autoconfigure -l th-th` selects no speech plugins. Configure Thai STT and
+TTS by hand until somebody contributes a recommendation.
 
 ---
 
@@ -185,10 +186,9 @@ a full speech model, so this column tends to run ahead of STT/TTS.
     `--gpu` recommends a Whisper model for `pt-br`. Without a GPU, use an online STT plugin,
     or configure a multilingual offline model by hand.
 
-A language can have speech support and no parser module. Japanese is one example. The alpha
-`ovos-config` recommends offline STT and TTS for `ja-jp`, but `ovos-number-parser` and
-`ovos-date-parser` have no Japanese module. Spoken numbers and dates in Japanese are not
-parsed until somebody contributes one.
+A language can be parsed without a per-language parser module. Japanese is one example:
+`ovos-number-parser` and `ovos-date-parser` have no `ja` module file, but they read Japanese
+numbers through `numtag` and Japanese dates through `chronologia`.
 
 ---
 **Read next:** [Language Support](lang-support.md)

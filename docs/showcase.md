@@ -44,7 +44,7 @@ Swapping which [TTS plugin](tts-plugins.md) OVOS uses changes what it sounds lik
 also expose several distinct voices through their own `voice` config key. For example,
 [`ovos-tts-plugin-phoonnx`](tts-plugins-reference.md#ovos-tts-plugin-phoonnx)
 picks a specific model and speaker with `"voice": "OpenVoiceOS/matxa-cat-multiaccent-wavenext"`
-plus a `speaker_id` (each Catalan dialect is a different speaker of that one model), and
+plus a `speaker_id` (the model holds four Catalan dialects with two speakers each), and
 [`ovos-tts-plugin-edge-tts`](tts-plugins-reference.md#ovos-tts-plugin-edge-tts) offers dozens of
 cloud voices across many languages and accents. Set the plugin (and, where supported, its `voice`)
 under the `tts` section of `mycroft.conf` and restart to hear the change:

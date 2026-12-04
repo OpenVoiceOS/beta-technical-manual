@@ -141,7 +141,8 @@ rides the bus-client bridge instead.
 `EventSchedulerInterface.update_scheduled_event()` emitted `mycroft.schedule.update_event`, missing the
 "r" in "scheduler" — the server-side `EventScheduler` listens on `mycroft.scheduler.update_event`,
 so calls never reached the scheduler. Fixed (`ovos-bus-client` `fac29c3`, #222, first tag
-`2.8.5a2`).
+`2.8.5a2`). The client still emits the misspelled topic as well, marked deprecated, for one
+stable cycle.
 
 `ovos-bus-client` gained `AsyncMessageBusClient`, an asyncio-native counterpart to the existing
 threaded `MessageBusClient`, with coroutine equivalents of the sync client's emit/wait/collect
@@ -177,7 +178,7 @@ Unmerged work is not released, and you must not build against it.
 ## Verification gaps
 
 `ovos-core` is a fork of `mycroft-core` and carries that project's full
-history (6119 commits on `origin/dev`, back to the initial commit). The
+history, back to the initial commit. The
 items below were pinned against that combined history and against the
 named sibling repositories directly.
 
