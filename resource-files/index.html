@@ -1995,7 +1995,7 @@ is a regular expression using a Python <strong>named</strong> group, <code>(?P&l
 <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a># artist.rx
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>play (?P&lt;Title&gt;.*) by (?P&lt;Artist&gt;.*)
 </span></code></pre></div>
-<p>The captured group's name becomes an Adapt entity, available the same way a
+<p>The captured group's name, prefixed with the skill id, becomes an Adapt entity, available the same way a
 <code>.voc</code> file's file name would be. An unnamed group (<code>(.*)</code> without <code>?P&lt;Name&gt;</code>)
 captures nothing usable: Adapt registers the pattern but no entity comes out
 of a match. <code>.rx</code> is deprecated alongside the Adapt engine itself; write new

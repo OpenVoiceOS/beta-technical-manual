@@ -1744,9 +1744,9 @@ results are capped at 50. With no <code>MediaProvider</code> plugins installed, 
 <ul>
 <li><strong>Confidence</strong>: drops results whose <code>match_confidence</code> is below <code>min_score</code>.</li>
 <li><strong>Media-type consistency</strong>: when a non-GENERIC type was classified, results of
-  other types are removed (<code>filter_media</code>).</li>
+  other types are removed (config key <code>filter_media</code>, default <code>true</code>).</li>
 <li><strong>Stream-extractor availability</strong>: results needing a Stream Extractor plugin
-  (SEI) that is not installed are removed (<code>filter_SEI</code>). Available extractors come
+  (SEI) that is not installed are removed (config key <code>filter_SEI</code>, default <code>true</code>). Available extractors come
   from the <code>opm.ocp.extractor</code> plugin group, queried via
   <code>ovos.common_play.SEI.get</code>.</li>
 <li><strong>Playback mode</strong>: audio-only / video-only preferences drop incompatible
