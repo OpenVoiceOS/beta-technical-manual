@@ -1688,9 +1688,8 @@ optional; add it once the plugin has settings worth advertising.</p>
 <h2 id="package-and-publish">Package and publish<a class="headerlink" href="#package-and-publish" title="Permanent link">&para;</a></h2>
 <ol>
 <li>
-<p><strong>Pin the dependency version.</strong> Put a floor and a ceiling on <code>ovos-plugin-manager</code> in
-   <code>pyproject.toml</code>, for example <code>ovos-plugin-manager&gt;=0.5.0,&lt;1.0.0</code>, so a future breaking
-   release does not silently pull in.</p>
+<p><strong>Pin the dependency version.</strong> Put a floor on <code>ovos-plugin-manager</code> in <code>pyproject.toml</code>
+   at the release that has the template you use, for example <code>ovos-plugin-manager&gt;=3.1.0a1</code>.</p>
 </li>
 <li>
 <p><strong>Install for local development.</strong> Run <code>pip install -e .</code> from the plugin's own repository.

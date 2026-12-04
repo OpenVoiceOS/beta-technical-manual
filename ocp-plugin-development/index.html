@@ -1569,8 +1569,8 @@ returns a dict. A bare string passes a direct unit test and then raises
 starts with <code>"{sei}//"</code> for one of <code>supported_seis</code>. Override it too if your plugin
 should also claim <em>bare</em> URLs it recognizes without the <code>sei//</code> prefix (the pattern
 <a href="../ocp-plugins/#ovos-ocp-bandcamp-plugin">ovos-ocp-bandcamp-plugin</a> uses for any URL containing
-<code>bandcamp.</code>). <code>StreamHandler</code> falls back to calling <code>validate_uri</code> on every extractor
-for URIs no SEI claimed.</p>
+<code>bandcamp.</code>). After the SEI step, <code>StreamHandler</code> calls <code>validate_uri</code> on every extractor, and a match
+there replaces the SEI result.</p>
 <p>Override <code>runtime_requirements</code> (a <code>classproperty</code> returning a <code>RuntimeRequirements</code>
 from <code>ovos_utils.process_utils</code>) if the plugin needs network/internet before it can even
 load, or has an offline fallback. The default declares <code>requires_internet=True,

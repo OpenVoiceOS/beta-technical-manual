@@ -1794,7 +1794,7 @@ compatibility wrapper for <code>stop()</code>):</p>
 </span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="k">def</span> <span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 </span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Perform any actions needed to shut down the wake word engine (optional).&quot;&quot;&quot;</span>
 </span></code></pre></div>
-<p><code>self.config</code> is the plugin's own sub-dict from <code>hotwords.&lt;name&gt;</code> in <code>mycroft.conf</code>,
+<p><code>self.config</code> is the plugin's own sub-dict from <code>hotwords.&lt;key phrase&gt;</code> in <code>mycroft.conf</code> (the lowercased wake-word phrase, for example <code>hey_mycroft</code>),
 already resolved by the base <code>__init__</code> when a subclass doesn't pass its own <code>config</code>.</p>
 <h3 id="key-methods">Key Methods<a class="headerlink" href="#key-methods" title="Permanent link">&para;</a></h3>
 <ul>
@@ -1862,7 +1862,7 @@ already resolved by the base <code>__init__</code> when a subclass doesn't pass 
 </span></code></pre></div>
 <h3 id="2-registration">2. Registration<a class="headerlink" href="#2-registration" title="Permanent link">&para;</a></h3>
 <p><code>pyproject.toml</code>. The entry-point name (left of <code>=</code>) is the string users put in the
-<code>hotwords.&lt;name&gt;.module</code> key of <code>mycroft.conf</code>:</p>
+<code>hotwords.&lt;key phrase&gt;.module</code> key of <code>mycroft.conf</code>:</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[project]</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-ww-plugin-mymodel&quot;</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span>
@@ -1872,7 +1872,7 @@ already resolved by the base <code>__init__</code> when a subclass doesn't pass 
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">ovos-ww-plugin-mymodel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_ww_plugin_mymodel:MyWWPlugin&quot;</span>
 </span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
 </span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.wake_word.config&quot;</span><span class="k">]</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="n">ovos-ww-plugin-mymodel</span><span class="p">.</span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_ww_plugin_mymodel:MyWWConfig&quot;</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="s2">&quot;ovos-ww-plugin-mymodel.config&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_ww_plugin_mymodel:MyWWConfig&quot;</span>
 </span></code></pre></div>
 <blockquote>
 <p><strong>Entry point group</strong>: <code>ovos-plugin-manager</code> also reads the
