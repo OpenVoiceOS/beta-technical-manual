@@ -1503,7 +1503,7 @@ disambiguation routine to decide which language to use for intent matching.</p>
     C -- yes, valid --&gt; V
     C -- no / invalid --&gt; D{context has detected_lang?}
     D -- yes, valid --&gt; V
-    D -- no / invalid --&gt; F[Fall back to configured default lang]
+    D -- no / invalid --&gt; F[Fall back to the message language: session lang, else configured default]
     V --&gt; M[Match intent in resolved language]
     F --&gt; M</code></pre>
 <p><em>Diagram:</em> The flow starts when the utterance message arrives and ends at matching the intent in the resolved language, branching through stt_lang, request_lang, and detected_lang before falling back to the configured default.</p>
@@ -1566,7 +1566,7 @@ because existing skills reference them.</p>
 <h3 id="get_primary_lang_codeconfignone"><code>get_primary_lang_code(config=None)</code><a class="headerlink" href="#get_primary_lang_codeconfignone" title="Permanent link">&para;</a></h3>
 <p>Returns just the two-letter primary code (e.g. <code>en</code>) rather than the full BCP-47 tag.</p>
 <h3 id="get_valid_languages"><code>get_valid_languages()</code><a class="headerlink" href="#get_valid_languages" title="Permanent link">&para;</a></h3>
-<p>Returns the list of all enabled language tags (<code>lang</code> plus <code>secondary_langs</code>). This is what the Intent Service validates candidate languages against.</p>
+<p>Returns the set of all enabled language tags (<code>lang</code> plus <code>secondary_langs</code>). This is what the Intent Service validates candidate languages against.</p>
 <hr />
 <h2 id="multilingual-intent-matching">Multilingual Intent Matching<a class="headerlink" href="#multilingual-intent-matching" title="Permanent link">&para;</a></h2>
 <p>If <code>multilingual_matching</code> is enabled under the <code>"intents"</code> section of <code>mycroft.conf</code>, the retry is <strong>per pipeline plugin</strong>, not a second whole-pipeline pass. For each plugin in priority order, the orchestrator first tries it in the primary disambiguated language. If that plugin declines, it retries the <em>same</em> plugin in every other configured language, and only then advances to the next plugin.</p>
