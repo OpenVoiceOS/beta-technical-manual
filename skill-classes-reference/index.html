@@ -1936,7 +1936,7 @@ unimplemented raises <code>NotImplementedError</code> there, so <code>converse()
 <hr />
 <h2 id="fallbackskill">FallbackSkill<a class="headerlink" href="#fallbackskill" title="Permanent link">&para;</a></h2>
 <p><strong>Module:</strong> <code>ovos_workshop.skills.fallback.FallbackSkill</code></p>
-<p>Handles utterances that matched no intent. Must implement <code>can_answer()</code> and provide at least one <code>@fallback_handler</code>.</p>
+<p>Handles utterances that matched no intent. Must implement <code>can_answer()</code> and provide one <code>@fallback_handler</code>. A skill has one fallback handler: when more than one method is decorated, the one with the lowest priority value is registered and the others are refused with an error log.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.fallback</span> <span class="kn">import</span> <span class="n">FallbackSkill</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">fallback_handler</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
