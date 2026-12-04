@@ -110,7 +110,7 @@ It also mounts `/mcp` when started with the `--mcp` flag (which requires the `mc
 | `/cohere/v1` | Cohere |
 | `/tgi` | HuggingFace TGI |
 | `/bedrock/model` | AWS Bedrock |
-| `/gemini/v1beta/models` | Google Gemini |
+| `/gemini/v1beta/models`, `/gemini/v1/models` | Google Gemini |
 | `/anthropic/v1` | Anthropic |
 | `/tools` | UTCP tool manifest and invocation |
 | `/mcp` | MCP server (requires the `mcp` extra) |

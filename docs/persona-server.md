@@ -121,7 +121,7 @@ Solvers are tried in order. The first that returns an answer wins. Some solvers 
 | `/ollama/api/pull`, `/ollama/api/push` | POST | Ollama pull/push (stubs; there is nothing to pull or push) |
 | `/ollama/api/embed`, `/ollama/api/embeddings` | POST | Ollama embeddings |
 | `/anthropic/v1/...` | POST | Anthropic-compatible messages API |
-| `/gemini/v1beta/models/...` | POST | Gemini-compatible API |
+| `/gemini/v1beta/models/...`, `/gemini/v1/models/...` | POST | Gemini-compatible API |
 | `/cohere/v1/...` | POST | Cohere-compatible API |
 | `/bedrock/model/...` | POST | AWS Bedrock-compatible API |
 | `/tgi/...` | POST/GET | HuggingFace TGI-compatible API |
