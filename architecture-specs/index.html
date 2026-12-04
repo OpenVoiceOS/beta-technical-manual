@@ -1835,7 +1835,7 @@ is direct:</p>
 <td>What an intent <em>is</em>: keyword vs template definition, skill/intent identity, and the match-result shape.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-4.md"><strong>OVOS-INTENT-4: Intent &amp; Entity Registration</strong></a></td>
+<td><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-4.md"><strong>OVOS-INTENT-4: Intent and Entity Registration Bus Contract</strong></a></td>
 <td>The broadcast bus messages a skill uses to declare its intents and entities, and the orchestrator's introspection manifest.</td>
 </tr>
 </tbody>
@@ -1858,11 +1858,11 @@ is direct:</p>
 <td>The wire shape of the session (the per-conversation state that rides in every message) and the field registry other specs extend.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/session-2.md"><strong>OVOS-SESSION-2: Session Lifecycle &amp; State Ownership</strong></a></td>
+<td><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/session-2.md"><strong>OVOS-SESSION-2: Session Lifecycle and State Ownership</strong></a></td>
 <td>Who owns session state, when it may be mutated, the reserved <code>"default"</code> device session, and out-of-band sync.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/bridge-1.md"><strong>OVOS-BRIDGE-1: Bus Bridge &amp; Opaque Relay</strong></a></td>
+<td><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/bridge-1.md"><strong>OVOS-BRIDGE-1: Bus Bridge and Opaque Relay</strong></a></td>
 <td>How a satellite / remote deployment relays messages and preserves sessions across a <a href="https://github.com/JarbasHiveMind">HiveMind</a> mesh.</td>
 </tr>
 <tr>
@@ -1885,7 +1885,7 @@ is direct:</p>
 </thead>
 <tbody>
 <tr>
-<td><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md"><strong>OVOS-PIPELINE-1: Utterance Lifecycle &amp; Pipeline</strong></a></td>
+<td><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md"><strong>OVOS-PIPELINE-1: Utterance Lifecycle and Pipeline</strong></a></td>
 <td>The foundational input/output spec: the <code>match(utterances, lang, session) → Match</code> contract, <strong>first-match-wins</strong> ordering, dispatch, and the handler-lifecycle events.</td>
 </tr>
 <tr>
@@ -1897,7 +1897,7 @@ is direct:</p>
 <td>The decaying, per-session key/value store that <strong>gates</strong> which intents may match across conversational turns.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/converse.md"><strong>OVOS-CONVERSE-1: Active Handlers &amp; Interactive Response</strong></a></td>
+<td><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/converse.md"><strong>OVOS-CONVERSE-1: Active Handlers and Interactive Response</strong></a></td>
 <td>How a skill stays "active" to intercept follow-ups, and the response window that collects a single follow-up reply.</td>
 </tr>
 <tr>
@@ -1955,7 +1955,7 @@ is direct:</p>
 </thead>
 <tbody>
 <tr>
-<td><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/ocp-1.md"><strong>OVOS-OCP-1: OVOS Common Playback</strong></a></td>
+<td><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/ocp-1.md"><strong>OVOS-OCP-1: Common Playback: the Virtual Media Player</strong></a></td>
 <td>The per-session <strong>virtual media player</strong> and its MPRIS-style search / play / pause / resume control surface.</td>
 </tr>
 </tbody>

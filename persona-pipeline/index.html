@@ -1867,7 +1867,7 @@
 <table>
 <thead>
 <tr>
-<th>Pipeline ID</th>
+<th>Matcher ID</th>
 <th>Tier</th>
 <th>Usage</th>
 </tr>
@@ -2102,7 +2102,7 @@
 <p>The first handler to return a valid result ends the search.</p>
 </li>
 <li>
-<p>Include a <code>"ovos-solver-failure-plugin"</code> as a final fallback for graceful error handling. It is a terminal handler that always answers with an error dialog, so the persona never goes silent.</p>
+<p>Include a <code>"ovos-solver-failure-plugin"</code> as a final fallback for graceful error handling. It always answers with a fixed no-answer line from its <code>no_brain.dialog</code>, so the persona never goes silent.</p>
 </li>
 </ul>
 <hr />
