@@ -60,7 +60,7 @@ is direct:
 | [**OVOS-INTENT-1: Sentence Template Grammar**](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md) | The `(a\|b)` / `[optional]` / `{slot}` / `<vocab>` grammar shared by `.intent`, `.voc`, `.dialog`, `.entity` resource files. |
 | [**OVOS-INTENT-2: Locale Resource Formats**](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-2.md) | The `locale/` folder layout and the plain-text resource file formats (`.intent`, `.dialog`, `.voc`, `.entity`, `.prompt`, `.blacklist`, `.required`). |
 | [**OVOS-INTENT-3: Intent Definition**](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md) | What an intent *is*: keyword vs template definition, skill/intent identity, and the match-result shape. |
-| [**OVOS-INTENT-4: Intent & Entity Registration**](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-4.md) | The broadcast bus messages a skill uses to declare its intents and entities, and the orchestrator's introspection manifest. |
+| [**OVOS-INTENT-4: Intent and Entity Registration Bus Contract**](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-4.md) | The broadcast bus messages a skill uses to declare its intents and entities, and the orchestrator's introspection manifest. |
 
 ### Bus stack: how components talk
 
@@ -68,8 +68,8 @@ is direct:
 |------|----------------|
 | [**OVOS-MSG-1: Bus Message**](https://github.com/OpenVoiceOS/architecture/blob/dev/msg-1.md) | The JSON `{type, data, context}` envelope, `source`/`destination` routing, and the `forward` / `reply` / `response` derivations every message obeys. |
 | [**OVOS-SESSION-1: Session Specification**](https://github.com/OpenVoiceOS/architecture/blob/dev/session-1.md) | The wire shape of the session (the per-conversation state that rides in every message) and the field registry other specs extend. |
-| [**OVOS-SESSION-2: Session Lifecycle & State Ownership**](https://github.com/OpenVoiceOS/architecture/blob/dev/session-2.md) | Who owns session state, when it may be mutated, the reserved `"default"` device session, and out-of-band sync. |
-| [**OVOS-BRIDGE-1: Bus Bridge & Opaque Relay**](https://github.com/OpenVoiceOS/architecture/blob/dev/bridge-1.md) | How a satellite / remote deployment relays messages and preserves sessions across a [HiveMind](https://github.com/JarbasHiveMind) mesh. |
+| [**OVOS-SESSION-2: Session Lifecycle and State Ownership**](https://github.com/OpenVoiceOS/architecture/blob/dev/session-2.md) | Who owns session state, when it may be mutated, the reserved `"default"` device session, and out-of-band sync. |
+| [**OVOS-BRIDGE-1: Bus Bridge and Opaque Relay**](https://github.com/OpenVoiceOS/architecture/blob/dev/bridge-1.md) | How a satellite / remote deployment relays messages and preserves sessions across a [HiveMind](https://github.com/JarbasHiveMind) mesh. |
 | [**OVOS-INSTALL-1: Plugin Installation Bus Contract**](https://github.com/OpenVoiceOS/architecture/blob/dev/install-1.md) | How a client asks for a plugin to be installed, and how it names the environment the install must land in, since a plugin installed into the wrong container is never loaded. |
 | [**OVOS-TOOLS-1: Agent Tools Bus Contract**](https://github.com/OpenVoiceOS/architecture/blob/dev/tools-1.md) | How a component offers tools on the bus, and how an agent lists and calls them. |
 
@@ -77,10 +77,10 @@ is direct:
 
 | Spec | What it covers |
 |------|----------------|
-| [**OVOS-PIPELINE-1: Utterance Lifecycle & Pipeline**](https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md) | The foundational input/output spec: the `match(utterances, lang, session) → Match` contract, **first-match-wins** ordering, dispatch, and the handler-lifecycle events. |
+| [**OVOS-PIPELINE-1: Utterance Lifecycle and Pipeline**](https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md) | The foundational input/output spec: the `match(utterances, lang, session) → Match` contract, **first-match-wins** ordering, dispatch, and the handler-lifecycle events. |
 | [**OVOS-TRANSFORM-1: Transformer Plugins**](https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md) | The six ordered chains (audio / utterance / metadata / intent / dialog / tts) that enrich or rewrite artifacts at fixed points in the lifecycle. |
 | [**OVOS-CONTEXT-1: Intent Context**](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-context.md) | The decaying, per-session key/value store that **gates** which intents may match across conversational turns. |
-| [**OVOS-CONVERSE-1: Active Handlers & Interactive Response**](https://github.com/OpenVoiceOS/architecture/blob/dev/converse.md) | How a skill stays "active" to intercept follow-ups, and the response window that collects a single follow-up reply. |
+| [**OVOS-CONVERSE-1: Active Handlers and Interactive Response**](https://github.com/OpenVoiceOS/architecture/blob/dev/converse.md) | How a skill stays "active" to intercept follow-ups, and the response window that collects a single follow-up reply. |
 | [**OVOS-STOP-1: Stop Pipeline Plugin**](https://github.com/OpenVoiceOS/architecture/blob/dev/stop-1.md) | How "stop" cascades to the most recently active handler, or triggers a global stop. |
 | [**OVOS-PERSONA-1: Persona Pipeline Plugin**](https://github.com/OpenVoiceOS/architecture/blob/dev/persona.md) | A complete conversational agent (e.g. an LLM) as a summonable pipeline stage. |
 | [**OVOS-FALLBACK-1: Fallback Pipeline Plugin**](https://github.com/OpenVoiceOS/architecture/blob/dev/fallback.md) | The priority-ordered handlers that catch utterances no earlier stage claimed. |
@@ -99,7 +99,7 @@ is direct:
 
 | Spec | What it covers |
 |------|----------------|
-| [**OVOS-OCP-1: OVOS Common Playback**](https://github.com/OpenVoiceOS/architecture/blob/dev/ocp-1.md) | The per-session **virtual media player** and its MPRIS-style search / play / pause / resume control surface. |
+| [**OVOS-OCP-1: Common Playback: the Virtual Media Player**](https://github.com/OpenVoiceOS/architecture/blob/dev/ocp-1.md) | The per-session **virtual media player** and its MPRIS-style search / play / pause / resume control surface. |
 
 ---
 

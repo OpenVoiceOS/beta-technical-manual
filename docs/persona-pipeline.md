@@ -49,7 +49,7 @@ ovos-persona-pipeline-plugin = "ovos_persona:PersonaService"
 
 `PersonaService` is a `ConfidenceMatcherPipeline` (and an `OVOSAbstractApplication`), so the single base ID auto-expands into three confidence-tier matchers you can place in the pipeline:
 
-| Pipeline ID                            | Tier   | Usage                            |
+| Matcher ID                             | Tier   | Usage                            |
 |----------------------------------------|--------|----------------------------------|
 | `ovos-persona-pipeline-plugin-high`    | high   | Active persona interactions and persona-control intents |
 | `ovos-persona-pipeline-plugin-medium`  | medium | Keyword-gated persona queries |
@@ -259,7 +259,7 @@ Each persona defines a `handlers` list (the key `solvers` is an alias for it).
 - The first handler to return a valid result ends the search.
 
 
-- Include a `"ovos-solver-failure-plugin"` as a final fallback for graceful error handling. It is a terminal handler that always answers with an error dialog, so the persona never goes silent.
+- Include a `"ovos-solver-failure-plugin"` as a final fallback for graceful error handling. It always answers with a fixed no-answer line from its `no_brain.dialog`, so the persona never goes silent.
 
 ---
 

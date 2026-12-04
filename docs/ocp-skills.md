@@ -361,8 +361,8 @@ class MyJamsSkill(OVOSCommonPlaybackSkill):
                 "media_type": MediaType.MUSIC,
                 "playlist": results, # replaces "uri"
                 "playback": PlaybackType.AUDIO,
-                "image": self.image,
-                "bg_image": self.image,
+                "image": self.skill_icon,
+                "bg_image": self.skill_icon,
                 "skill_icon": self.skill_icon,
                 "title": "MyJams",
                 "length": sum([r["length"] for r in results])  # total playlist duration
