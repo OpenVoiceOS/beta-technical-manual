@@ -1913,11 +1913,10 @@ confirmation, or a slot it was never given.</p>
 </ul>
 <blockquote>
 <p>Yes/No detection is a pluggable OPM agent plugin (group <code>opm.agents.yesno</code>). Override
-it per skill via the <code>ask_yesno_plugin</code> setting. <code>OVOSSkill._get_yesno_engine</code> uses the
-default plugin name <code>ovos-solver-yes-no-plugin</code>, but no registered <code>opm.agents.yesno</code>
-entry point uses that name. The shipped plugin registers as <code>ovos-yes-no-plugin</code>. In
-practice, loading falls back to the bundled <code>HeuristicYesNoEngine</code>, a heuristic engine
-that understands complex affirmations and denials, even double negations.</p>
+it per skill via the <code>ask_yesno_plugin</code> setting, or for all skills via
+<code>skills.ask_yesno_plugin</code> in <code>mycroft.conf</code>. The default is <code>ovos-yes-no-plugin</code>. When the
+plugin does not load, the skill uses the bundled <code>HeuristicYesNoEngine</code>, a heuristic
+engine that understands complex affirmations and denials, even double negations.</p>
 </blockquote>
 <p>Example mappings:</p>
 <table>
