@@ -1575,7 +1575,7 @@ so the assistant stops responding to that wake word.</p>
 <p>The shipped default <code>hey_mycroft</code>
 behaves differently. Its config chains through <code>fallback_ww</code> entries, so a failed primary
 engine there falls back to the next engine. On the stable and testing channels the chain is
-precise-lite → precise → vosk → pocketsphinx. On the alpha channel it is precise-onnx → WakeForge → vosk.
+precise-lite → precise → vosk → pocketsphinx. On the alpha channel it is precise-onnx → WakeForge (streaming) → WakeForge → vosk.
 The assistant keeps listening, though each failed engine still logs its own <code>ERROR</code>
 (see <a href="../wake-word-plugins/">Wake-word Plugins</a>). Full walkthrough,
 plugin choices, and tuning: <a href="../wake-word-plugins/#change-your-wake-word">Wake-word Plugins</a>.</p>

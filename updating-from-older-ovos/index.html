@@ -2040,7 +2040,8 @@ rides the bus-client bridge instead.</p>
 <p><code>EventSchedulerInterface.update_scheduled_event()</code> emitted <code>mycroft.schedule.update_event</code>, missing the
 "r" in "scheduler" — the server-side <code>EventScheduler</code> listens on <code>mycroft.scheduler.update_event</code>,
 so calls never reached the scheduler. Fixed (<code>ovos-bus-client</code> <code>fac29c3</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/222" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #222">#222</a>, first tag
-<code>2.8.5a2</code>).</p>
+<code>2.8.5a2</code>). The client still emits the misspelled topic as well, marked deprecated, for one
+stable cycle.</p>
 <p><code>ovos-bus-client</code> gained <code>AsyncMessageBusClient</code>, an asyncio-native counterpart to the existing
 threaded <code>MessageBusClient</code>, with coroutine equivalents of the sync client's emit/wait/collect
 helpers (<code>ovos-bus-client</code> <code>185ce7b1</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/200" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #200">#200</a>, first tag <code>2.8.6a2</code>).</p>
@@ -2067,7 +2068,7 @@ includes <code>pipeline</code> (the matcher ids from <code>session.pipeline</cod
 <hr />
 <h2 id="verification-gaps">Verification gaps<a class="headerlink" href="#verification-gaps" title="Permanent link">&para;</a></h2>
 <p><code>ovos-core</code> is a fork of <code>mycroft-core</code> and carries that project's full
-history (6119 commits on <code>origin/dev</code>, back to the initial commit). The
+history, back to the initial commit. The
 items below were pinned against that combined history and against the
 named sibling repositories directly.</p>
 <table>

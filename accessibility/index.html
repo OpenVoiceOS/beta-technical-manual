@@ -1570,8 +1570,9 @@ the plugin's module name, under <code>tts</code> in <code>mycroft.conf</code>, f
 <a href="../tts-plugins-reference/#ovos-tts-plugin-phoonnx"><code>ovos-tts-plugin-phoonnx</code></a>
 and <a href="../tts-plugins-reference/#ovos-tts-plugin-edge-tts"><code>ovos-tts-plugin-edge-tts</code></a> each expose their own
 <code>voice</code> key for picking a specific speaker. This manual's <a href="../tts-plugins/">TTS Plugins</a> reference
-does not document a dedicated rate or speed key for any individual plugin. Check that
-plugin's own repository for one before falling back to SSML below.</p>
+lists the plugin settings. <code>ovos-tts-plugin-phoonnx</code> reads <code>length-scale</code> (a larger value
+speaks slower), and <code>ovos-tts-plugin-edge-tts</code> reads <code>rate</code> (for example <code>"-20%"</code>). For
+another plugin, check its own repository before falling back to SSML below.</p>
 <p>Rate control is per-plugin config, so check the active plugin's page first. <a href="../ssml/">SSML</a>'s
 <code>&lt;prosody rate="..."&gt;</code> tag is a niche fallback, applied per-utterance from a skill. It is
 <strong>experimental</strong> and only honored by a couple of TTS plugins (espeakNG and Amazon

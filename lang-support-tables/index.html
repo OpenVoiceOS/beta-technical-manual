@@ -1919,8 +1919,9 @@ multilingual model by hand, for example
 </table>
 </div>
 <p>A language that is in neither table has no bundled recommendation. Thai is one example:
-<code>ovos-config</code> ships no <code>th-*</code> recommendation file, so <code>autoconfigure -l th-th</code> has nothing to
-select. Configure Thai by hand until somebody contributes a recommendation.</p>
+<code>ovos-config</code> ships a <code>th-TH</code> base file with wake-word settings only, and no STT or TTS
+recommendation, so <code>autoconfigure -l th-th</code> selects no speech plugins. Configure Thai STT and
+TTS by hand until somebody contributes a recommendation.</p>
 <hr />
 <h2 id="per-language-status-matrix">Per-language status matrix<a class="headerlink" href="#per-language-status-matrix" title="Permanent link">&para;</a></h2>
 <p>The STT and TTS columns summarize the alpha-channel table above. "yes" means a bundled
@@ -2054,10 +2055,9 @@ a full speech model, so this column tends to run ahead of STT/TTS.</p>
 <code>--gpu</code> recommends a Whisper model for <code>pt-br</code>. Without a GPU, use an online STT plugin,
 or configure a multilingual offline model by hand.</p>
 </div>
-<p>A language can have speech support and no parser module. Japanese is one example. The alpha
-<code>ovos-config</code> recommends offline STT and TTS for <code>ja-jp</code>, but <code>ovos-number-parser</code> and
-<code>ovos-date-parser</code> have no Japanese module. Spoken numbers and dates in Japanese are not
-parsed until somebody contributes one.</p>
+<p>A language can be parsed without a per-language parser module. Japanese is one example:
+<code>ovos-number-parser</code> and <code>ovos-date-parser</code> have no <code>ja</code> module file, but they read Japanese
+numbers through <code>numtag</code> and Japanese dates through <code>chronologia</code>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../lang-support/">Language Support</a>
 <strong>Related:</strong> <a href="../stt-plugins/">STT Plugins</a> · <a href="../tts-plugins/">TTS Plugins</a> · <a href="../lang-selection/">Language Selection (internals)</a></p>
