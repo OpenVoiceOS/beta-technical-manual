@@ -207,7 +207,11 @@ monolingual (Wolfram Alpha and most web APIs only speak English). The agent base
 does not translate for you, so the plugin translates explicitly. Use the translation plugin system instead of hardcoding one translator.
 `OVOSLangTranslationFactory.create()` (in `ovos_plugin_manager.language`) returns the
 `LanguageTranslator` the user configured in the central `"language"` section of
-`mycroft.conf`, so every plugin honors one shared translation config:
+`mycroft.conf`, so every plugin honors one shared translation config.
+
+A persona passes the language of the utterance as `lang`, not the session language, so a
+question in Portuguese reaches the engine as `lang="pt-PT"` even when the session is in English.
+The engine below translates through that shared config:
 
 ```python
 from ovos_plugin_manager.language import OVOSLangTranslationFactory
