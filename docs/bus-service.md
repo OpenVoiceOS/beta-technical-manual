@@ -17,7 +17,7 @@ The **messagebus** is the central nervous system of the OVOS platform. All servi
 
 ## Overview
 
-`ovos-messagebus` is a fan-out WebSocket broker. Each message received from one client is broadcast verbatim to every connected client. The bus performs no routing and no transformation. It drops two kinds of frame: a frame that is valid JSON but not an object, and a Message whose `context.session` is present, not null, and not an object. For the second kind, it broadcasts `ovos.session.rejected` to every client.
+`ovos-messagebus` is a fan-out WebSocket broker. Each message received from one client is broadcast verbatim to every connected client. The bus performs no routing and no transformation. It drops three kinds of frame: a frame that is not JSON, a frame that is valid JSON but not an object, and a Message whose `context.session` is present, not null, and not an object. For the third kind, it broadcasts `ovos.session.rejected` to every client.
 
 ```mermaid
 flowchart TD
@@ -37,7 +37,7 @@ The clients above connect via `ovos-bus-client`.
 
 The broker has little logic beyond fan-out: it holds a list of open WebSocket connections and,
 for each message that one client sends, writes that same message to every open connection.
-The only check before the relay drops the two malformed frame kinds above.
+The only check before the relay drops the three malformed frame kinds above.
 The Tornado I/O loop shown in the box runs this on its own daemon thread, so it does not block
 whichever process embeds it.
 
@@ -147,7 +147,7 @@ Tornado `WebSocketHandler` subclass implementing the OVOS messagebus. All connec
 
 ### Broadcast Behavior
 
-The bus is a fan-out: no routing and no topic subscriptions at the server level. Each message that a client sends is forwarded to every client (including the sender), except the two malformed frame kinds above:
+The bus is a fan-out: no routing and no topic subscriptions at the server level. Each message that a client sends is forwarded to every client (including the sender), except the three malformed frame kinds above:
 
 ```python
 
@@ -177,7 +177,7 @@ Subscription filtering is handled entirely in the client library (`ovos-bus-clie
     
     ### `on_message(message)`
     
-    Called for each incoming WebSocket frame. Drops a frame that is valid JSON but not an object, and a Message with a malformed `context.session` (it then broadcasts `ovos.session.rejected`). Otherwise it broadcasts the raw message string to **all** connections. When `filter: true`, the message type, source, destination, and session are logged before broadcast.
+    Called for each incoming WebSocket frame. Drops a frame that is not JSON, a frame that is valid JSON but not an object, and a Message whose `context.session` is present, not null, and not an object (it then broadcasts `ovos.session.rejected`). Otherwise it broadcasts the raw message string to **all** connections. When `filter: true`, the message type, source, destination, and session are logged before broadcast.
     
     ### `check_origin(origin) → bool`
     
