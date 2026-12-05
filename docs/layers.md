@@ -71,7 +71,7 @@ In this example we implement the [Konami Code](https://en.wikipedia.org/wiki/Kon
 ![State diagram of the Konami Code intent layers: up1 and up2 lead to down1 and down2, then left1/right1, left2/right2, and finally the B and A layers before resetting](https://github.com/OpenVoiceOS/ovos-technical-manual/assets/33701864/13b9de20-1f8d-44b3-9b65-c13a79a41b1e)
 
 ```python
-class KonamiCodeSkill(OVOSSkill):
+class KonamiCodeSkill(ConversationalSkill):
     def initialize(self):
         self.counter = 0
         self.top_fails = 3
@@ -141,22 +141,25 @@ class KonamiCodeSkill(OVOSSkill):
         if self.active:
             self.reset()
 
+    def can_converse(self, message):
+        # claim only a wrong key; a Konami key goes to its intent
+        utt = message.data["utterances"][0]
+        return self.active and not any(
+            self.voc_match(utt, kw) for kw in ["KonamiUpKeyword",
+                                               "KonamiDownKeyword",
+                                               "KonamiLeftKeyword",
+                                               "KonamiRightKeyword",
+                                               "KonamiBKeyword",
+                                               "KonamiAKeyword"])
+
     def converse(self, message):
-        if self.active:
-            if not any(self.voc_match(utt, kw) for kw in ["KonamiUpKeyword", 
-                                                          "KonamiDownKeyword", 
-                                                          "KonamiLeftKeyword", 
-                                                          "KonamiRightKeyword", 
-                                                          "KonamiBKeyword", 
-                                                          "KonamiAKeyword"]):
-                self.counter += 1
-                if self.counter > self.top_fails:
-                    self.speak("Wrong cheat code")
-                    self.reset()
-                else:
-                    self.speak("Wrong! Try again")
-                return True
-        return False
+        self.counter += 1
+        if self.counter > self.top_fails:
+            self.speak("Wrong cheat code")
+            self.reset()
+        else:
+            self.speak("Wrong! Try again")
+        return True
 
 ```
 
@@ -178,9 +181,10 @@ Here is an excerpt from the game to illustrate usage of `IntentLayer` decorators
 ```python
 from ovos_workshop.decorators.layers import layer_intent, enables_layer, \
     disables_layer, resets_layers
+from ovos_workshop.skills.converse import ConversationalSkill
 
 
-class Apollo11GameSkill(OVOSSkill):
+class Apollo11GameSkill(ConversationalSkill):
 
     def initialize(self):
         # start with all game states disabled
@@ -229,9 +233,10 @@ class Apollo11GameSkill(OVOSSkill):
         
     # (...) more intent layers
     
+    def can_converse(self, message):
+        return self.playing
+
     def converse(self, message):
-        if not self.playing:
-            return False
         # (...)
         # take corrective action when no intent matched
         if self.intent_layers.is_active("guard") or \

@@ -69,14 +69,14 @@ A language directory **may** contain subdirectories. A loader resolves a resourc
 The same resource, the same `(role, base name)` pair, may exist in three places. OVOS
 resolves it in this order (**first match wins**):
 
-1. **User overrides**: `<xdg_data>/resources/<skill_id>/<lang>/`
+1. **User overrides**: `<xdg_data>/resources/<skill_id>/` (see [Where the user override folder lives](#where-the-user-override-folder-lives))
 2. **Skill resources**: the skill's own bundled `locale/<lang>/`
 3. **Core resources**: fallback files shipped by the framework (e.g. `ovos-workshop`)
 
 Overrides apply at **whole-file granularity**: an override file replaces the corresponding
-lower-precedence file entirely. You do **not** merge line-by-line. For dialogs, the user folder
-replaces the skill's whole dialog set for that language, so copy every `.dialog` file into it.
-A user `.voc`, `.intent` or `.rx` file overrides that resource in every language ([ovos-workshop#746](https://github.com/OpenVoiceOS/ovos-workshop/issues/746)).
+lower-precedence file entirely. You do **not** merge line-by-line. A user `.dialog` file
+replaces only the skill's dialog of the same name. Each override applies only to the language
+of the folder that holds it.
 
 The user-override tier honors `.dialog` files,
 the same as `.intent`, `.voc`, `.entity`, `.rx` (regex), and the other resource roles. The
@@ -85,16 +85,24 @@ override only takes effect if the user directory already exists when the skill l
 ### Where the user override folder lives
 
 The user override base is `<xdg_data>/resources/<skill_id>/`, where `<xdg_data>` is the XDG
-data path, by default `~/.local/share/mycroft`. A typical override file path is:
+data path, by default `~/.local/share/mycroft`. Overrides are per language. For each resource
+type, the loader takes the first language folder that matches in each of these roots, in this
+order (**first match wins**):
+
+1. `<skill_id>/locale/<lang>/` (the OVOS-INTENT-2 §2.1 layout)
+2. `<skill_id>/<subdir>/<lang>/`, where `<subdir>` is the legacy folder of the resource type (`vocab`, `dialog`, `regex` or `gui`)
+3. `<skill_id>/<lang>/`
+
+A typical override file path is:
 
 ```text
-~/.local/share/mycroft/resources/<skill_id>/<lang>/<file>
+~/.local/share/mycroft/resources/<skill_id>/locale/<lang>/<file>
 ```
 
 ### How to Override
 
 1. **Find the skill ID**, e.g. `ovos-skill-weather.openvoiceos`.
-2. **Create the folder**: `~/.local/share/mycroft/resources/<skill_id>/<lang>/`. It has no `locale/` level.
+2. **Create the folder**: `~/.local/share/mycroft/resources/<skill_id>/locale/<lang>/`. The loader also reads `~/.local/share/mycroft/resources/<skill_id>/<lang>/`, at a lower precedence.
 3. **Copy and edit**: copy the `.dialog`, `.intent`, `.voc`, `.entity`, or `.blacklist` file you want to change from the skill's source into that folder and edit it.
 4. **Restart** `ovos-core` to pick up the change.
 

@@ -243,7 +243,7 @@ implement, lives on **[Skill Classes Reference](skill-classes-reference.md)**.
 | A plain intent-driven skill | [`OVOSSkill`](#ovosskill) | — |
 | Explicit converse control (`activate()`/`deactivate()`) | [ConversationalSkill](skill-classes-reference.md#conversationalskill) | `OVOSSkill` |
 | A skill that's always in the converse active-skills list | [ActiveSkill](skill-classes-reference.md#activeskill) | `ConversationalSkill` |
-| A skill that passively hears every utterance without claiming any (e.g. metrics). The subclass must implement `can_converse` (return `True`) and `handle_utterance(utterances, lang)` ([ovos-workshop#748](https://github.com/OpenVoiceOS/ovos-workshop/issues/748)) | `PassiveSkill` | `ActiveSkill` |
+| A skill that is always active and does not claim utterances. It declines each converse ping, so it does not receive utterances through converse | `PassiveSkill` | `ActiveSkill` |
 | To catch utterances that matched no intent | [FallbackSkill](skill-classes-reference.md#fallbackskill) | `OVOSSkill` |
 | To answer natural-language questions with a confidence score | [`@common_query`](skill-classes-reference.md#commonquery-common_query-on-ovosskill) decorator | `OVOSSkill` |
 | To play audio/video and appear in the OCP media browser | [OVOSCommonPlaybackSkill](skill-classes-reference.md#ovoscommonplaybackskill) | `OVOSSkill` |

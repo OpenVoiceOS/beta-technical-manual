@@ -108,11 +108,13 @@ That requires subclassing `ConversationalSkill`, not the plain `OVOSSkill`:
 from ovos_workshop.skills.converse import ConversationalSkill
 
 class MySkill(ConversationalSkill):
+    def can_converse(self, message):
+        # the decision is here: True means this skill handles the utterance fully
+        return "yes" in message.data["utterances"][0]
+
     def converse(self, message):
-        if "yes" in message.data["utterances"][0]:
-            self.speak("Great!")
-            return True
-        return False
+        self.speak("Great!")
+        return True
 ```
 
 → details: [Converse](converse.md)

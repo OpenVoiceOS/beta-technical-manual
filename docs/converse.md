@@ -87,9 +87,8 @@ class IceCreamSkill(ConversationalSkill):
         return self.voc_match(message.data['utterances'][0], 'Thankyou')
 
     def converse(self, message):
-        if self.voc_match(message.data['utterances'][0], 'Thankyou'):
-            self.speak_dialog("you-are-welcome")
-            return True
+        self.speak_dialog("you-are-welcome")
+        return True
 
 ```
 
@@ -104,10 +103,13 @@ In this example:
 3. Any utterance OVOS receives triggers this skill's converse system while it is considered active — but `can_converse` is the gate that actually gets called first. It is abstract on `ConversationalSkill`, so a subclass that leaves it undefined raises `NotImplementedError` at ping time and `converse()` never fires. Any skill that overrides `converse()` must also override `can_converse`, as this example does.
 
 
-4. If the user follows up with a pleasantry such as "Hey Mycroft, thanks", the converse method matches this vocab against the `Thankyou.voc` file in the skill and speaks the contents of the `you-are-welcome.dialog` file. The method returns `True` and the utterance is consumed, so the intent parsing service never triggers.
+4. If the user follows up with a pleasantry such as "Hey Mycroft, thanks", `can_converse` matches this vocab against the `Thankyou.voc` file in the skill and returns `True`. ovos-core stops the pipeline and calls `converse()`, which speaks the contents of the `you-are-welcome.dialog` file. The intent parsing service never triggers.
 
 
-5. Any utterance that does not match is silently ignored and continues on to other converse methods, and finally to the intent parsing service.
+5. For any utterance that does not match, `can_converse` returns `False`. The utterance continues to other converse skills, and then to the intent parsing service.
+
+!!! warning "The decision is in `can_converse`"
+    ovos-core stops the pipeline when `can_converse` returns `True`. It does not read the return value of `converse()`. Thus `return False` inside `converse()` does not pass the utterance on. Put every check that decides whether the skill handles the utterance in `can_converse`.
 
 
 !!! warning
@@ -132,8 +134,7 @@ A Skill is considered active if it has been called in the last 5 minutes. This w
 
 Note the nesting. `ConverseService` reads its config from `Configuration()["skills"]["converse"]`,
 so it prunes active skills by `skills.converse.timeout`. The default duration of
-`ConversationalSkill.activate()` reads a different key, the top-level `converse.timeout`
-(300 s when it is missing). Per-skill overrides go
+`ConversationalSkill.activate()` reads the same key (300 s when it is missing). Per-skill overrides go
 in the sibling `skill_timeouts` mapping.
 
 Skills are called in order of when they were last active. For example, if a user speaks the following commands:
@@ -285,10 +286,8 @@ class MyGameSkill(ConversationalSkill):
         return self.playing
 
     def converse(self, message):
-        if self.playing:
-            # do some game stuff with the utterance
-            return True
-        return False
+        # can_converse returned True: handle the utterance fully
+        return True
 
 ```
 

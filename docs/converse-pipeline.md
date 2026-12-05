@@ -169,7 +169,7 @@ Skills integrate with the converse pipeline by:
 * Implementing a `converse()` method that checks if the skill wants to handle an utterance.
 
 
-* Returning `True` if the utterance was handled, `False` otherwise.
+* Deciding in `can_converse` whether to handle the utterance. ovos-core stops the pipeline when `can_converse` returns `True`, and it does not read the return value of `converse()`.
 
 
 * Managing internal state to determine when to exit conversation mode.
@@ -178,12 +178,13 @@ Skills integrate with the converse pipeline by:
 from ovos_workshop.skills.converse import ConversationalSkill
 
 class MySkill(ConversationalSkill):
+    def can_converse(self, message):
+        # the decision is here: True means this skill handles the utterance fully
+        return "help" in message.data["utterances"][0]
+
     def converse(self, message):
-        utterance = message.data["utterances"][0]
-        if "help" in utterance:
-            self.speak("Here to help!")
-            return True   # consumed
-        return False      # pass to next handler
+        self.speak("Here to help!")
+        return True
 
 ```
 
@@ -266,7 +267,7 @@ Customize the pipeline via `mycroft.conf` under `skills.converse`:
 
 ### `get_response` Support
 
-During `skill.get_response`, the skill temporarily holds the converse channel. This is tracked per session in `Session.response_mode`, a single `{skill_id, expires_at}` object naming the one holder, or `None` when nobody is waiting on a direct answer. While a holder is set, `match()` routes the next utterance straight to that skill (match type `{skill_id}.converse.get_response`), bypassing the normal ping/pong path.
+During `skill.get_response`, the skill temporarily holds the converse channel. This is tracked per session in `Session.response_mode`, a single `{skill_id, expires_at}` object naming the one holder, or `None` when nobody is waiting on a direct answer. While a holder is set, `match()` routes the next utterance straight to that skill (match type `{skill_id}.converse.get_response`), bypassing the normal ping/pong path. The window ends `skills.converse.response_timeout` seconds after `enable_response_mode` opens it (default `300`). A top-level `converse.response_timeout` key has no effect.
 
 `Session.utterance_states` is a deprecated view of the same window, shaped as `{skill_id: state}` for code written before `response_mode` existed. It stores nothing of its own: reading it projects the current holder as `UtteranceState.RESPONSE` and reports every other skill as `INTENT` by omission, and writing to it, including mutating the dict it returns, forwards to `set_response_mode` and `clear_response_mode`. The two cannot disagree. Every access logs a deprecation warning naming the major version that removes it, so write new code against `response_mode` and the `enable_response_mode` / `disable_response_mode` / `clear_response_mode` methods.
 

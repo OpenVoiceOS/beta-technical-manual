@@ -294,6 +294,7 @@ All of these live under the top-level `skills` key.
 | `skills.fallbacks.fallback_blacklist` | `[]` | Skill IDs excluded from fallback handling when `fallback_mode` is `blacklist`. |
 | `skills.fallbacks.fallback_priorities` | `{}` | Per-skill-ID override of a skill's own default fallback priority. |
 | `skills.converse.timeout` | `300` | Seconds a skill stays active for converse before it is deactivated, if the user does not interact with it. |
+| `skills.converse.response_timeout` | `300` | Seconds the response window of a skill stays open (`Session.response_mode`). After this time, the next utterance is matched normally. The shipped `mycroft.conf` does not set this key. A top-level `converse.response_timeout` key has no effect. |
 | `skills.converse.converse_mode` | `"accept_all"` | Which skills may take part in converse: `accept_all`, `whitelist`, or `blacklist`. |
 | `skills.converse.converse_whitelist` | `[]` | Skill IDs allowed to converse when `converse_mode` is `whitelist`. |
 | `skills.converse.converse_blacklist` | `[]` | Skill IDs excluded from converse when `converse_mode` is `blacklist`. |

@@ -24,20 +24,20 @@ from ovos_workshop.skills.converse import ConversationalSkill
 
 class MySkill(ConversationalSkill):
     def can_converse(self, message):
-        return True
+        # the decision is here: True means this skill handles the utterance fully
+        return "help" in message.data["utterances"][0]
 
     def converse(self, message):
-        utterance = message.data["utterances"][0]
-        if "help" in utterance:
-            self.speak("Here to help!")
-            return True   # consumed
-        return False      # pass to next handler
+        self.speak("Here to help!")
+        return True
 
 ```
 
 `can_converse` is abstract on `ConversationalSkill` and is what the framework actually
 calls on the ping/pong broadcast that determines active-skill status; leaving it
 unimplemented raises `NotImplementedError` there, so `converse()` is never reached.
+ovos-core stops the pipeline when `can_converse` returns `True`. It does not read the return
+value of `converse()`, so `return False` inside `converse()` does not pass the utterance on.
 
 Additional bus events registered:
 
@@ -66,8 +66,8 @@ class AlwaysListeningSkill(ActiveSkill):
 
     def converse(self, message):
         utterance = message.data["utterances"][0]
-        # handle every utterance
-        return False  # let other skills also process
+        # handle every utterance fully: no other skill sees it
+        return True
 
 ```
 
@@ -225,7 +225,7 @@ class TriviaGameSkill(OVOSGameSkill):
 **Module:** `ovos_workshop.skills.game_skill.ConversationalGameSkill`
 **Source:** `ovos_workshop/skills/game_skill.py`
 
-Extends `OVOSGameSkill`. It is designed to add a **converse loop**: every utterance that does not match a registered intent goes to `on_game_command()` while the game plays. The class does not derive from `ConversationalSkill`, so it declines each converse ping and the loop does not run ([ovos-workshop#748](https://github.com/OpenVoiceOS/ovos-workshop/issues/748)). Also adds auto-save support, default pause/resume dialogs, and `on_abandon_game()`.
+Extends `OVOSGameSkill`. It also extends `ConversationalSkill` and adds a **converse loop**: while the game plays and is not paused, `can_converse` claims each utterance that none of the skill's own intents match, and `converse()` sends it to `on_game_command()`. The own-intent probe skips the stages in `PROBE_EXCLUDED_STAGES` (converse, common query and fallback) and waits at most `PROBE_TIMEOUT` seconds. Also adds auto-save support, default pause/resume dialogs, and `on_abandon_game()`.
 
 Remaining abstract methods (you must implement these): `on_play_game`, `on_stop_game`,
 `on_game_command`. `on_save_game` and `on_load_game` get a default implementation that just
@@ -368,7 +368,7 @@ All decorators are importable from `ovos_workshop.decorators`:
 | `@conversational_intent("file.intent")` | Register converse-only Padatious handler |
 | `@fallback_handler(priority=50)` | Register fallback handler with priority |
 | `@common_query()` | Register CommonQuery handler (return answer, confidence) |
-| `@converse_handler` | Alias method as the skill's `converse` handler |
+| `@converse_handler` | Alias method as the skill's `converse` handler. The skill must also define `can_converse` |
 | `@adds_context("Context")` | Add context entity after method runs |
 | `@removes_context("Context")` | Remove context entity after method runs |
 | `@skill_api_method` | Expose method over the bus for inter-skill calls |

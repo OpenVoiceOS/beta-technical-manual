@@ -81,11 +81,10 @@ class MySkill(ConversationalSkill):
         return bool(message.data.get("utterances"))
 
     def converse(self, message=None):
-        utterances = message.data.get("utterances", [])
-        if utterances:
-            self.speak_dialog("hello", {"name": utterances[0]})
-            return True
-        return False
+        # can_converse returned True, so utterances is not empty
+        utterances = message.data["utterances"]
+        self.speak_dialog("hello", {"name": utterances[0]})
+        return True
 ```
 
 ---
