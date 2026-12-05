@@ -19,13 +19,17 @@ external calendar.
 - Cancel all reminders.
 - When is my next alarm?
 - Schedule an appointment for tennis on friday at 2 PM.
-- What did I miss today?
+- Which alert did I miss?
 
 - remind me to take out the trash every Thursday and Sunday at 7 PM.
 - Start a timer for 30 minutes.
 - Did I miss anything?
 - Set an alarm for 8 AM.
 - Set a daily alarm for 8 AM.
+
+Remove the Mycroft alarm, reminder and timer skills before you install this skill, because their intents collide with it.
+
+Other skills can create, cancel and list alerts over the bus with `ovos.alerts.create`, `ovos.alerts.cancel` and `ovos.alerts.get_alerts`. Each message gets its answer on `<message>.response`. The skill refuses an alert whose time is in the past, unless the alert repeats. The fields and answers are in the skill's [bus API page](https://github.com/OpenVoiceOS/ovos-skill-alerts/blob/dev/docs/bus-api.md).
 
 ??? note "Install"
     [:material-github: OpenVoiceOS/ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts) · `pip install ovos-skill-alerts` · Maturity: Mature
@@ -59,7 +63,7 @@ Get the current time, date, or information about specific calendar days.
 **Installer default** (not on the `server` profile)
 
 Put the assistant to sleep when you don't want to be disturbed. While asleep, the wake word stops
-triggering listening. Say "Wake up" (or the configured stand-up word) to bring it back.
+triggering listening. Say "Wake up" to bring it back. Set `mute` to `true` in the skill settings to also mute the audio while the assistant sleeps.
 
 **Usage examples:**
 
