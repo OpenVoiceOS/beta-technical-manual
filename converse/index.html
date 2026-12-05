@@ -1832,9 +1832,8 @@ whitelist/blacklist — covered on <a href="../permissions/">Permissions &amp; A
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">voc_match</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s1">&#39;utterances&#39;</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="s1">&#39;Thankyou&#39;</span><span class="p">)</span>
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
 </span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">voc_match</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s1">&#39;utterances&#39;</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="s1">&#39;Thankyou&#39;</span><span class="p">):</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;you-are-welcome&quot;</span><span class="p">)</span>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>            <span class="k">return</span> <span class="kc">True</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;you-are-welcome&quot;</span><span class="p">)</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>        <span class="k">return</span> <span class="kc">True</span>
 </span></code></pre></div>
 <p>In this example:</p>
 <ol>
@@ -1848,12 +1847,16 @@ whitelist/blacklist — covered on <a href="../permissions/">Permissions &amp; A
 <p>Any utterance OVOS receives triggers this skill's converse system while it is considered active — but <code>can_converse</code> is the gate that actually gets called first. It is abstract on <code>ConversationalSkill</code>, so a subclass that leaves it undefined raises <code>NotImplementedError</code> at ping time and <code>converse()</code> never fires. Any skill that overrides <code>converse()</code> must also override <code>can_converse</code>, as this example does.</p>
 </li>
 <li>
-<p>If the user follows up with a pleasantry such as "Hey Mycroft, thanks", the converse method matches this vocab against the <code>Thankyou.voc</code> file in the skill and speaks the contents of the <code>you-are-welcome.dialog</code> file. The method returns <code>True</code> and the utterance is consumed, so the intent parsing service never triggers.</p>
+<p>If the user follows up with a pleasantry such as "Hey Mycroft, thanks", <code>can_converse</code> matches this vocab against the <code>Thankyou.voc</code> file in the skill and returns <code>True</code>. ovos-core stops the pipeline and calls <code>converse()</code>, which speaks the contents of the <code>you-are-welcome.dialog</code> file. The intent parsing service never triggers.</p>
 </li>
 <li>
-<p>Any utterance that does not match is silently ignored and continues on to other converse methods, and finally to the intent parsing service.</p>
+<p>For any utterance that does not match, <code>can_converse</code> returns <code>False</code>. The utterance continues to other converse skills, and then to the intent parsing service.</p>
 </li>
 </ol>
+<div class="admonition warning">
+<p class="admonition-title">The decision is in <code>can_converse</code></p>
+<p>ovos-core stops the pipeline when <code>can_converse</code> returns <code>True</code>. It does not read the return value of <code>converse()</code>. Thus <code>return False</code> inside <code>converse()</code> does not pass the utterance on. Put every check that decides whether the skill handles the utterance in <code>can_converse</code>.</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>Skills that are not <a href="../session/">Session</a> aware may behave unpredictably with voice satellites. See the <a href="https://github.com/OpenVoiceOS/ovos-skill-parrot/">parrot skill</a> for an example.</p>
@@ -1872,8 +1875,7 @@ whitelist/blacklist — covered on <a href="../permissions/">Permissions &amp; A
 </span></code></pre></div>
 <p>Note the nesting. <code>ConverseService</code> reads its config from <code>Configuration()["skills"]["converse"]</code>,
 so it prunes active skills by <code>skills.converse.timeout</code>. The default duration of
-<code>ConversationalSkill.activate()</code> reads a different key, the top-level <code>converse.timeout</code>
-(300 s when it is missing). Per-skill overrides go
+<code>ConversationalSkill.activate()</code> reads the same key (300 s when it is missing). Per-skill overrides go
 in the sibling <code>skill_timeouts</code> mapping.</p>
 <p>Skills are called in order of when they were last active. For example, if a user speaks the following commands:</p>
 <blockquote>
@@ -2003,10 +2005,8 @@ At this point, we also want to be responsive to the customer's thanks, so we cal
 </span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">playing</span>
 </span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>
 </span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">playing</span><span class="p">:</span>
-</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>            <span class="c1"># do some game stuff with the utterance</span>
-</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>            <span class="k">return</span> <span class="kc">True</span>
-</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>        <span class="k">return</span> <span class="kc">False</span>
+</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>        <span class="c1"># can_converse returned True: handle the utterance fully</span>
+</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>        <span class="k">return</span> <span class="kc">True</span>
 </span></code></pre></div>
 <blockquote>
 <p><strong>NOTE</strong>: If these intents trigger, they are called <strong>INSTEAD</strong> of <code>converse</code>.</p>

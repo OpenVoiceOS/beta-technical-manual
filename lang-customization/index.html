@@ -1515,26 +1515,34 @@ You only override the files you care about. Everything else falls back to the sk
 <p>The same resource, the same <code>(role, base name)</code> pair, may exist in three places. OVOS
 resolves it in this order (<strong>first match wins</strong>):</p>
 <ol>
-<li><strong>User overrides</strong>: <code>&lt;xdg_data&gt;/resources/&lt;skill_id&gt;/&lt;lang&gt;/</code></li>
+<li><strong>User overrides</strong>: <code>&lt;xdg_data&gt;/resources/&lt;skill_id&gt;/</code> (see <a href="#where-the-user-override-folder-lives">Where the user override folder lives</a>)</li>
 <li><strong>Skill resources</strong>: the skill's own bundled <code>locale/&lt;lang&gt;/</code></li>
 <li><strong>Core resources</strong>: fallback files shipped by the framework (e.g. <code>ovos-workshop</code>)</li>
 </ol>
 <p>Overrides apply at <strong>whole-file granularity</strong>: an override file replaces the corresponding
-lower-precedence file entirely. You do <strong>not</strong> merge line-by-line. For dialogs, the user folder
-replaces the skill's whole dialog set for that language, so copy every <code>.dialog</code> file into it.
-A user <code>.voc</code>, <code>.intent</code> or <code>.rx</code> file overrides that resource in every language (<a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/746">ovos-workshop#746</a>).</p>
+lower-precedence file entirely. You do <strong>not</strong> merge line-by-line. A user <code>.dialog</code> file
+replaces only the skill's dialog of the same name. Each override applies only to the language
+of the folder that holds it.</p>
 <p>The user-override tier honors <code>.dialog</code> files,
 the same as <code>.intent</code>, <code>.voc</code>, <code>.entity</code>, <code>.rx</code> (regex), and the other resource roles. The
 override only takes effect if the user directory already exists when the skill loads.</p>
 <h3 id="where-the-user-override-folder-lives">Where the user override folder lives<a class="headerlink" href="#where-the-user-override-folder-lives" title="Permanent link">&para;</a></h3>
 <p>The user override base is <code>&lt;xdg_data&gt;/resources/&lt;skill_id&gt;/</code>, where <code>&lt;xdg_data&gt;</code> is the XDG
-data path, by default <code>~/.local/share/mycroft</code>. A typical override file path is:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>~/.local/share/mycroft/resources/&lt;skill_id&gt;/&lt;lang&gt;/&lt;file&gt;
+data path, by default <code>~/.local/share/mycroft</code>. Overrides are per language. For each resource
+type, the loader takes the first language folder that matches in each of these roots, in this
+order (<strong>first match wins</strong>):</p>
+<ol>
+<li><code>&lt;skill_id&gt;/locale/&lt;lang&gt;/</code> (the OVOS-INTENT-2 §2.1 layout)</li>
+<li><code>&lt;skill_id&gt;/&lt;subdir&gt;/&lt;lang&gt;/</code>, where <code>&lt;subdir&gt;</code> is the legacy folder of the resource type (<code>vocab</code>, <code>dialog</code>, <code>regex</code> or <code>gui</code>)</li>
+<li><code>&lt;skill_id&gt;/&lt;lang&gt;/</code></li>
+</ol>
+<p>A typical override file path is:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>~/.local/share/mycroft/resources/&lt;skill_id&gt;/locale/&lt;lang&gt;/&lt;file&gt;
 </span></code></pre></div>
 <h3 id="how-to-override">How to Override<a class="headerlink" href="#how-to-override" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong>Find the skill ID</strong>, e.g. <code>ovos-skill-weather.openvoiceos</code>.</li>
-<li><strong>Create the folder</strong>: <code>~/.local/share/mycroft/resources/&lt;skill_id&gt;/&lt;lang&gt;/</code>. It has no <code>locale/</code> level.</li>
+<li><strong>Create the folder</strong>: <code>~/.local/share/mycroft/resources/&lt;skill_id&gt;/locale/&lt;lang&gt;/</code>. The loader also reads <code>~/.local/share/mycroft/resources/&lt;skill_id&gt;/&lt;lang&gt;/</code>, at a lower precedence.</li>
 <li><strong>Copy and edit</strong>: copy the <code>.dialog</code>, <code>.intent</code>, <code>.voc</code>, <code>.entity</code>, or <code>.blacklist</code> file you want to change from the skill's source into that folder and edit it.</li>
 <li><strong>Restart</strong> <code>ovos-core</code> to pick up the change.</li>
 </ol>

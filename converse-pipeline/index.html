@@ -1909,7 +1909,7 @@
 <p>Implementing a <code>converse()</code> method that checks if the skill wants to handle an utterance.</p>
 </li>
 <li>
-<p>Returning <code>True</code> if the utterance was handled, <code>False</code> otherwise.</p>
+<p>Deciding in <code>can_converse</code> whether to handle the utterance. ovos-core stops the pipeline when <code>can_converse</code> returns <code>True</code>, and it does not read the return value of <code>converse()</code>.</p>
 </li>
 <li>
 <p>Managing internal state to determine when to exit conversation mode.</p>
@@ -1918,12 +1918,13 @@
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.converse</span> <span class="kn">import</span> <span class="n">ConversationalSkill</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">ConversationalSkill</span><span class="p">):</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>        <span class="n">utterance</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;utterances&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>        <span class="k">if</span> <span class="s2">&quot;help&quot;</span> <span class="ow">in</span> <span class="n">utterance</span><span class="p">:</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Here to help!&quot;</span><span class="p">)</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>            <span class="k">return</span> <span class="kc">True</span>   <span class="c1"># consumed</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="k">return</span> <span class="kc">False</span>      <span class="c1"># pass to next handler</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>        <span class="c1"># the decision is here: True means this skill handles the utterance fully</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>        <span class="k">return</span> <span class="s2">&quot;help&quot;</span> <span class="ow">in</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;utterances&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Here to help!&quot;</span><span class="p">)</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="k">return</span> <span class="kc">True</span>
 </span></code></pre></div>
 <p>This enables modular, stateful conversations without hardcoding turn-taking logic into the core assistant.</p>
 <hr />
@@ -2088,7 +2089,7 @@
 </tbody>
 </table>
 <h3 id="get_response-support"><code>get_response</code> Support<a class="headerlink" href="#get_response-support" title="Permanent link">&para;</a></h3>
-<p>During <code>skill.get_response</code>, the skill temporarily holds the converse channel. This is tracked per session in <code>Session.response_mode</code>, a single <code>{skill_id, expires_at}</code> object naming the one holder, or <code>None</code> when nobody is waiting on a direct answer. While a holder is set, <code>match()</code> routes the next utterance straight to that skill (match type <code>{skill_id}.converse.get_response</code>), bypassing the normal ping/pong path.</p>
+<p>During <code>skill.get_response</code>, the skill temporarily holds the converse channel. This is tracked per session in <code>Session.response_mode</code>, a single <code>{skill_id, expires_at}</code> object naming the one holder, or <code>None</code> when nobody is waiting on a direct answer. While a holder is set, <code>match()</code> routes the next utterance straight to that skill (match type <code>{skill_id}.converse.get_response</code>), bypassing the normal ping/pong path. The window ends <code>skills.converse.response_timeout</code> seconds after <code>enable_response_mode</code> opens it (default <code>300</code>). A top-level <code>converse.response_timeout</code> key has no effect.</p>
 <p><code>Session.utterance_states</code> is a deprecated view of the same window, shaped as <code>{skill_id: state}</code> for code written before <code>response_mode</code> existed. It stores nothing of its own: reading it projects the current holder as <code>UtteranceState.RESPONSE</code> and reports every other skill as <code>INTENT</code> by omission, and writing to it, including mutating the dict it returns, forwards to <code>set_response_mode</code> and <code>clear_response_mode</code>. The two cannot disagree. Every access logs a deprecation warning naming the major version that removes it, so write new code against <code>response_mode</code> and the <code>enable_response_mode</code> / <code>disable_response_mode</code> / <code>clear_response_mode</code> methods.</p>
 <ul>
 <li>

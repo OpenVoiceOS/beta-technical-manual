@@ -1900,7 +1900,10 @@ XDG data directory.</p>
 <p><code>XDG_DATA_HOME</code> is usually <code>~/.local/share</code> on Linux, so for the skill ID
 <code>ovos-skill-date-time.openvoiceos</code> the directory is
 <code>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/</code>.</p>
-<p>Inside it, mirror the skill's own directory layout. Create the directory with <code>mkdir -p</code> if it
+<p>Inside it, put one folder for each language. For each resource type, the loader takes the
+first language folder that matches in each root, in this order (<strong>first match wins</strong>):
+<code>locale/&lt;lang&gt;/</code>, then the legacy <code>&lt;subdir&gt;/&lt;lang&gt;/</code> (<code>vocab</code>, <code>dialog</code>, <code>regex</code> or <code>gui</code>),
+then <code>&lt;lang&gt;/</code>. Use <code>locale/&lt;lang&gt;/</code>. Create the directory with <code>mkdir -p</code> if it
 does not exist. You do not need to fork a skill to change what it says or what languages it
 speaks.</p>
 <hr />
@@ -1919,11 +1922,10 @@ warning.</p>
 <li>Find the skill ID and the dialog file you want to replace. The file lives in the skill's
    <code>locale/en-US/dialog</code> directory.</li>
 <li>
-<p>Copy all the <code>.dialog</code> files of that language into the user resources directory. The
-   language folder sits directly under the skill ID, with no <code>locale/</code> level:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/en-us
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cp<span class="w"> </span>&lt;skill&gt;/locale/en-us/*.dialog<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/en-us/
+<p>Copy the <code>.dialog</code> file into the <code>locale/&lt;lang&gt;/</code> folder of the user resources directory:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/en-us
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cp<span class="w"> </span>&lt;skill&gt;/locale/en-us/time_current.dialog<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/en-us/
 </span></code></pre></div>
 </li>
 <li>
@@ -1936,10 +1938,9 @@ warning.</p>
 <p>You hear your own wording instead of the skill's built-in text. An override that has no effect usually means the path, the file name, the extension, or the language
 folder casing doesn't match exactly.</p>
 <div class="admonition warning">
-<p class="admonition-title">The folder replaces the skill's dialogs for that language</p>
-<p>When a user dialog folder exists for a language, the skill loads its dialogs for that
-language only from that folder. A dialog that is missing there is spoken as its file name.
-That is why step 2 copies every dialog file (<a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/746">ovos-workshop#746</a>).</p>
+<p class="admonition-title">The override replaces the whole file</p>
+<p>A user dialog replaces only the skill's dialog of the same name. The skill keeps its other
+dialogs for that language.</p>
 <p>The user-specific file is used instead of the skill's own <code>time_current.dialog</code>, line for
 line. It is not appended to or merged with the original. If the skill is later updated
 upstream and new lines are added to its <code>time_current.dialog</code>, your override keeps
@@ -1954,21 +1955,15 @@ This example adds Spanish (<code>es-es</code>) to the same skill.</p>
 <li>Find the skill ID and the language code you want to add.</li>
 <li>
 <p>Create the language folder under the user resources directory:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/es-es
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/es-es
 </span></code></pre></div>
 </li>
 <li>
 <p>Copy the resource files from an existing language folder, such as <code>en-us</code>, into it. This
-   covers dialogs, vocabularies and regex files, depending on what the skill uses.</p>
+   covers dialogs, vocabularies and regex files, depending on what the skill uses.
+   A user file applies only to the language of its folder. Your Spanish <code>hello.voc</code> does not
+   replace the English one.</p>
 </li>
-</ol>
-<div class="admonition bug">
-<p class="admonition-title">Known fault</p>
-<p>A user <code>.voc</code>, <code>.intent</code> or <code>.rx</code> file overrides that resource in every language, not only
-in the folder's language. Your Spanish <code>hello.voc</code> therefore also replaces the English one
-(<a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/746">ovos-workshop#746</a>). Dialogs are not affected.</p>
-</div>
-<ol>
 <li>Translate the copied files.</li>
 <li>Restart OpenVoiceOS, then test the skill in the new language.</li>
 </ol>

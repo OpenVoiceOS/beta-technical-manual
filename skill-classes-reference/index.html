@@ -1894,18 +1894,18 @@ and guidance on which class to pick, see <a href="../skill-classes/">Skill Class
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">ConversationalSkill</span><span class="p">):</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>        <span class="k">return</span> <span class="kc">True</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="n">utterance</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;utterances&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="k">if</span> <span class="s2">&quot;help&quot;</span> <span class="ow">in</span> <span class="n">utterance</span><span class="p">:</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Here to help!&quot;</span><span class="p">)</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>            <span class="k">return</span> <span class="kc">True</span>   <span class="c1"># consumed</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>        <span class="k">return</span> <span class="kc">False</span>      <span class="c1"># pass to next handler</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>        <span class="c1"># the decision is here: True means this skill handles the utterance fully</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>        <span class="k">return</span> <span class="s2">&quot;help&quot;</span> <span class="ow">in</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;utterances&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Here to help!&quot;</span><span class="p">)</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>        <span class="k">return</span> <span class="kc">True</span>
 </span></code></pre></div>
 <p><code>can_converse</code> is abstract on <code>ConversationalSkill</code> and is what the framework actually
 calls on the ping/pong broadcast that determines active-skill status; leaving it
-unimplemented raises <code>NotImplementedError</code> there, so <code>converse()</code> is never reached.</p>
+unimplemented raises <code>NotImplementedError</code> there, so <code>converse()</code> is never reached.
+ovos-core stops the pipeline when <code>can_converse</code> returns <code>True</code>. It does not read the return
+value of <code>converse()</code>, so <code>return False</code> inside <code>converse()</code> does not pass the utterance on.</p>
 <p>Additional bus events registered:</p>
 <ul>
 <li>
@@ -1930,8 +1930,8 @@ unimplemented raises <code>NotImplementedError</code> there, so <code>converse()
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="n">utterance</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;utterances&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="c1"># handle every utterance</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="k">return</span> <span class="kc">False</span>  <span class="c1"># let other skills also process</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="c1"># handle every utterance fully: no other skill sees it</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="k">return</span> <span class="kc">True</span>
 </span></code></pre></div>
 <hr />
 <h2 id="fallbackskill">FallbackSkill<a class="headerlink" href="#fallbackskill" title="Permanent link">&para;</a></h2>
@@ -2068,7 +2068,7 @@ automatically. Only one such handler per skill is supported.</p>
 <h2 id="conversationalgameskill">ConversationalGameSkill<a class="headerlink" href="#conversationalgameskill" title="Permanent link">&para;</a></h2>
 <p><strong>Module:</strong> <code>ovos_workshop.skills.game_skill.ConversationalGameSkill</code>
 <strong>Source:</strong> <code>ovos_workshop/skills/game_skill.py</code></p>
-<p>Extends <code>OVOSGameSkill</code>. It is designed to add a <strong>converse loop</strong>: every utterance that does not match a registered intent goes to <code>on_game_command()</code> while the game plays. The class does not derive from <code>ConversationalSkill</code>, so it declines each converse ping and the loop does not run (<a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/748">ovos-workshop#748</a>). Also adds auto-save support, default pause/resume dialogs, and <code>on_abandon_game()</code>.</p>
+<p>Extends <code>OVOSGameSkill</code>. It also extends <code>ConversationalSkill</code> and adds a <strong>converse loop</strong>: while the game plays and is not paused, <code>can_converse</code> claims each utterance that none of the skill's own intents match, and <code>converse()</code> sends it to <code>on_game_command()</code>. The own-intent probe skips the stages in <code>PROBE_EXCLUDED_STAGES</code> (converse, common query and fallback) and waits at most <code>PROBE_TIMEOUT</code> seconds. Also adds auto-save support, default pause/resume dialogs, and <code>on_abandon_game()</code>.</p>
 <p>Remaining abstract methods (you must implement these): <code>on_play_game</code>, <code>on_stop_game</code>,
 <code>on_game_command</code>. <code>on_save_game</code> and <code>on_load_game</code> get a default implementation that just
 speaks a "can't save/load" dialog. Override them if your game supports saving. <code>on_pause_game</code>,
@@ -2190,7 +2190,7 @@ override.</p>
 </tr>
 <tr>
 <td><code>@converse_handler</code></td>
-<td>Alias method as the skill's <code>converse</code> handler</td>
+<td>Alias method as the skill's <code>converse</code> handler. The skill must also define <code>can_converse</code></td>
 </tr>
 <tr>
 <td><code>@adds_context("Context")</code></td>

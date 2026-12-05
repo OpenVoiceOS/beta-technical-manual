@@ -2561,6 +2561,11 @@ stock install keys placed under <code>intents.OCP</code> change nothing (see
 <td>Seconds a skill stays active for converse before it is deactivated, if the user does not interact with it.</td>
 </tr>
 <tr>
+<td><code>skills.converse.response_timeout</code></td>
+<td><code>300</code></td>
+<td>Seconds the response window of a skill stays open (<code>Session.response_mode</code>). After this time, the next utterance is matched normally. The shipped <code>mycroft.conf</code> does not set this key. A top-level <code>converse.response_timeout</code> key has no effect.</td>
+</tr>
+<tr>
 <td><code>skills.converse.converse_mode</code></td>
 <td><code>"accept_all"</code></td>
 <td>Which skills may take part in converse: <code>accept_all</code>, <code>whitelist</code>, or <code>blacklist</code>.</td>

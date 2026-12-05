@@ -2199,7 +2199,7 @@ implement, lives on <strong><a href="../skill-classes-reference/">Skill Classes 
 <td><code>ConversationalSkill</code></td>
 </tr>
 <tr>
-<td>A skill that passively hears every utterance without claiming any (e.g. metrics). The subclass must implement <code>can_converse</code> (return <code>True</code>) and <code>handle_utterance(utterances, lang)</code> (<a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/748">ovos-workshop#748</a>)</td>
+<td>A skill that is always active and does not claim utterances. It declines each converse ping, so it does not receive utterances through converse</td>
 <td><code>PassiveSkill</code></td>
 <td><code>ActiveSkill</code></td>
 </tr>
