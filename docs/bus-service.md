@@ -4,7 +4,7 @@
     Long-lived and actively maintained. Depend on it freely. Rated by [repository health](maturity.md), not version.
 
 !!! abstract "In a nutshell"
-    The messagebus is the shared channel that lets all the separate parts of OpenVoiceOS talk to one another. Picture a group radio frequency: whatever one part says is heard by everyone tuned in, and each part simply pays attention to the messages meant for it and ignores the rest. There's no traffic controller deciding who gets what. Every message goes to everybody, unless it is malformed. It's how the listener, the brain, the audio, and the screen all stay in sync. See the [Architecture Overview](architecture-overview.md) for how the pieces fit together, or the [Glossary](glossary.md) for unfamiliar terms.
+    The messagebus is the shared channel that lets all the separate parts of OpenVoiceOS talk to one another. Picture a group radio frequency: whatever one part says is heard by everyone tuned in, and each part simply pays attention to the messages meant for it and ignores the rest. There's no traffic controller deciding who gets what. Every message goes to everybody, except a few malformed ones. It's how the listener, the brain, the audio, and the screen all stay in sync. See the [Architecture Overview](architecture-overview.md) for how the pieces fit together, or the [Glossary](glossary.md) for unfamiliar terms.
 
 ??? info "📐 Formal specification"
     The `{type, data, context}` envelope, the `source`/`destination` routing keys, the `forward`/`reply`/`response` derivations, and the session carrier that rides in every message are all normative. See **[OVOS-MSG-1 — Bus Message](https://github.com/OpenVoiceOS/architecture/blob/dev/msg-1.md)**, **[OVOS-SESSION-1 — Session Carrier](https://github.com/OpenVoiceOS/architecture/blob/dev/session-1.md)**, **[OVOS-SESSION-2 — Session Lifecycle](https://github.com/OpenVoiceOS/architecture/blob/dev/session-2.md)**, and **[OVOS-BRIDGE-1 — Bus Bridge & Opaque Relay](https://github.com/OpenVoiceOS/architecture/blob/dev/bridge-1.md)** (how satellites relay messages across a [HiveMind](hivemind-agents.md) mesh), plus the [spec index](architecture-specs.md). The sections below describe the reference implementation. Where it diverges from the spec, the spec wins.
@@ -17,7 +17,7 @@ The **messagebus** is the central nervous system of the OVOS platform. All servi
 
 ## Overview
 
-`ovos-messagebus` is a fan-out WebSocket broker. Each message received from one client is broadcast verbatim to every connected client. The bus performs no routing and no transformation. It drops two kinds of frame: a frame that is valid JSON but not an object, and a Message whose `context.session` is present but not an object. For the second kind, it broadcasts `ovos.session.rejected` to every client.
+`ovos-messagebus` is a fan-out WebSocket broker. Each message received from one client is broadcast verbatim to every connected client. The bus performs no routing and no transformation. It drops two kinds of frame: a frame that is valid JSON but not an object, and a Message whose `context.session` is present, not null, and not an object. For the second kind, it broadcasts `ovos.session.rejected` to every client.
 
 ```mermaid
 flowchart TD
@@ -147,7 +147,7 @@ Tornado `WebSocketHandler` subclass implementing the OVOS messagebus. All connec
 
 ### Broadcast Behavior
 
-The bus is a pure fan-out: no routing, no filtering, no topic subscriptions at the server level. Every message every client sends is forwarded to every client (including the sender):
+The bus is a fan-out: no routing and no topic subscriptions at the server level. Each message that a client sends is forwarded to every client (including the sender), except the two malformed frame kinds above:
 
 ```python
 
@@ -177,7 +177,7 @@ Subscription filtering is handled entirely in the client library (`ovos-bus-clie
     
     ### `on_message(message)`
     
-    Called for each incoming WebSocket frame. Broadcasts the raw message string to **all** connections. When `filter: true`, the message type, source, destination, and session are logged before broadcast.
+    Called for each incoming WebSocket frame. Drops a frame that is valid JSON but not an object, and a Message with a malformed `context.session` (it then broadcasts `ovos.session.rejected`). Otherwise it broadcasts the raw message string to **all** connections. When `filter: true`, the message type, source, destination, and session are logged before broadcast.
     
     ### `check_origin(origin) → bool`
     
