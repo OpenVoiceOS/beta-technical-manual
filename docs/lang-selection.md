@@ -61,6 +61,8 @@ is present *and* resolves to a valid language:
 
 The message language itself is resolved by `get_message_lang()`, which checks `message.data["lang"]` first and then `message.context["lang"]`. If neither is present, it looks for a session on the message (`context["session_id"]` or `context["session"]`) and uses that session's `lang` — in a running system this is the usual source, since each client carries its own session. Only a message with no session at all falls back to the system `lang` from `mycroft.conf`.
 
+The intent service writes the resolved tag to `message.data["lang"]`. It does not change `session.lang`, which keeps the user's language for the whole session. Skills and pipeline plugins read the language of the turn from the message.
+
 ### Validation against `valid_langs`
 
 Each candidate above is validated against the enabled-language list before it is accepted. That list is taken from `message.context["valid_langs"]` if the source provided one, otherwise from `get_valid_languages()` (i.e. `lang` + `secondary_langs` in `mycroft.conf`). OVOS uses the `closest_lang` helper (from `ovos_spec_tools`) to find the closest match:
