@@ -115,7 +115,7 @@ Carry the full serialized session object in `context.session` on every frame and
 what the server sends back, not just the `session_id` (see
 [Session Aware Skills](session.md)). Its exact field list is defined by the OVOS-SESSION-1
 spec rather than this manual. Also filter incoming frames by your own `session_id`, since
-the bus broadcasts every frame to every client.
+the bus broadcasts each valid frame to every client.
 
 ---
 **Read next:** [messagebus Service](bus-service.md)

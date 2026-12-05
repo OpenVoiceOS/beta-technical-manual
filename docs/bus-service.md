@@ -4,7 +4,7 @@
     Long-lived and actively maintained. Depend on it freely. Rated by [repository health](maturity.md), not version.
 
 !!! abstract "In a nutshell"
-    The messagebus is the shared channel that lets all the separate parts of OpenVoiceOS talk to one another. Picture a group radio frequency: whatever one part says is heard by everyone tuned in, and each part simply pays attention to the messages meant for it and ignores the rest. There's no traffic controller deciding who gets what. Every message goes to everybody. It's how the listener, the brain, the audio, and the screen all stay in sync. See the [Architecture Overview](architecture-overview.md) for how the pieces fit together, or the [Glossary](glossary.md) for unfamiliar terms.
+    The messagebus is the shared channel that lets all the separate parts of OpenVoiceOS talk to one another. Picture a group radio frequency: whatever one part says is heard by everyone tuned in, and each part simply pays attention to the messages meant for it and ignores the rest. There's no traffic controller deciding who gets what. Every message goes to everybody, unless it is malformed. It's how the listener, the brain, the audio, and the screen all stay in sync. See the [Architecture Overview](architecture-overview.md) for how the pieces fit together, or the [Glossary](glossary.md) for unfamiliar terms.
 
 ??? info "📐 Formal specification"
     The `{type, data, context}` envelope, the `source`/`destination` routing keys, the `forward`/`reply`/`response` derivations, and the session carrier that rides in every message are all normative. See **[OVOS-MSG-1 — Bus Message](https://github.com/OpenVoiceOS/architecture/blob/dev/msg-1.md)**, **[OVOS-SESSION-1 — Session Carrier](https://github.com/OpenVoiceOS/architecture/blob/dev/session-1.md)**, **[OVOS-SESSION-2 — Session Lifecycle](https://github.com/OpenVoiceOS/architecture/blob/dev/session-2.md)**, and **[OVOS-BRIDGE-1 — Bus Bridge & Opaque Relay](https://github.com/OpenVoiceOS/architecture/blob/dev/bridge-1.md)** (how satellites relay messages across a [HiveMind](hivemind-agents.md) mesh), plus the [spec index](architecture-specs.md). The sections below describe the reference implementation. Where it diverges from the spec, the spec wins.
@@ -17,7 +17,7 @@ The **messagebus** is the central nervous system of the OVOS platform. All servi
 
 ## Overview
 
-`ovos-messagebus` is a pure fan-out WebSocket broker. Every message received from one client is broadcast verbatim to every connected client. The bus performs no filtering, routing, or transformation.
+`ovos-messagebus` is a fan-out WebSocket broker. Each message received from one client is broadcast verbatim to every connected client. The bus performs no routing and no transformation. It drops two kinds of frame: a frame that is valid JSON but not an object, and a Message whose `context.session` is present but not an object. For the second kind, it broadcasts `ovos.session.rejected` to every client.
 
 ```mermaid
 flowchart TD
@@ -35,8 +35,9 @@ flowchart TD
 
 The clients above connect via `ovos-bus-client`.
 
-The broker itself has no logic beyond fan-out: it holds a list of open WebSocket connections and,
-for every message any one client sends, writes that same message to every other open connection.
+The broker has little logic beyond fan-out: it holds a list of open WebSocket connections and,
+for each message that one client sends, writes that same message to every open connection.
+The only check before the relay drops the two malformed frame kinds above.
 The Tornado I/O loop shown in the box runs this on its own daemon thread, so it does not block
 whichever process embeds it.
 
