@@ -2029,7 +2029,7 @@
 </div>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>The messagebus is the shared channel that lets all the separate parts of OpenVoiceOS talk to one another. Picture a group radio frequency: whatever one part says is heard by everyone tuned in, and each part simply pays attention to the messages meant for it and ignores the rest. There's no traffic controller deciding who gets what. Every message goes to everybody. It's how the listener, the brain, the audio, and the screen all stay in sync. See the <a href="../architecture-overview/">Architecture Overview</a> for how the pieces fit together, or the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
+<p>The messagebus is the shared channel that lets all the separate parts of OpenVoiceOS talk to one another. Picture a group radio frequency: whatever one part says is heard by everyone tuned in, and each part simply pays attention to the messages meant for it and ignores the rest. There's no traffic controller deciding who gets what. Every message goes to everybody, unless it is malformed. It's how the listener, the brain, the audio, and the screen all stay in sync. See the <a href="../architecture-overview/">Architecture Overview</a> for how the pieces fit together, or the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
 <details class="info">
 <summary>📐 Formal specification</summary>
@@ -2039,7 +2039,7 @@
 <p><strong>In plain terms:</strong> every OVOS service (core, audio, listener, GUI) connects to one shared WebSocket. Whatever any service emits, every other service receives. There is no central router deciding who gets what. Services just listen for the message types they care about and ignore the rest.</p>
 <hr />
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
-<p><code>ovos-messagebus</code> is a pure fan-out WebSocket broker. Every message received from one client is broadcast verbatim to every connected client. The bus performs no filtering, routing, or transformation.</p>
+<p><code>ovos-messagebus</code> is a fan-out WebSocket broker. Each message received from one client is broadcast verbatim to every connected client. The bus performs no routing and no transformation. It drops two kinds of frame: a frame that is valid JSON but not an object, and a Message whose <code>context.session</code> is present but not an object. For the second kind, it broadcasts <code>ovos.session.rejected</code> to every client.</p>
 <pre class="mermaid"><code>flowchart TD
     subgraph MB["ovos-messagebus"]
         IOLOOP["Tornado IOLoop (daemon thread)"]
@@ -2051,8 +2051,9 @@
     MB --- GUI["ovos-gui"]</code></pre>
 <p><em>Diagram: ovos-messagebus's Tornado IOLoop drives a MessageBusEventHandler that fans out messages via client_connections, with ovos-core, ovos-audio, and ovos-gui connected as example clients.</em></p>
 <p>The clients above connect via <code>ovos-bus-client</code>.</p>
-<p>The broker itself has no logic beyond fan-out: it holds a list of open WebSocket connections and,
-for every message any one client sends, writes that same message to every other open connection.
+<p>The broker has little logic beyond fan-out: it holds a list of open WebSocket connections and,
+for each message that one client sends, writes that same message to every open connection.
+The only check before the relay drops the two malformed frame kinds above.
 The Tornado I/O loop shown in the box runs this on its own daemon thread, so it does not block
 whichever process embeds it.</p>
 <p><code>ovos-core</code>, <code>ovos-audio</code>, and <code>ovos-gui</code> above are just three
