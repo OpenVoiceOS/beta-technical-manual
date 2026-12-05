@@ -1821,7 +1821,7 @@ instead.</p>
 <code>0.0.0.0</code>, and its default config declares a second HTTP listener on <code>5679</code> that starts
 only where <code>hivemind-http-protocol</code> is installed. Where it is, a firewall rule covering
 only 5678 leaves the second one open. The mDNS/UPnP presence announcements need the
-optional extra (<code>pip install --pre "hivemind-core[presence]&gt;=4.8.0a1"</code>); with the plain install above, the
+optional <code>presence</code> extra, which the prerelease channel carries; with the plain install above, the
 server silently makes no announcements. Changing hosts, ports, or those presence
 announcements is HiveMind server configuration, covered by the upstream
 <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind community docs</a>, along
