@@ -18,6 +18,14 @@ Both run on ONNX Runtime. Neither needs torch. Both work offline after the model
 pip install --pre ovos-plugin-linguonnx
 ```
 
+A `pt-PT` target, and a `pt-PT` to `pt-BR` request, need the `rules` extra of linguonnx. It adds the `desacordo_ortografico` word converter as the last step:
+
+```bash
+pip install --pre "linguonnx[rules]"
+```
+
+Without the extra, a request for `pt-PT` returns Brazilian Portuguese, and a `pt-PT` to `pt-BR` request raises `NoRouteError`.
+
 Models download from HuggingFace on first use. Constructing a plugin downloads nothing. The first `detect()` or `translate()` call does the download.
 
 ## Configuration
@@ -81,6 +89,7 @@ Every setting is optional. A setting you leave out is not defaulted by the plugi
 - When the output reaches `max_new_tokens` before the model ends the sentence, `translate()` raises `OutputTruncatedError`. It does not return a cut translation. Raise `max_new_tokens` for long sentences.
 - A model that needs an optional extra that is not installed is never put on a route.
 - A model that the quality sweep flags serves a pair only when no other model does.
+- When a route drops the region of the target, for example `es-CO` translated as `es`, `translate()` logs a warning that names the model which writes that region but which the cap or a filter leaves out.
 
 ### The size cap prefers small models
 
