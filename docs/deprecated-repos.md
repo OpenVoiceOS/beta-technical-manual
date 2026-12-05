@@ -65,7 +65,7 @@ To list every archived repository, run `gh repo list OpenVoiceOS --archived --li
 
 | Repository | What it was | Replacement / status |
 |---|---|---|
-| [ovos-stt-plugin-HiTZ](https://github.com/OpenVoiceOS/ovos-stt-plugin-HiTZ) | STT plugin for Basque, using HiTZ Basque Center models | [ovos-stt-plugin-onnx-asr](https://github.com/TigreGotico/ovos-stt-plugin-onnx-asr) |
+| [ovos-stt-plugin-HiTZ](https://github.com/OpenVoiceOS/ovos-stt-plugin-HiTZ) | STT plugin for Basque, using HiTZ Basque Center models | [ovos-stt-plugin-onnx-asr](https://github.com/OpenVoiceOS/ovos-stt-plugin-onnx-asr) |
 | [ovos-stt-plugin-fasterwhisper-zuazo](https://github.com/OpenVoiceOS/ovos-stt-plugin-fasterwhisper-zuazo) | STT plugin loading Xabier de Zuazo's FasterWhisper fine-tunes for Iberian-peninsula languages (`pt`, `es`, `gl`, `ca`, `eu`) | [ovos-stt-plugin-fasterwhisper](https://github.com/OpenVoiceOS/ovos-stt-plugin-fasterwhisper) |
 | [ovos-stt-plugin-mms](https://github.com/OpenVoiceOS/ovos-stt-plugin-mms) | STT plugin for Meta's MMS (Massively Multilingual Speech) models | [ovos-stt-plugin-wav2vec2](https://github.com/OpenVoiceOS/ovos-stt-plugin-wav2vec2) |
 | [ovos-stt-plugin-nos](https://github.com/OpenVoiceOS/ovos-stt-plugin-nos) | Galician STT plugin using Proxecto Nós models | [ovos-stt-plugin-wav2vec2](https://github.com/OpenVoiceOS/ovos-stt-plugin-wav2vec2) |

@@ -168,7 +168,7 @@ For the current list and count of public, non-archived repositories in the [`Ope
     | [ovos-skill-fuster-quotes](https://github.com/OpenVoiceOS/ovos-skill-fuster-quotes) | A skill that answers questions about Joan Fuster, a Valencian essayist, poet, and... | [Skills](#skills-53) |
     | [ovos-skill-ggwave](https://github.com/OpenVoiceOS/ovos-skill-ggwave) | Voice interface for ggwave plugin. | [Skills](#skills-53) |
     | [ovos-skill-hello-world](https://github.com/OpenVoiceOS/ovos-skill-hello-world) | Introductory Skill so that Skill Authors can see how an OVOS Skill is put together. | [Skills](#skills-53) |
-    | [ovos-skill-homescreen](https://github.com/OpenVoiceOS/ovos-skill-homescreen) | The home screen is the central place for all your tasks. It is the first thing you will... | [Skills](#skills-53) |
+    | [ovos-skill-homescreen](https://github.com/OpenVoiceOS/ovos-skill-homescreen) | **Archived**, see [Deprecated repositories](deprecated-repos.md). The home screen is the central place for all your tasks. It is the first thing you will... | [Skills](#skills-53) |
     | [ovos-skill-icanhazdadjokes](https://github.com/OpenVoiceOS/ovos-skill-icanhazdadjokes) | A skill that tells dad jokes on request, sourced from the icanhazdadjoke.com API. | [Skills](#skills-53) |
     | [ovos-skill-ip](https://github.com/OpenVoiceOS/ovos-skill-ip) | Network connection information. | [Skills](#skills-53) |
     | [ovos-skill-iss-location](https://github.com/OpenVoiceOS/ovos-skill-iss-location) | Track the location of the ISS. | [Skills](#skills-53) |
@@ -243,7 +243,7 @@ For the current list and count of public, non-archived repositories in the [`Ope
     | [ovos-tts-plugin-edge-tts](https://github.com/OpenVoiceOS/ovos-tts-plugin-edge-tts) | TTS plugin for OVOS based on Edge-TTS. | [TTS plugins](#tts-plugins-18) |
     | [ovos-tts-plugin-espeakNG](https://github.com/OpenVoiceOS/ovos-tts-plugin-espeakNG) | OpenVoiceOS TTS plugin for espeak-ng. | [TTS plugins](#tts-plugins-18) |
     | [ovos-tts-plugin-google-tx](https://github.com/OpenVoiceOS/ovos-tts-plugin-google-tx) | OVOS TTS plugin for gTTS. | [TTS plugins](#tts-plugins-18) |
-    | [ovos-tts-plugin-lux](https://github.com/OpenVoiceOS/ovos-tts-plugin-lux) | LuxTTS plugin for OpenVoiceOS voice assistant platform. | [TTS plugins](#tts-plugins-18) |
+    | [ovos-tts-plugin-lux](https://github.com/OpenVoiceOS/ovos-tts-plugin-lux) | **Archived**, see [Deprecated repositories](deprecated-repos.md). LuxTTS plugin for OpenVoiceOS voice assistant platform. | [TTS plugins](#tts-plugins-18) |
     | [ovos-tts-plugin-marytts](https://github.com/OpenVoiceOS/ovos-tts-plugin-marytts) | TTS Plugin for MaryTTS. | [TTS plugins](#tts-plugins-18) |
     | [ovos-tts-plugin-mimic](https://github.com/OpenVoiceOS/ovos-tts-plugin-mimic) | OVOS TTS plugin for Mimic. | [TTS plugins](#tts-plugins-18) |
     | [ovos-tts-plugin-omnivoice](https://github.com/OpenVoiceOS/ovos-tts-plugin-omnivoice) | A TTS plugin wrapping OmniVoice, a massively multilingual (600+... | [TTS plugins](#tts-plugins-18) |
@@ -291,7 +291,7 @@ For the current list and count of public, non-archived repositories in the [`Ope
     | [padatious_cache](https://github.com/OpenVoiceOS/padatious_cache) | Pre-trained Padatious intent classifiers to significantly accelerate the first boot and... | [Pipeline / Intent plugins](#pipeline-intent-plugins-11) |
     | [palavreado](https://github.com/OpenVoiceOS/palavreado) | A dead-simple keyword-based intent parser positioned as a drop-in replacement for Adapt.... | [Meta & infrastructure / other components](#meta-infrastructure-other-components-47) |
     | [pi-gen](https://github.com/OpenVoiceOS/pi-gen) | A mirror of the official tool used to build Raspberry Pi OS images (formerly Raspbian).... | [Meta & infrastructure / other components](#meta-infrastructure-other-components-47) |
-    | [precise-lite-models](https://github.com/OpenVoiceOS/precise-lite-models) | Free models for usage with precise-lite. Registers under `opm.wake_word`; loaded by... | [Wake-word plugins](#wake-word-plugins-11) |
+    | [precise-lite-models](https://github.com/OpenVoiceOS/precise-lite-models) | **Archived**, see [Deprecated repositories](deprecated-repos.md). Free models for usage with precise-lite. Registers under `opm.wake_word`; loaded by... | [Wake-word plugins](#wake-word-plugins-11) |
     | [pyhtmx-gui-client](https://github.com/OpenVoiceOS/pyhtmx-gui-client) | A GUI client for OpenVoiceOS built with HTMX, TailwindCSS, and daisyUI instead of Qt.... | [Meta & infrastructure / other components](#meta-infrastructure-other-components-47) |
     | [quebra_frases](https://github.com/OpenVoiceOS/quebra_frases) | A small utility library that chunks strings into byte-sized pieces (sentences, words,... | [Meta & infrastructure / other components](#meta-infrastructure-other-components-47) |
     | [raspOVOS](https://github.com/OpenVoiceOS/raspOVOS) | raspOVOS is the flagship OpenVoiceOS experience for the Raspberry Pi: ready-to-flash... | [Hardware / OS images](#hardware-os-images-12) |
@@ -435,7 +435,7 @@ to by the intent service once installed on a device.
 :   Introductory Skill so that Skill Authors can see how an OVOS Skill is put together.
 
 **[ovos-skill-homescreen](https://github.com/OpenVoiceOS/ovos-skill-homescreen)**
-:   The home screen is the central place for all your tasks. It is the first thing you will see after completing the onboarding process. It supports a variety of pre-defined widgets which provide you with a quick overview of information you need to know like the current date, time and weather. ⚠️ The upstream repository is archived, but the skill remains the shipped default `gui.idle_display_skill` in `mycroft.conf`.
+:   **Archived**, see [Deprecated repositories](deprecated-repos.md). The home screen is the central place for all your tasks. It is the first thing you will see after completing the onboarding process. It supports a variety of pre-defined widgets which provide you with a quick overview of information you need to know like the current date, time and weather. ⚠️ The upstream repository is archived, but the skill remains the shipped default `gui.idle_display_skill` in `mycroft.conf`.
 
 **[ovos-skill-icanhazdadjokes](https://github.com/OpenVoiceOS/ovos-skill-icanhazdadjokes)**
 :   A skill that tells dad jokes on request, sourced from the icanhazdadjoke.com API.
