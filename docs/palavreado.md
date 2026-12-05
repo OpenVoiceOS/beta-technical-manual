@@ -15,8 +15,16 @@ Not in the default pipeline. Add its stage IDs to `intents.pipeline` explicitly 
 ## Install
 
 ```bash
-uv pip install --prerelease=allow "palavreado[ovos]>=1.0.0a1"    # the library and the OVOS pipeline plugin
+pip install palavreado            # the library
 ```
+
+!!! warning "Alpha channel only"
+    The `ovos` extra, which adds the pipeline plugin, has a prerelease floor, so it
+    installs from the prerelease channel:
+
+    ```bash
+    uv pip install --prerelease=allow "palavreado[ovos]>=1.0.0a1"
+    ```
 
 ## Usage
 
