@@ -2039,7 +2039,7 @@
 <p><strong>In plain terms:</strong> every OVOS service (core, audio, listener, GUI) connects to one shared WebSocket. Whatever any service emits, every other service receives. There is no central router deciding who gets what. Services just listen for the message types they care about and ignore the rest.</p>
 <hr />
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
-<p><code>ovos-messagebus</code> is a fan-out WebSocket broker. Each message received from one client is broadcast verbatim to every connected client. The bus performs no routing and no transformation. It drops two kinds of frame: a frame that is valid JSON but not an object, and a Message whose <code>context.session</code> is present, not null, and not an object. For the second kind, it broadcasts <code>ovos.session.rejected</code> to every client.</p>
+<p><code>ovos-messagebus</code> is a fan-out WebSocket broker. Each message received from one client is broadcast verbatim to every connected client. The bus performs no routing and no transformation. It drops three kinds of frame: a frame that is not JSON, a frame that is valid JSON but not an object, and a Message whose <code>context.session</code> is present, not null, and not an object. For the third kind, it broadcasts <code>ovos.session.rejected</code> to every client.</p>
 <pre class="mermaid"><code>flowchart TD
     subgraph MB["ovos-messagebus"]
         IOLOOP["Tornado IOLoop (daemon thread)"]
@@ -2053,7 +2053,7 @@
 <p>The clients above connect via <code>ovos-bus-client</code>.</p>
 <p>The broker has little logic beyond fan-out: it holds a list of open WebSocket connections and,
 for each message that one client sends, writes that same message to every open connection.
-The only check before the relay drops the two malformed frame kinds above.
+The only check before the relay drops the three malformed frame kinds above.
 The Tornado I/O loop shown in the box runs this on its own daemon thread, so it does not block
 whichever process embeds it.</p>
 <p><code>ovos-core</code>, <code>ovos-audio</code>, and <code>ovos-gui</code> above are just three
@@ -2175,7 +2175,7 @@ plugin such as <code>ovos-PHAL-plugin-system</code> is installed and enabled (se
 <p><strong>Module:</strong> <code>ovos_messagebus.event_handler.MessageBusEventHandler</code>, in <a href="https://github.com/OpenVoiceOS/ovos-messagebus/blob/dev/ovos_messagebus/event_handler.py"><code>ovos_messagebus/event_handler.py</code></a></p>
 <p>Tornado <code>WebSocketHandler</code> subclass implementing the OVOS messagebus. All connected clients share a single module-level connection list (<code>client_connections</code>).</p>
 <h3 id="broadcast-behavior">Broadcast Behavior<a class="headerlink" href="#broadcast-behavior" title="Permanent link">&para;</a></h3>
-<p>The bus is a fan-out: no routing and no topic subscriptions at the server level. Each message that a client sends is forwarded to every client (including the sender), except the two malformed frame kinds above:</p>
+<p>The bus is a fan-out: no routing and no topic subscriptions at the server level. Each message that a client sends is forwarded to every client (including the sender), except the three malformed frame kinds above:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># ovos_messagebus/event_handler.py — broadcast loop</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">for</span> <span class="n">client</span> <span class="ow">in</span> <span class="n">client_connections</span><span class="p">:</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">client</span><span class="o">.</span><span class="n">write_message</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
@@ -2198,7 +2198,7 @@ plugin such as <code>ovos-PHAL-plugin-system</code> is installed and enabled (se
 <h3 id="open"><code>open()</code><a class="headerlink" href="#open" title="Permanent link">&para;</a></h3>
 <p>Called when a new WebSocket connection is established. Writes a <code>connected</code> message (with <code>context.session.session_id = "default"</code>) to the new client only, then appends <code>self</code> to <code>client_connections</code>.</p>
 <h3 id="on_messagemessage"><code>on_message(message)</code><a class="headerlink" href="#on_messagemessage" title="Permanent link">&para;</a></h3>
-<p>Called for each incoming WebSocket frame. Drops a frame that is valid JSON but not an object, and a Message with a malformed <code>context.session</code> (it then broadcasts <code>ovos.session.rejected</code>). Otherwise it broadcasts the raw message string to <strong>all</strong> connections. When <code>filter: true</code>, the message type, source, destination, and session are logged before broadcast.</p>
+<p>Called for each incoming WebSocket frame. Drops a frame that is not JSON, a frame that is valid JSON but not an object, and a Message whose <code>context.session</code> is present, not null, and not an object (it then broadcasts <code>ovos.session.rejected</code>). Otherwise it broadcasts the raw message string to <strong>all</strong> connections. When <code>filter: true</code>, the message type, source, destination, and session are logged before broadcast.</p>
 <h3 id="check_originorigin-bool"><code>check_origin(origin) → bool</code><a class="headerlink" href="#check_originorigin-bool" title="Permanent link">&para;</a></h3>
 <p>Always returns <code>True</code>. OVOS does not enforce CORS/origin checks.</p>
 <h3 id="max_message_size"><code>max_message_size</code><a class="headerlink" href="#max_message_size" title="Permanent link">&para;</a></h3>
