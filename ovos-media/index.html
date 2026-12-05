@@ -2418,12 +2418,12 @@ account current player state):</p>
 Player</a>) registers 14 padatious intents about the current playback: what song, what album, what
 artist, shuffle on, shuffle off, what shuffle, what next, like, unlike, repeat on, repeat off,
 repeat track, seek forward and seek backward.</p>
-<p><code>WhatSong</code> and <code>WhatArtist</code> answer from the player's global status
+<p><code>what_song</code> and <code>what_artist</code> answer from the player's global status
 (<code>ovos.common_play.status</code>), the same read-only state every session gets back from a status
-query — so these two intents answer on <strong>any</strong> session, not just the local device. <code>WhatAlbum</code>
+query — so these two intents answer on <strong>any</strong> session, not just the local device. <code>what_album</code>
 always reports it has no album information: <code>MediaEntry</code> (the player's now-playing model) has
 no album field to report, an upstream data-model limitation rather than a missing lookup.</p>
-<p><code>ShuffleOn</code> and <code>ShuffleOff</code> are different: they act on the player (<code>shuffle.set</code> /
+<p><code>shuffle_on</code> and <code>shuffle_off</code> are different: they act on the player (<code>shuffle.set</code> /
 <code>shuffle.unset</code>), so they follow the same session gating as any other playback-affecting
 command — only the local/"default" session may trigger them, unless the owning <code>ovos-media</code>
 was configured with <code>media.validate_source: false</code> (see <a href="#hivemind-multi-session-gating">HiveMind: multi-session
@@ -2636,21 +2636,21 @@ and the valid entries are applied.</p>
 </ul>
 <p><code>ovos-media</code> also speaks three failure dialogs, each guarded so it does not talk over itself:</p>
 <ul>
-<li><strong><code>no.playback.backend</code></strong> speaks once per daemon lifetime, at the first play attempt made
+<li><strong><code>no_playback_backend</code></strong> speaks once per daemon lifetime, at the first play attempt made
   while zero audio, video, or web backends are loaded. An install with no backend plugin fails
   every play request the same way, so the daemon does not repeat the warning on later attempts.</li>
-<li><strong><code>track.failed</code></strong> is rate-limited to once per queue, not once per skipped track, so a run of
+<li><strong><code>track_failed</code></strong> is rate-limited to once per queue, not once per skipped track, so a run of
   several broken tracks in a row does not talk over itself.</li>
-<li><strong><code>queue.finished</code></strong> speaks only when the queue is genuinely exhausted: every track played
+<li><strong><code>queue_finished</code></strong> speaks only when the queue is genuinely exhausted: every track played
   through in order and none remain. It does not fire when autoplay is off mid-queue, and it
   does not fire when an external MPRIS player's track ends.</li>
 </ul>
-<p>The <code>track.failed</code> guard resets on real evidence of playback starting, not on a track merely
+<p>The <code>track_failed</code> guard resets on real evidence of playback starting, not on a track merely
 loading, so a track that loads fine but fails to play does not reset the rate limit early. The
-<code>no.playback.backend</code> guard never resets: it is a once-per-lifetime warning, not a per-queue one.</p>
+<code>no_playback_backend</code> guard never resets: it is a once-per-lifetime warning, not a per-queue one.</p>
 <p>Shuffle mode honors the same failure bounds: a shuffled pick excludes tracks whose
 uri already failed this queue, and when nothing playable remains — every track failed, or the
-queue is empty and the current track failed — the player stops and speaks <code>queue.finished</code>,
+queue is empty and the current track failed — the player stops and speaks <code>queue_finished</code>,
 the same ending as sequential playback. Repeat mode with at least one good track keeps
 playing. A shut-down player also stops reacting to duck/unduck/cork on every spelling it
 listens on (<code>ovos.common_play.*</code>, the <code>ovos.audio.output.*</code> duck triggers, and cork's
