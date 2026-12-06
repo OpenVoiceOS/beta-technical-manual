@@ -2287,7 +2287,7 @@ messages) is on <strong><a href="../ovos-media-pipeline/">ovos-media OCP Pipelin
 parses <code>--help</code> and <code>--version</code> and exits before starting the daemon or touching any socket.</p>
 <p>Key modules:</p>
 <ul>
-<li><code>ovos_media/player/__init__.py</code>: <code>OCPMediaPlayer</code>, the player state machine (playlist, track history, playback/media/loop state)</li>
+<li><code>ovos_media/player/__init__.py</code>: <code>OCPMediaPlayer</code>, the player state machine (playlist, track history, playback/media/loop state). It combines mixins from <code>player/events.py</code> (backend events), <code>player/policy.py</code> (queue selection) and <code>player/handlers.py</code> (bus request handlers)</li>
 <li><code>ovos_media/catalog/catalog.py</code>: <code>MediaCatalog</code> (aliased <code>OCPMediaCatalog</code> for back-compat, instantiated as the player's <code>self.media</code>) — a plain object with no bus subscriptions of its own, holding only the liked-songs store and search-results playlist</li>
 <li>
 <p><code>ovos_media/skill.py</code>: <code>OCPVoiceSkill</code>, an <code>OVOSCommonPlaybackSkill</code> subclass constructed separately from the player and given a reference to its catalog — the actual voice front-end, registering the now-playing intents and the liked-songs <code>@ocp_search</code></p>
@@ -2299,7 +2299,7 @@ parses <code>--help</code> and <code>--version</code> and exits before starting 
 <p><code>ovos_media/player/__init__.py</code>: pushes player state only through <code>ovos.common_play.*</code> bus broadcasts. It has no in-process <code>GUIInterface</code>; any GUI, <code>ovos-control-panel</code> included, is an outboard bus client</p>
 </li>
 <li>
-<p><code>ovos_media/mpris.py</code>: MPRIS integration</p>
+<p><code>ovos_media/mpris/</code>: MPRIS integration (<code>manager.py</code>, <code>exporter.py</code>, <code>loop.py</code>)</p>
 </li>
 </ul>
 <h3 id="available-media-backend-plugins">Available Media Backend Plugins<a class="headerlink" href="#available-media-backend-plugins" title="Permanent link">&para;</a></h3>

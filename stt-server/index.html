@@ -1915,6 +1915,11 @@ imports that symbol fails to start on the 2.x SDK. This server <em>serves</em> M
 <td>Raw audio bytes in the body (query: <code>lang</code>, <code>sample_rate</code> default <code>16000</code>, <code>sample_width</code> default <code>2</code>) → plain‑text transcript. With <code>lang=auto</code>, language is detected first.</td>
 </tr>
 <tr>
+<td><code>/stt/json</code></td>
+<td>POST</td>
+<td>JSON body <code>{audio_b64, lang, sample_rate, sample_width}</code> → JSON <code>{text, lang}</code>. HTTP 400 for empty or bad base64. UTCP clients call this endpoint.</td>
+</tr>
+<tr>
 <td><code>/lang_detect</code></td>
 <td>POST</td>
 <td>Raw audio bytes (query: <code>valid_langs</code>) → JSON <code>{ "lang": "en", "conf": 0.83 }</code>.</td>
@@ -2040,8 +2045,9 @@ which logs it as deprecated, but never reaches this plugin.</p>
 its built-in default and posts your audio to a public server on the internet. There is no
 error to notice.</p>
 </div>
-<p>The singular <code>url</code> key (a single string or a list) is also accepted as an alias for <code>urls</code>,
-and takes precedence over <code>urls</code> when both are set. The optional <code>user_agent</code> (STT client and
+<p>The STT client also accepts the singular <code>url</code> key (a single string or a list) as an alias
+for <code>urls</code>. It takes precedence over <code>urls</code> when both are set. The lang-detect classifier
+reads <code>urls</code> only. The optional <code>user_agent</code> (STT client and
 lang-detect classifier alike) overrides the request <code>User-Agent</code> sent to servers. It defaults
 to the standard OVOS client UA.</p>
 <div class="admonition warning">
