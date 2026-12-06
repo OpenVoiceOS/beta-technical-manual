@@ -1704,14 +1704,20 @@ variable or bus configuration:</p>
 <tr>
 <td>modernize</td>
 <td><code>OVOS_BUS_MODERNIZE</code></td>
-<td><code>modernize</code></td>
+<td><code>websocket.modernize</code></td>
 <td>a received <strong>legacy</strong> topic is also locally re-dispatched under its <code>ovos.*</code> counterpart</td>
 </tr>
 <tr>
 <td>emit_legacy</td>
 <td><code>OVOS_BUS_EMIT_LEGACY</code></td>
-<td><code>emit_legacy</code></td>
+<td><code>websocket.emit_legacy</code></td>
 <td>a received <strong><code>ovos.*</code></strong> topic is also locally re-dispatched under its legacy counterpart. When it is off, the client also sends no legacy wire twin and no <code>.intent</code> wire twin</td>
+</tr>
+<tr>
+<td>wire_legacy_twins</td>
+<td><code>OVOS_BUS_WIRE_LEGACY_TWINS</code></td>
+<td><code>websocket.wire_legacy_twins</code></td>
+<td>a canonical emit of a mapped topic also sends its legacy wire twin. It has an effect only when <code>emit_legacy</code> is on, and it does not gate the <code>.intent</code> wire twin</td>
 </tr>
 </tbody>
 </table>
@@ -1756,8 +1762,8 @@ spelling. Config-gated, on by default. Test rigs get the same behavior from <cod
 <p class="admonition-title">The bridge is scheduled for removal</p>
 <p><a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/272">ovos-bus-client#272</a> is an
 open kill-switch pull request that deletes the bridge entirely: after it merges,
-clients speak <code>ovos.*</code> spec topics and nothing else, and setting the <code>modernize</code> /
-<code>emit_legacy</code> flags raises <code>RuntimeError</code>. Its stated merge condition is a fleet
+clients speak <code>ovos.*</code> spec topics and nothing else, and a client that starts with the
+<code>modernize</code> or <code>emit_legacy</code> flag explicitly enabled raises <code>RuntimeError</code>. Its stated merge condition is a fleet
 already upgraded to spec topics. Migrate remote consumers to the spec names ahead of
 it.</p>
 </div>

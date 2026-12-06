@@ -1873,9 +1873,13 @@ updates) and treated as <strong>broken</strong>, in the sense that no active dev
 on it. It stays around solely so devices that already have it (Mark 2s shipped via the
 <a href="../ovos-installer/"><code>ovos-installer</code></a>) keep a working screen.</p>
 <p>A ground-up replacement, the <strong>GUI adapter rework</strong>, formalized as spec
-<strong>OVOS-GUI-1</strong>, fixes this. The <code>ovos-gui</code> part is merged to <code>dev</code> and ships in alpha
-releases. The OPM base class and the legacy adapter are not merged. No stable release
-contains the rework, so do not plan a product around it. See
+<strong>OVOS-GUI-1</strong>, fixes this. The <code>ovos-gui</code> part is merged to <code>dev</code> and ships in the
+<code>ovos-gui</code> 1.6.0a1 alpha. That alpha fails at import, because it imports
+<code>OVOSGUIAdapterFactory</code> from <code>ovos-plugin-manager</code>, and no release of that package
+contains it (<a href="https://github.com/OpenVoiceOS/ovos-gui/issues/145">ovos-gui#145</a>). The OPM
+base class is not merged. The legacy adapter subclasses that base class, and its
+<code>session_id</code> conformance is not merged. No stable release contains the rework, so do not
+plan a product around it. See
 <a href="../gui-adapters/">GUI Adapter Plugins</a> for the technical design.</p>
 <h2 id="practical-recommendation">Practical recommendation<a class="headerlink" href="#practical-recommendation" title="Permanent link">&para;</a></h2>
 <p>If you are shipping a device with a screen:</p>
@@ -1894,10 +1898,12 @@ contains the rework, so do not plan a product around it. See
 <p>The GUI adapter rework spans several repositories. The rework is not usable until the
 base class and the router ship:</p>
 <ul>
-<li><a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/pull/377">ovos-plugin-manager#377</a>: <code>AbstractGUIPlugin</code> base class</li>
+<li><a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/pull/377">ovos-plugin-manager#377</a>: <code>AbstractGUIPlugin</code> base class (open)</li>
+<li><a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/pull/475">ovos-plugin-manager#475</a>: GUI-1 adapter hooks (open)</li>
+<li><a href="https://github.com/OpenVoiceOS/ovos-gui/issues/145">ovos-gui#145</a>: <code>ovos-gui</code> 1.6.0a1 imports <code>OVOSGUIAdapterFactory</code>, which no <code>ovos-plugin-manager</code> contains (open)</li>
 <li><a href="https://github.com/OpenVoiceOS/ovos-gui/pull/112">ovos-gui#112</a>: adapter/template rework (merged, in alphas)</li>
 <li><a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/238">ovos-bus-client#238</a>: GUI-1-conformant wire shapes (merged)</li>
-<li><a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/pull/3">ovos-legacy-mycroft-gui-plugin#3</a>: legacy adapter conforming to the session_id-only contract</li>
+<li><a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/pull/3">ovos-legacy-mycroft-gui-plugin#3</a>: legacy adapter conforming to the session_id-only contract (open)</li>
 </ul>
 <h2 id="gui-generations-at-a-glance">GUI generations at a glance<a class="headerlink" href="#gui-generations-at-a-glance" title="Permanent link">&para;</a></h2>
 <table>

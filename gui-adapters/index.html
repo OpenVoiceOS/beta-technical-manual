@@ -1916,7 +1916,7 @@ legacy adapter ships a concrete module-level <code>any_client_connected()</code>
 <thead>
 <tr>
 <th>Repo</th>
-<th>PyPI package</th>
+<th>PyPI release</th>
 <th>Entry-point name</th>
 <th>Class</th>
 <th>Description</th>
@@ -1925,14 +1925,14 @@ legacy adapter ships a concrete module-level <code>any_client_connected()</code>
 <tbody>
 <tr>
 <td><code>ovos-legacy-mycroft-gui-plugin</code></td>
-<td><code>ovos-legacy-mycroft-gui-plugin</code></td>
+<td>not on PyPI</td>
 <td><code>ovos-legacy-mycroft-gui</code></td>
 <td><code>LegacyMycoftGuiPlugin</code></td>
 <td>Tornado WebSocket to Qt / mycroft-gui clients, also runs <code>HomescreenManager</code></td>
 </tr>
 <tr>
 <td><code>ovos-gui-plugin-ag-ui</code></td>
-<td><code>ovos-gui-plugin-ag-ui</code></td>
+<td>not on PyPI</td>
 <td><code>ovos-gui-plugin-ag-ui</code></td>
 <td><code>AgUiGuiPlugin</code></td>
 <td>ag-ui protocol adapter: renders GUI state/template events as ag-ui SSE events for ag-ui / CopilotKit frontends</td>
@@ -1971,10 +1971,11 @@ architecture described here.</p>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="s2">&quot;my-terminal-gui&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_package:TerminalGUIPlugin&quot;</span>
 </span></code></pre></div>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p>Adapter configuration is expected to live under a <code>gui.adapters.&lt;entry-point-name&gt;</code> key in
-<a href="../config/"><code>mycroft.conf</code></a>, following the existing <code>get_plugin_config()</code> convention used by
-other OPM plugin types. It is expected to be passed as the <code>config</code> dict to the adapter's <code>__init__</code>. No released code
-fixes this exact key path. Treat it as illustrative:</p>
+<p><code>ovos-gui</code> 1.6.0a1 reads the <code>gui.adapters</code> section of <a href="../config/"><code>mycroft.conf</code></a> and gives
+the whole section to <code>OVOSGUIAdapterFactory.create_all()</code>. That factory exists only in unmerged
+<code>ovos-plugin-manager</code> pull requests, so no released code fixes how each adapter gets its own
+<code>config</code> dict. The expected key is <code>gui.adapters.&lt;entry-point-name&gt;</code>, which follows the
+<code>get_plugin_config()</code> convention of other OPM plugin types. Treat it as illustrative:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;gui&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">&quot;adapters&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1986,20 +1987,17 @@ fixes this exact key path. Treat it as illustrative:</p>
 </span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>The shipped legacy adapter, however, reads concrete config rather than the
-<code>gui.adapters.*</code> path. It consumes the top-level <code>[gui_websocket]</code> section via <code>ovos_config</code>
-(<code>host</code> default <code>127.0.0.1</code>, <code>base_port</code> default <code>18181</code>, <code>route</code> default <code>/gui</code>) and
-<code>gui.default_qt_version</code> (default <code>5</code>):</p>
+<p>The legacy adapter on <code>master</code> also reads the top-level <code>gui_websocket</code> section through
+<code>ovos_config</code>. When that section is absent, the defaults are <code>host</code> <code>0.0.0.0</code>, <code>base_port</code>
+<code>18181</code>, <code>route</code> <code>/gui</code> and <code>ssl</code> <code>false</code>. It reads <code>default_qt_version</code> (default <code>5</code>) from
+its own adapter <code>config</code> dict:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;gui_websocket&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;127.0.0.1&quot;</span><span class="p">,</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0.0.0.0&quot;</span><span class="p">,</span>
 </span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="nt">&quot;base_port&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">18181</span><span class="p">,</span>
 </span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="nt">&quot;route&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/gui&quot;</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">  </span><span class="nt">&quot;gui&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span><span class="nt">&quot;default_qt_version&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="p">}</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="p">}</span>
 </span></code></pre></div>
 <h2 id="multi-modal-rendering">Multi-modal rendering<a class="headerlink" href="#multi-modal-rendering" title="Permanent link">&para;</a></h2>
 <p>With two adapters installed (e.g. legacy Qt and ag-ui), every display event is dispatched
