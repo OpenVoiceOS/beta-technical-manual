@@ -60,8 +60,11 @@ matching pip flag for externally-managed environments.
 
 The `constraints` file bounds allowed versions — its entries are compatible **ranges**
 (`>=x,<y`), not exact pins, so it constrains what may be installed rather than fixing it. The
-packages it lists are also treated as **protected**: `ovos.pip.uninstall` refuses to remove a
-package named there.
+packages it lists are also **protected**: `ovos.pip.uninstall` refuses to remove a package
+named there. Six packages are always protected: `ovos-core`, `ovos-utils`,
+`ovos-plugin-manager`, `ovos-config`, `ovos-bus-client` and `ovos-workshop`. When the installer
+cannot read a complete protected list (the fetch fails, the text is not a constraints file, the
+file includes another file, or it has no requirement line), it refuses the uninstall.
 
 !!! note "Uninstall protection is an accident guard, not a security control"
     The protected list stops a request from removing OVOS's own components by name. It is not a
@@ -137,14 +140,15 @@ After a successful skill installation, the installer reloads the `ovos_plugin_ma
 
 ## InstallError Types
 
-If an installation fails, an error message is emitted. Possible errors include:
+If a request fails, the installer replies on the `.failed` topic. The `error` field holds the
+text of an `InstallError` member, and the `detail` field holds the end of the pip or uv output:
 
-| Error Code | Meaning |
-|---|---|
-| `DISABLED` | The installer is disabled in the configuration. |
-| `PIP_ERROR` | The underlying pip/uv process returned a non-zero exit code. |
-| `BAD_URL` | A provided URL failed validation. |
-| `NO_PKGS` | The package list was empty. |
+| `InstallError` | `error` text | Meaning |
+|---|---|---|
+| `DISABLED` | `pip disabled in mycroft.conf` | The installer is disabled in the configuration. |
+| `PIP_ERROR` | `error in pip subprocess` | The pip or uv process returned a non-zero exit code. |
+| `BAD_URL` | `skill url validation failed` | A provided URL failed validation. |
+| `NO_PKGS` | `no packages to install` | The package list was empty. |
 
 ---
 **Read next:** [Speech Service](speech-service.md) · [Concepts Overview](concepts-overview.md)

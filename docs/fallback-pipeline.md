@@ -18,7 +18,7 @@ The **Fallback Pipeline** in **OpenVoiceOS (OVOS)** manages how fallback skills 
 !!! note "How the spec frames it"
     A **fallback skill** declares no intent patterns. Instead it receives the raw utterance at query time and decides for itself whether it can respond (FALLBACK-1 §2). This is the right pattern for open-domain QA, LLM completions, and any coverage that cannot be modelled as a grammar.
 
-    The plugin builds an ordered handler pool from each skill's registered `priority` and the session preference `session.fallback_handlers` (FALLBACK-1 §4; `ovos-core` orders purely by registered `priority` and does not consult `session.fallback_handlers`). It queries pool members one at a time via `ovos.skills.fallback.ping` / `.pong`, and returns a `Match` for the first willing skill. The spec names this the **reserved `intent_name` `fallback`** (PIPELINE-1 §7.3). In `ovos-core` the `Match` carries the `match_type` `ovos.skills.fallback.{skill_id}.request` and no `intent_name`. If the pool is exhausted it returns `None`, and the orchestrator emits `ovos.intent.unmatched`.
+    The plugin builds an ordered handler pool from each skill's registered `priority` and the session preference `session.fallback_handlers` (FALLBACK-1 §5; `ovos-core` orders only by registered `priority` and does not read `session.fallback_handlers`). It sends one broadcast `ovos.fallback.ping` to the whole pool, collects `ovos.fallback.pong` replies, and returns a `Match` for the willing skill that ranks highest in pool order (FALLBACK-1 §6). `ovos-core` uses the topics `ovos.skills.fallback.ping` and `ovos.skills.fallback.pong`. The spec names this the **reserved `intent_name` `fallback`** (PIPELINE-1 §7.3). In `ovos-core` the `Match` carries the `match_type` `ovos.skills.fallback.{skill_id}.request` and no `intent_name`. If the pool is exhausted it returns `None`, and the orchestrator emits `ovos.intent.unmatched`.
 
     The high/medium/low stages below are one fallback plugin loaded at several pipeline positions, each restricted to a `priority` range (FALLBACK-1 §8.2).
 
@@ -162,7 +162,7 @@ This lets you customize fallback behavior for your skill ecosystem.
 | `ovos.skills.fallback.deregister` | `handle_deregister_fallback` |
 | `ovos.skills.fallback.ping` | Skill-side: `_handle_fallback_ack` replies with `ovos.skills.fallback.pong` |
 | `ovos.skills.fallback.pong` | Service-side: `handle_ack` collects a skill's `can_handle` reply |
-| `ovos.skills.fallback.{skill_id}.request` | Skill-side: `_handle_fallback_request` actually runs the winning skill's fallback handlers |
+| `ovos.skills.fallback.{skill_id}.request` | Skill-side: `_handle_fallback_request` runs the fallback handler of the winning skill |
 
 ### Which skill a registration acts on
 

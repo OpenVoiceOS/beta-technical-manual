@@ -17,11 +17,11 @@ OpenVoiceOS (OVOS) is best understood as a **voice operating system**, not a
 single voice-assistant program. A voice assistant is a *product* that answers
 questions. A voice OS is a *platform*: it defines the boundary between what you
 say and what runs, arbitrates which application handles each utterance, and
-carries conversation state across turns. The orchestrator's
-`match(utterances, lang, message) → Match` contract is the stable integration
+carries conversation state across turns. The pipeline-plugin
+contract `match(utterances, lang, session) → Match` (OVOS-PIPELINE-1 §4) is the stable integration
 surface that lets third-party skills and plugins build against OVOS without
-knowing about each other. See the
-[Formal Specifications](architecture-specs.md).
+knowing about each other. In `ovos-core` the third argument is the bus `Message`, which carries
+the session. See the [Formal Specifications](architecture-specs.md).
 
 ## High-Level Flow
 
