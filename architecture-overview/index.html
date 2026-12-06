@@ -1795,11 +1795,11 @@ repository.</p>
 single voice-assistant program. A voice assistant is a <em>product</em> that answers
 questions. A voice OS is a <em>platform</em>: it defines the boundary between what you
 say and what runs, arbitrates which application handles each utterance, and
-carries conversation state across turns. The orchestrator's
-<code>match(utterances, lang, message) → Match</code> contract is the stable integration
+carries conversation state across turns. The pipeline-plugin
+contract <code>match(utterances, lang, session) → Match</code> (OVOS-PIPELINE-1 §4) is the stable integration
 surface that lets third-party skills and plugins build against OVOS without
-knowing about each other. See the
-<a href="../architecture-specs/">Formal Specifications</a>.</p>
+knowing about each other. In <code>ovos-core</code> the third argument is the bus <code>Message</code>, which carries
+the session. See the <a href="../architecture-specs/">Formal Specifications</a>.</p>
 <h2 id="high-level-flow">High-Level Flow<a class="headerlink" href="#high-level-flow" title="Permanent link">&para;</a></h2>
 <p><img alt="Diagram: an utterance flowing from microphone input through wake word, STT, the intent pipeline, skill execution, TTS, and audio/GUI output" src="../img/Full%20flow.jpeg" /></p>
 <p>The diagram above illustrates how a user utterance moves through the system:</p>
