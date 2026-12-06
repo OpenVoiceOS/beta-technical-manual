@@ -173,8 +173,9 @@ The technical parsers for numbers, dates, and spoken language names are separate
 These are rule-driven per language. Contribute fixes upstream to the respective repository so
 every install benefits. Local edits to an installed package do not persist across upgrades.
 Each language gets its own module, named `numbers_<code>.py` in `ovos-number-parser`
-(for example `numbers_pt.py`) and `dates_<code>.py` in `ovos-date-parser`
-(for example `dates_pt.py`); adding one is how you give a new language cardinal/ordinal
+(for example `numbers_de.py`) and `dates_<code>.py` in `ovos-date-parser`
+(for example `dates_pt.py`). A language with no number module, such as Portuguese, gets its number
+words from `numtag.spell` ([language list](https://github.com/OpenVoiceOS/ovos-number-parser/blob/dev/docs/languages.md)); adding one is how you give a new language cardinal/ordinal
 pronunciation, number extraction, or date/time parsing instead of falling back to the generic
 implementation. See [Adding a New Language](lang-support.md#adding-a-new-language) for the
 full path from a missing language to a released one.
