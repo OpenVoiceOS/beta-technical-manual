@@ -22,8 +22,8 @@
 |---|---|---|
 | `lang` | `str` | BCP-47 language of the current request |
 | `core_lang` | `str` | Default configured language |
-| `secondary_langs` | `list` | Configured secondary languages |
-| `native_langs` | `list` | `core_lang` + `secondary_langs` |
+| `secondary_langs` | `list` | Configured secondary languages, standardized, each once, without `core_lang` |
+| `native_langs` | `list` | `core_lang` + `secondary_langs`, in no fixed order |
 | `location` | `dict` | Location preferences |
 | `location_pretty` | `str` | City name |
 | `location_timezone` | `str` | Timezone code |
@@ -200,7 +200,9 @@ available.
 |---|---|
 | `mycroft.stop` | Global stop broadcast, cease all activity for the inbound session |
 | `{skill_id}.stop` | Skill-directed stop, cease the stoppable activity for the inbound session |
-| `{skill_id}.stop.ping` | Check if the skill can stop. The base class answers with `{skill_id}.stop.response` carrying whether it can handle the stop |
+| `ovos.stop.ping` | Stop cascade poll (OVOS-STOP-1 §4.2). The base class answers with `ovos.stop.pong`, data `{"skill_id": ..., "can_handle": <can_stop()>}` |
+| `{skill_id}.stop.ping` | Per-skill twin of `ovos.stop.ping`, for cores that emit only this topic. Same answer. One poll round gets one pong |
+| `ovos.converse.ping`, `{skill_id}.converse.ping` | Converse poll. A skill with no `can_converse` method declines at once. A `ConversationalSkill` answers with its `can_converse` decision |
 | `{skill_id}.converse.get_response` | Feed user response to `get_response` |
 | `mycroft.skill.enable_intent` | Enable a disabled intent (the bus-facing counterpart to calling `self.enable_intent(intent_name)` from Python) |
 | `mycroft.skill.disable_intent` | Disable an active intent (the bus-facing counterpart to calling `self.disable_intent(intent_name)` from Python) |

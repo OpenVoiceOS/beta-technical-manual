@@ -57,8 +57,10 @@ OVOSSkill                             ovos_workshop/skills/ovos.py
 ├── OVOSCommonPlaybackSkill           ovos_workshop/skills/common_play.py
 │   └── OVOSGameSkill                 ovos_workshop/skills/game_skill.py
 │       └── ConversationalGameSkill   ovos_workshop/skills/game_skill.py
+│           (also derives from ConversationalSkill)
 ├── UniversalSkill                    ovos_workshop/skills/auto_translatable.py
 │   └── UniversalFallback             ovos_workshop/skills/auto_translatable.py
+│       (also derives from FallbackSkill)
 └── OVOSAbstractApplication           ovos_workshop/app.py
     (not loaded by ovos-core itself - used by things that run alongside it,
      e.g. ovos-persona's PersonaService and the OCP media player)
