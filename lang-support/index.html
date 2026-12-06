@@ -1704,9 +1704,10 @@ and plugin steps from there.</p>
    <a href="https://github.com/OpenVoiceOS/ovos-number-parser">ovos-number-parser</a> and
    <a href="https://github.com/OpenVoiceOS/ovos-date-parser">ovos-date-parser</a>. Each language gets its
    own module, following the existing naming convention: <code>numbers_&lt;code&gt;.py</code> in
-   <code>ovos-number-parser</code> (for example <code>numbers_pt.py</code>, <code>numbers_de.py</code>) and <code>dates_&lt;code&gt;.py</code> in
+   <code>ovos-number-parser</code> (for example <code>numbers_de.py</code>) and <code>dates_&lt;code&gt;.py</code> in
    <code>ovos-date-parser</code> (for example <code>dates_pt.py</code>, <code>dates_de.py</code>). <strong>Deliverable:</strong> a
-   <code>numbers_&lt;code&gt;.py</code> and/or <code>dates_&lt;code&gt;.py</code> module, wired into that repo's dispatch table.</p>
+   <code>numbers_&lt;code&gt;.py</code> and/or <code>dates_&lt;code&gt;.py</code> module, wired into that repo's dispatch table. A language with no number module, such as Portuguese,
+   gets its number words from <code>numtag.spell</code> (<a href="https://github.com/OpenVoiceOS/ovos-number-parser/blob/dev/docs/languages.md">language list</a>).</p>
 </li>
 <li>
 <p><strong>Add STT/TTS coverage.</strong> Configure a working STT and TTS plugin for the language (see

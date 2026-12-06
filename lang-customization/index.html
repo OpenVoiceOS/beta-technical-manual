@@ -1599,8 +1599,9 @@ is normative.</p>
 <p>These are rule-driven per language. Contribute fixes upstream to the respective repository so
 every install benefits. Local edits to an installed package do not persist across upgrades.
 Each language gets its own module, named <code>numbers_&lt;code&gt;.py</code> in <code>ovos-number-parser</code>
-(for example <code>numbers_pt.py</code>) and <code>dates_&lt;code&gt;.py</code> in <code>ovos-date-parser</code>
-(for example <code>dates_pt.py</code>); adding one is how you give a new language cardinal/ordinal
+(for example <code>numbers_de.py</code>) and <code>dates_&lt;code&gt;.py</code> in <code>ovos-date-parser</code>
+(for example <code>dates_pt.py</code>). A language with no number module, such as Portuguese, gets its number
+words from <code>numtag.spell</code> (<a href="https://github.com/OpenVoiceOS/ovos-number-parser/blob/dev/docs/languages.md">language list</a>); adding one is how you give a new language cardinal/ordinal
 pronunciation, number extraction, or date/time parsing instead of falling back to the generic
 implementation. See <a href="../lang-support/#adding-a-new-language">Adding a New Language</a> for the
 full path from a missing language to a released one.</p>
