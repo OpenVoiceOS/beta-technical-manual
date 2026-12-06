@@ -22,7 +22,7 @@ The `SkillManager` is a core component of `ovos-core`. It is a daemon `Thread` t
     - `SkillManager.load_plugin_skills()`: [`ovos_core/skill_manager.py`](https://github.com/OpenVoiceOS/ovos-core/blob/dev/ovos_core/skill_manager.py). It loads discovered skills via `PluginSkillLoader` (from `ovos_workshop.skill_launcher`). It applies each skill's `RuntimeRequirements` (`network_before_load` / `internet_before_load`) as the connectivity gate. A skill whose loader reports a failed load stays tracked, and the manager does not retry it. A skill whose load raises before a loader exists backs off: the first retry waits 30 s, and each next wait doubles, up to 15 minutes. `load_plugin_skills()` returns `True` only when at least one skill finished loading.
 
 
-    - `SkillManager._sync_skill_loading_state()`: [`ovos_core/skill_manager.py`](https://github.com/OpenVoiceOS/ovos-core/blob/dev/ovos_core/skill_manager.py). It queries connectivity (via `ovos.PHAL.internet_check` / GUI state) and emits `mycroft.network.connected` / `mycroft.internet.connected`. `load_plugin_skills()` applies the gate on every call. When `skills.use_deferred_loading` is off, the manager does not set the connectivity events, so that path skips skills that need the network or the internet.
+    - `SkillManager._sync_skill_loading_state()`: [`ovos_core/skill_manager.py`](https://github.com/OpenVoiceOS/ovos-core/blob/dev/ovos_core/skill_manager.py). It queries connectivity (via `ovos.PHAL.internet_check` / GUI state) and emits `mycroft.network.connected` / `mycroft.internet.connected`. `load_plugin_skills()` applies the gate on every call. When `skills.use_deferred_loading` is off, the startup load and the 30 s re-scan pass `network=True` and `internet=True`, so the gate passes every skill. A direct call to `load_plugin_skills()` with no arguments reads the connectivity events. The manager does not set these events when deferred loading is off, so that call skips skills that need the network or the internet.
     
 
 ## Skill Discovery
@@ -118,7 +118,7 @@ speak for every loaded pipeline.
 
 ## Settings File Watcher
 
-When enabled, a `FileWatcher` monitors `~/.config/mycroft/skills/*/settings.json`. Any change emits:
+When the `SkillManager` starts with `enable_file_watcher=True`, a `FileWatcher` monitors the `skills/` folder under the XDG config path (`~/.config/mycroft/skills/` by default). A change to a `settings.json` file in a skill folder emits:
 
 ```text
 ovos.skills.settings_changed  {skill_id: "..."}
@@ -133,6 +133,9 @@ ovos.skills.settings_changed  {skill_id: "..."}
 | `skillmanager.activate` | `activate_skill` |
 | `skillmanager.deactivate` | `deactivate_skill` |
 | `skillmanager.keep` | `deactivate_except` |
+| `skillmanager.rescan` | `handle_rescan_request` (the response carries the loaded skill ids in `loaded`) |
+| `ovos.skills.install.complete`, `ovos.pip.install.complete` | `handle_install_complete` (reloads upgraded skills and loads new skills) |
+| `ovos.skills.uninstall.complete`, `ovos.pip.uninstall.complete` | `handle_uninstall_complete` (unloads skills that discovery no longer returns) |
 | `mycroft.network.connected` | `handle_network_connected` \* |
 | `mycroft.internet.connected` | `handle_internet_connected` \* |
 | `mycroft.gui.available` | `handle_gui_connected` \* |
@@ -142,7 +145,7 @@ ovos.skills.settings_changed  {skill_id: "..."}
 
 \* The six connectivity events are subscribed **only** when deferred loading is on, which it
 is not by default. On a stock install nothing is listening on them, so emitting one changes
-nothing. The four `skillmanager.*` events above are always subscribed.
+nothing. The `skillmanager.*` events and the installer events above are always subscribed.
 
 ---
 **Read next:** [Intent Service](intent-service.md) · [Skill Installer](skill-installer.md)

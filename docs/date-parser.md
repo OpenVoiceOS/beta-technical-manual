@@ -17,7 +17,7 @@ extract_datetime("remind me next friday at 3pm", lang="en")
 nice_time(datetime(2024, 1, 1, 15, 0), lang="en")   # "three o'clock"
 ```
 
-Every function takes an explicit `lang` (BCP-47 code). The readers `extract_datetime` and `extract_duration` go through the `chronologia` library for every language in the set `CHRONOLOGIA_LOCALES`. For a language outside that set, `extract_datetime` falls back to the [dateparser](https://dateparser.readthedocs.io/en/latest/) library, and `extract_duration` returns `(None, text)`. Only the `nice_*` writers are local to `ovos-date-parser`. For a language with no implementation they raise `NotImplementedError`, except `nice_day`, `nice_month` and `nice_weekday`, which return English.
+Every function takes an explicit `lang` (BCP-47 code). The readers `extract_datetime` and `extract_duration` go through the `chronologia` library for every language in the set `CHRONOLOGIA_LOCALES`. For a language outside that set, `extract_datetime` falls back to the [dateparser](https://dateparser.readthedocs.io/en/latest/) library, and `extract_duration` returns `(None, text)`. The `nice_*` writers are in `ovos-date-parser`. For some languages and shapes, such as clock times in English, Kabyle and Portuguese, a writer gets its text from `chronologia.spoken` (`ovos_date_parser/_delegate.py`). For a language with no writer, the writers raise `NotImplementedError`, except `nice_day`, `nice_month` and `nice_weekday`, which return English.
 
 `ovos-date-parser` also re-exports `extract_timespan` and `explain` from `chronologia`, the reckoning core (astronomical dates, calendars, eras, cycles).
 
@@ -64,49 +64,21 @@ For a language outside the set, `extract_datetime` uses [dateparser](https://dat
 
 **Format**
 
-In the table, "yes" means a language-specific implementation. "WIP" means an imperfect, usually language-agnostic placeholder. `nice_relative_time` is WIP for every listed language except `eu`, which has a full implementation.
+The `nice_*` writers support 40 languages. This command prints the set:
 
-| Language | `nice_date`<br>`nice_date_time`<br>`nice_day` <br>`nice_weekday` <br>`nice_month` <br>`nice_year` <br>`get_date_strings` | `nice_time` | `nice_relative_time` | `nice_duration` |
-|----------|--------------------------------------------------------------------------------------------------------------------------|-------------|----------------------|-----------------|
-| pt       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| es       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| fr       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| it       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| de       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| nl       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| da       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| kab      | yes                                                                                                                        | yes           | WIP                   | yes               |
-| an       | yes                                                                                                                        | yes           | no                    | no                |
-| ar       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| ast      | yes                                                                                                                        | yes           | WIP                   | yes               |
-| az       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| bg       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| ca       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| cs       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| el       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| en       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| et       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| eu       | yes                                                                                                                        | yes           | yes                    | yes               |
-| fa       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| fi       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| fy       | yes                                                                                                                        | yes           | no                    | no                |
-| gl       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| he       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| hr       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| hu       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| id       | no                                                                                                                         | yes           | WIP                   | yes               |
-| ms       | no                                                                                                                         | yes           | WIP                   | yes               |
-| nb/no    | yes                                                                                                                        | yes           | WIP                   | yes               |
-| nn       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| oc       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| pl       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| ro       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| ru       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| sk       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| sl       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| sv       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| tr       | yes                                                                                                                        | yes           | WIP                   | yes               |
-| uk       | yes                                                                                                                        | yes           | WIP                   | yes               |
+```bash
+python -c "from ovos_date_parser.common import _WRITER_LANGS; print(' '.join(sorted(_WRITER_LANGS)))"
+```
+
+A tag goes to the closest writer language, so `pt-BR` uses the `pt` writer and `no` uses the `nb` writer. Most writers supply every `nice_*` function and `get_date_strings`. These languages are the exceptions:
+
+| Language | Writer status |
+|---|---|
+| hi-IN, bn-IN, mwr | No writer. Every `nice_*` function except `nice_day`, `nice_month` and `nice_weekday` raises `NotImplementedError`. |
+| an, fy | `nice_duration` and `nice_relative_time` raise `NotImplementedError`. |
+| id, ms | `nice_date`, `nice_date_time` and `nice_year` raise `NotImplementedError`. |
+
+`nice_relative_time` has a dedicated implementation for `eu` only. The other languages use one shared implementation.
 
 ### If your language is not listed
 
@@ -242,8 +214,8 @@ def get_date_strings(dt, lang, date_format=None, time_format="full"): ...
 `nice_date` speaks a full date (relative to `now` when given, e.g. "tomorrow");
 `nice_date_time` appends the spoken time; `nice_duration` speaks a
 `timedelta`/seconds value; `get_date_strings` returns a dict of display strings
-(for GUIs) rather than speakable prose. Per-language support for these is the
-`nice_date` family column in the Format table above.
+(for GUIs) rather than speakable prose. The **Format** section above gives the
+languages that each function supports.
 
 ---
 **Read next:** [Colors](color-parser.md)

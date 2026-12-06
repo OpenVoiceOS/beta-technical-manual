@@ -83,7 +83,8 @@ Six of these are the ordered chains of [OVOS-TRANSFORM-1](https://github.com/Ope
 ordering, and chaining transformer plugins. `ovos-core`, `ovos-audio`,
 `ovos-dinkum-listener`, HiveMind, and the OVOS TTS/STT servers all build their transformer
 chains from this module rather than keeping their own copies. It exposes one runner class
-per transformer type:
+for each of the six chain types. The runner for typed slots, `TypedSlotsTransformersService`,
+is in `ovos-core` (`ovos_core/transformers.py`):
 
 | Class | Transformer type |
 |---|---|
@@ -173,6 +174,7 @@ the table marks.
 |---|---|---|
 | [Skill](skill-design-guidelines.md) | `opm.skill` | None |
 | [Persona](personas.md) | `opm.plugin.persona` | None |
+| Control panel page | `opm.control_panel.page` | None. The plugin registers a `dict`, typed as `ControlPanelPage` (`ovos_plugin_manager.templates.control_panel`) |
 
 ### Deprecated Types
 

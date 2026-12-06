@@ -95,6 +95,8 @@ The language for an utterance is chosen based on a priority list from message co
 
 The chosen language is validated against `valid_langs` from the message context, or the configured languages when the context has none, using `closest_lang()` (from `ovos_spec_tools`), which tolerates near-matches such as `en` vs `en-us`.
 
+The orchestrator writes the resolved tag to `message.data["lang"]`. It does not change `session.lang`, which stays the same for the full session (OVOS-SESSION-1 §3.2.1). The dispatch message and `ovos.intent.matched` carry the match language in `data["lang"]`.
+
 !!! note "This ordering is the orchestrator's own consolidation"
     OVOS-SESSION-1 §3.2 treats these language signals as *informative* and deliberately does
     **not** mandate a fixed precedence. It warns that `request_lang` is a hint a consumer "MUST
