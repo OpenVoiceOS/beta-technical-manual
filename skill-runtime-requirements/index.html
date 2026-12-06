@@ -2150,6 +2150,10 @@ when a required resource disappears. Only the before-load gate above is active.<
 <td>Declares the skill needs network to work</td>
 </tr>
 <tr>
+<td><code>no_network_fallback</code></td>
+<td>Declares the skill can keep working without network</td>
+</tr>
+<tr>
 <td><code>gui_before_load</code></td>
 <td>Declared, but not read by any consumer in <code>ovos-core</code> — setting it has no effect</td>
 </tr>
@@ -2274,7 +2278,7 @@ With <code>skills.use_deferred_loading: true</code>, requires internet to load.<
 <h2 id="tips-and-caveats">Tips and Caveats<a class="headerlink" href="#tips-and-caveats" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
-<p>If <code>runtime_requirements</code> is not defined, OVOS assumes <strong>internet is required</strong> but <strong>GUI is optional</strong>.</p>
+<p>If <code>runtime_requirements</code> is not defined, OVOS assumes that the skill <strong>requires internet and network</strong> before load and at runtime, and that <strong>GUI is optional</strong>.</p>
 </li>
 <li>
 <p>You can combine different requirements to handle a wide range of usage patterns (e.g., headless servers, embedded devices, smart displays).</p>

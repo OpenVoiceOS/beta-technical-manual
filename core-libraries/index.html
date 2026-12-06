@@ -1605,7 +1605,7 @@ helpers, and skill lifecycle. Covered in the manual under <a href="../workshop-o
 <p>A standalone template-expansion and matching utility for prototyping NLU grammars:
 expands templates with optional phrases (<code>[optional]</code>), alternatives (<code>(choice1|choice2)</code>), and
 slots (<code>{slot_name}</code>), then matches free text against the expansions with <code>simplematch</code> and extracts the slots.
-It scores a match by its literal token count, with no fuzzy matching. It also ships an OPM plugin: the entry point labeled <code>ovos-keyword-template-matcher</code>
+It scores a match by the share of query tokens that the template's literal words cover, with no fuzzy matching. It also ships an OPM plugin: the entry point labeled <code>ovos-keyword-template-matcher</code>
 registers under the <code>opm.transformer.intent</code> group (the pip/PyPI package name is
 <code>keyword-template-matcher</code>, without the prefix) (<code>KeywordTemplateMatcher</code>, an intent
 transformer that hooks intent registration on the bus). Use the library directly when
