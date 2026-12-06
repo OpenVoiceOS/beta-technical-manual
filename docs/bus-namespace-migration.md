@@ -68,8 +68,9 @@ variable or bus configuration:
 
 | Direction | Env var | Config key | Effect |
 |---|---|---|---|
-| modernize | `OVOS_BUS_MODERNIZE` | `modernize` | a received **legacy** topic is also locally re-dispatched under its `ovos.*` counterpart |
-| emit_legacy | `OVOS_BUS_EMIT_LEGACY` | `emit_legacy` | a received **`ovos.*`** topic is also locally re-dispatched under its legacy counterpart. When it is off, the client also sends no legacy wire twin and no `.intent` wire twin |
+| modernize | `OVOS_BUS_MODERNIZE` | `websocket.modernize` | a received **legacy** topic is also locally re-dispatched under its `ovos.*` counterpart |
+| emit_legacy | `OVOS_BUS_EMIT_LEGACY` | `websocket.emit_legacy` | a received **`ovos.*`** topic is also locally re-dispatched under its legacy counterpart. When it is off, the client also sends no legacy wire twin and no `.intent` wire twin |
+| wire_legacy_twins | `OVOS_BUS_WIRE_LEGACY_TWINS` | `websocket.wire_legacy_twins` | a canonical emit of a mapped topic also sends its legacy wire twin. It has an effect only when `emit_legacy` is on, and it does not gate the `.intent` wire twin |
 
 `modernize` acts only on receive, in the process that sets it. `emit_legacy` also controls
 the wire twins, so `emit_legacy=false` stops legacy listeners on other processes from getting
@@ -114,8 +115,8 @@ Two practical rules for authors:
 !!! warning "The bridge is scheduled for removal"
     [ovos-bus-client#272](https://github.com/OpenVoiceOS/ovos-bus-client/pull/272) is an
     open kill-switch pull request that deletes the bridge entirely: after it merges,
-    clients speak `ovos.*` spec topics and nothing else, and setting the `modernize` /
-    `emit_legacy` flags raises `RuntimeError`. Its stated merge condition is a fleet
+    clients speak `ovos.*` spec topics and nothing else, and a client that starts with the
+    `modernize` or `emit_legacy` flag explicitly enabled raises `RuntimeError`. Its stated merge condition is a fleet
     already upgraded to spec topics. Migrate remote consumers to the spec names ahead of
     it.
 

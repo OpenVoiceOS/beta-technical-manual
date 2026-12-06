@@ -161,10 +161,10 @@ def any_client_connected(self) -> bool:
 
 ## Built-in adapters
 
-| Repo | PyPI package | Entry-point name | Class | Description |
+| Repo | PyPI release | Entry-point name | Class | Description |
 |---|---|---|---|---|
-| `ovos-legacy-mycroft-gui-plugin` | `ovos-legacy-mycroft-gui-plugin` | `ovos-legacy-mycroft-gui` | `LegacyMycoftGuiPlugin` | Tornado WebSocket to Qt / mycroft-gui clients, also runs `HomescreenManager` |
-| `ovos-gui-plugin-ag-ui` | `ovos-gui-plugin-ag-ui` | `ovos-gui-plugin-ag-ui` | `AgUiGuiPlugin` | ag-ui protocol adapter: renders GUI state/template events as ag-ui SSE events for ag-ui / CopilotKit frontends |
+| `ovos-legacy-mycroft-gui-plugin` | not on PyPI | `ovos-legacy-mycroft-gui` | `LegacyMycoftGuiPlugin` | Tornado WebSocket to Qt / mycroft-gui clients, also runs `HomescreenManager` |
+| `ovos-gui-plugin-ag-ui` | not on PyPI | `ovos-gui-plugin-ag-ui` | `AgUiGuiPlugin` | ag-ui protocol adapter: renders GUI state/template events as ag-ui SSE events for ag-ui / CopilotKit frontends |
 
 !!! note "`pyhtmx-gui-client` is a client, not an adapter"
     The `pyhtmx-gui-client` repo (PyPI `ovos-pyhtmx-gui-client`, console script `pyhtmx-gui`)
@@ -204,10 +204,11 @@ Register in `pyproject.toml`:
 
 ## Configuration
 
-Adapter configuration is expected to live under a `gui.adapters.<entry-point-name>` key in
-[`mycroft.conf`](config.md), following the existing `get_plugin_config()` convention used by
-other OPM plugin types. It is expected to be passed as the `config` dict to the adapter's `__init__`. No released code
-fixes this exact key path. Treat it as illustrative:
+`ovos-gui` 1.6.0a1 reads the `gui.adapters` section of [`mycroft.conf`](config.md) and gives
+the whole section to `OVOSGUIAdapterFactory.create_all()`. That factory exists only in unmerged
+`ovos-plugin-manager` pull requests, so no released code fixes how each adapter gets its own
+`config` dict. The expected key is `gui.adapters.<entry-point-name>`, which follows the
+`get_plugin_config()` convention of other OPM plugin types. Treat it as illustrative:
 
 ```json
 {
@@ -222,20 +223,17 @@ fixes this exact key path. Treat it as illustrative:
 }
 ```
 
-The shipped legacy adapter, however, reads concrete config rather than the
-`gui.adapters.*` path. It consumes the top-level `[gui_websocket]` section via `ovos_config`
-(`host` default `127.0.0.1`, `base_port` default `18181`, `route` default `/gui`) and
-`gui.default_qt_version` (default `5`):
+The legacy adapter on `master` also reads the top-level `gui_websocket` section through
+`ovos_config`. When that section is absent, the defaults are `host` `0.0.0.0`, `base_port`
+`18181`, `route` `/gui` and `ssl` `false`. It reads `default_qt_version` (default `5`) from
+its own adapter `config` dict:
 
 ```json
 {
   "gui_websocket": {
-    "host": "127.0.0.1",
+    "host": "0.0.0.0",
     "base_port": 18181,
     "route": "/gui"
-  },
-  "gui": {
-    "default_qt_version": 5
   }
 }
 ```

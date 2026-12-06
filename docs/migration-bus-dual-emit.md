@@ -48,15 +48,17 @@ The commit-level history of that bridge:
    [ovos-bus-client#272](https://github.com/OpenVoiceOS/ovos-bus-client/pull/272)
    (not merged to `dev`) deletes the bridge
    entirely: `MessageBusClient` then speaks OVOS-MSG-1 spec topics only, the
-   `emit_legacy`/`modernize`/`intent_reemit_blanket` flags are deleted, and
-   passing them raises `RuntimeError`. Its stated merge condition is a fleet
-   already upgraded.
+   `emit_legacy`/`modernize` flags are deleted from the `websocket` config and
+   the `OVOS_BUS_*` env vars, and a client that starts with one of them
+   explicitly enabled raises `RuntimeError`. Its stated merge condition is a
+   fleet already upgraded.
 
 Migration: move every producer and consumer to `ovos.*` spec topics now,
-while the bridge still covers both spellings. Remove explicit
-`emit_legacy`/`modernize`/`intent_reemit_blanket` arguments from your
-`MessageBusClient` construction so the eventual flag deletion cannot break
-you. The mapping tables (`ovos_spec_tools.MIGRATION_MAP`, `SPEC_TO_LEGACY`)
+while the bridge still covers both spellings. The flags are not
+`MessageBusClient` constructor arguments: they come from the env vars
+`OVOS_BUS_MODERNIZE` / `OVOS_BUS_EMIT_LEGACY` or the config keys
+`websocket.modernize` / `websocket.emit_legacy`. Remove explicit settings of
+them so the eventual flag deletion cannot break you. The mapping tables (`ovos_spec_tools.MIGRATION_MAP`, `SPEC_TO_LEGACY`)
 remain available for migration tooling.
 
 Lifecycle:

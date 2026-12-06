@@ -18,9 +18,13 @@ on it. It stays around solely so devices that already have it (Mark 2s shipped v
 [`ovos-installer`](ovos-installer.md)) keep a working screen.
 
 A ground-up replacement, the **GUI adapter rework**, formalized as spec
-**OVOS-GUI-1**, fixes this. The `ovos-gui` part is merged to `dev` and ships in alpha
-releases. The OPM base class and the legacy adapter are not merged. No stable release
-contains the rework, so do not plan a product around it. See
+**OVOS-GUI-1**, fixes this. The `ovos-gui` part is merged to `dev` and ships in the
+`ovos-gui` 1.6.0a1 alpha. That alpha fails at import, because it imports
+`OVOSGUIAdapterFactory` from `ovos-plugin-manager`, and no release of that package
+contains it ([ovos-gui#145](https://github.com/OpenVoiceOS/ovos-gui/issues/145)). The OPM
+base class is not merged. The legacy adapter subclasses that base class, and its
+`session_id` conformance is not merged. No stable release contains the rework, so do not
+plan a product around it. See
 [GUI Adapter Plugins](gui-adapters.md) for the technical design.
 
 ## Practical recommendation
@@ -42,10 +46,12 @@ If you are shipping a device with a screen:
 The GUI adapter rework spans several repositories. The rework is not usable until the
 base class and the router ship:
 
-- [ovos-plugin-manager#377](https://github.com/OpenVoiceOS/ovos-plugin-manager/pull/377): `AbstractGUIPlugin` base class
+- [ovos-plugin-manager#377](https://github.com/OpenVoiceOS/ovos-plugin-manager/pull/377): `AbstractGUIPlugin` base class (open)
+- [ovos-plugin-manager#475](https://github.com/OpenVoiceOS/ovos-plugin-manager/pull/475): GUI-1 adapter hooks (open)
+- [ovos-gui#145](https://github.com/OpenVoiceOS/ovos-gui/issues/145): `ovos-gui` 1.6.0a1 imports `OVOSGUIAdapterFactory`, which no `ovos-plugin-manager` contains (open)
 - [ovos-gui#112](https://github.com/OpenVoiceOS/ovos-gui/pull/112): adapter/template rework (merged, in alphas)
 - [ovos-bus-client#238](https://github.com/OpenVoiceOS/ovos-bus-client/pull/238): GUI-1-conformant wire shapes (merged)
-- [ovos-legacy-mycroft-gui-plugin#3](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/pull/3): legacy adapter conforming to the session_id-only contract
+- [ovos-legacy-mycroft-gui-plugin#3](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/pull/3): legacy adapter conforming to the session_id-only contract (open)
 
 ## GUI generations at a glance
 
