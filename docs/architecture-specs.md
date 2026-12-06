@@ -78,7 +78,7 @@ is direct:
 | Spec | What it covers |
 |------|----------------|
 | [**OVOS-PIPELINE-1: Utterance Lifecycle and Pipeline**](https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md) | The foundational input/output spec: the `match(utterances, lang, session) → Match` contract, **first-match-wins** ordering, dispatch, and the handler-lifecycle events. |
-| [**OVOS-TRANSFORM-1: Transformer Plugins**](https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md) | The seven ordered chains (audio / utterance / metadata / typed-slots / intent / dialog / tts, §3.1 to §3.7) that enrich or rewrite artifacts at fixed points in the lifecycle. |
+| [**OVOS-TRANSFORM-1: Transformer Plugins**](https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md) | The six ordered chains (audio / utterance / metadata / intent / dialog / tts) that enrich or rewrite artifacts at fixed points in the lifecycle, plus the typed-slots stage (§3.7), which is not a chain. |
 | [**OVOS-CONTEXT-1: Intent Context**](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-context.md) | The decaying, per-session key/value store that **gates** which intents may match across conversational turns. |
 | [**OVOS-CONVERSE-1: Active Handlers and Interactive Response**](https://github.com/OpenVoiceOS/architecture/blob/dev/converse.md) | How a skill stays "active" to intercept follow-ups, and the response window that collects a single follow-up reply. |
 | [**OVOS-STOP-1: Stop Pipeline Plugin**](https://github.com/OpenVoiceOS/architecture/blob/dev/stop-1.md) | How "stop" cascades to the most recently active handler, or triggers a global stop. |
