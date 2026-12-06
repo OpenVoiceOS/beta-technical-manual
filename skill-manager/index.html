@@ -1836,7 +1836,7 @@
 <p><code>SkillManager.load_plugin_skills()</code>: <a href="https://github.com/OpenVoiceOS/ovos-core/blob/dev/ovos_core/skill_manager.py"><code>ovos_core/skill_manager.py</code></a>. It loads discovered skills via <code>PluginSkillLoader</code> (from <code>ovos_workshop.skill_launcher</code>). It applies each skill's <code>RuntimeRequirements</code> (<code>network_before_load</code> / <code>internet_before_load</code>) as the connectivity gate. A skill whose loader reports a failed load stays tracked, and the manager does not retry it. A skill whose load raises before a loader exists backs off: the first retry waits 30 s, and each next wait doubles, up to 15 minutes. <code>load_plugin_skills()</code> returns <code>True</code> only when at least one skill finished loading.</p>
 </li>
 <li>
-<p><code>SkillManager._sync_skill_loading_state()</code>: <a href="https://github.com/OpenVoiceOS/ovos-core/blob/dev/ovos_core/skill_manager.py"><code>ovos_core/skill_manager.py</code></a>. It queries connectivity (via <code>ovos.PHAL.internet_check</code> / GUI state) and emits <code>mycroft.network.connected</code> / <code>mycroft.internet.connected</code>. <code>load_plugin_skills()</code> applies the gate on every call. When <code>skills.use_deferred_loading</code> is off, the manager does not set the connectivity events, so that path skips skills that need the network or the internet.</p>
+<p><code>SkillManager._sync_skill_loading_state()</code>: <a href="https://github.com/OpenVoiceOS/ovos-core/blob/dev/ovos_core/skill_manager.py"><code>ovos_core/skill_manager.py</code></a>. It queries connectivity (via <code>ovos.PHAL.internet_check</code> / GUI state) and emits <code>mycroft.network.connected</code> / <code>mycroft.internet.connected</code>. <code>load_plugin_skills()</code> applies the gate on every call. When <code>skills.use_deferred_loading</code> is off, the startup load and the 30 s re-scan pass <code>network=True</code> and <code>internet=True</code>, so the gate passes every skill. A direct call to <code>load_plugin_skills()</code> with no arguments reads the connectivity events. The manager does not set these events when deferred loading is off, so that call skips skills that need the network or the internet.</p>
 </li>
 </ul>
 </details>
@@ -1924,7 +1924,7 @@ deterministic "training done" signal can watch for that. The manager itself neve
 above) but nothing in core does a <code>wait_for_response</code> on it. A single responder cannot
 speak for every loaded pipeline.</p>
 <h2 id="settings-file-watcher">Settings File Watcher<a class="headerlink" href="#settings-file-watcher" title="Permanent link">&para;</a></h2>
-<p>When enabled, a <code>FileWatcher</code> monitors <code>~/.config/mycroft/skills/*/settings.json</code>. Any change emits:</p>
+<p>When the <code>SkillManager</code> starts with <code>enable_file_watcher=True</code>, a <code>FileWatcher</code> monitors the <code>skills/</code> folder under the XDG config path (<code>~/.config/mycroft/skills/</code> by default). A change to a <code>settings.json</code> file in a skill folder emits:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ovos.skills.settings_changed  {skill_id: &quot;...&quot;}
 </span></code></pre></div>
 <h2 id="bus-events-handled">Bus Events Handled<a class="headerlink" href="#bus-events-handled" title="Permanent link">&para;</a></h2>
@@ -1951,6 +1951,18 @@ speak for every loaded pipeline.</p>
 <tr>
 <td><code>skillmanager.keep</code></td>
 <td><code>deactivate_except</code></td>
+</tr>
+<tr>
+<td><code>skillmanager.rescan</code></td>
+<td><code>handle_rescan_request</code> (the response carries the loaded skill ids in <code>loaded</code>)</td>
+</tr>
+<tr>
+<td><code>ovos.skills.install.complete</code>, <code>ovos.pip.install.complete</code></td>
+<td><code>handle_install_complete</code> (reloads upgraded skills and loads new skills)</td>
+</tr>
+<tr>
+<td><code>ovos.skills.uninstall.complete</code>, <code>ovos.pip.uninstall.complete</code></td>
+<td><code>handle_uninstall_complete</code> (unloads skills that discovery no longer returns)</td>
 </tr>
 <tr>
 <td><code>mycroft.network.connected</code></td>
@@ -1980,7 +1992,7 @@ speak for every loaded pipeline.</p>
 </table>
 <p>* The six connectivity events are subscribed <strong>only</strong> when deferred loading is on, which it
 is not by default. On a stock install nothing is listening on them, so emitting one changes
-nothing. The four <code>skillmanager.*</code> events above are always subscribed.</p>
+nothing. The <code>skillmanager.*</code> events and the installer events above are always subscribed.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../intent-service/">Intent Service</a> · <a href="../skill-installer/">Skill Installer</a>
 <strong>Related:</strong> <a href="../core/">ovos-core Overview</a> · <a href="../skill-structure/">Anatomy of a Skill</a> · <a href="../skill-runtime-requirements/">Runtime Requirements</a></p>

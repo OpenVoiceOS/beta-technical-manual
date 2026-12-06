@@ -1890,6 +1890,7 @@ lifecycle ends in <code>ovos.intent.unmatched</code> instead of a dispatch.</p>
 </li>
 </ol>
 <p>The chosen language is validated against <code>valid_langs</code> from the message context, or the configured languages when the context has none, using <code>closest_lang()</code> (from <code>ovos_spec_tools</code>), which tolerates near-matches such as <code>en</code> vs <code>en-us</code>.</p>
+<p>The orchestrator writes the resolved tag to <code>message.data["lang"]</code>. It does not change <code>session.lang</code>, which stays the same for the full session (OVOS-SESSION-1 §3.2.1). The dispatch message and <code>ovos.intent.matched</code> carry the match language in <code>data["lang"]</code>.</p>
 <div class="admonition note">
 <p class="admonition-title">This ordering is the orchestrator's own consolidation</p>
 <p>OVOS-SESSION-1 §3.2 treats these language signals as <em>informative</em> and deliberately does

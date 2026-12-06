@@ -1869,7 +1869,8 @@ warn about the collision, it only ever sees the single class discovery handed it
 ordering, and chaining transformer plugins. <code>ovos-core</code>, <code>ovos-audio</code>,
 <code>ovos-dinkum-listener</code>, HiveMind, and the OVOS TTS/STT servers all build their transformer
 chains from this module rather than keeping their own copies. It exposes one runner class
-per transformer type:</p>
+for each of the six chain types. The runner for typed slots, <code>TypedSlotsTransformersService</code>,
+is in <code>ovos-core</code> (<code>ovos_core/transformers.py</code>):</p>
 <table>
 <thead>
 <tr>
@@ -2161,6 +2162,11 @@ the table marks.</p>
 <td><a href="../personas/">Persona</a></td>
 <td><code>opm.plugin.persona</code></td>
 <td>None</td>
+</tr>
+<tr>
+<td>Control panel page</td>
+<td><code>opm.control_panel.page</code></td>
+<td>None. The plugin registers a <code>dict</code>, typed as <code>ControlPanelPage</code> (<code>ovos_plugin_manager.templates.control_panel</code>)</td>
 </tr>
 </tbody>
 </table>
