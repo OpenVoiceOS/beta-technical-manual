@@ -106,7 +106,7 @@ parses `--help` and `--version` and exits before starting the daemon or touching
 
 Key modules:
 
-- `ovos_media/player/__init__.py`: `OCPMediaPlayer`, the player state machine (playlist, track history, playback/media/loop state)
+- `ovos_media/player/__init__.py`: `OCPMediaPlayer`, the player state machine (playlist, track history, playback/media/loop state). It combines mixins from `player/events.py` (backend events), `player/policy.py` (queue selection) and `player/handlers.py` (bus request handlers)
 - `ovos_media/catalog/catalog.py`: `MediaCatalog` (aliased `OCPMediaCatalog` for back-compat, instantiated as the player's `self.media`) — a plain object with no bus subscriptions of its own, holding only the liked-songs store and search-results playlist
 - `ovos_media/skill.py`: `OCPVoiceSkill`, an `OVOSCommonPlaybackSkill` subclass constructed separately from the player and given a reference to its catalog — the actual voice front-end, registering the now-playing intents and the liked-songs `@ocp_search`
 
@@ -117,7 +117,7 @@ Key modules:
 - `ovos_media/player/__init__.py`: pushes player state only through `ovos.common_play.*` bus broadcasts. It has no in-process `GUIInterface`; any GUI, `ovos-control-panel` included, is an outboard bus client
 
 
-- `ovos_media/mpris.py`: MPRIS integration
+- `ovos_media/mpris/`: MPRIS integration (`manager.py`, `exporter.py`, `loop.py`)
 
 ### Available Media Backend Plugins
 

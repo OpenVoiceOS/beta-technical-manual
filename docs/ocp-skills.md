@@ -219,6 +219,12 @@ def register_ocp_keyword(self, media_type: MediaType, label: str,
     self.ocp_voc_match helper method that uses the Aho–Corasick algorithm
     """
 
+def deregister_ocp_keyword(self, media_type: MediaType, label: str,
+                           langs: List[str] = None):
+    """ remove a keyword label, by default for all the native languages
+    of the skill. an unknown label does nothing
+    """
+
 def load_ocp_keyword_from_csv(self, csv_path: str, lang: str = None):
     """ load entities from a .csv file for usage with self.ocp_voc_match
     see the ocp_entities.csv datasets for example files built from wikidata SPARQL queries
@@ -256,7 +262,9 @@ OCP keywords are registered via `self.register_ocp_keyword`.
     note above). The `ahocorasick_ner` package itself is maintained: it also backs the
     unrelated [`ovos-ahocorasick-ner-plugin`](intent-transformers.md) intent transformer.
 
-Wordlists can also be loaded from a .csv file. See [the OCP dataset](https://github.com/OpenVoiceOS/ovos-classifiers/tree/dev/scripts/training/ocp/datasets) for a list of keywords gathered from wikidata with SPARQL queries.
+`deregister_ocp_keyword` removes the label from the local matchers of each target language, and sends `ovos.common_play.deregister_keyword` on the bus. The OCP pipeline plugin subscribes to this message but does not act on it.
+
+Wordlists can also be loaded from a .csv file. The loader skips the header line and splits each line on its first comma. The value keeps all other characters, quotes and commas included. A line with no comma is skipped with a warning that names the file and the line. The `lang` argument sets the language of the loaded keywords. See [the OCP dataset](https://github.com/OpenVoiceOS/ovos-classifiers/tree/dev/scripts/training/ocp/datasets) (an archived repository) for a list of keywords gathered from wikidata with SPARQL queries.
 
 
 ### OCP Database Skill

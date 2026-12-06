@@ -50,6 +50,8 @@ returns to the previous view or the idle/homescreen.
 
 ## Architecture (current)
 
+This section describes the stable `ovos-gui` 1.3.x release and the 1.5.x alphas.
+
 `self.gui` is a `SkillGUI` (subclass of `GUIInterface` from
 `ovos_bus_client.apis.gui`). It emits these bus messages:
 
@@ -144,9 +146,10 @@ clock times out    → music player namespace at position 0
 music ends         → stack empty → idle view shown
 ```
 
-> **Note:** In `ovos-gui` 1.3.x, GUI does not track namespaces per [Session](session.md).
-> All clients share one global display stack. From 1.6.0a1, `ovos-gui` keeps one stack per
-> `session_id`.
+> **Note:** The stable `ovos-gui` release (1.3.x) does not track namespaces per
+> [Session](session.md). All clients share one global display stack. The 1.6.0a1 alpha keeps
+> one stack per `session_id`, but that alpha fails at import (see the alpha-channel warning
+> below).
 
 ---
 

@@ -127,6 +127,7 @@ Native endpoints:
 | -------------- | ------ | ---------------------------------------------------------- |
 | `/status`      | GET    | Returns `{status, plugin, lang_plugin}`.                  |
 | `/stt`         | POST   | Raw audio bytes in the body (query: `lang`, `sample_rate` default `16000`, `sample_width` default `2`) → plain‑text transcript. With `lang=auto`, language is detected first. |
+| `/stt/json`    | POST   | JSON body `{audio_b64, lang, sample_rate, sample_width}` → JSON `{text, lang}`. HTTP 400 for empty or bad base64. UTCP clients call this endpoint. |
 | `/lang_detect` | POST   | Raw audio bytes (query: `valid_langs`) → JSON `{ "lang": "en", "conf": 0.83 }`. |
 | `/utcp`        | GET    | UTCP tool-discovery manual (JSON).                        |
 | `/docs`        | GET    | Interactive FastAPI OpenAPI docs.                         |
@@ -271,8 +272,9 @@ for audio language detection
     its built-in default and posts your audio to a public server on the internet. There is no
     error to notice.
 
-The singular `url` key (a single string or a list) is also accepted as an alias for `urls`,
-and takes precedence over `urls` when both are set. The optional `user_agent` (STT client and
+The STT client also accepts the singular `url` key (a single string or a list) as an alias
+for `urls`. It takes precedence over `urls` when both are set. The lang-detect classifier
+reads `urls` only. The optional `user_agent` (STT client and
 lang-detect classifier alike) overrides the request `User-Agent` sent to servers. It defaults
 to the standard OVOS client UA.
 
