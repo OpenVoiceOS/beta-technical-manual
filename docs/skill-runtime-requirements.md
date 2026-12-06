@@ -164,6 +164,7 @@ The `RuntimeRequirements` class property lets a skill declare its connectivity/G
 | `no_internet_fallback` | Declares the skill can keep working without internet |
 | `network_before_load`  | Wait for network before loading (requires `skills.use_deferred_loading: true`) |
 | `requires_network`     | Declares the skill needs network to work |
+| `no_network_fallback`  | Declares the skill can keep working without network |
 | `gui_before_load`      | Declared, but not read by any consumer in `ovos-core` — setting it has no effect |
 | `requires_gui`         | Declares the skill needs a GUI to work |
 | `no_gui_fallback`      | Declares the skill can keep working without a GUI |
@@ -309,7 +310,7 @@ With `skills.use_deferred_loading: true`, requires internet to load.
 
 ## Tips and Caveats
 
-- If `runtime_requirements` is not defined, OVOS assumes **internet is required** but **GUI is optional**.
+- If `runtime_requirements` is not defined, OVOS assumes that the skill **requires internet and network** before load and at runtime, and that **GUI is optional**.
 
 
 - You can combine different requirements to handle a wide range of usage patterns (e.g., headless servers, embedded devices, smart displays).

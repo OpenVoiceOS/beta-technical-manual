@@ -86,7 +86,7 @@ The layered configuration system (defaults → system → user → runtime). Cov
 A standalone template-expansion and matching utility for prototyping NLU grammars:
 expands templates with optional phrases (`[optional]`), alternatives (`(choice1|choice2)`), and
 slots (`{slot_name}`), then matches free text against the expansions with `simplematch` and extracts the slots.
-It scores a match by its literal token count, with no fuzzy matching. It also ships an OPM plugin: the entry point labeled `ovos-keyword-template-matcher`
+It scores a match by the share of query tokens that the template's literal words cover, with no fuzzy matching. It also ships an OPM plugin: the entry point labeled `ovos-keyword-template-matcher`
 registers under the `opm.transformer.intent` group (the pip/PyPI package name is
 `keyword-template-matcher`, without the prefix) (`KeywordTemplateMatcher`, an intent
 transformer that hooks intent registration on the bus). Use the library directly when
