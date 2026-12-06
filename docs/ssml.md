@@ -197,54 +197,29 @@ Source: `TTS.modify_tag()` and `TTS.validate_ssml()` in
 (`ovos-plugin-manager` package).
 
 ```python
-
-# default handling of ssml, advanced plugins may override this method
 def modify_tag(self, tag):
-    """
-    Modify an SSML tag before synthesis.
-
-    Called for each supported SSML tag to allow plugins to transform or normalize the tag string.
-    """
+    """Hook to rewrite a supported SSML tag before synthesis."""
     return tag
 
 def validate_ssml(self, utterance):
-    """Check if engine supports ssml, if not remove all tags.
+    """Remove the SSML tags that the engine does not support."""
 
-    Remove unsupported / invalid tags
-
-    Arguments:
-        utterance (str): Sentence to validate
-
-    Returns:
-        str: validated_sentence
-    """
-
-    # Validate speak tags
     if not self.ssml_tags or "speak" not in self.ssml_tags:
         utterance = self.format_speak_tags(utterance, False)
-    elif self.ssml_tags and "speak" in self.ssml_tags:
-        # Normalize speak tags only if already present in the utterance;
-        # do not inject speak tags into utterances that have none.
-        if "<speak>" in utterance or "</speak>" in utterance:
-            utterance = self.format_speak_tags(utterance)
+    elif "<speak>" in utterance or "</speak>" in utterance:
+        # normalize speak tags that are present, never inject them
+        utterance = self.format_speak_tags(utterance)
 
-    # if ssml is not supported by TTS engine remove all tags
     if not self.ssml_tags:
         return self.remove_ssml(utterance)
 
-    # find ssml tags in string
-    tags = SSML_TAGS.findall(utterance)
-
-    for tag in tags:
+    for tag in SSML_TAGS.findall(utterance):
         if any(supported in tag for supported in self.ssml_tags):
             utterance = utterance.replace(tag, self.modify_tag(tag))
         else:
-            # remove unsupported tag
             utterance = utterance.replace(tag, "")
 
-    # return text with supported ssml tags only
     return utterance.replace("  ", " ")
-
 ```
 
 ### Platform-Specific SSML Handling

@@ -82,7 +82,7 @@ matchers (Padacioso, Nebulento, Palavreado, Hierarchical KNN, Markov, HiveMind).
 | Type | Entry point | What it does |
 |---|---|---|
 | [Pipeline matchers](pipelines-overview.md) | `opm.pipeline` | Decide which skill handles an utterance (Adapt, Padatious, …) |
-| [Transformers](transformer-plugins.md) | `opm.transformer.*` | Hook into the text / metadata / dialog / TTS stages |
+| [Transformers](transformer-plugins.md) | `opm.transformer.*` | Hook into the text, audio, metadata, intent, typed-slots, dialog and TTS stages |
 
 ## Media & GUI
 
