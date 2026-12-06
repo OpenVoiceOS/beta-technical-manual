@@ -23,11 +23,11 @@ Within a [Skill](skill-design-guidelines.md)'s Intent handler, you can pass a st
 
 To support multilingualism, the text that OVOS speaks must come from a file. That file is called a dialog file. The dialog file contains statements (lines of text) that a listener in a particular language would consider equivalent. For instance, in USA English, the statements "I am okay" and "I am fine" are equivalent. Both of these statements might appear in a dialog file used for responding to the USA English question: "How are you?".
 
-By convention, the dialog filename is formed by _dot connected_ _words_ and must end with ".dialog". The dialog filename should describe the contents as a whole. Sometimes the filename describes the question being answered, and other times it describes the answer itself. For the example above, the dialog filename might be **how.are.you.dialog** or **i.am.fine.dialog**.
+The dialog filename ends with ".dialog". Its base name contains only lowercase ASCII letters, digits and underscores (OVOS-INTENT-2 §2). The dialog filename should describe the contents as a whole. Sometimes the filename describes the question being answered, and other times it describes the answer itself. For the example above, the dialog filename might be **how_are_you.dialog** or **i_am_fine.dialog**.
 
 Multilingualism is accomplished by translating the dialog files into other languages, and storing them in their own directory named for the country and language. The filenames remain the same. Using the same filenames in separate language-dependent directories keeps Skills language-agnostic, with no hard-coded text strings. Adjust the language setting for your device, and OVOS uses the corresponding set of dialog files. If no directory exists for that language, OVOS may use a close variant of the same language, for example `en-US` for `en-AU`. It does not fall back to another language.
 
-As an example of the concept, the contents of **how.are.you.dialog** in the directory for the French language in France (fr-fr) might include the statement: "Je vais bien".
+As an example of the concept, the contents of **how_are_you.dialog** in the directory for the French language in France (fr-fr) might include the statement: "Je vais bien".
 
 ### The Tomato Skill Revisited
 
@@ -37,12 +37,12 @@ The Tomato Skill has two Intents: one demonstrates simple, straightforward state
 
 ### Simple statement
 
-The first Intent within the Tomato Skill, **what.is.a.tomato.intent**, handles inquiries about tomatoes, and the dialog file, **tomato.description.dialog**, provides the statements for OVOS to speak in reply to that inquiry.
+The first Intent within the Tomato Skill, **what_is_a_tomato.intent**, handles inquiries about tomatoes, and the dialog file, **tomato_description.dialog**, provides the statements for OVOS to speak in reply to that inquiry.
 
 Sample contents of the Intent and dialog files:
 
 
-`what.is.a.tomato.intent`
+`what_is_a_tomato.intent`
 
 ```text
 what is a tomato
@@ -53,7 +53,7 @@ what defines a tomato
 ```
 
 
-`tomato.description.dialog`
+`tomato_description.dialog`
 
 ```text
 The tomato is a fruit of the nightshade family
@@ -63,24 +63,24 @@ A tomato is a fruit but nutritionists consider it a vegetable
 ```
 
 
-Observe the statements in the tomato.description.dialog file. They are all acceptable answers to the question: "What is a tomato?" Providing more than one statement in a dialog file is one way to make OVOS sound less robotic and more natural.
+Observe the statements in the tomato_description.dialog file. They are all acceptable answers to the question: "What is a tomato?" Providing more than one statement in a dialog file is one way to make OVOS sound less robotic and more natural.
 OVOS randomly selects one of the statements.
 
 The Tomato Skill code snippet:
 
 ```python
-@intent_handler('what.is.a.tomato.intent')
+@intent_handler('what_is_a_tomato.intent')
 def handle_what_is(self, message):
     """Speaks a statement from the dialog file."""
-    self.speak_dialog('tomato.description')
+    self.speak_dialog('tomato_description')
 
 ```
 
 With the Tomato Skill installed, if the User says "Hey Mycroft, what is a tomato?", the Intent handler method `handle_what_is()` is called.
 
-Inside `handle_what_is()`, we find: `self.speak_dialog('tomato.description')`
+Inside `handle_what_is()`, we find: `self.speak_dialog('tomato_description')`
 
-The parameter `'tomato.description'` is the dialog filename without the ".dialog" extension. Calling this method opens the dialog file, selects one of the statements, and converts that text to speech. OVOS speaks a statement from the dialog file. In this example, OVOS might say "The tomato is a fruit of the nightshade family".
+The parameter `'tomato_description'` is the dialog filename without the ".dialog" extension. Calling this method opens the dialog file, selects one of the statements, and converts that text to speech. OVOS speaks a statement from the dialog file. In this example, OVOS might say "The tomato is a fruit of the nightshade family".
 
 Remember, OVOS has a language setting that determines from which directory to find the dialog file.
 
@@ -96,10 +96,10 @@ exist for the same resource, `locale` wins.
 
 ### Statements with variables
 
-The second template intent ([Padatious](padatious-pipeline.md)), **do.you.like.intent**, demonstrates the use of variables in the Intent file and in one of the dialog files:
+The second template intent ([Padatious](padatious-pipeline.md)), **do_you_like.intent**, demonstrates the use of variables in the Intent file and in one of the dialog files:
 
 
-`do.you.like.intent`
+`do_you_like.intent`
 
 ```text
 do you like tomatoes
@@ -108,7 +108,7 @@ do you like {type} tomatoes
 ```
 
 
-`like.tomato.type.dialog`
+`like_tomato_type.dialog`
 
 ```text
 I do like {type} tomatoes
@@ -117,7 +117,7 @@ I do like {type} tomatoes
 ```
 
 
-`like.tomato.generic.dialog`
+`like_tomato_generic.dialog`
 
 ```text
 I do like tomatoes
@@ -126,7 +126,7 @@ tomatoes are my favorite
 ```
 
 
-Compare these two dialog files. The **like.tomato.generic.dialog** file contains only simple statements. The statements in the **like.tomato.type.dialog** file include a variable named `type`. The variable is a placeholder in the statement specifying where text may be inserted. The `speak_dialog()` method accepts a dictionary as an optional parameter. If that dictionary contains an entry for a variable named in the statement, the value from the dictionary is inserted at the placeholder's location.
+Compare these two dialog files. The **like_tomato_generic.dialog** file contains only simple statements. The statements in the **like_tomato_type.dialog** file include a variable named `type`. The variable is a placeholder in the statement specifying where text may be inserted. The `speak_dialog()` method accepts a dictionary as an optional parameter. If that dictionary contains an entry for a variable named in the statement, the value from the dictionary is inserted at the placeholder's location.
 
 
 Dialog file variables are formed by surrounding the variable's name with curly braces.
@@ -138,22 +138,22 @@ For multi-line dialog files, be sure to include the **same** variable on **all**
 The Tomato Skill code snippet:
 
 ```python
-    @intent_handler('do.you.like.intent')
+    @intent_handler('do_you_like.intent')
     def handle_do_you_like(self, message):
         tomato_type = message.data.get('type')
         if tomato_type is not None:
-            self.speak_dialog('like.tomato.type',
+            self.speak_dialog('like_tomato_type',
                               {'type': tomato_type})
         else:
-            self.speak_dialog('like.tomato.generic')
+            self.speak_dialog('like_tomato_generic')
 
 ```
 
 When the User says "Hey Mycroft, do you like RED tomatoes?", the second of the two Intent lines, "do you like {type} tomatoes", is recognized by Mycroft. The value 'RED' is returned in the message dictionary assigned to the 'type' entry when `handle_do_you_like()` is called.
 
-The line `tomato_type = message.data.get('type')` extracts the value from the dictionary for the entry 'type'. In this case, the variable `tomato_type` receives the value 'RED'. `speak_dialog()` is called with the 'like.tomato.type' dialog file, and a dictionary with 'RED' assigned to 'type'. The statement "I do like {type} tomatoes" might be randomly selected. After inserting the value 'RED' for the placeholder variable {type}, OVOS would say: "I do like RED tomatoes".
+The line `tomato_type = message.data.get('type')` extracts the value from the dictionary for the entry 'type'. In this case, the variable `tomato_type` receives the value 'RED'. `speak_dialog()` is called with the 'like_tomato_type' dialog file, and a dictionary with 'RED' assigned to 'type'. The statement "I do like {type} tomatoes" might be randomly selected. After inserting the value 'RED' for the placeholder variable {type}, OVOS would say: "I do like RED tomatoes".
 
-Should the User say "Hey Mycroft, do you like tomatoes?", the first line in the Intent file, "do you like tomatoes", is recognized. There is no variable in this line. When `handle_do_you_like()` is called, the dictionary in the message is empty. This means `tomato_type` is `None`. `speak_dialog('like.tomato.generic')` is called, and OVOS might reply with "I do like tomatoes".
+Should the User say "Hey Mycroft, do you like tomatoes?", the first line in the Intent file, "do you like tomatoes", is recognized. There is no variable in this line. When `handle_do_you_like()` is called, the dictionary in the message is empty. This means `tomato_type` is `None`. `speak_dialog('like_tomato_generic')` is called, and OVOS might reply with "I do like tomatoes".
 
 ## Waiting for speech
 
@@ -168,12 +168,12 @@ However, there are times when we need to wait until the statement has been spoke
 We can pass a `wait=True` parameter to our `speak_dialog()` method. The method then blocks until the statement has been spoken, or for at most 15 seconds. Pass a number instead of `True` to set another limit in seconds.
 
 ```python
-@intent_handler('what.is.a.tomato.intent')
+@intent_handler('what_is_a_tomato.intent')
 def handle_what_is(self, message):
     """Speaks a statement from the dialog file.
        Waits (i.e. blocks) within speak_dialog() until
        the speaking has completed. """
-    self.speak_dialog('tomato.description', wait=True)
+    self.speak_dialog('tomato_description', wait=True)
     self.log.info("I waited for you")
 
 ```
@@ -187,7 +187,7 @@ Use the skill's `SkillResources` object, available as `self.resources`. It is in
 ```python
 # render a random line from a .dialog file (with mustache substitution),
 # WITHOUT speaking it
-text = self.resources.render_dialog("how.are.you", {"name": "Alice"})
+text = self.resources.render_dialog("how_are_you", {"name": "Alice"})
 
 # load a list of strings from a .list file
 items = self.resources.load_list_file("options")

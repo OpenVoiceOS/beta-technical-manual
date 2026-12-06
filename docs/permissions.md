@@ -104,7 +104,7 @@ activation-specific list:
 
 ### FallbackMode
 
-Controls which skills may register as fallback handlers.
+Controls which registered fallback skills may handle an utterance.
 
 ```python
 from ovos_workshop.permissions import FallbackMode
@@ -132,11 +132,14 @@ Configure in `mycroft.conf`:
 
 ```
 
-!!! warning "The `skills.fallbacks` section in the shipped `mycroft.conf` is not read"
+!!! warning "The fallback pipeline plugin does not read `skills.fallbacks`"
     The shipped default config carries these same keys under `skills.fallbacks`, but the
     fallback pipeline plugin, when loaded by `ovos-core`, receives its config from
     `intents.ovos-fallback-pipeline-plugin` and never falls back to `skills.fallbacks`.
-    Overrides placed under `skills.fallbacks` have no effect. Use the `intents` path above.
+    `fallback_mode`, `fallback_whitelist` and `fallback_blacklist` under `skills.fallbacks`
+    have no effect. Use the `intents` path above. One key in that section has an effect:
+    `FallbackSkill` in `ovos-workshop` reads `skills.fallbacks.fallback_priorities`, a
+    `{skill_id: priority}` map that overrides the priority that a skill registers.
 
 ### Per-session exclusions
 

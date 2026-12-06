@@ -4,7 +4,7 @@
     A fallback skill is a catch-all. It only gets a turn when no regular skill understood what you said. Use it for things like "sorry, I didn't catch that", a web search, or a large language model that should answer only when nothing more specific did. Each fallback has a priority number, so you can decide which ones try first. Broad "I don't understand" handlers go last. To see how this fits into the bigger picture, read the [Fallback Pipeline](fallback-pipeline.md), or the [Glossary](glossary.md) for terms.
 
 ??? info "📐 Formal specification"
-    Fallback handling is specified by **[OVOS-FALLBACK-1 — Fallback Pipeline Plugin](https://github.com/OpenVoiceOS/architecture/blob/dev/fallback.md)** (a formal [architecture spec](architecture-specs.md)). A skill declares itself a fallback handler by calling `register_fallback()`, which emits `ovos.skills.fallback.register` with a `skill_id` and integer `priority`. The fallback **pipeline plugin** builds a pool ordered by **ascending** priority (**lower number runs earlier**). It then pings each candidate with `ovos.skills.fallback.ping` and reads its `can_answer()` verdict off the `ovos.skills.fallback.pong` reply, dispatching in priority order to the first willing skill via `ovos.skills.fallback.<skill_id>.request`. A catch-all skill is typically registered at a high number (e.g. `100`) so every utterance gets a response. This is the opposite of what "priority" usually implies elsewhere: a *lower* number here means the handler is tried *sooner*, not that it is more important.
+    Fallback handling is specified by **[OVOS-FALLBACK-1 — Fallback Pipeline Plugin](https://github.com/OpenVoiceOS/architecture/blob/dev/fallback.md)** (a formal [architecture spec](architecture-specs.md)). The spec registers a fallback skill with `ovos.fallback.register` (`skill_id` and integer `priority`, §3.1) and polls the pool with `ovos.fallback.ping` → `ovos.fallback.pong` (§6.1). The fallback **pipeline plugin** builds a pool ordered by **ascending** priority (**lower number runs earlier**) and dispatches to the willing skill that ranks highest in pool order. The `ovos-workshop` `FallbackSkill` and the `ovos-core` `FallbackService` use the `ovos.skills.fallback.*` topics: `register_fallback()` emits `ovos.skills.fallback.register`, the skill answers `ovos.skills.fallback.ping` with its `can_answer()` verdict on `ovos.skills.fallback.pong`, and the dispatch goes to `ovos.skills.fallback.<skill_id>.request`. A catch-all skill is typically registered at a high number (e.g. `100`) so every utterance gets a response. This is the opposite of what "priority" usually implies elsewhere: a *lower* number here means the handler is tried *sooner*, not that it is more important.
 
 A **Fallback** skill is the last line of defense. It is only consulted when no intent matched the utterance. Use it for a catch-all ("I didn't understand"), an LLM, a web search, or any handler that should run *only* when nothing more specific did.
 
@@ -21,7 +21,8 @@ Fallback Skills each have a **priority** and are tried in order from low priorit
     in `ovos-core`'s `FallbackService` (no separate pipeline plugin package involved).
     That is an implementation detail, not a recommendation. The **recommended pick ranges**
     below are a separate, coarser convention. They help you choose *where in the medium/low stages*
-    your own handler's priority should sit.
+    your own handler's priority should sit. The OVOS-FALLBACK-1 §8.2 example configures
+    other stage ranges, `[0, 49]`, `[50, 74]` and `[75, 100]`; the `ovos-core` ranges above are fixed.
 
 Pick your priority number by how broad your handler is. Remember, a smaller number runs **earlier**, a larger number runs **later**:
 
@@ -66,7 +67,7 @@ class MeaningFallback(FallbackSkill):
         return False
 ```
 
-> **NOTE**: a `FallbackSkill` can register any number of fallback handlers.
+> **NOTE**: a `FallbackSkill` has one fallback handler. `register_fallback()` refuses a second handler, logs an error and keeps the first. When a skill decorates more than one method with `@fallback_handler`, the method with the lowest priority value is registered.
 
 You can find this example in [the fallback-meaning skill example](https://github.com/forslund/fallback-meaning).
 

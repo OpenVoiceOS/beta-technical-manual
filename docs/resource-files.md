@@ -37,7 +37,7 @@ my-skill/
 │   │   ├── my.dialog        # spoken responses
 │   │   ├── my.intent        # padatious intent examples
 │   │   ├── my.voc           # adapt vocabulary keywords
-│   │   ├── my.entity        # adapt entity examples
+│   │   ├── my.entity        # example values for a {my} slot
 │   │   ├── my.rx            # regex patterns for adapt
 │   │   └── skill.json       # skill metadata (examples for homescreen)
 │   └── es-ES/
@@ -56,7 +56,7 @@ Legacy skills may use separate `dialog/`, `vocab/`, `regex/` subdirectories. The
 |---|---|---|
 | `.dialog` | Dialog | Spoken responses, one template per line, random selection (OVOS-INTENT-2 role, slot-bearing) |
 | `.intent` | Intent | [Padatious](padatious-pipeline.md) training examples (OVOS-INTENT-2 role, slot-bearing) |
-| `.voc` | Vocabulary | [Adapt](adapt-pipeline.md) keyword definitions, one per line, first is canonical (OVOS-INTENT-2 role, slot-free) |
+| `.voc` | Vocabulary | [Adapt](adapt-pipeline.md) keyword definitions, one keyword per line; in a line that expands to several forms, the first form is canonical (OVOS-INTENT-2 role, slot-free) |
 | `.entity` | Entity | Example values for a `{slot}` (OVOS-INTENT-2 role, slot-free) |
 | `.blacklist` | Blacklist | Phrases that suppress a paired `.intent` (OVOS-INTENT-2 role, slot-free). Auto-loaded by `ovos-workshop` (`load_blacklist_file`). Unrelated to `voc_blacklist=` on `@intent_handler`, which takes `.voc` filenames. |
 | `.prompt` | Prompt | A whole-file language-model prompt with `{{name}}` substitution (OVOS-INTENT-2 role) |
