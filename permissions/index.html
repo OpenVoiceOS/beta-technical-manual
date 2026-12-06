@@ -1902,7 +1902,7 @@ activation-specific list:</p>
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">}</span>
 </span></code></pre></div>
 <h3 id="fallbackmode">FallbackMode<a class="headerlink" href="#fallbackmode" title="Permanent link">&para;</a></h3>
-<p>Controls which skills may register as fallback handlers.</p>
+<p>Controls which registered fallback skills may handle an utterance.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.permissions</span> <span class="kn">import</span> <span class="n">FallbackMode</span>
 </span></code></pre></div>
 <table>
@@ -1939,11 +1939,14 @@ activation-specific list:</p>
 </span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">}</span>
 </span></code></pre></div>
 <div class="admonition warning">
-<p class="admonition-title">The <code>skills.fallbacks</code> section in the shipped <code>mycroft.conf</code> is not read</p>
+<p class="admonition-title">The fallback pipeline plugin does not read <code>skills.fallbacks</code></p>
 <p>The shipped default config carries these same keys under <code>skills.fallbacks</code>, but the
 fallback pipeline plugin, when loaded by <code>ovos-core</code>, receives its config from
 <code>intents.ovos-fallback-pipeline-plugin</code> and never falls back to <code>skills.fallbacks</code>.
-Overrides placed under <code>skills.fallbacks</code> have no effect. Use the <code>intents</code> path above.</p>
+<code>fallback_mode</code>, <code>fallback_whitelist</code> and <code>fallback_blacklist</code> under <code>skills.fallbacks</code>
+have no effect. Use the <code>intents</code> path above. One key in that section has an effect:
+<code>FallbackSkill</code> in <code>ovos-workshop</code> reads <code>skills.fallbacks.fallback_priorities</code>, a
+<code>{skill_id: priority}</code> map that overrides the priority that a skill registers.</p>
 </div>
 <h3 id="per-session-exclusions">Per-session exclusions<a class="headerlink" href="#per-session-exclusions" title="Permanent link">&para;</a></h3>
 <p>Everything above is deployment-wide configuration. The <a href="../session/">Session</a> carries its own,

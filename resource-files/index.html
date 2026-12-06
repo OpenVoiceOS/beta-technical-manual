@@ -1873,7 +1873,7 @@ context.</p>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>│   │   ├── my.dialog        # spoken responses
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>│   │   ├── my.intent        # padatious intent examples
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>│   │   ├── my.voc           # adapt vocabulary keywords
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>│   │   ├── my.entity        # adapt entity examples
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>│   │   ├── my.entity        # example values for a {my} slot
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>│   │   ├── my.rx            # regex patterns for adapt
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>│   │   └── skill.json       # skill metadata (examples for homescreen)
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>│   └── es-ES/
@@ -1906,7 +1906,7 @@ context.</p>
 <tr>
 <td><code>.voc</code></td>
 <td>Vocabulary</td>
-<td><a href="../adapt-pipeline/">Adapt</a> keyword definitions, one per line, first is canonical (OVOS-INTENT-2 role, slot-free)</td>
+<td><a href="../adapt-pipeline/">Adapt</a> keyword definitions, one keyword per line; in a line that expands to several forms, the first form is canonical (OVOS-INTENT-2 role, slot-free)</td>
 </tr>
 <tr>
 <td><code>.entity</code></td>
