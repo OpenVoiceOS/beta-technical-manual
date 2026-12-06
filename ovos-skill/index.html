@@ -1938,12 +1938,12 @@ handles.</p>
 <tr>
 <td><code>secondary_langs</code></td>
 <td><code>list</code></td>
-<td>Configured secondary languages</td>
+<td>Configured secondary languages, standardized, each once, without <code>core_lang</code></td>
 </tr>
 <tr>
 <td><code>native_langs</code></td>
 <td><code>list</code></td>
-<td><code>core_lang</code> + <code>secondary_langs</code></td>
+<td><code>core_lang</code> + <code>secondary_langs</code>, in no fixed order</td>
 </tr>
 <tr>
 <td><code>location</code></td>
@@ -2195,8 +2195,16 @@ available.</p>
 <td>Skill-directed stop, cease the stoppable activity for the inbound session</td>
 </tr>
 <tr>
+<td><code>ovos.stop.ping</code></td>
+<td>Stop cascade poll (OVOS-STOP-1 §4.2). The base class answers with <code>ovos.stop.pong</code>, data <code>{"skill_id": ..., "can_handle": &lt;can_stop()&gt;}</code></td>
+</tr>
+<tr>
 <td><code>{skill_id}.stop.ping</code></td>
-<td>Check if the skill can stop. The base class answers with <code>{skill_id}.stop.response</code> carrying whether it can handle the stop</td>
+<td>Per-skill twin of <code>ovos.stop.ping</code>, for cores that emit only this topic. Same answer. One poll round gets one pong</td>
+</tr>
+<tr>
+<td><code>ovos.converse.ping</code>, <code>{skill_id}.converse.ping</code></td>
+<td>Converse poll. A skill with no <code>can_converse</code> method declines at once. A <code>ConversationalSkill</code> answers with its <code>can_converse</code> decision</td>
 </tr>
 <tr>
 <td><code>{skill_id}.converse.get_response</code></td>
