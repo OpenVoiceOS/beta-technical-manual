@@ -78,7 +78,7 @@ A tag goes to the closest writer language, so `pt-BR` uses the `pt` writer and `
 | an, fy | `nice_duration` and `nice_relative_time` raise `NotImplementedError`. |
 | id, ms | `nice_date`, `nice_date_time` and `nice_year` raise `NotImplementedError`. |
 
-`nice_relative_time` has a dedicated implementation for `eu` only. The other languages use one shared implementation.
+`nice_relative_time` has one shared implementation. A language whose `date_words.json` has `relative_units` (only `eu`) uses one noun for every count.
 
 ### If your language is not listed
 
@@ -193,7 +193,7 @@ print(relative_time)  # "twenty four hours"
 
 ```
 
-> The generic implementation speaks the rounded difference as words, such as `"two hours"`, `"twenty four hours"`, or `"seven days"`, using `pronounce_number` internally (it does not produce words like "tomorrow"). Basque (`eu`) is the only language with a dedicated `nice_relative_time` implementation. Everything else uses the generic one.
+> The generic implementation speaks the rounded difference as words, such as `"two hours"`, `"twenty four hours"`, or `"seven days"`, using `pronounce_number` internally (it does not produce words like "tomorrow"). All languages use this implementation. Basque (`eu`) differs only through the `relative_units` data of its `date_words.json`.
 
 ### Format a date for speech
 
