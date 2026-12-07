@@ -81,6 +81,8 @@ class IceCreamSkill(OVOSSkill):
 
 - `num_retries`: How many consecutive silent answers stop the question (default `-1`, which means that silence never stops the question). An answer that fails validation causes a reprompt and sets the count to zero. A time limit of `(skills.get_response_timeout + 15)` seconds × (`num_retries + 1`, or `2` for `-1`) stops the question, and `get_response()` then returns `None`.
 
+Each prompt of one call opens a fresh response window. A reprompt after a rejected or missing answer sets a new expiry for the skill, so a late answer in the same call still reaches `get_response()` (OVOS-CONVERSE-1 §5.2).
+
 `get_response()` returns the matched utterance as a `str`, or `None` if no valid response
 was captured. The first argument is the dialog to speak.
 
