@@ -14,7 +14,7 @@ pronounce_number(123, "en")            # "one hundred and twenty three"
 extract_number("I have twenty apples", "en")   # 20
 ```
 
-Every function takes an explicit `lang` (a BCP-47 code such as `"en"` or `"pt-br"`). There is no global default language. The readers `numbers_to_digits`, `extract_number`, `extract_number_spans`, `is_fractional` and `is_ordinal` go through the `numtag` library for the languages in the set `NUMTAG_LANGS`. For another language, `extract_number`, `extract_number_spans` and `is_fractional` raise `NotImplementedError`, and `numbers_to_digits` returns the text unchanged. The writers `pronounce_number` and `pronounce_ordinal` use a module of `ovos-number-parser` for some languages and `numtag` for the languages in `NUMTAG_WRITERS`. For a language with neither, they fall back to [unicode-rbnf](https://github.com/rhasspy/unicode-rbnf).
+Every function takes an explicit `lang` (a BCP-47 code such as `"en"` or `"pt-br"`). There is no global default language. The readers `numbers_to_digits`, `extract_number`, `extract_number_spans`, `is_fractional` and `is_ordinal` go through the `numtag` library for the languages that `numtag` reads. For another language, `extract_number`, `extract_number_spans` and `is_fractional` raise `NotImplementedError`, and `numbers_to_digits` returns the text unchanged. The writers `pronounce_number` and `pronounce_ordinal` use a module of `ovos-number-parser` for some languages and `numtag` for the languages that `numtag` speaks. For a language with neither, they fall back to [unicode-rbnf](https://github.com/rhasspy/unicode-rbnf).
 
 ## Features
 
@@ -24,7 +24,7 @@ Every function takes an explicit `lang` (a BCP-47 code such as `"en"` or `"pt-br
 - **Pronounce Ordinals:** Converts numbers to their ordinal forms (`pronounce_ordinal`).
 
 
-- **Pronounce Fractions:** Speaks a fraction string such as `"3/2"` (`pronounce_fraction`). `numtag` speaks the fraction first, except for `kab`, `nb`, `nn` and `ru`. When `numtag` has no fraction form, `gl`, `an`, `ast`, `mwl` and `oc` use their own fraction words, and every other language uses a generic fallback.
+- **Pronounce Fractions:** Speaks a fraction string such as `"3/2"` (`pronounce_fraction`). `numtag` speaks the fraction first, for each language where `numtag.capabilities(lang)["fraction"]` is true. Otherwise a language with its own module uses its own fraction words, and every other language uses a generic fallback.
 
 
 - **Extract Numbers:** Extracts a number from text (`extract_number`), or every number with its character offsets (`extract_number_spans`).
@@ -56,12 +56,16 @@ The table gives the leader languages. Each cell was checked with the number 21 (
 | bn-IN | yes | yes | yes |
 | mwr | yes | yes | yes |
 
-These commands print the language sets. `NUMTAG_LANGS` holds the languages that the readers support. `NUMTAG_WRITERS` holds the languages that `numtag` speaks:
+The readers and most writers go through [numtag](https://github.com/TigreGotico/numtag). Its public API prints the language sets of the installed version. The names are numtag lexicon names, and a regional tag such as `pt-BR` resolves to its lexicon:
 
 ```bash
-python -c "from ovos_number_parser.numtag_readers import NUMTAG_LANGS; print(' '.join(sorted(NUMTAG_LANGS)))"
-python -c "from ovos_number_parser.numtag_writers import NUMTAG_WRITERS; print(' '.join(sorted(NUMTAG_WRITERS)))"
+python -c "import numtag; print(' '.join(sorted(numtag.languages())))"          # read
+python -c "import numtag; print(' '.join(sorted(numtag.writer_languages())))"   # spoken
+python -c "import numtag as n; print(' '.join(sorted(l for l in n.writer_languages() if 'ordinal' in n.capabilities(l)['forms'])))"  # ordinals
+python -c "import numtag as n; print(' '.join(sorted(l for l in n.writer_languages() if n.capabilities(l)['fraction'])))"           # fractions
 ```
+
+A language that numtag does not speak can have its own module in ovos-number-parser (`ovos_number_parser/numbers_<lang>.py`).
 
 `pronounce_number` also speaks the Arabic varieties `arq`, `aeb`, `ary` and `apc` in their colloquial forms. For example, `pronounce_number(21, "ary")` gives `"واحد وعشرين"`, and `pronounce_number(21, "ar")` gives `"واحد وعشرون"`. See [`docs/languages.md`](https://github.com/OpenVoiceOS/ovos-number-parser/blob/dev/docs/languages.md) in the repo for the full per-language matrix.
 
@@ -69,13 +73,13 @@ python -c "from ovos_number_parser.numtag_writers import NUMTAG_WRITERS; print('
 
 `pronounce_number` and `pronounce_ordinal` fall back to [unicode-rbnf](https://github.com/rhasspy/unicode-rbnf)
 for a language with no module and no `numtag` writer, so those two functions usually still work.
-`extract_number`, `extract_number_spans` and `is_fractional` have no fallback: a language outside `NUMTAG_LANGS` raises
-`NotImplementedError`. `numbers_to_digits` never raises; it returns a language outside `NUMTAG_LANGS`
+`extract_number`, `extract_number_spans` and `is_fractional` have no fallback: a language that `numtag` does not read raises
+`NotImplementedError`. `numbers_to_digits` never raises; it returns a language that `numtag` does not read
 unchanged. See the [Supported languages](https://github.com/OpenVoiceOS/ovos-number-parser#supported-languages)
 section of the repo README for the current full list.
 
 !!! note
-    Several Romance languages (`an`, `ast`, `fr`, `gl`, `mwl`, `oc`) share a common `NumberVocabulary` engine for pronunciation. `numtag` speaks the other Romance languages, such as `ca`, `es`, `it`, `pt` and `ro`. Extraction goes through `numtag` for every language in `NUMTAG_LANGS`.
+    The Romance languages with their own module share a common `NumberVocabulary` engine for pronunciation. Extraction goes through `numtag` for every language that `numtag.languages()` gives.
 
 ## Installation
 
@@ -123,7 +127,7 @@ def pronounce_number(number: Union[int, float], lang: str, places: int = 3, shor
 
 ```
 
-> `digits` (`DigitPronunciation`, from `ovos_number_parser.util`) affects the languages built on the shared `NumberVocabulary` base class (`an`, `ast`, `fr`, `gl`, `mwl`, `oc`) and the `numtag` writers `ca`, `es`, `id`, `ms`, `pt`, `ro` and `sl`. `gender` (`GrammaticalGender`, same module) reaches these and the other languages whose number words inflect for gender, such as `cs`, `de`, `pl`, `ru`, `he` and `ar`. `scale` (`Scale`, same module) selects the short or long scale in the backends that take one. A backend that takes no scale ignores it.
+> `digits` (`DigitPronunciation`, from `ovos_number_parser.util`) affects the languages built on the shared `NumberVocabulary` base class and the `numtag` writers that take a digit style. Other languages ignore it. `gender` (`GrammaticalGender`, same module) reaches these and the other languages whose number words inflect for gender, such as `cs`, `de`, `pl`, `ru`, `he` and `ar`. `scale` (`Scale`, same module) selects the short or long scale in the backends that take one. A backend that takes no scale ignores it.
 
 > `pronounce_number` also accepts a Python `complex` value and speaks it in rectangular `a+bi` form, e.g. `pronounce_number(complex(3, 2), "en")` → `"three plus two i"`. The number itself is composed from the per-language cardinal pronunciation. Only the "plus"/"minus"/"i" connectives are language-specific (English used as the default).
 
@@ -165,7 +169,7 @@ def pronounce_ordinal(number: Union[int, float], lang: str, short_scale: Optiona
 
 ```
 
-`az`, `fr` and `ru` speak the ordinal through their own `pronounce_number`. The languages in `NUMTAG_WRITERS` speak it through `numtag`. `en` uses the unicode-rbnf fallback.
+`az`, `fr` and `ru` speak the ordinal through their own `pronounce_number`. A language that `numtag` speaks ordinals for speaks it through `numtag`. `en` uses the unicode-rbnf fallback.
 
 **Example Usage:**
 
@@ -283,7 +287,7 @@ print(result)  # 3
 
 ```
 
-> `is_ordinal` reads through `numtag` for the languages in `NUMTAG_LANGS`. For another language, it looks up the word in a table of the ordinals that `pronounce_ordinal` speaks for 1 to 100 and the round scale values, and returns `False` when the word is not there.
+> `is_ordinal` reads through `numtag` for the languages that `numtag` reads. For another language, it looks up the word in a table of the ordinals that `pronounce_ordinal` speaks for 1 to 100 and the round scale values, and returns `False` when the word is not there.
 
 ### Words to Digits
 
@@ -300,14 +304,14 @@ numbers_to_digits("set a timer for twenty five minutes", "en")
 def numbers_to_digits(utterance: str, lang: str, scale: Optional[Scale] = None) -> str: ...
 ```
 
-`scale` (`Scale.LONG` / `Scale.SHORT`, from `ovos_number_parser.util`) only matters for languages that distinguish short/long scale (e.g. `pt`/`mwl`). `numbers_to_digits` reads through `numtag` for every language in `NUMTAG_LANGS`. It returns any other language unchanged, and it never raises.
+`scale` (`Scale.LONG` / `Scale.SHORT`, from `ovos_number_parser.util`) only matters for languages that distinguish short/long scale (e.g. `pt`/`mwl`). `numbers_to_digits` reads through `numtag` for every language that `numtag` reads. It returns any other language unchanged, and it never raises.
 
 !!! note
     Kabyle (`kab`) has two coexisting numeral systems: everyday loan-word counting (Arabic-derived above ten, e.g. `waḥed u ɛecrin` = 21) used for pronunciation, and a formalized pan-Amazigh proposal (invariable tens, descending magnitudes, no connectors) that extraction also recognizes. `kab` counts only up to 9999 and has no scale or fraction vocabulary.
 
 ### Pronounce a Fraction
 
-Speak a fraction string such as `"3/2"`. `numtag` speaks the fraction first, except for `kab`, `nb`, `nn` and `ru`. When `numtag` has no fraction form, `gl`, `an`, `ast`, `mwl` and `oc` use their own fraction words, and every other language uses a generic fallback.
+Speak a fraction string such as `"3/2"`. `numtag` speaks the fraction first, for each language where `numtag.capabilities(lang)["fraction"]` is true. Otherwise a language with its own module uses its own fraction words, and every other language uses a generic fallback.
 
 ```python
 from ovos_number_parser import pronounce_fraction
