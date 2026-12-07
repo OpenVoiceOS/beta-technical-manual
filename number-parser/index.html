@@ -1792,7 +1792,7 @@
 <p><strong>Pronounce Ordinals:</strong> Converts numbers to their ordinal forms (<code>pronounce_ordinal</code>).</p>
 </li>
 <li>
-<p><strong>Pronounce Fractions:</strong> Speaks a fraction string such as <code>"3/2"</code> (<code>pronounce_fraction</code>). <code>numtag</code> speaks the fraction first, except for <code>cs</code>, <code>kab</code>, <code>nb</code>, <code>nn</code>, <code>ro</code> and <code>ru</code>. When <code>numtag</code> has no fraction form, <code>pt</code>, <code>gl</code>, <code>an</code>, <code>ast</code>, <code>mwl</code>, <code>oc</code> and <code>ro</code> use their own fraction words, and every other language uses a generic fallback.</p>
+<p><strong>Pronounce Fractions:</strong> Speaks a fraction string such as <code>"3/2"</code> (<code>pronounce_fraction</code>). <code>numtag</code> speaks the fraction first, except for <code>kab</code>, <code>nb</code>, <code>nn</code> and <code>ru</code>. When <code>numtag</code> has no fraction form, <code>gl</code>, <code>an</code>, <code>ast</code>, <code>mwl</code> and <code>oc</code> use their own fraction words, and every other language uses a generic fallback.</p>
 </li>
 <li>
 <p><strong>Extract Numbers:</strong> Extracts a number from text (<code>extract_number</code>), or every number with its character offsets (<code>extract_number_spans</code>).</p>
@@ -1901,7 +1901,7 @@ unchanged. See the <a href="https://github.com/OpenVoiceOS/ovos-number-parser#su
 section of the repo README for the current full list.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Several Romance languages (<code>an</code>, <code>ast</code>, <code>fr</code>, <code>gl</code>, <code>mwl</code>, <code>oc</code>, <code>pt</code>, <code>ro</code>) share a common <code>NumberVocabulary</code> engine for pronunciation. <code>numtag</code> speaks <code>ca</code>, <code>es</code> and <code>it</code>. Extraction goes through <code>numtag</code> for every language in <code>NUMTAG_LANGS</code>.</p>
+<p>Several Romance languages (<code>an</code>, <code>ast</code>, <code>fr</code>, <code>gl</code>, <code>mwl</code>, <code>oc</code>) share a common <code>NumberVocabulary</code> engine for pronunciation. <code>numtag</code> speaks the other Romance languages, such as <code>ca</code>, <code>es</code>, <code>it</code>, <code>pt</code> and <code>ro</code>. Extraction goes through <code>numtag</code> for every language in <code>NUMTAG_LANGS</code>.</p>
 </div>
 <h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
 <p>To install OVOS Number Parser, use:</p>
@@ -1939,7 +1939,7 @@ section of the repo README for the current full list.</p>
 </span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="sd">    &quot;&quot;&quot;</span>
 </span></code></pre></div>
 <blockquote>
-<p><code>digits</code> (<code>DigitPronunciation</code>, from <code>ovos_number_parser.util</code>) affects the languages built on the shared <code>NumberVocabulary</code> base class (<code>an</code>, <code>ast</code>, <code>fr</code>, <code>gl</code>, <code>mwl</code>, <code>oc</code>, <code>pt</code> and <code>ro</code>) and the <code>numtag</code> writers <code>ca</code>, <code>es</code>, <code>id</code> and <code>ms</code>. <code>gender</code> (<code>GrammaticalGender</code>, same module) reaches these and the other languages whose number words inflect for gender, such as <code>cs</code>, <code>de</code>, <code>pl</code>, <code>ru</code>, <code>he</code> and <code>ar</code>. <code>scale</code> (<code>Scale</code>, same module) selects the short or long scale in the backends that take one. A backend that takes no scale ignores it.</p>
+<p><code>digits</code> (<code>DigitPronunciation</code>, from <code>ovos_number_parser.util</code>) affects the languages built on the shared <code>NumberVocabulary</code> base class (<code>an</code>, <code>ast</code>, <code>fr</code>, <code>gl</code>, <code>mwl</code>, <code>oc</code>) and the <code>numtag</code> writers <code>ca</code>, <code>es</code>, <code>id</code>, <code>ms</code>, <code>pt</code>, <code>ro</code> and <code>sl</code>. <code>gender</code> (<code>GrammaticalGender</code>, same module) reaches these and the other languages whose number words inflect for gender, such as <code>cs</code>, <code>de</code>, <code>pl</code>, <code>ru</code>, <code>he</code> and <code>ar</code>. <code>scale</code> (<code>Scale</code>, same module) selects the short or long scale in the backends that take one. A backend that takes no scale ignores it.</p>
 <p><code>pronounce_number</code> also accepts a Python <code>complex</code> value and speaks it in rectangular <code>a+bi</code> form, e.g. <code>pronounce_number(complex(3, 2), "en")</code> → <code>"three plus two i"</code>. The number itself is composed from the per-language cardinal pronunciation. Only the "plus"/"minus"/"i" connectives are language-specific (English used as the default).</p>
 </blockquote>
 <p><strong>Example Usage:</strong></p>
@@ -1971,7 +1971,7 @@ section of the repo README for the current full list.</p>
 </span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="sd">        NotImplementedError: if the language has neither an implementation nor a unicode-rbnf fallback.</span>
 </span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="sd">    &quot;&quot;&quot;</span>
 </span></code></pre></div>
-<p><code>az</code>, <code>es</code>, <code>fr</code> and <code>ru</code> speak the ordinal through their own <code>pronounce_number</code>. The languages in <code>NUMTAG_WRITERS</code> speak it through <code>numtag</code>. <code>en</code> uses the unicode-rbnf fallback.</p>
+<p><code>az</code>, <code>fr</code> and <code>ru</code> speak the ordinal through their own <code>pronounce_number</code>. The languages in <code>NUMTAG_WRITERS</code> speak it through <code>numtag</code>. <code>en</code> uses the unicode-rbnf fallback.</p>
 <p><strong>Example Usage:</strong></p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_number_parser</span> <span class="kn">import</span> <span class="n">pronounce_ordinal</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
@@ -2055,7 +2055,7 @@ section of the repo README for the current full list.</p>
 </span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>  <span class="c1"># 3</span>
 </span></code></pre></div>
 <blockquote>
-<p><code>is_ordinal</code> reads through <code>numtag</code> for the languages in <code>NUMTAG_LANGS</code>. For another language, it looks up the word in the unicode-rbnf ordinals and returns <code>False</code> when the word is not there.</p>
+<p><code>is_ordinal</code> reads through <code>numtag</code> for the languages in <code>NUMTAG_LANGS</code>. For another language, it looks up the word in a table of the ordinals that <code>pronounce_ordinal</code> speaks for 1 to 100 and the round scale values, and returns <code>False</code> when the word is not there.</p>
 </blockquote>
 <h3 id="words-to-digits">Words to Digits<a class="headerlink" href="#words-to-digits" title="Permanent link">&para;</a></h3>
 <p>Rewrite spelled-out numbers inside a sentence as digits, leaving the rest of the text intact.</p>
@@ -2072,7 +2072,7 @@ section of the repo README for the current full list.</p>
 <p>Kabyle (<code>kab</code>) has two coexisting numeral systems: everyday loan-word counting (Arabic-derived above ten, e.g. <code>waḥed u ɛecrin</code> = 21) used for pronunciation, and a formalized pan-Amazigh proposal (invariable tens, descending magnitudes, no connectors) that extraction also recognizes. <code>kab</code> counts only up to 9999 and has no scale or fraction vocabulary.</p>
 </div>
 <h3 id="pronounce-a-fraction">Pronounce a Fraction<a class="headerlink" href="#pronounce-a-fraction" title="Permanent link">&para;</a></h3>
-<p>Speak a fraction string such as <code>"3/2"</code>. <code>numtag</code> speaks the fraction first, except for <code>cs</code>, <code>kab</code>, <code>nb</code>, <code>nn</code>, <code>ro</code> and <code>ru</code>. When <code>numtag</code> has no fraction form, <code>pt</code>, <code>gl</code>, <code>an</code>, <code>ast</code>, <code>mwl</code>, <code>oc</code> and <code>ro</code> use their own fraction words, and every other language uses a generic fallback.</p>
+<p>Speak a fraction string such as <code>"3/2"</code>. <code>numtag</code> speaks the fraction first, except for <code>kab</code>, <code>nb</code>, <code>nn</code> and <code>ru</code>. When <code>numtag</code> has no fraction form, <code>gl</code>, <code>an</code>, <code>ast</code>, <code>mwl</code> and <code>oc</code> use their own fraction words, and every other language uses a generic fallback.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="kn">from</span> <span class="nn">ovos_number_parser</span> <span class="kn">import</span> <span class="n">pronounce_fraction</span>
 </span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>
 </span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="n">pronounce_fraction</span><span class="p">(</span><span class="s2">&quot;3/2&quot;</span><span class="p">,</span> <span class="s2">&quot;pt&quot;</span><span class="p">)</span>   <span class="c1"># &quot;três meios&quot;</span>

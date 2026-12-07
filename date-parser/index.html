@@ -1811,7 +1811,7 @@ time expressions.</p>
 </tr>
 </tbody>
 </table>
-<p><code>nice_relative_time</code> has a dedicated implementation for <code>eu</code> only. The other languages use one shared implementation.</p>
+<p><code>nice_relative_time</code> has one shared implementation. A language whose <code>date_words.json</code> has <code>relative_units</code> (only <code>eu</code>) uses one noun for every count.</p>
 <h3 id="if-your-language-is-not-listed">If your language is not listed<a class="headerlink" href="#if-your-language-is-not-listed" title="Permanent link">&para;</a></h3>
 <p><code>extract_datetime</code> falls back to the <a href="https://dateparser.readthedocs.io/en/latest/">dateparser</a>
 library for a language outside <code>CHRONOLOGIA_LOCALES</code>, so it still returns a result rather
@@ -1900,7 +1900,7 @@ speech or written text.</p>
 </span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">relative_time</span><span class="p">)</span>  <span class="c1"># &quot;twenty four hours&quot;</span>
 </span></code></pre></div>
 <blockquote>
-<p>The generic implementation speaks the rounded difference as words, such as <code>"two hours"</code>, <code>"twenty four hours"</code>, or <code>"seven days"</code>, using <code>pronounce_number</code> internally (it does not produce words like "tomorrow"). Basque (<code>eu</code>) is the only language with a dedicated <code>nice_relative_time</code> implementation. Everything else uses the generic one.</p>
+<p>The generic implementation speaks the rounded difference as words, such as <code>"two hours"</code>, <code>"twenty four hours"</code>, or <code>"seven days"</code>, using <code>pronounce_number</code> internally (it does not produce words like "tomorrow"). All languages use this implementation. Basque (<code>eu</code>) differs only through the <code>relative_units</code> data of its <code>date_words.json</code>.</p>
 </blockquote>
 <h3 id="format-a-date-for-speech">Format a date for speech<a class="headerlink" href="#format-a-date-for-speech" title="Permanent link">&para;</a></h3>
 <p>Beyond <code>nice_time</code> and <code>nice_relative_time</code>, the library exports a family of
