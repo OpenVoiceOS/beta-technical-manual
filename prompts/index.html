@@ -1867,6 +1867,7 @@ the <a href="../skill-design-guidelines/">Skill Design Guidelines</a>.</p>
 <p><code>num_retries</code>: How many consecutive silent answers stop the question (default <code>-1</code>, which means that silence never stops the question). An answer that fails validation causes a reprompt and sets the count to zero. A time limit of <code>(skills.get_response_timeout + 15)</code> seconds × (<code>num_retries + 1</code>, or <code>2</code> for <code>-1</code>) stops the question, and <code>get_response()</code> then returns <code>None</code>.</p>
 </li>
 </ul>
+<p>Each prompt of one call opens a fresh response window. A reprompt after a rejected or missing answer sets a new expiry for the skill, so a late answer in the same call still reaches <code>get_response()</code> (OVOS-CONVERSE-1 §5.2).</p>
 <p><code>get_response()</code> returns the matched utterance as a <code>str</code>, or <code>None</code> if no valid response
 was captured. The first argument is the dialog to speak.</p>
 <p><code>get_response()</code> suspends the converse channel for this skill until the user responds or a
