@@ -5,7 +5,7 @@
 
 Looking for an answer to a skill-development question instead? Start at
 [Your First Skill](first-skill.md) or the [Developer FAQ](skill-dev-faq.md). The list below covers only
-retired repositories, not how to write skills.
+retired public repositories, not how to write skills.
 
 !!! warning "These repositories are archived"
     The repositories below are **archived** in the [OpenVoiceOS GitHub organization](https://github.com/OpenVoiceOS). They are read-only and not maintained. Use the list to recognize them and find the replacement. Do **not** start new work against them.
@@ -147,11 +147,9 @@ To list every archived repository, run `gh repo list OpenVoiceOS --archived --li
 | [zzz-old-ovos-utils](https://github.com/OpenVoiceOS/zzz-old-ovos-utils) | collection of simple utilities for use across the mycroft ecosystem | [ovos-utils](https://github.com/OpenVoiceOS/ovos-utils) |
 | [ovos-solver-personal-llm](https://github.com/OpenVoiceOS/ovos-solver-personal-llm) | Solver that stores user facts and answers questions about them with an LLM | None named in the repository |
 | [ovos-solver-plugin-llamacpp](https://github.com/OpenVoiceOS/ovos-solver-plugin-llamacpp) | Solver that runs LLaMA models through llamacpp-python | None named in the repository |
-| [ovos-rag-solver](https://github.com/OpenVoiceOS/ovos-rag-solver) | Retrieval-augmented generation solver | None named in the repository |
 | [ovos-gguf-embeddings-plugin](https://github.com/OpenVoiceOS/ovos-gguf-embeddings-plugin) | GGUF embeddings plugin | [ovos-gguf-plugin](https://github.com/OpenVoiceOS/ovos-gguf-plugin), which keeps the plugin name `ovos-gguf-embeddings-plugin` |
 | [ovos-gguf-translate-plugin](https://github.com/OpenVoiceOS/ovos-gguf-translate-plugin) | GGUF translation plugin | [ovos-gguf-plugin](https://github.com/OpenVoiceOS/ovos-gguf-plugin) (translate wrapper) |
 | [ovos-messagebus-cpp](https://github.com/OpenVoiceOS/ovos-messagebus-cpp) | Alternative messagebus service (WebSocket server) in C++ | None named in the repository. [ovos-messagebus](https://github.com/OpenVoiceOS/ovos-messagebus) is the maintained bus service |
-| [ZZZZ_lingua_plus](https://github.com/OpenVoiceOS/ZZZZ_lingua_plus) | Copy of the Lingua Franca text parsing and formatting library | See ovos-lingua-franca above |
 
 ## Datasets, lists & images (9)
 
@@ -189,9 +187,6 @@ To list every archived repository, run `gh repo list OpenVoiceOS --archived --li
 | [template-package-repo](https://github.com/OpenVoiceOS/template-package-repo) | Starter template repo for scaffolding a new plugin package | Removed: use [gh-automations](https://github.com/OpenVoiceOS/gh-automations) shared workflows |
 | [tskill-ocp-cps](https://github.com/OpenVoiceOS/tskill-ocp-cps) | Internal test skill exercising the OCP common-play-service contract | Removed: internal test skill |
 | [tskill-osm_parsing](https://github.com/OpenVoiceOS/tskill-osm_parsing) | Repository to test OSM parser testing | Removed: internal test skill |
-| [ovos-intent-benchmark](https://github.com/OpenVoiceOS/ovos-intent-benchmark) | Paradigm-neutral benchmark spec for OVOS intent engines | None named in the repository |
-| [ovos-site](https://github.com/OpenVoiceOS/ovos-site) | The OVOS Foundation web site | None named in the repository |
-| [hugo-site](https://github.com/OpenVoiceOS/hugo-site) | WordPress-to-Hugo export of the web site, kept for its assets | None named in the repository |
 
 ---
 **Read next:** [License](license.md)
