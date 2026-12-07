@@ -198,7 +198,7 @@ available.
 
 | Event | Description |
 |---|---|
-| `mycroft.stop` | Global stop broadcast, cease all activity for the inbound session |
+| `ovos.stop` | Global stop broadcast, cease all activity for the inbound session |
 | `{skill_id}.stop` | Skill-directed stop, cease the stoppable activity for the inbound session |
 | `ovos.stop.ping` | Stop cascade poll (OVOS-STOP-1 §4.2). The base class answers with `ovos.stop.pong`, data `{"skill_id": ..., "can_handle": <can_stop()>}` |
 | `{skill_id}.stop.ping` | Per-skill twin of `ovos.stop.ping`, for cores that emit only this topic. Same answer. One poll round gets one pong |
@@ -219,7 +219,7 @@ available.
 
 A skill subscribes to **both** stop topics (OVOS-STOP-1 §9): `{skill_id}.stop`, the
 targeted dispatch that ceases only its own stoppable activity for the inbound session, and
-`mycroft.stop`, the universal broadcast that ceases everything for that session. A duplicate
+`ovos.stop`, the universal broadcast that ceases everything for that session. A duplicate
 arrival on either topic while the skill is already stopping is a no-op. See the
 [Stop Pipeline](stop-pipeline.md).
 

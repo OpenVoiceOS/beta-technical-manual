@@ -48,7 +48,7 @@ def handle_long_task(self, message):
 Mark an intent handler that can be interrupted while it runs. The decorated call starts the handler in a daemon thread and returns that thread at once. When the abort message arrives from the same session, the decorator does these steps in this order:
 
 1. It emits `mycroft.audio.speech.stop`, if `stop_tts=True`.
-2. It calls `skill.stop()`, if `call_stop=True`.
+2. It calls `skill.stop()`, if `call_stop=True` and the abort message is not a stop topic. See the stop messages below.
 3. It raises `AbortIntent` in the handler thread until the thread ends.
 4. It calls `callback`, if you gave one. A callback with one parameter gets the skill instance.
 
@@ -87,10 +87,12 @@ Default parameters:
 Bus receives "mycroft.skills.abort_execution" (same session)
   └─► abort() runs on the bus thread
       ├─► emit "mycroft.audio.speech.stop"  (if stop_tts=True)
-      ├─► skill.stop()                       (if call_stop=True)
+      ├─► skill.stop()                       (if call_stop=True, not for a stop topic)
       ├─► t.raise_exc(AbortIntent)           ← repeated until the handler thread ends
       └─► callback()                         (if provided)
 ```
+
+**Stop messages.** The stop topics are `ovos.stop` and `<skill_id>.stop`. `OVOSSkill` handles both with its own stop handler, which calls `stop()` (or `stop_session()`). For these two topics the decorator does not call `skill.stop()`, so `stop()` runs one time. The stop handler is a separate bus handler, so `stop()` can run before or after the decorator kills the handler thread. For a kill message that is not a stop topic, and for a class that is not an `OVOSSkill`, the decorator calls `skill.stop()` when `call_stop=True`.
 
 ---
 
