@@ -1919,7 +1919,7 @@
 <p>Mark an intent handler that can be interrupted while it runs. The decorated call starts the handler in a daemon thread and returns that thread at once. When the abort message arrives from the same session, the decorator does these steps in this order:</p>
 <ol>
 <li>It emits <code>mycroft.audio.speech.stop</code>, if <code>stop_tts=True</code>.</li>
-<li>It calls <code>skill.stop()</code>, if <code>call_stop=True</code>.</li>
+<li>It calls <code>skill.stop()</code>, if <code>call_stop=True</code> and the abort message is not a stop topic. See the stop messages below.</li>
 <li>It raises <code>AbortIntent</code> in the handler thread until the thread ends.</li>
 <li>It calls <code>callback</code>, if you gave one. A callback with one parameter gets the skill instance.</li>
 </ol>
@@ -1974,10 +1974,11 @@
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Bus receives &quot;mycroft.skills.abort_execution&quot; (same session)
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  └─► abort() runs on the bus thread
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>      ├─► emit &quot;mycroft.audio.speech.stop&quot;  (if stop_tts=True)
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>      ├─► skill.stop()                       (if call_stop=True)
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>      ├─► skill.stop()                       (if call_stop=True, not for a stop topic)
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>      ├─► t.raise_exc(AbortIntent)           ← repeated until the handler thread ends
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>      └─► callback()                         (if provided)
 </span></code></pre></div>
+<p><strong>Stop messages.</strong> The stop topics are <code>ovos.stop</code> and <code>&lt;skill_id&gt;.stop</code>. <code>OVOSSkill</code> handles both with its own stop handler, which calls <code>stop()</code> (or <code>stop_session()</code>). For these two topics the decorator does not call <code>skill.stop()</code>, so <code>stop()</code> runs one time. The stop handler is a separate bus handler, so <code>stop()</code> can run before or after the decorator kills the handler thread. For a kill message that is not a stop topic, and for a class that is not an <code>OVOSSkill</code>, the decorator calls <code>skill.stop()</code> when <code>call_stop=True</code>.</p>
 <hr />
 <h3 id="killable_event"><code>@killable_event</code><a class="headerlink" href="#killable_event" title="Permanent link">&para;</a></h3>
 <p><code>killable_event</code>: <code>ovos_workshop/decorators/killable.py</code></p>

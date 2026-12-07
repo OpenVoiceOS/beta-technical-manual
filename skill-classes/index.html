@@ -1881,7 +1881,7 @@
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>OVOSSkill                             ovos_workshop/skills/ovos.py
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── ConversationalSkill               ovos_workshop/skills/converse.py
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>│   └── ActiveSkill                   ovos_workshop/skills/active.py
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>│       └── PassiveSkill              ovos_workshop/skills/passive.py
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>│       └── PassiveSkill (deprecated) ovos_workshop/skills/passive.py
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── FallbackSkill                     ovos_workshop/skills/fallback.py
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>├── IdleDisplaySkill                  ovos_workshop/skills/idle_display_skill.py
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>├── OVOSCommonPlaybackSkill           ovos_workshop/skills/common_play.py
@@ -2199,9 +2199,9 @@ implement, lives on <strong><a href="../skill-classes-reference/">Skill Classes 
 <td><code>ConversationalSkill</code></td>
 </tr>
 <tr>
-<td>A skill that is always active and does not claim utterances. It declines each converse ping, so it does not receive utterances through converse</td>
-<td><code>PassiveSkill</code></td>
-<td><code>ActiveSkill</code></td>
+<td>To observe each utterance without claiming it</td>
+<td>An utterance transformer plugin (<a href="../utterance-transformers/">OVOS-TRANSFORM-1</a>). <code>PassiveSkill</code> is deprecated: a skill cannot observe an utterance through converse</td>
+<td>—</td>
 </tr>
 <tr>
 <td>To catch utterances that matched no intent</td>

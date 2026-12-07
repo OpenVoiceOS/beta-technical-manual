@@ -2187,7 +2187,7 @@ available.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>mycroft.stop</code></td>
+<td><code>ovos.stop</code></td>
 <td>Global stop broadcast, cease all activity for the inbound session</td>
 </tr>
 <tr>
@@ -2262,7 +2262,7 @@ available.</p>
 </table>
 <p>A skill subscribes to <strong>both</strong> stop topics (OVOS-STOP-1 §9): <code>{skill_id}.stop</code>, the
 targeted dispatch that ceases only its own stoppable activity for the inbound session, and
-<code>mycroft.stop</code>, the universal broadcast that ceases everything for that session. A duplicate
+<code>ovos.stop</code>, the universal broadcast that ceases everything for that session. A duplicate
 arrival on either topic while the skill is already stopping is a no-op. See the
 <a href="../stop-pipeline/">Stop Pipeline</a>.</p>
 <hr />
