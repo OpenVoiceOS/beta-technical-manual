@@ -273,7 +273,7 @@ Key options:
 | Key | Meaning |
 | --- | --- |
 | `uninstall` | `true` to uninstall instead of install |
-| `method` | `containers` (Docker) or `virtualenv` (Python virtual environment) |
+| `method` | `containers` (Docker or rootless Podman) or `virtualenv` (Python virtual environment) |
 | `channel` | Release channel: `testing` or `alpha`. See [Release channels](release-channels.md) for what each one gives you |
 | `profile` | Installation profile (e.g. `ovos`) |
 | `features.*` | Per-feature toggles (e.g. `skills`, `extra_skills`, `llm`) |
