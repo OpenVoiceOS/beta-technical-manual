@@ -96,7 +96,13 @@ A radio-button list with up to two options:
 `containers`
 :   Docker or rootless Podman containers. The installer uses Podman when `docker` is only a Podman shim. It also uses Podman when Docker is absent and Podman is installed. Podman needs the `podman-docker` package and a compose provider (`docker-compose`). The installer does not install these packages. It stops and tells you what to install. It installs Docker Engine when neither runtime is present. **Not offered** on macOS, on 32-bit CPUs, on Raspberry Pi 3, or on Mark II/DevKit hardware. Those are locked to `virtualenv`.
 
-Set `OVOS_INSTALLER_CONTAINER_RUNTIME` to `docker` or `podman` to choose the runtime explicitly. The default `auto` selects the runtime as described above.
+Set `OVOS_INSTALLER_CONTAINER_RUNTIME` to `docker` or `podman` when you launch the installer to choose the runtime explicitly. The default `auto` selects the runtime as described above. The TUI has no screen for this variable. The install commands in this manual run the installer with `sudo`. The default `sudo` environment reset drops this variable, so pass it through `sudo env`, for example:
+
+```shell
+sudo env OVOS_INSTALLER_CONTAINER_RUNTIME=podman sh installer.sh
+```
+
+The installer refuses an explicit `docker` choice when the `docker` command is only a Podman shim. Use `podman` or `auto`, or remove the shim and install Docker Engine first.
 
 If you're re-running the installer on an existing install, only the method
 already in use is offered (you can't switch method in place).
