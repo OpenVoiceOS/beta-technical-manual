@@ -94,7 +94,7 @@ A radio-button list with up to two options:
 :   Python virtual environment. Recommended for most users. Supported everywhere, including macOS.
 
 `containers`
-:   Docker or rootless Podman containers. The installer uses Podman when `docker` is only a Podman shim, or when Docker is absent and Podman is installed. It installs Docker Engine when neither runtime is present. **Not offered** on macOS, on 32-bit CPUs, on Raspberry Pi 3, or on Mark II/DevKit hardware. Those are locked to `virtualenv`.
+:   Docker or rootless Podman containers. The installer uses Podman when `docker` is only a Podman shim. It also uses Podman when Docker is absent and Podman is installed. Podman needs the `podman-docker` package and a compose provider (`docker-compose`). The installer does not install these packages. It stops and tells you what to install. It installs Docker Engine when neither runtime is present. **Not offered** on macOS, on 32-bit CPUs, on Raspberry Pi 3, or on Mark II/DevKit hardware. Those are locked to `virtualenv`.
 
 Set `OVOS_INSTALLER_CONTAINER_RUNTIME` to `docker` or `podman` to choose the runtime explicitly. The default `auto` selects the runtime as described above.
 
