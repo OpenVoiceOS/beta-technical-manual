@@ -1682,8 +1682,8 @@ convention.</p>
 interactions, may not work as expected.</p>
 <hr />
 <h2 id="adding-a-new-language">Adding a New Language<a class="headerlink" href="#adding-a-new-language" title="Permanent link">&para;</a></h2>
-<p>Adding a new language to OVOS touches four separate repositories. Work through them in this
-order:</p>
+<p>Adding a new language to OVOS has four steps, in several repositories. Work through them in
+this order:</p>
 <div class="admonition tip">
 <p class="admonition-title">Step 1 needs no Python — the rest do</p>
 <p>Step 1 is translation: text files, through a web UI, no code and no git. Steps 2 to 4 are
@@ -1700,14 +1700,22 @@ and plugin steps from there.</p>
    <strong>Deliverable:</strong> a translated set of skill resource files, submitted through OVOS Localize.</p>
 </li>
 <li>
-<p><strong>Add number and date parsing.</strong> Open a pull request against
-   <a href="https://github.com/OpenVoiceOS/ovos-number-parser">ovos-number-parser</a> and
-   <a href="https://github.com/OpenVoiceOS/ovos-date-parser">ovos-date-parser</a>. Each language gets its
-   own module, following the existing naming convention: <code>numbers_&lt;code&gt;.py</code> in
-   <code>ovos-number-parser</code> (for example <code>numbers_de.py</code>) and <code>dates_&lt;code&gt;.py</code> in
-   <code>ovos-date-parser</code> (for example <code>dates_pt.py</code>, <code>dates_de.py</code>). <strong>Deliverable:</strong> a
-   <code>numbers_&lt;code&gt;.py</code> and/or <code>dates_&lt;code&gt;.py</code> module, wired into that repo's dispatch table. A language with no number module, such as Portuguese,
-   gets its number words from <code>numtag.spell</code> (<a href="https://github.com/OpenVoiceOS/ovos-number-parser/blob/dev/docs/languages.md">language list</a>).</p>
+<p><strong>Add number and date parsing.</strong> Reading a language and speaking it are separate jobs.
+   Each parser has a guide for both jobs on its <code>dev</code> branch:
+   <a href="https://github.com/OpenVoiceOS/ovos-number-parser/blob/dev/docs/adding-a-language.md">ovos-number-parser</a> and
+   <a href="https://github.com/OpenVoiceOS/ovos-date-parser/blob/dev/docs/adding-a-language.md">ovos-date-parser</a>.</p>
+<ul>
+<li><strong>Reading</strong> turns words into values. Add the language to the library that reads it:
+  <a href="https://github.com/TigreGotico/numtag/blob/dev/docs/adding-a-language.md">numtag</a> for numbers and
+  <a href="https://github.com/TigreGotico/chronologia/blob/dev/docs/adding-a-language.md">chronologia</a> for dates.
+  When that library has a release with the language, add the language code to <code>NUMTAG_LANGS</code> in
+  <code>ovos-number-parser</code> or to <code>CHRONOLOGIA_LOCALES</code> in <code>ovos-date-parser</code>.</li>
+<li><strong>Speaking</strong> turns values into words. A language can have a writer module in the parser
+  repository, for example <code>numbers_nl.py</code> or <code>dates_he.py</code>. A module file is not always
+  required. On <code>dev</code>, Portuguese has neither file, and both parsers speak it.</li>
+</ul>
+<p><strong>Deliverable:</strong> for reading, a pull request against <code>numtag</code> or <code>chronologia</code>, then one that
+adds the language code to the parser. For speaking, a pull request that adds the writer.</p>
 </li>
 <li>
 <p><strong>Add STT/TTS coverage.</strong> Configure a working STT and TTS plugin for the language (see

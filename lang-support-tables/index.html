@@ -1353,7 +1353,7 @@
 <h1 id="language-support-tables">Language Support Tables<a class="headerlink" href="#language-support-tables" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>The per-language STT/TTS/parser coverage tables for OVOS: which languages have a bundled offline speech model, and which have a number/date parser module. Use it to look up one language. For the narrative on how language support works and how to improve it, see <a href="../lang-support/">Language Support</a>.</p>
+<p>The per-language STT/TTS/parser coverage tables for OVOS: which languages have a bundled offline speech model, and which languages the number and date parsers read. Use it to look up one language. For the narrative on how language support works and how to improve it, see <a href="../lang-support/">Language Support</a>.</p>
 </div>
 <hr />
 <h2 id="supported-languages">Supported Languages<a class="headerlink" href="#supported-languages" title="Permanent link">&para;</a></h2>
@@ -1927,10 +1927,10 @@ TTS by hand until somebody contributes a recommendation.</p>
 <p>The STT and TTS columns summarize the alpha-channel table above. "yes" means a bundled
 offline recommendation exists for at least one voice or gender. "partial" means only some of
 it exists. "no" means the release has no bundled offline recommendation.</p>
-<p>Number and date parsing come from the language modules actually
-shipped in the installed <code>ovos-number-parser</code> / <code>ovos-date-parser</code>. A yes here means a
-dedicated language module exists (<code>numbers_&lt;code&gt;.py</code> / <code>dates_&lt;code&gt;.py</code>), not that every
-phrasing is covered.</p>
+<p>A yes in the parser columns means that the installed parser supports the language,
+not that every phrasing is covered. Depending on the release, the parser uses a
+dedicated language module (<code>numbers_&lt;code&gt;.py</code> / <code>dates_&lt;code&gt;.py</code>) or a language
+backend such as <code>numtag</code> or <code>chronologia</code>. A module file is not required.</p>
 <p>This matrix tracks the original, longest-supported languages. See the
 <a href="#supported-languages">Supported Languages</a> table above for the full, larger set of
 languages with a bundled offline STT and/or TTS recommendation.</p>
@@ -2046,8 +2046,9 @@ languages with a bundled offline STT and/or TTS recommendation.</p>
 </tbody>
 </table>
 <p>Both the number and date parsers cover far more languages than this original matrix,
-including several with no offline STT or TTS recommendation, for example Hebrew and Turkish. Adding a language module for parsing text is much cheaper than shipping
-a full speech model, so this column tends to run ahead of STT/TTS.</p>
+including several with no offline STT or TTS recommendation, for example Hebrew and Turkish.
+Adding language support for parsing text is much cheaper than shipping a full speech model,
+so these columns tend to run ahead of STT/TTS.</p>
 <div class="admonition warning">
 <p class="admonition-title">pt-BR has no bundled offline STT</p>
 <p>Brazilian Portuguese has <strong>no bundled offline CPU speech-to-text recommendation</strong>.
