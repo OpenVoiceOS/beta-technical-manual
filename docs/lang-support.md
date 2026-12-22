@@ -65,8 +65,8 @@ interactions, may not work as expected.
 
 ## Adding a New Language
 
-Adding a new language to OVOS touches four separate repositories. Work through them in this
-order:
+Adding a new language to OVOS has four steps, in several repositories. Work through them in
+this order:
 
 !!! tip "Step 1 needs no Python — the rest do"
     Step 1 is translation: text files, through a web UI, no code and no git. Steps 2 to 4 are
