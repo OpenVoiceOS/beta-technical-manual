@@ -16,7 +16,7 @@ Every OVOS package repo uses the following branch structure:
 |--------|---------|
 | `dev` | Active development. Receives PRs. Publishes alpha releases automatically on merge. |
 | `release-X.Y.ZaN` | Short-lived. Auto-created on each PR merge to `dev`. Used to propose a stable release. Deleted by the `cleanup` job once the release tag is created on merge to `master`. |
-| `master` | Stable. Receives only reviewed release PRs opened by automation. |
+| `master` | Stable. Receives the release PRs that automation opens. |
 
 ---
 
@@ -113,7 +113,7 @@ your-repo workflow  (e.g. release.yml)
 
 ## Stable Release (on PR merge to `master`)
 
-The `release-X.Y.ZaN` PR opened by the alpha flow requires **human review** before merging. This is the only manual gate in the pipeline.
+A maintainer merges the `release-X.Y.ZaN` PR that the alpha flow opens. This step is manual: automation opens the PR, but does not merge it. The PR body asks for a human review, but GitHub does not require one.
 
 Like the alpha flow, **every step lives inside `publish-stable.yml`**. Your wrapper is the `push: master` trigger plus the `uses:` call.
 
