@@ -27,3 +27,10 @@ mcp
 a2a-sdk
 httpx<1
 ovos-memory-plugins
+ovos-media-classifier
+ovos-stt-plugin-vosk
+ovos-mark1-utils
+ovos-lingua-franca
+ovos-solver-hivemind-plugin
+ovos-PHAL
+ovos-openai-plugin

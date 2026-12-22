@@ -77,6 +77,15 @@ enclosure.eyes_color(255, 0, 0)   # red eyes
 
 ### Animating the Eyes
 
+The `ovos_mark1.eyes` module imports `lingua_franca`, but the `ovos-mark1-utils` package
+does not install it
+([ovos-mark1-utils#20](https://github.com/OpenVoiceOS/ovos-mark1-utils/issues/20)).
+Install `ovos-lingua-franca` too, or the import fails with `ModuleNotFoundError`:
+
+```bash
+pip install ovos-mark1-utils ovos-lingua-franca
+```
+
 ```python
 from ovos_mark1.eyes import Eyes
 from ovos_bus_client.util import get_mycroft_bus

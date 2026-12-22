@@ -17,95 +17,27 @@ json: []
 packages: []
 
 python_imports:
-  - module: ovos_media_classifier
-    reason: "docs/media-plugins.md references ovos-media-classifier (real top-level exports KeywordMediaClassifier/load_media_classifier, verified); optional package not in the minimal CI python-imports install set."
-  - module: ovos_stt_plugin_vosk
-    reason: >
-      docs/stt-plugins.md's standalone example imports VoskKaldiSTT from the
-      optional ovos-stt-plugin-vosk package. Verified correct against the
-      installed plugin (VoskKaldiSTT/VoskKaldiStreamingSTT exist); the plugin
-      pulls the large vosk wheel and is intentionally not in the minimal CI
-      python-imports install set.
-  - module: ovos_mark1
-    reason: >
-      docs/mark1.md documents the optional `ovos-mark1-utils` PyPI package
-      (import name `ovos_mark1`) for Mycroft Mark 1 hardware owners. Verified
-      correct via a scratch `pip install ovos-mark1-utils` (top_level.txt ==
-      ovos_mark1, has Mark1EnclosureAPI/Eyes/BlackScreen/Rule110). It is
-      hardware-specific and intentionally not part of the shared dev venv or
-      the CI python-imports install set.
-  - module: ovos_hivemind_solver
-    reason: >
-      docs/hivemind-agents.md documents the optional
-      `ovos-solver-hivemind-plugin` PyPI package (import name
-      `ovos_hivemind_solver`, class HiveMindSolver). Verified correct via a
-      scratch `pip install ovos-solver-hivemind-plugin`. Not part of the
-      shared dev venv or CI install set (requires a provisioned HiveMind
-      node identity to be useful).
-  - module: ovos_PHAL
-    reason: >
-      docs/phal.md documents `ovos-PHAL` (import name `ovos_PHAL`, classes
-      PHAL/AdminPHAL). Verified correct via a scratch `pip install ovos-PHAL`.
-      Not part of the shared dev venv or the current CI install set; add it
-      there if PHAL coverage becomes a priority.
-  - module: ovos_color_parser
-    reason: >
-      docs/color-parser.md documents `ovos-color-parser` correctly, but the
-      published PyPI wheel is missing its core/match/vocab subpackages
-      (verified: the shared dev venv only imports it because it is installed
-      editable from a local clone, not the released wheel). Tracked upstream
-      in OpenVoiceOS/ovos-color-parser#116; remove this entry once a fixed
-      release is published.
+  # Third-party SDKs. The pages use them as the client side of an example.
+  # Adding them to the CI install set is a new third-party dependency, which
+  # needs a maintainer's yes. Every OVOS package that a page imports is in
+  # tools/ci-requirements.txt instead, so the check covers it.
   - module: openai
     reason: >
-      Provider SDK for the OpenAI-compatible API examples in
-      docs/openai-plugin.md/docs/llm-transformers.md; a paid third-party SDK,
-      intentionally not part of the shared dev venv or CI's installed set.
-  - module: anthropic
-    reason: >
-      Provider SDK referenced by LLM-backend examples (e.g.
-      docs/llm-transformers.md); a paid third-party SDK, intentionally not
-      part of the shared dev venv or CI's installed set.
-
-  - module: ovos_openai_plugin
-    reason: >
-      docs/openai-plugin.md imports OpenAITextTranslator/OpenAITextLangDetector
-      from ovos_openai_plugin.translate. Both are correct: verified present on
-      the plugin's dev branch (ovos_openai_plugin/translate.py). The package was
-      renamed from ovos_solver_openai_persona to ovos_openai_plugin and the
-      rename has not reached a stable PyPI wheel yet (latest release 2.0.6 still
-      ships the old module name; dev is at 2.0.8a1), so the import is
-      unresolvable in the CI install set. Remove this entry once a release
-      carrying the renamed package is published.
-  - module: ovos_plugin_manager.templates.gui
-    reason: >
-      docs/gui-adapters.md documents the AbstractGUIPlugin base introduced by
-      the GUI adapter rework, which is still in flight across
-      ovos-plugin-manager#377 and ovos-gui#112 - the manual describes it in
-      present tense per the beta open-PR policy. Until those land, OPM's
-      templates/gui.py only exports GUIExtension/GUIInterface/HomescreenManager.
-      Remove this entry once #377 merges.
-  - module: ovos_config.config
-    reason: >
-      docs/config.md documents update_assistant_config(), added by the
-      config-stack rework in OpenVoiceOS/ovos-config#194 (open, described in
-      present tense per the beta open-PR policy). The shared dev venv still
-      has a pre-#194 ovos-config installed, which only exports
-      update_mycroft_config. Remove this entry once #194 merges and the venv
-      is updated.
-  - module: ovos_config.models
-    reason: >
-      docs/config.md documents UserConfig, the renamed MycroftUserConfig from
-      OpenVoiceOS/ovos-config#194 (open, beta open-PR policy). The shared dev
-      venv still has a pre-#194 ovos-config installed, which only exports
-      MycroftUserConfig. Remove this entry once #194 merges and the venv is
-      updated.
+      Provider SDK for the OpenAI-compatible client examples in
+      docs/persona-server.md and docs/server-compat-layers.md. A third-party
+      SDK, not part of the CI install set.
   - module: paho
     reason: >
-      docs/recipe-mqtt-device-control.md's recipe uses paho-mqtt, a third-party
-      broker client the skill author installs themselves. It is a real, current
-      PyPI package (verified) and deliberately outside the minimal CI install
-      set, which carries only OVOS packages.
+      docs/recipe-mqtt-device-control.md uses paho-mqtt, a third-party broker
+      client that the skill author installs. It is a real PyPI package
+      (paho-mqtt) and is not part of the CI install set.
+  - module: ovos_plugin_manager.templates.gui
+    reason: >
+      docs/gui-adapters.md documents the AbstractGUIPlugin base from
+      OpenVoiceOS/ovos-plugin-manager#377, which is open. The page describes it
+      in present tense per the beta open-PR policy. The released
+      templates/gui.py does not export AbstractGUIPlugin yet. Remove this entry
+      when #377 merges.
 
 # Modules the reader is being walked through writing. They are the *output* of
 # a tutorial page, so they cannot exist on PyPI and must never be "fixed" by
