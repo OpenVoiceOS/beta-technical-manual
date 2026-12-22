@@ -205,11 +205,18 @@ what a [persona](personas.md) is for, with no skill code needed. If you specific
 own handler to call an LLM (to phrase a reply, summarize something, classify an answer), load an
 agent engine plugin directly and call it like any other object:
 
+!!! warning "Alpha channel only"
+    The chat engines and `load_chat_plugin` need the prerelease:
+
+    ```bash
+    pip install --pre ovos-openai-plugin
+    ```
+
 ```python
 from ovos_plugin_manager.agents import load_chat_plugin
 from ovos_plugin_manager.templates.agents import AgentMessage, MessageRole
 
-engine_cls = load_chat_plugin("ovos-openai-plugin")  # or ovos-gguf-plugin, etc.
+engine_cls = load_chat_plugin("ovos-chat-openai-plugin")  # the entry point name, not the package name
 engine = engine_cls(config={})  # see the plugin's own README for its config keys (API URL, key, model)
 reply = engine.continue_chat([AgentMessage(role=MessageRole.USER, content="summarize this in one sentence: ...")])
 ```

@@ -53,6 +53,9 @@
 - **GitHub**: [OpenVoiceOS/ovos-openai-plugin](https://github.com/OpenVoiceOS/ovos-openai-plugin)
 
 
+- **Install**: `pip install --pre ovos-openai-plugin`. The chat engine is only in the prerelease.
+
+
 - **Description**: An OpenAI-compatible engine family (chat, dialog-rewriting, and summarization) usable with any OpenAI-compatible endpoint. See [OpenAI Plugin](openai-plugin.md) for the full entry-point table, config keys, and examples.
 
 ---
