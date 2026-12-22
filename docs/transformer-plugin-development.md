@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: writing a transformer plugin
-source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/transformer-plugin-development.md
 see: transformer-plugins.md

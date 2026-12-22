@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: the maturity badge scale of this manual
-source: OpenVoiceOS/OpenVoiceOS:constraints-stable.txt
+source: OpenVoiceOS/OpenVoiceOS:constraints-stable.txt, OpenVoiceOS/gh-automations:.github/workflows/publish-alpha.yml
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: index.md
