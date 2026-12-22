@@ -34,11 +34,11 @@ python_imports:
       (paho-mqtt) and is not part of the CI install set.
   - module: ovos_plugin_manager.templates.gui
     reason: >
-      docs/gui-adapters.md documents the AbstractGUIPlugin base from
-      OpenVoiceOS/ovos-plugin-manager#377, which is open. The page describes it
-      in present tense per the beta open-PR policy. The released
-      templates/gui.py does not export AbstractGUIPlugin yet. Remove this entry
-      when #377 merges.
+      docs/gui-adapters.md documents the AbstractGUIPlugin base class.
+      ovos-plugin-manager 3.3.0a1 is the first release that exports it. The CI
+      install set resolves an older version, because some of its packages
+      require ovos-plugin-manager<3.0.0. Remove this entry when the CI set
+      resolves 3.3.0a1 or later.
 
 # Modules the reader is being walked through writing. They are the *output* of
 # a tutorial page, so they cannot exist on PyPI and must never be "fixed" by
@@ -60,12 +60,4 @@ placeholder_modules:
   - pattern: "ovos_notes_retrieval"
     reason: "the retrieval engine built in docs/agent-plugin-walkthroughs.md; no such package is published."
 
-signatures:
-  - file: docs/gui-adapters.md
-    reason: >
-      The page documents the AbstractGUIPlugin base and its handle_show_*
-      template hooks, which arrive with the GUI adapter rework
-      (ovos-plugin-manager#377, ovos-gui#112) and are described in present
-      tense per the beta open-PR policy. The signature checker compares
-      against the currently released ovos_plugin_manager.templates.gui, which
-      still only ships GUIExtension. Remove this entry once #377 merges.
+signatures: []
