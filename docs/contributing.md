@@ -27,9 +27,9 @@ Every OVOS repository publishes through the same shared pipeline, described in f
    as a single comment on the PR. A PR merges once they pass.
 3. **Merge to `dev`**: a merged PR triggers an automatic alpha release to PyPI, so the change
    is installable (as a pre-release) right away.
-4. **Promotion to stable**: each alpha release opens a release PR from `dev` to `master` and
-   closes the earlier one that is still open. A maintainer reviews and merges it to tag and
-   publish the stable release.
+4. **Promotion to stable**: each alpha release opens a release PR to `master` from a
+   `release-<version>` branch cut from `dev`, and closes the earlier one that is still open. A
+   maintainer reviews and merges it to tag and publish the stable release.
 
 See [Release Flow](gh-automations-release.md) and [Workflow Reference](gh-automations-workflows.md)
 for the full mechanics, including how versions are bumped from conventional-commit prefixes.
@@ -71,10 +71,12 @@ slow way to find out. Run the same kind of check locally first:
   repositories, the test you write for your change is also a test that the PR check runs.
 - **Core repositories** (`ovos-core`, `ovos-bus-client`, `ovos-utils`, and the other libraries
   under [the repository index](ecosystem-index.md)): run that repo's own `pytest` suite from a
-  checkout before opening the PR. Most core repos have a `test` extra: run
-  `uv pip install -e ".[test]"`, then `pytest`. Check the repo's `pyproject.toml` first, because
-  `uv` only prints a warning when an extra does not exist. `ovos-dinkum-listener` names the extra
-  `tests`. `ovos-utils` has no test extra, so run `uv pip install -e ".[extras]" pytest` there.
+  checkout before opening the PR. The name of the test extra differs per repo, so check
+  `pyproject.toml` first: `uv` only prints a warning when an extra does not exist. Many core
+  repos, such as `ovos-core`, use `test`: run `uv pip install -e ".[test]"`, then `pytest`.
+  `ovos-dinkum-listener` uses `tests`. Some repos, such as `ovos-number-parser`, have no test
+  extra: run `uv pip install -e . pytest`. For `ovos-utils`, run
+  `uv pip install -e ".[extras]" pytest`.
   See [Development Environment](dev-environment.md) for the full local setup.
 
 Either way, the goal is the same. Catch a failure on your own machine, where you can iterate on
