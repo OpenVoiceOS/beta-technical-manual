@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: install and enable ovos-media, start the daemon, and play one local audio file over the messagebus
-source: OpenVoiceOS/ovos-media:README.md, OpenVoiceOS/ovos-media:docs/getting-started.md, OpenVoiceOS/ovos-media:docs/configuration.md, OpenVoiceOS/ovos-media:ovos_media/bus/api.py, OpenVoiceOS/ovos-media:ovos_media/player/handlers.py, OpenVoiceOS/ovos-media-plugin-cli:ovos_media_plugin_cli/__init__.py
+source: OpenVoiceOS/ovos-media:README.md, OpenVoiceOS/ovos-media:docs/getting-started.md, OpenVoiceOS/ovos-media:docs/configuration.md, OpenVoiceOS/ovos-media:ovos_media/bus/api.py, OpenVoiceOS/ovos-media:ovos_media/player/handlers.py, OpenVoiceOS/ovos-media-plugin-cli:ovos_media_plugin_cli/__init__.py, OpenVoiceOS/ovos-utils:ovos_utils/ocp.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && grep -q 'ovos.common_play.play' docs/ovos-media-story.md && grep -q "ovos.common_play.track.state {'state': 23}" docs/ovos-media-story.md
 see: ovos-media.md, migration-ocp-to-media.md
