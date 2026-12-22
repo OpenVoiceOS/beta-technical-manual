@@ -6,7 +6,8 @@
 !!! abstract "In a nutshell"
     This is a *semantic* [intent](glossary.md) matcher: instead of matching keywords or example
     phrases literally, it understands what an utterance **means** by comparing it (via
-    [embeddings](glossary.md)) to the intents your skills registered, and picks the closest one.
+    [embeddings](glossary.md)) to the labeled examples in a pre-built index. It picks the closest
+    intent that is in the index and that your skills registered.
     It's the heavyweight option you reach for when the simpler, deterministic matchers
     ([Adapt](adapt-pipeline.md), [Padatious](padatious-pipeline.md)) can't confidently decide.
 
@@ -42,9 +43,11 @@ flowchart TD
 - **Two-stage search**: it first narrows to the likely **domain**, then to the **intent** within
   it, using Wu-Lin pairwise probability estimation. This keeps search fast as the intent set
   grows.
-- It classifies utterances into the intent labels **already registered** by loaded skills
-  (Adapt, Padatious, and plugin-specific labels), and **ignores** labels from skills that
-  aren't loaded. Adapt and Padatious intents are synced into the index dynamically at runtime.
+- It classifies utterances into the intent labels of its **pre-built index**, and **ignores** each
+  label that no loaded skill registered. The three special labels in the
+  [worked example](#worked-example) are the exception. The pipeline reads the registered Adapt and
+  Padatious intents from the bus at runtime and uses them only as a filter. It does not add them
+  to the index, so another stage must match an intent that the index does not contain.
 - Search is automatically scoped to the **domains of loaded skills** (domain pre-filtering).
 
 It works well as a **high-recall semantic stage** for cases where the deterministic engines
@@ -78,7 +81,8 @@ Suppose a device ships this pipeline config:
 ```
 
 A weather skill is loaded and has registered the Padatious intent label
-`weather.openvoiceos:weather.intent`. The user says "how's the sky looking today".
+`ovos-skill-weather.openvoiceos:current_weather.intent`. The user says "how's the sky looking
+today".
 
 Neither Padatious nor Adapt match this phrasing directly (it is not one of the
 weather skill's example sentences and shares no required keyword). The pipeline
@@ -90,9 +94,10 @@ reaches `ovos-hierarchical-knn-pipeline-high`:
 2. The raw prediction is filtered against `self.intents`, the set of labels the
    pipeline has synced from the Adapt and Padatious manifests over the bus
    (`intent.service.adapt.manifest`, `intent.service.padatious.manifest`,
-   `register_intent`, `padatious:register_intent`). The `weather.openvoiceos:...`
-   label is registered, so it survives the filter. A label belonging to a skill
-   that is not installed would be dropped even if the classifier scored it highest.
+   `register_intent`, `padatious:register_intent`). The
+   `ovos-skill-weather.openvoiceos:...` label is in the index and is registered, so it survives
+   the filter. A label belonging to a skill that is not installed would be dropped even if the
+   classifier scored it highest.
 3. If the surviving top label's probability is at least `conf_high` (`0.7`), `match_high`
    returns an `IntentHandlerMatch` for it. If it only clears `0.5`, `match_high`
    returns `None` and the orchestrator tries `ovos-hierarchical-knn-pipeline-medium`
@@ -160,7 +165,9 @@ Settings live under `intents.ovos-hierarchical-knn-pipeline` in `mycroft.conf`:
       "conf_high": 0.7,
       "conf_medium": 0.5,
       "conf_low": 0.15,
-      "ignore_intents": []
+      "ignore_intents": [],
+      "timeout": 1,
+      "match_timeout": 10
     }
   }
 }
@@ -176,7 +183,8 @@ Settings live under `intents.ovos-hierarchical-knn-pipeline` in `mycroft.conf`:
 | `conf_medium` | `0.5` | Minimum confidence for a `match_medium` result. |
 | `conf_low` | `0.15` | Minimum confidence for a `match_low` result. |
 | `renormalize` | `false` | Re-scale surviving probabilities to sum to 1 before threshold checks. Off by default: the classifier already renormalizes internally, so turning this on re-scales a second time over only the registered intents and loses information about how confident the classifier was overall. |
-| `timeout` | `1` | Seconds to wait for the Adapt/Padatious intent-manifest bus response when (re)syncing the registered-intent allowlist. Matching itself is a synchronous local call with no timeout. |
+| `timeout` | `1` | Seconds that the plugin waits for each of the Adapt and Padatious intent manifests on the bus, when the pipeline syncs the list of registered intents. It does not limit the match. |
+| `match_timeout` | `intents.match_timeout`, else `10` | Seconds that one match call can take before it counts as no match. The intent service reads this key, not the plugin, and only in `ovos-core` 3.7.0a1 and later. See [Intent pipeline limits](core.md#intent-pipeline-limits). |
 
 See [Pipelines Overview](pipelines-overview.md) for how to place it in your pipeline and how
 matchers are ordered. For lighter alternatives see [Padacioso](padacioso.md) (literal),

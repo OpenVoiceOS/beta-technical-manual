@@ -110,13 +110,25 @@ a while, but the first attempt (or every attempt) feels sluggish.
   reranker plugin, if configured, adds further latency, noticeably so on constrained hardware.
   See [Common Query Pipeline: Configuration](cq-pipeline.md#configuration) and
   [Performance](cq-pipeline.md#performance).
-- **Hierarchical KNN matches a new intent only after a sync.** The pipeline reads the registered
-  intents from the Adapt and Padatious manifests on the bus. It does this when it loads, and again
-  3 seconds after a skill registers an intent. `timeout` (default 1 second) is the wait for each
-  manifest. If a manifest does not arrive in time, its intents can stay unmatched, so raise
-  `timeout` on slow hardware. The match itself is a local call with no timeout. A lower `timeout`
-  does not make it faster. See
+- **Hierarchical KNN matches a newly registered intent only after a sync, and only if its
+  pre-built index contains the intent.** The pipeline reads the registered intents from the Adapt
+  and Padatious manifests on the bus. A manifest is the list of intents that an engine knows. The
+  pipeline does this when it loads, and again 3 seconds after a skill registers an intent. A sync
+  does not add an intent to the index. Another stage, such as Adapt or Padatious, must match an
+  intent that is not in the index.
+- **The Hierarchical KNN `timeout` is the wait for each manifest, not a limit on the match.** The
+  default is 1 second. If a manifest does not arrive in time, the intents that are in both the
+  manifest and the index can stay unmatched. Raise `timeout` on slow hardware, for example to `3`.
+  A lower `timeout` does not make the match faster. See
   [Hierarchical KNN Pipeline: Configuration](knn-pipeline.md#configuration).
+- **A match call that is too slow counts as no match.** The intent service in `ovos-core` 3.7.0a1
+  and later stops the wait after 10 seconds and continues with the next stage. `skills.log` then
+  shows `match call timed out after 10s`. To change the limit for one plugin, set
+  `intents.<pipe_id>.match_timeout`, for example
+  `intents.ovos-hierarchical-knn-pipeline.match_timeout`. To change it for all plugins, set
+  `intents.match_timeout`. A higher limit also means a longer wait before the next stage starts.
+  The stable `ovos-core` 2.1.1 has no such limit and waits until the call returns. See
+  [Core: Intent pipeline limits](core.md#intent-pipeline-limits).
 
 **Bus events to watch**: time the gap between `ovos.utterance.handle` and `ovos.intent.matched`
 (or the terminal `ovos.utterance.handled`) in `ovos-busmon`'s timeline view to see which stage
