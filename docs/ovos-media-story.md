@@ -1,0 +1,226 @@
+# Play a local file with ovos-media
+
+<!-- agent-hint
+covers: install and enable ovos-media, start the daemon, and play one local audio file over the messagebus
+source: OpenVoiceOS/ovos-media:README.md, OpenVoiceOS/ovos-media:docs/getting-started.md, OpenVoiceOS/ovos-media:docs/configuration.md, OpenVoiceOS/ovos-media:ovos_media/bus/api.py, OpenVoiceOS/ovos-media:ovos_media/player/handlers.py, OpenVoiceOS/ovos-media-plugin-cli:ovos_media_plugin_cli/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && grep -q 'ovos.common_play.play' docs/ovos-media-story.md && grep -q "ovos.common_play.track.state {'state': 23}" docs/ovos-media-story.md
+see: ovos-media.md, migration-ocp-to-media.md
+-->
+
+Play one local audio file through the `ovos-media` daemon and read its playback state on the messagebus. The example uses the command-line backend, so it needs no media service account.
+
+!!! abstract "In a nutshell"
+    `ovos-media` is the opt-in replacement for the legacy OVOS audio service. This page turns off legacy media playback, starts the daemon, and plays a three-second WAV file. `ovos-audio` keeps text-to-speech (TTS).
+
+!!! warning "Alpha channel only"
+    `ovos-media` and `ovos-media-plugin-cli` publish prerelease versions only. The install command needs `--pre`.
+
+## Example
+
+With the daemon running, this client plays `tone.wav` and prints the state messages:
+
+```python
+import time
+from pathlib import Path
+
+from ovos_bus_client import MessageBusClient, Message
+from ovos_utils.ocp import MediaType, PlaybackType
+
+bus = MessageBusClient()
+bus.run_in_thread()
+
+pong = bus.wait_for_response(
+    Message("ovos.common_play.ping"),
+    reply_type="ovos.common_play.pong",
+    timeout=5,
+)
+print("ping:", pong.msg_type if pong else "no answer")
+
+
+def on_state(msg):
+    print(msg.msg_type, msg.data)
+
+
+for topic in (
+    "ovos.common_play.media.state",
+    "ovos.common_play.track.state",
+    "ovos.common_play.player.state",
+):
+    bus.on(topic, on_state)
+
+track = {
+    "uri": Path("tone.wav").resolve().as_uri(),
+    "title": "Test Tone",
+    "media_type": MediaType.MUSIC,
+    "playback": PlaybackType.AUDIO,
+}
+bus.emit(Message("ovos.common_play.play", {"media": track, "playlist": [track]}))
+print("play request sent:", track["title"])
+
+time.sleep(1.5)
+reply = bus.wait_for_response(
+    Message("ovos.common_play.status"),
+    reply_type="ovos.common_play.status.response",
+    timeout=5,
+)
+print("while playing:")
+print("  player_state:", reply.data.get("player_state"))
+print("  title:", reply.data.get("title"))
+
+time.sleep(4)
+reply = bus.wait_for_response(
+    Message("ovos.common_play.status"),
+    reply_type="ovos.common_play.status.response",
+    timeout=5,
+)
+print("after the track ended:")
+print("  player_state:", reply.data.get("player_state"))
+
+bus.emit(Message("ovos.common_play.stop"))
+time.sleep(1)
+bus.close()
+```
+
+```text
+ping: ovos.common_play.pong
+play request sent: Test Tone
+ovos.common_play.media.state {'state': 3}
+ovos.common_play.player.state {'state': 1}
+ovos.common_play.track.state {'state': 23}
+while playing:
+  player_state: 1
+  title: Test Tone
+ovos.common_play.media.state {'state': 7}
+ovos.common_play.player.state {'state': 0}
+after the track ended:
+  player_state: 0
+ovos.common_play.media.state {'state': 1}
+```
+
+## Steps
+
+### 1. Install the daemon and a backend
+
+Install FFmpeg, which provides `ffmpeg`, `ffplay` and `ffprobe`. The example uses Python 3.12. Create an environment and install the daemon, the command-line backend and the messagebus:
+
+```bash
+uv venv --python 3.12 --seed .venv
+.venv/bin/pip install --pre ovos-media ovos-media-plugin-cli ovos-messagebus
+```
+
+Check the installed packages:
+
+```bash
+.venv/bin/pip show ovos-media ovos-media-plugin-cli ovos-messagebus | grep -E '^(Name|Version):'
+```
+
+```text
+Name: ovos-media
+Version: 4.2.14a1
+Name: ovos-media-plugin-cli
+Version: 1.0.3a3
+Name: ovos-messagebus
+Version: 0.2.7a1
+```
+
+### 2. Enable the daemon and select the backend
+
+Put this configuration in `~/.config/mycroft/mycroft.conf`:
+
+```json
+{
+  "enable_old_audioservice": false,
+  "media": {
+    "audio_players": {
+      "cli": {
+        "module": "ovos-media-audio-plugin-cli",
+        "command": "ffplay -nodisp -autoexit -loglevel error"
+      }
+    },
+    "preferred_audio_services": ["cli"]
+  }
+}
+```
+
+`enable_old_audioservice` stops the legacy service from playing media. Keep `ovos-audio` running for TTS. The `module` value is the entry-point name of the command-line backend. The backend appends the track URI to `command`. `preferred_audio_services` selects the local name `cli`.
+
+### 3. Create a test tone
+
+Run this command in the directory where you will run the client:
+
+```bash
+ffmpeg -y -f lavfi -i "sine=frequency=440:duration=3" -loglevel error tone.wav
+ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 tone.wav
+```
+
+```text
+3.000000
+```
+
+### 4. Start the messagebus and the daemon
+
+Start the messagebus in one terminal:
+
+```bash
+.venv/bin/ovos-messagebus
+```
+
+Start the daemon in a second terminal, from the same directory:
+
+```bash
+.venv/bin/ovos-media
+```
+
+The daemon log contains `Media service is ready.` when startup finishes. On a headless host, prefix the daemon command with `SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=dummy` to keep `ffplay` silent.
+
+### 5. Play the file
+
+Save the example as `play.py` in the directory that contains `tone.wav`, then run it:
+
+```bash
+.venv/bin/python play.py
+```
+
+The client prints the output in the example above. It asks for the status while the tone plays and after the three-second tone ends.
+
+## If it fails
+
+| What you see | Cause | What to do |
+| :--- | :--- | :--- |
+| `ping: no answer` | The daemon is not running or cannot reach the messagebus | Start `ovos-messagebus` before `ovos-media`. Check that the daemon log contains `Media service is ready.` |
+| The daemon logs a backend load error | The backend package or its command is missing | Install `ovos-media-plugin-cli` and FFmpeg. Check that `module` is `ovos-media-audio-plugin-cli` and that `ffplay` runs |
+| `player_state` stays `0` after the play request | The daemon did not start playback | Read the daemon log for the backend error. Check the track URI and the `command` value |
+
+## Reference
+
+The example prints these state values:
+
+| Topic | Value | Meaning |
+| :--- | :--- | :--- |
+| `ovos.common_play.media.state` | `3` | `MediaState.LOADED_MEDIA` |
+| `ovos.common_play.media.state` | `7` | `MediaState.END_OF_MEDIA` |
+| `ovos.common_play.media.state` | `1` | `MediaState.NO_MEDIA` |
+| `ovos.common_play.player.state` | `1` | `PlayerState.PLAYING` |
+| `ovos.common_play.player.state` | `0` | `PlayerState.STOPPED` |
+| `ovos.common_play.track.state` | `23` | `TrackState.PLAYING_AUDIO` |
+
+The configuration keys in the example have these defaults:
+
+| Key | Default | Effect |
+| :--- | :--- | :--- |
+| `enable_old_audioservice` | `true` | Read by `ovos-audio`. Set it to `false` so that the legacy service does not play media |
+| `media.audio_players` | `{}` | Entries for `opm.media.audio` plugins, keyed by a local name |
+| `media.preferred_audio_services` | none | Ordered backend names for audio |
+
+## More information
+
+- [Media Service (ovos-media)](ovos-media.md) describes the daemon, its maturity and its relation to the legacy audio service.
+- [OCP to ovos-media](migration-ocp-to-media.md) explains the move from the legacy service.
+- [Getting started](https://github.com/OpenVoiceOS/ovos-media/blob/dev/docs/getting-started.md) and [Configuration](https://github.com/OpenVoiceOS/ovos-media/blob/dev/docs/configuration.md) are the ovos-media source pages for this example.
+- The [plugin-author migration guide](https://github.com/OpenVoiceOS/ovos-media/blob/23ece59e0e320c6d587abd6bdf06665acc0c2dd4/docs/plugin-migration.md) is a **draft** at the cited commit.
+
+**Related:** [Media Service (ovos-media)](ovos-media.md) · [OCP to ovos-media](migration-ocp-to-media.md) · [Media Playback Plugins](media-plugins.md)
+
+---
+[← Media Service (ovos-media)](ovos-media.md) · [Home](index.md) · [ovos-media OCP Pipeline Plugin →](ovos-media-pipeline.md)

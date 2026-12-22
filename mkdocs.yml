@@ -160,6 +160,7 @@ nav:
           - Speech Service: speech-service.md
           - Audio Service: audio-service.md
           - Media Service (ovos-media): ovos-media.md
+          - Play a local file with ovos-media: ovos-media-story.md
           - ovos-media OCP Pipeline Plugin: ovos-media-pipeline.md
           - ovos-media MPRIS Integration: ovos-media-mpris.md
           - ovos-media Legacy Compatibility: ovos-media-compat.md
