@@ -110,8 +110,12 @@ a while, but the first attempt (or every attempt) feels sluggish.
   reranker plugin, if configured, adds further latency, noticeably so on constrained hardware.
   See [Common Query Pipeline: Configuration](cq-pipeline.md#configuration) and
   [Performance](cq-pipeline.md#performance).
-- **Hierarchical KNN has its own classifier timeout**, `timeout` (default 1 second), the time it
-  waits for the classifier before giving up on a match. See
+- **Hierarchical KNN matches a new intent only after a sync.** The pipeline reads the registered
+  intents from the Adapt and Padatious manifests on the bus. It does this when it loads, and again
+  3 seconds after a skill registers an intent. `timeout` (default 1 second) is the wait for each
+  manifest. If a manifest does not arrive in time, its intents can stay unmatched, so raise
+  `timeout` on slow hardware. The match itself is a local call with no timeout. A lower `timeout`
+  does not make it faster. See
   [Hierarchical KNN Pipeline: Configuration](knn-pipeline.md#configuration).
 
 **Bus events to watch**: time the gap between `ovos.utterance.handle` and `ovos.intent.matched`
