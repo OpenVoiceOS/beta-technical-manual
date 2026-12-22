@@ -4,7 +4,7 @@
 covers: dig_for_message and how a handler finds its message
 source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/message.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/dig-for-message.md
 see: bus-service.md
 -->
 

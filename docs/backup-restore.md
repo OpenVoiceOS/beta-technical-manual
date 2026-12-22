@@ -4,7 +4,7 @@
 covers: files to back up, restore onto a fresh install, fleet copies
 source: OpenVoiceOS/ovos-config:ovos_config/locations.py, OpenVoiceOS/ovos-config:ovos_config/models.py, OpenVoiceOS/ovos-workshop:ovos_workshop/settings.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/backup-restore.md
 see: locations-ref.md
 -->
 

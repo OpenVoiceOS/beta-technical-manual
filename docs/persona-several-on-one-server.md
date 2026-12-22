@@ -4,7 +4,7 @@
 covers: several persona files behind one ovos-persona-server
 source: OpenVoiceOS/ovos-persona-server:ovos_persona_server/__main__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/config.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/persona-several-on-one-server.md
 see: persona-server.md
 -->
 

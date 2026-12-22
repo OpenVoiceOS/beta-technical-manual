@@ -2,9 +2,9 @@
 
 <!-- agent-hint
 covers: voice-only use, scenario install, speech rate, earcons, accessibility limits
-source: OpenVoiceOS/ovos-installer:utils/scenario.sh, TigreGotico/phoonnx:phoonnx/opm.py, OpenVoiceOS/ovos-tts-plugin-edge-tts:ovos_tts_plugin_edge_tts/__init__.py, OpenVoiceOS/ovos-utils:ovos_utils/ssml.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py
+source: OpenVoiceOS/ovos-installer:utils/scenario.sh, TigreGotico/phoonnx:phoonnx/opm.py, OpenVoiceOS/ovos-tts-plugin-edge-tts:ovos_tts_plugin_edge_tts/__init__.py, OpenVoiceOS/ovos-utils:ovos_utils/ssml.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/accessibility.md
 see: personalize.md, ssml.md
 -->
 

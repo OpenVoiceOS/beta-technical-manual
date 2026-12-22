@@ -4,7 +4,7 @@
 covers: a voice game on ConversationalGameSkill
 source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/game_skill.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/recipe-conversational-game.md
 see: skill-cookbook.md
 -->
 

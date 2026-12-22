@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: reading order of the Concepts tab
-source: none. This navigation page links other manual pages and states no code fact of its own.
+source: none. This navigation page links other manual pages. Those pages name the sources of the facts that it summarises.
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: architecture-overview.md

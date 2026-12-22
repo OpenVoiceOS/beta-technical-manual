@@ -4,7 +4,7 @@
 covers: writing a microphone plugin
 source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/microphone.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/microphone.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/mic-plugin-development.md
 see: mic-plugins.md
 -->
 

@@ -4,7 +4,7 @@
 covers: a different persona for each device or session
 source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/persona-per-device.md
 see: personas.md
 -->
 

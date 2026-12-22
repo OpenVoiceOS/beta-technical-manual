@@ -2,9 +2,9 @@
 
 <!-- agent-hint
 covers: upgrade one device or a fleet in stages with a rollback point
-source: OpenVoiceOS/ovos-releases:constraints-stable.txt, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/constraints.yml
+source: OpenVoiceOS/OpenVoiceOS:constraints-stable.txt, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/constraints.yml
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/staged-upgrades.md
 see: release-rollback.md
 -->
 

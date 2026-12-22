@@ -4,8 +4,8 @@
 <!-- agent-hint
 covers: reusable skill, locale and spec-lint workflows
 source: OpenVoiceOS/gh-automations:.github/workflows/skill-check.yml, OpenVoiceOS/gh-automations:.github/workflows/locale-check.yml, OpenVoiceOS/gh-automations:.github/workflows/spec-lint.yml
-generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-repo-skill-checks.md
 see: gh-automations-pr-workflows.md
 -->
 

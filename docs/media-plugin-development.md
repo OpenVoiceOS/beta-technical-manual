@@ -2,9 +2,9 @@
 
 <!-- agent-hint
 covers: writing a media playback backend plugin
-source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/media.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/ocp.py
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/media.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/ocp.py, OpenVoiceOS/ovos-media:ovos_media/media_backends/base.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/media-plugin-development.md
 see: media-plugins.md
 -->
 

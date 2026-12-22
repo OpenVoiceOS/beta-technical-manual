@@ -2,9 +2,9 @@
 
 <!-- agent-hint
 covers: pin or roll back one package or a whole install
-source: OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/constraints.yml, OpenVoiceOS/ovos-releases:constraints-stable.txt
+source: OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/constraints.yml, OpenVoiceOS/OpenVoiceOS:constraints-stable.txt
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/release-rollback.md
 see: staged-upgrades.md
 -->
 

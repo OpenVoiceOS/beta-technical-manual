@@ -4,7 +4,7 @@
 covers: plugin recommendations per plugin type and per scenario
 source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-config:ovos_config/recommends/
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/choosing-plugins.md
 see: plugins-index.md
 -->
 

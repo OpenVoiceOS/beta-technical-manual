@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: media search, stream start and audio output faults
-source: OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py
+source: OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-ocp-audio-plugin:ovos_plugin_common_play/ocp/player.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: troubleshooting.md

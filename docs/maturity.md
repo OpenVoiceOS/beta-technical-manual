@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: the maturity badge scale of this manual
-source: none. The scale is an editorial rule of this manual. No code repo defines it.
+source: OpenVoiceOS/OpenVoiceOS:constraints-stable.txt
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: index.md

@@ -4,8 +4,8 @@
 <!-- agent-hint
 covers: reusable coverage, audit, downstream and redistribution workflows
 source: OpenVoiceOS/gh-automations:.github/workflows/coverage.yml, OpenVoiceOS/gh-automations:.github/workflows/coverage-pages.yml, OpenVoiceOS/gh-automations:.github/workflows/pip-audit.yml, OpenVoiceOS/gh-automations:.github/workflows/downstream-check.yml, OpenVoiceOS/gh-automations:.github/workflows/redistribution-guard.yml
-generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-coverage-security.md
 see: gh-automations-quality-workflows.md
 -->
 

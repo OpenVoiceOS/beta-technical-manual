@@ -2,9 +2,9 @@
 
 <!-- agent-hint
 covers: replacements for names that ovos-utils 0.1.0 removed
-source: OpenVoiceOS/ovos-utils:ovos_utils/__init__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/util/__init__.py, OpenVoiceOS/ovos-config:ovos_config/config.py, OpenVoiceOS/ovos-workshop:ovos_workshop/permissions.py
+source: OpenVoiceOS/ovos-utils:ovos_utils/fakebus.py, OpenVoiceOS/ovos-utils:ovos_utils/events.py, OpenVoiceOS/ovos-utils:ovos_utils/messagebus.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/util/__init__.py, OpenVoiceOS/ovos-config:ovos_config/config.py, OpenVoiceOS/ovos-workshop:ovos_workshop/permissions.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/skills.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/migration-ovos-utils-0-1.md
 see: updating-skills.md
 -->
 

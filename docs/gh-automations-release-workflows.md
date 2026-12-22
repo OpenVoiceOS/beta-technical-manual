@@ -4,8 +4,8 @@
 <!-- agent-hint
 covers: reusable alpha, stable and release-preview workflows
 source: OpenVoiceOS/gh-automations:.github/workflows/publish-alpha.yml, OpenVoiceOS/gh-automations:.github/workflows/publish-stable.yml, OpenVoiceOS/gh-automations:.github/workflows/release-preview.yml
-generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-release-workflows.md
 see: gh-automations-release.md
 -->
 

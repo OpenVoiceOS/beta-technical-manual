@@ -5,7 +5,7 @@
 covers: ovos-color-parser API: color names, distances, palettes
 source: OpenVoiceOS/ovos-color-parser:ovos_color_parser/__init__.py, OpenVoiceOS/ovos-color-parser:ovos_color_parser/matching.py, OpenVoiceOS/ovos-color-parser:ovos_color_parser/models.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/color-parser.md
 see: lang-parser.md
 -->
 

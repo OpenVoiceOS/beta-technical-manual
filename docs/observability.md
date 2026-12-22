@@ -4,7 +4,7 @@
 covers: what monitoring OVOS offers and how to build fleet alerts
 source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py, OpenVoiceOS/ovos-utils:ovos_utils/log_parser.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/observability.md
 see: production-operations.md
 -->
 

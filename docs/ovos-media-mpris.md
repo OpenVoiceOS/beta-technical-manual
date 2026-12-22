@@ -2,9 +2,9 @@
 
 <!-- agent-hint
 covers: the ovos-media MPRIS exporter and external player control
-source: OpenVoiceOS/ovos-media:ovos_media/mpris/__init__.py, OpenVoiceOS/ovos-media:ovos_media/mpris/exporter.py, OpenVoiceOS/ovos-media:ovos_media/mpris/manager.py
+source: OpenVoiceOS/ovos-media:ovos_media/mpris/__init__.py, OpenVoiceOS/ovos-media:ovos_media/mpris/exporter.py, OpenVoiceOS/ovos-media:ovos_media/mpris/manager.py, OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/ovos-media-mpris.md
 see: ovos-media.md
 -->
 

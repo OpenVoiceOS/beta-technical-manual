@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: the trust boundary, bus access, skill isolation and AdminPHAL
-source: OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/admin.py, JarbasHiveMind/hivemind-core:README.md
+source: OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/admin.py, JarbasHiveMind/hivemind-core:README.md, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: privacy-security.md

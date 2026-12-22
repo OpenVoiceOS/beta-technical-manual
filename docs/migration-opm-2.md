@@ -4,7 +4,7 @@
 covers: the split HotWordEngine update and found_wake_word contract
 source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/hotwords.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/migration-opm-2.md
 see: wake-word-plugin-development.md
 -->
 

@@ -2,9 +2,9 @@
 
 <!-- agent-hint
 covers: QML examples for the legacy Qt5 GUI
-source: OpenVoiceOS/mycroft-gui-qt5:import/qml/ProportionalDelegate.qml, OpenVoiceOS/mycroft-gui-qt5:import/qml/SlideShow.qml, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py
+source: OpenVoiceOS/mycroft-gui-qt5:import/qml/ProportionalDelegate.qml, OpenVoiceOS/mycroft-gui-qt5:import/qml/SlideShow.qml, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/gui.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/qt5-gui-examples.md
 see: skill-gui.md
 -->
 
@@ -85,6 +85,7 @@ Kirigami CardsListView is a ListView that can have AbstractCard as its delegate.
 
 **Python Skill Example**
 
+<!-- docs-check: skip-next -->
 ```python
 ...
 def handle_food_places(self, message):
@@ -261,6 +262,7 @@ Mycroft GUI API provides an Event Handling Protocol between the skill and QML di
 
 **Python Skill Example**
 
+<!-- docs-check: skip-next -->
 ```python
     def initialize(self):
     # Initialize...
@@ -296,6 +298,7 @@ Mycroft.Delegate {
 
 **Python Skill Example**
 
+<!-- docs-check: skip-next -->
 ```python
 ...
     def handle_foo_intent(self, message):

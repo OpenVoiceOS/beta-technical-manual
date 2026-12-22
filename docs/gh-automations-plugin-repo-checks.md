@@ -4,8 +4,8 @@
 <!-- agent-hint
 covers: reusable OPM, license and repo-health workflows
 source: OpenVoiceOS/gh-automations:.github/workflows/opm-check.yml, OpenVoiceOS/gh-automations:.github/workflows/license-check.yml, OpenVoiceOS/gh-automations:.github/workflows/repo-health.yml
-generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-plugin-repo-checks.md
 see: gh-automations-pr-workflows.md
 -->
 

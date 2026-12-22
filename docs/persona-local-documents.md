@@ -4,7 +4,7 @@
 covers: a persona that answers from local documents
 source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/lexical.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/vector_stores.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/base.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/chat.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/persona-local-documents.md
 see: persona-memory.md
 -->
 

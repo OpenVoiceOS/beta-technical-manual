@@ -2,9 +2,9 @@
 
 <!-- agent-hint
 covers: change the wake word, voice, speech rate and language
-source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-yaml-editor:ovos_yaml_editor/__init__.py, TigreGotico/phoonnx:phoonnx/opm.py
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-yaml-editor:ovos_yaml_editor/__init__.py, TigreGotico/phoonnx:phoonnx/opm.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/wakewords.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/personalize.md
 see: config.md
 -->
 

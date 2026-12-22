@@ -4,8 +4,8 @@
 <!-- agent-hint
 covers: reusable lint, type-check, docs-check, markdown and Matrix workflows
 source: OpenVoiceOS/gh-automations:.github/workflows/lint.yml, OpenVoiceOS/gh-automations:.github/workflows/type-check.yml, OpenVoiceOS/gh-automations:.github/workflows/docs-check.yml, OpenVoiceOS/gh-automations:.github/workflows/notify-matrix.yml, OpenVoiceOS/gh-automations:.github/workflows/markdown-check.yml
-generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-lint-docs.md
 see: gh-automations-quality-workflows.md
 -->
 

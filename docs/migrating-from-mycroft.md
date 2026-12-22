@@ -4,7 +4,7 @@
 covers: porting a mycroft-core skill to ovos-workshop
 source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-utils:ovos_utils/gui.py
 generated: no
-verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/migrating-from-mycroft.md
 see: updating-skills.md
 -->
 
