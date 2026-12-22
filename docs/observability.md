@@ -1,5 +1,13 @@
 # Observability
 
+<!-- agent-hint
+covers: what monitoring OVOS offers and how to build fleet alerts
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py, OpenVoiceOS/ovos-utils:ovos_utils/log_parser.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: production-operations.md
+-->
+
 !!! abstract "In a nutshell"
     OVOS has no built-in metrics endpoint or dashboard. Day-to-day debugging leans on a
     live bus monitor and logs, and fleet-wide alerting is something you build yourself on top

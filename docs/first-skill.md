@@ -1,5 +1,13 @@
 # Your First Skill
 
+<!-- agent-hint
+covers: a minimal skill from template to first answer
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-structure.md
+-->
+
 !!! abstract "In a nutshell"
     A **skill** is an add-on that teaches OVOS a new ability. Here is a hands-on
     walkthrough. You'll create a tiny skill from scratch, install it, and talk to it, in about

@@ -1,5 +1,13 @@
 # Migrating from Mycroft
 
+<!-- agent-hint
+covers: porting a mycroft-core skill to ovos-workshop
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: updating-skills.md
+-->
+
 !!! abstract "In a nutshell"
     OVOS grew out of the original Mycroft AI project. A lot of the vocabulary is unchanged on
     purpose: "skills", "intents", "dialog files", even the wake word "Hey Mycroft". This lets

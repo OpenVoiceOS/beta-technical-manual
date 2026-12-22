@@ -1,5 +1,13 @@
 # Updating Skills From Older OVOS
 
+<!-- agent-hint
+covers: skill API changes for a skill maintainer
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/settings.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/fallback.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: updating-from-older-ovos.md
+-->
+
 ## In a nutshell
 
 The entries below move a skill forward from an older OVOS install.

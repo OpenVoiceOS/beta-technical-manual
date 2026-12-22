@@ -1,5 +1,13 @@
 # Troubleshooting Media and Playback
 
+<!-- agent-hint
+covers: media search, stream start and audio output faults
+source: OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: troubleshooting.md
+-->
+
 !!! abstract "In a nutshell"
     The deep dive for Stage 7 of [Troubleshooting & Debugging](troubleshooting.md)
     covers what to check when a media request ("play some jazz") matched but nothing plays:

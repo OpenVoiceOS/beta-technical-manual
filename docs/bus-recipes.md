@@ -1,5 +1,13 @@
 # Bus recipes
 
+<!-- agent-hint
+covers: worked bus message exchanges and the bus command-line tools
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: bus-service.md
+-->
+
 !!! abstract "In a nutshell"
     A few small, runnable patterns for talking to a live bus directly, without going through a
     skill: connect and wait for a response, drive it from the command line, and watch traffic

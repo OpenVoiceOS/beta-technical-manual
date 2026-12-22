@@ -1,5 +1,13 @@
 # Writing a Transformer Plugin
 
+<!-- agent-hint
+covers: writing a transformer plugin
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: transformer-plugins.md
+-->
+
 !!! abstract "In a nutshell"
     This tutorial builds your own transformer plugin: how to inherit from
     the right base class, register the entry point, package it, and test it. Looking for a

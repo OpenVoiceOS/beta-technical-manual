@@ -1,5 +1,13 @@
 # Updating From Older OVOS
 
+<!-- agent-hint
+covers: how OVOS versions break and the main migrations
+source: OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-workshop:pyproject.toml, OpenVoiceOS/ovos-config:pyproject.toml, OpenVoiceOS/ovos-plugin-manager:pyproject.toml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: updating-skills.md
+-->
+
 ## In a nutshell
 
 Use this guide when you already run OVOS and must move to a later version. It is not for people new to OVOS

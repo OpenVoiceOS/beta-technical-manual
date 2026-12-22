@@ -1,6 +1,14 @@
 
 # Reusable Workflow Reference: Skill and Locale Checks
 
+<!-- agent-hint
+covers: reusable skill, locale and spec-lint workflows
+source: OpenVoiceOS/gh-automations:.github/workflows/skill-check.yml, OpenVoiceOS/gh-automations:.github/workflows/locale-check.yml, OpenVoiceOS/gh-automations:.github/workflows/spec-lint.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gh-automations-pr-workflows.md
+-->
+
 !!! abstract "In a nutshell"
     Three shared workflows check OVOS skill packaging: `skill-check.yml`, `locale-check.yml`, and `spec-lint.yml`. For build and OVOS-plugin (OPM) checks, see [Build Checks](gh-automations-build-checks.md) and [Plugin, License, and Repo Checks](gh-automations-plugin-repo-checks.md). For end-to-end skill test execution, see [Skill Test Workflows](gh-automations-skill-test-workflows.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 

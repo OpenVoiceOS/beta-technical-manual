@@ -1,5 +1,13 @@
 # Staged Upgrades and Rollback
 
+<!-- agent-hint
+covers: upgrade one device or a fleet in stages with a rollback point
+source: OpenVoiceOS/ovos-releases:constraints-stable.txt, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/constraints.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: release-rollback.md
+-->
+
 !!! abstract "In a nutshell"
     Upgrading OVOS safely means freezing the current package set before you touch anything, so
     you can force-reinstall it if the upgrade misbehaves. The recipes cover a single

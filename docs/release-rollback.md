@@ -1,5 +1,13 @@
 # Rolling Back an OVOS Upgrade
 
+<!-- agent-hint
+covers: pin or roll back one package or a whole install
+source: OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/constraints.yml, OpenVoiceOS/ovos-releases:constraints-stable.txt
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: staged-upgrades.md
+-->
+
 !!! abstract "In a nutshell"
     A [release channel](release-channels.md) bounds versions going forward. It does not
     remember what you actually had installed before an upgrade. Freeze a

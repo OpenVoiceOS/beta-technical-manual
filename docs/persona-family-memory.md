@@ -1,5 +1,13 @@
 # Give Each Person Their Own Memory
 
+<!-- agent-hint
+covers: one memory store per person behind one persona
+source: OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/lexical.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agents.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/persona.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: persona-memory.md
+-->
+
 --8<-- "snippets/alpha-only.md"
 
 This page sets up one assistant for several people, with a separate history and separate recalled facts for each person. Several people in a home or a team share one assistant.

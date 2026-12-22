@@ -1,5 +1,13 @@
 # `dig_for_message`
 
+<!-- agent-hint
+covers: dig_for_message and how a handler finds its message
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/message.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: bus-service.md
+-->
+
 !!! abstract "In a nutshell"
     A lot of OVOS code seems to know which message it is responding to without ever being
     told. `self.speak("hello")` reaches the right satellite. `self.lang` returns the

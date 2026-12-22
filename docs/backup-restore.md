@@ -1,5 +1,13 @@
 # Backup and Restore
 
+<!-- agent-hint
+covers: files to back up, restore onto a fresh install, fleet copies
+source: OpenVoiceOS/ovos-config:ovos_config/locations.py, OpenVoiceOS/ovos-config:ovos_config/models.py, OpenVoiceOS/ovos-workshop:ovos_workshop/settings.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: locations-ref.md
+-->
+
 !!! abstract "In a nutshell"
     Two kinds of state matter on an OVOS device: installed packages and everything under a
     user's config/data directories. The steps below back up and restore the config/data

@@ -1,5 +1,13 @@
 # Microphone Plugin Development
 
+<!-- agent-hint
+covers: writing a microphone plugin
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/microphone.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/microphone.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: mic-plugins.md
+-->
+
 !!! abstract "In a nutshell"
     A tutorial for building your own microphone plugin: the `Microphone` base class, the entry point that makes a plugin installable, and how to test and use it standalone. Looking for a plugin to use instead of writing one? Go to [Microphone Plugins](mic-plugins.md).
 

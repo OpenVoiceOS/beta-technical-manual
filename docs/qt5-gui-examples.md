@@ -1,5 +1,13 @@
 # QML Worked Examples
 
+<!-- agent-hint
+covers: QML examples for the legacy Qt5 GUI
+source: OpenVoiceOS/mycroft-gui-qt5:import/qml/ProportionalDelegate.qml, OpenVoiceOS/mycroft-gui-qt5:import/qml/SlideShow.qml, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-gui.md
+-->
+
 !!! abstract "In a nutshell"
     Worked QML snippets for common legacy skill-display patterns: Lottie animations, sliding images, paginated text, card list views, proportional/auto-fit layouts, slideshows, event handling, and resting (idle) faces. For the QML concepts and design guidelines these examples build on, see [Mycroft-GUI QT5](qt5-gui.md).
 

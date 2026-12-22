@@ -1,5 +1,13 @@
 # Move From Solver Plugins to Agent Engines
 
+<!-- agent-hint
+covers: moving from solver plugins to agent engines
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agents.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/solvers.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: agent-plugins.md
+-->
+
 --8<-- "snippets/alpha-only.md"
 
 This page ports a solver plugin to the agent engine classes, and updates a persona file that lists solver plugins. You maintain a solver plugin, or a persona file that names solver plugins. Solver plugins still load and answer, and each solver class logs a deprecation warning. A `ChatEngine` gets the full message list and the session id, so it can use the persona memory. A `QuestionSolver` gets only the last question.

@@ -1,6 +1,14 @@
 
 # ovos-color-parser
 
+<!-- agent-hint
+covers: ovos-color-parser API: color names, distances, palettes
+source: OpenVoiceOS/ovos-color-parser:ovos_color_parser/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: lang-parser.md
+-->
+
 !!! abstract "In a nutshell"
     This is a small library that turns everyday color descriptions into exact color values a computer can use. Say "make the lamp a bright, slightly warm muted blue" and it figures out the actual red/green/blue numbers. This is handy for voice-controlled smart lights. It knows nearly 15,000 English color names plus words like "bright", "warm", and "muted". See the [Glossary](glossary.md) for related terms.
 

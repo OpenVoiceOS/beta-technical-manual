@@ -1,5 +1,13 @@
 # Developer FAQ
 
+<!-- agent-hint
+covers: frequent skill developer questions
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/agents.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skills-overview.md
+-->
+
 !!! abstract "In a nutshell"
     Short, direct answers to the questions that come up most often while building an OVOS skill.
     Each answer links to the full page for the depth you need. The answers assume you have

@@ -1,5 +1,13 @@
 # Language Support Tables
 
+<!-- agent-hint
+covers: supported languages and the per-language plugin defaults
+source: OpenVoiceOS/ovos-config:ovos_config/recommends/, OpenVoiceOS/ovos-config:ovos_config/__main__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: lang-support.md
+-->
+
 !!! abstract "In a nutshell"
     The per-language STT/TTS/parser coverage tables for OVOS: which languages have a bundled offline speech model, and which have a number/date parser module. Use it to look up one language. For the narrative on how language support works and how to improve it, see [Language Support](lang-support.md).
 

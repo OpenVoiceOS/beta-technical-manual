@@ -1,5 +1,13 @@
 # Migrating Wake-word Plugins to the Split HotWordEngine Contract
 
+<!-- agent-hint
+covers: the split HotWordEngine update and found_wake_word contract
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/hotwords.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: wake-word-plugin-development.md
+-->
+
 !!! abstract "In a nutshell"
     Wake-word plugin maintainers are affected. `ovos-plugin-manager` split the old
     single-call `found_wake_word(audio_data)` contract into a separate

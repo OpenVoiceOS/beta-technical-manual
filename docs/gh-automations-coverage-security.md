@@ -1,6 +1,14 @@
 
 # Reusable Workflow Reference: Coverage and Security Workflows
 
+<!-- agent-hint
+covers: reusable coverage, audit, downstream and redistribution workflows
+source: OpenVoiceOS/gh-automations:.github/workflows/coverage.yml, OpenVoiceOS/gh-automations:.github/workflows/coverage-pages.yml, OpenVoiceOS/gh-automations:.github/workflows/pip-audit.yml, OpenVoiceOS/gh-automations:.github/workflows/downstream-check.yml, OpenVoiceOS/gh-automations:.github/workflows/redistribution-guard.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gh-automations-quality-workflows.md
+-->
+
 !!! abstract "In a nutshell"
     These are the shared workflows for test coverage and dependency security: `coverage.yml`, the deprecated `coverage-pages.yml`, `pip-audit.yml`, `downstream-check.yml`, and `redistribution-guard.yml`. For lint, type-checking, docs presence, and Matrix notifications, see [Lint and Docs Workflows](gh-automations-lint-docs.md). For the PR-comment aggregation pattern and the shared Python scripts, see [PR Comment Pattern and Scripts](gh-automations-pr-comment-scripts.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 

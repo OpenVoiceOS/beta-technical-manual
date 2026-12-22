@@ -1,5 +1,13 @@
 # Make a Persona Remember What You Said
 
+<!-- agent-hint
+covers: short-term and entity memory for a persona
+source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/entity.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/persona.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: persona-memory.md
+-->
+
 --8<-- "snippets/alpha-only.md"
 
 This page makes a persona use what you said earlier. It also makes the persona keep facts about you after a restart. You talk to an OVOS persona. You want it to remember your name, where you parked, or the name of your cat.

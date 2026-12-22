@@ -1,5 +1,13 @@
 # Migrating Off ovos-utils 0.1.0
 
+<!-- agent-hint
+covers: replacements for names that ovos-utils 0.1.0 removed
+source: OpenVoiceOS/ovos-utils:ovos_utils/__init__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/util/__init__.py, OpenVoiceOS/ovos-config:ovos_config/config.py, OpenVoiceOS/ovos-workshop:ovos_workshop/permissions.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: updating-skills.md
+-->
+
 !!! abstract "In a nutshell"
     Any code that imports from `ovos_utils` written before late 2024 is
     affected. `ovos-utils` `0.1.0` deleted almost every helper the package

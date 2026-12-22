@@ -1,5 +1,13 @@
 # Maturity Scale
 
+<!-- agent-hint
+covers: the maturity badge scale of this manual
+source: none. The scale is an editorial rule of this manual. No code repo defines it.
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: index.md
+-->
+
 !!! abstract "In a nutshell"
     Many pages in this manual carry a **maturity** badge. It tells you how much weight a
     component can bear in a real deployment: a rock-solid dependency, a usable-but-moving

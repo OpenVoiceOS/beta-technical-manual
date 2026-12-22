@@ -1,5 +1,13 @@
 # Production Hardening
 
+<!-- agent-hint
+covers: network exposure rules and reverse proxies for the HTTP servers
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: production-operations.md
+-->
+
 !!! abstract "In a nutshell"
     OVOS ships several network services, and most bind to `127.0.0.1` by default, but not all of
     them do. The table below lists every port, its default bind, and whether it has auth or TLS, plus

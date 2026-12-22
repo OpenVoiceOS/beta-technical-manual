@@ -1,5 +1,13 @@
 # Run Several Personas on One Server
 
+<!-- agent-hint
+covers: several persona files behind one ovos-persona-server
+source: OpenVoiceOS/ovos-persona-server:ovos_persona_server/__main__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/config.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: persona-server.md
+-->
+
 --8<-- "snippets/alpha-only.md"
 
 This page serves several personas from one `ovos-persona-server` process, with a separate memory for each user. You want to reach your personas over HTTP, from apps that speak the OpenAI or Ollama API.

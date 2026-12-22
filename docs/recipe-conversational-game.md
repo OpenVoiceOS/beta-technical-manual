@@ -1,5 +1,13 @@
 # A voice game: converse-driven game loop
 
+<!-- agent-hint
+covers: a voice game on ConversationalGameSkill
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/game_skill.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-cookbook.md
+-->
+
 !!! abstract "In a nutshell"
     You build a `ConversationalGameSkill` that runs a full voice game on top of OCP, using `on_play_game`/`on_game_command` so free-form input reaches game logic instead of the intent parser.
 
