@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: diagnosis of no match, wrong skill and wrong handler
-source: OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py
+source: OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/opm.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: intent-service.md
