@@ -58,8 +58,8 @@ the message-spec definitions fit together.
 The harness also runs a **mixed-version back-compat matrix**: two package sets alive at once
 (a skill container and a core in separate venvs, talking through a real `ovos-messagebus`),
 covering old/new version boundaries and cells pinned to the live release channels' constraints
-files. Heavier tiers run on pushes to `dev` and on a schedule, not on every PR. If your change touches a
-wire surface (bus topics, session fields, registration payloads), expect it to land as a matrix
+files. Heavier tiers run on pushes to `dev` and on a schedule, not on every PR. If your change
+touches a wire surface (bus topics, session fields, registration payloads), expect it to land as a matrix
 cell — see [ovos-test-harness](spec-test-harness.md) for the full grid and what each cell pins.
 
 ## Testing your change locally

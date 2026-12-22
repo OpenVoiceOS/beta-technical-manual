@@ -145,11 +145,11 @@ gh api repos/OpenVoiceOS/ovos-core/rules/branches/dev --jq '[.[] | select(.type 
 When both commands print `[]`, a failed check does not block the merge. Any other output names
 the checks that must pass.
 
-!!! warning "A required check on `dev` stops the alpha release"
+!!! warning "A required check on `dev` rejects the version push"
     Do not require a check on `dev` in a repository that uses `publish-alpha`. A required status
-    check also applies to a direct push. `publish-alpha` pushes the version bump
-    directly to `dev` with the default `GITHUB_TOKEN`, so GitHub rejects that push. The PR stays
-    merged, but the workflow makes no alpha and no release PR.
+    check also applies to a direct push. `publish-alpha` pushes the version bump directly to `dev`
+    with the default `GITHUB_TOKEN`, so GitHub rejects that push. The PR stays merged, but the
+    workflow makes no alpha and no release PR.
 
 ---
 
