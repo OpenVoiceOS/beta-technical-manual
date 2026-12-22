@@ -1702,14 +1702,20 @@
 <p><code>ovos-openai-plugin</code> connects OVOS to any OpenAI-compatible Chat Completions API, including
 OpenAI itself, local models via <a href="https://ollama.com">Ollama</a> or <code>llama.cpp</code>, self-hosted
 proxies, and <a href="../persona-server/"><code>ovos-persona-server</code></a>.</p>
-<p>Install: <code>pip install ovos-openai-plugin</code></p>
+<p>Install: <code>pip install --pre ovos-openai-plugin</code></p>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-openai-plugin">OpenVoiceOS/ovos-openai-plugin</a></p>
-<div class="admonition note">
-<p class="admonition-title">Removed legacy solver</p>
-<p>The package has no <code>ovos-solver-openai-plugin</code> entry point and no <code>OpenAIChatCompletionsSolver</code> /
-<code>OpenAICompletionsSolver</code> classes. Personas that reference them must
-use the <code>ovos-chat-openai-plugin</code> agent engine (listed under a persona's
-<code>handlers</code> key).</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the prerelease, which has the Python module <code>ovos_openai_plugin</code>. A
+plain <code>pip install</code> gets the stable release, which has the module
+<code>ovos_solver_openai_persona</code>. The chat engine, the RAG memory, the translator and the
+language detector are not in the stable release.</p>
+<p>The stable release has the <code>ovos-solver-openai-plugin</code> entry point and the classes
+<code>OpenAIChatCompletionsSolver</code> and <code>OpenAICompletionsSolver</code>. The prerelease has none of
+them. On the prerelease, a persona names the <code>ovos-chat-openai-plugin</code> agent engine in its
+<code>handlers</code> list instead. See <a href="../persona-solver-migration/">Move From Solver Plugins to Agent
+Engines</a>.</p>
+<p>Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
 </div>
 <hr />
 <h2 id="plugins-overview">Plugins Overview<a class="headerlink" href="#plugins-overview" title="Permanent link">&para;</a></h2>
