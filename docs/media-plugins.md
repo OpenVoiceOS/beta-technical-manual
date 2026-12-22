@@ -39,14 +39,9 @@ both families. The table below shows what each package supports.
 | [ovos-media-plugin-mass](#ovos-media-plugin-mass) | Music Assistant server (audio) | yes: both (old audio service + ovos-media) | Apache-2.0 | Alpha |
 | ovos-media-plugin-mpris | external MPRIS player (audio + video) | ovos-media only | — | Unpublished |
 
-Maturity reflects repository health (age, activity, open issues/PRs, in-repo docs), not version. See the [Maturity Scale](maturity.md).
+--8<-- "snippets/maturity-disclaimer.md"
 
-!!! note "License and Maturity are independent axes"
-    The **License** column reports what the repository itself declares, or doesn't. "No
-    license file" just means no SPDX license was found, not that the code is unmature. The
-    **Maturity** column reports repository health (age, activity, issues/PRs, docs). A plugin can
-    be **Mature** and still ship no license file, or be **Stable** with a permissive license but
-    thin docs. Don't read one column as implying the other.
+--8<-- "snippets/license-maturity-axes.md"
 
 The [`ovos-ocp-audio-plugin`](#ovos-ocp-audio-plugin) below is not a playback backend. It is the
 **old audio service itself** (deprecated, still the shipped default).
