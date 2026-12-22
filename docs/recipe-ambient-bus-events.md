@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: a skill that reacts to listener and audio bus events
-source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/message.py
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/message.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: skill-cookbook.md

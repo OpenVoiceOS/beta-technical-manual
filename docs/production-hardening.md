@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: network exposure rules and reverse proxies for the HTTP servers
-source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py, OpenVoiceOS/ovos-stt-http-server:ovos_stt_http_server/__main__.py, OpenVoiceOS/ovos-tts-server:ovos_tts_server/__main__.py, OpenVoiceOS/ovos-translate-server:ovos_translate_server/__main__.py, OpenVoiceOS/ovos-translate-server:ovos_translate_server/mcp_server.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__main__.py, JarbasHiveMind/hivemind-core:hivemind_core/config.py, OscillateLabsLLC/ovos-skill-config-tool:ovos_skill_config/main.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: production-operations.md

@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: supported languages and the per-language plugin defaults
-source: OpenVoiceOS/ovos-config:ovos_config/recommends/, OpenVoiceOS/ovos-config:ovos_config/__main__.py
+source: OpenVoiceOS/ovos-config:ovos_config/recommends/, OpenVoiceOS/ovos-config:ovos_config/__main__.py, OpenVoiceOS/ovos-number-parser:ovos_number_parser/, OpenVoiceOS/ovos-date-parser:ovos_date_parser/
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: lang-support.md

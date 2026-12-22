@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: moving OCP settings to the ovos-media config section
-source: OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py
+source: OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-audio:ovos_audio/audio.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: ovos-media.md

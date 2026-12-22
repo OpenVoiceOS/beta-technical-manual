@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: short-term and entity memory for a persona
-source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/entity.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/persona.py
+source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/entity.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/persona.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/chat.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: persona-memory.md

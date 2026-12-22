@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: config changes for an operator who upgrades a device or fleet
-source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-config:ovos_config/locations.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-config:ovos_config/locations.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-media:ovos_media/bus/api.py, OpenVoiceOS/ovos-config:ovos_config/meta.py, OpenVoiceOS/ovos-config:ovos_config/locale.py, OpenVoiceOS/ovos-config:ovos_config/recommends/
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: updating-from-older-ovos.md

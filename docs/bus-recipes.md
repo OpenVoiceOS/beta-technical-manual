@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: worked bus message exchanges and the bus command-line tools
-source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-adapt-pipeline-plugin:ovos_adapt/opm.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: bus-service.md

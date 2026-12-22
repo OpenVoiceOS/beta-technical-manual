@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: the intents.pipeline list, example pipelines, ordering rules
-source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/fallback_service.py, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: pipelines-overview.md

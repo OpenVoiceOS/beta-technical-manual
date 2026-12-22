@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: plugin template changes for a plugin maintainer
-source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/media.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/stt.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/embeddings.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/media.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/stt.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/embeddings.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/solvers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: updating-from-older-ovos.md

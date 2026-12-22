@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: one memory store per person behind one persona
-source: OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/lexical.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agents.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/persona.py
+source: OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/lexical.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agents.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/persona.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/base.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: persona-memory.md

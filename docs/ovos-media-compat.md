@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: ovos-media bridges for the legacy audio service and CommonPlay
-source: OpenVoiceOS/ovos-media:ovos_media/skill.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/ocp.py
+source: OpenVoiceOS/ovos-media:ovos_media/skill.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/ocp.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/legacy.py, OpenVoiceOS/ovos-media-plugin-mass:ovos_media_plugin_mass/audio.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: ovos-media.md
