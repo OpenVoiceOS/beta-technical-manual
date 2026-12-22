@@ -40,7 +40,6 @@ class FallbackParserKeepsTheLastItem(unittest.TestCase):
     then ran on a module that the allowlist names.
     """
 
-    @unittest.expectedFailure  # beta-technical-manual#42
     def test_last_item_of_each_key(self):
         data = check_docs._naive_yaml_parse(ALLOWLIST)
         self.assertEqual([a["module"] for a in data["python_imports"]],
@@ -63,7 +62,6 @@ class ImportFailureKeepsTheReason(unittest.TestCase):
     def tearDown(self):
         check_docs.VENV_PY = self._venv_py
 
-    @unittest.expectedFailure  # beta-technical-manual#42
     def test_missing_module_reason(self):
         ok, msg = check_docs._check_module_attr("no_such_module_for_check_docs", None)
         self.assertFalse(ok)

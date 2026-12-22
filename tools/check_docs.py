@@ -86,6 +86,9 @@ def _naive_yaml_parse(text: str) -> dict:
         if not line or line.strip().startswith("#"):
             continue
         if not line.startswith(" ") and line.endswith(":"):
+            # close the last item of the previous key before the next key starts
+            if current_item is not None and current_key:
+                result[current_key].append(current_item)
             current_key = line[:-1].strip()
             result[current_key] = []
             current_item = None
@@ -354,7 +357,9 @@ def _check_module_attr(module: str, attr: str | None) -> tuple[bool, str]:
         return False, str(e)
     if proc.returncode == 0:
         return True, ""
-    return False, (proc.stdout.strip() or proc.stderr.strip().splitlines()[-1] if proc.stderr else "import failed")
+    stderr = proc.stderr.strip()
+    return False, (proc.stdout.strip() or (stderr.splitlines()[-1] if stderr else "")
+                   or f"import failed (exit code {proc.returncode})")
 
 
 def check_python_imports(allowlist) -> tuple[int, int, list[str]]:
