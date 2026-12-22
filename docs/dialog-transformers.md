@@ -111,6 +111,7 @@ pip install ovos-openai-plugin
 ```jsonc
 "dialog_transformers": {
     "ovos-dialog-transformer-openai-plugin": {
+      "key": "sk-...",
       "rewrite_prompt": "Explain like I'm five"
     }
 }
