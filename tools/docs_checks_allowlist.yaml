@@ -19,8 +19,9 @@ packages: []
 python_imports:
   # Third-party SDKs. The pages use them as the client side of an example.
   # Adding them to the CI install set is a new third-party dependency, which
-  # needs a maintainer's yes. Every OVOS package that a page imports is in
-  # tools/ci-requirements.txt instead, so the check covers it.
+  # needs a maintainer's yes. The OVOS packages that the checked fences import
+  # come from tools/ci-requirements.txt, directly or as dependencies. The check
+  # does not read indented fences (#45).
   - module: openai
     reason: >
       Provider SDK for the OpenAI-compatible client examples in
