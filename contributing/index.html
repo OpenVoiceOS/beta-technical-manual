@@ -1864,9 +1864,8 @@ service you're changing, and reloading your changes while you work.</p>
 <a href="../gh-automations-overview/">gh-automations</a> page:</p>
 <ol>
 <li><strong>Branch</strong>: fork the repo on GitHub, clone your fork, and cut a feature branch <strong>from
-   <code>dev</code></strong>, never from <code>master</code> and never directly on <code>dev</code>. Name the branch after its
-   conventional-commit type: <code>fix/&lt;topic&gt;</code>, <code>feat/&lt;topic&gt;</code>, or <code>docs/&lt;topic&gt;</code>. The <strong>PR
-   title</strong> (not the branch name) must also carry the conventional-commit prefix
+   <code>dev</code></strong>, never from <code>master</code> and never directly on <code>dev</code>. The <strong>PR
+   title</strong> (not the branch name) must carry the conventional-commit prefix
    (<code>fix:</code>, <code>feat:</code>, …) — a per-repo labeller reads the title to apply the label that
    decides the version bump on merge. See
    <a href="../gh-automations-release/#version-bump-rules">Version bump rules</a>.</li>
@@ -1876,8 +1875,9 @@ service you're changing, and reloading your changes while you work.</p>
    as a single comment on the PR. A PR merges once they pass.</li>
 <li><strong>Merge to <code>dev</code></strong>: a merged PR triggers an automatic alpha release to PyPI, so the change
    is installable (as a pre-release) right away.</li>
-<li><strong>Promotion to stable</strong>: periodically, a release PR rolls accumulated <code>dev</code> changes into
-   <code>master</code>. Merging it tags and publishes the stable release.</li>
+<li><strong>Promotion to stable</strong>: each alpha release opens a release PR to <code>master</code> from a
+   <code>release-&lt;version&gt;</code> branch cut from <code>dev</code>, and closes the earlier one that is still open. A
+   maintainer reviews and merges it to tag and publish the stable release.</li>
 </ol>
 <p>See <a href="../gh-automations-release/">Release Flow</a> and <a href="../gh-automations-workflows/">Workflow Reference</a>
 for the full mechanics, including how versions are bumped from conventional-commit prefixes.</p>
@@ -1906,14 +1906,19 @@ slow way to find out. Run the same kind of check locally first:</p>
 <ul>
 <li><strong>Skills and plugins</strong>: use <a href="../ovoscope-overview/"><code>ovoscope</code></a>, the official end-to-end test
   tool. It runs a small in-process pretend assistant, so you can confirm a request is understood
-  and answered correctly without real hardware or a full install. Every official OVOS skill must
-  pass <code>ovoscope</code> E2E tests, so writing one for your change also writes the test
-  the PR check will run.</li>
+  and answered correctly without real hardware or a full install. Most <code>ovos-skill-*</code>
+  repositories run their <code>ovoscope</code> E2E tests on every PR through the shared
+  <a href="../gh-automations-skill-test-workflows/#ovoscopeyml"><code>ovoscope.yml</code></a> workflow. In those
+  repositories, the test you write for your change is also a test that the PR check runs.</li>
 <li><strong>Core repositories</strong> (<code>ovos-core</code>, <code>ovos-bus-client</code>, <code>ovos-utils</code>, and the other libraries
   under <a href="../ecosystem-index/">the repository index</a>): run that repo's own <code>pytest</code> suite from a
-  checkout before opening the PR: <code>uv pip install -e ".[test]"</code> (or the extra the repo's
-  <code>pyproject.toml</code> names for tests), then <code>pytest</code>. See
-  <a href="../dev-environment/">Development Environment</a> for the full local setup.</li>
+  checkout before opening the PR. The name of the test extra differs per repo, so check
+  <code>pyproject.toml</code> first: <code>uv</code> only prints a warning when an extra does not exist. Many core
+  repos, such as <code>ovos-core</code>, use <code>test</code>: run <code>uv pip install -e ".[test]"</code>, then <code>pytest</code>.
+  <code>ovos-dinkum-listener</code> uses <code>tests</code>. Some repos, such as <code>ovos-number-parser</code>, have no test
+  extra: run <code>uv pip install -e . pytest</code>. For <code>ovos-utils</code>, run
+  <code>uv pip install -e ".[extras]" pytest</code>.
+  See <a href="../dev-environment/">Development Environment</a> for the full local setup.</li>
 </ul>
 <p>Either way, the goal is the same. Catch a failure on your own machine, where you can iterate on
 it in seconds, instead of finding out from a CI comment minutes later.</p>

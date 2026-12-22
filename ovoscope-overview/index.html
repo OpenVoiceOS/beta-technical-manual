@@ -1534,8 +1534,9 @@ own <a href="https://github.com/OpenVoiceOS/ovoscope/tree/dev/docs"><code>docs/<
 link to the authoritative reference for each harness.</p>
 </div>
 <p><strong>ovoscope</strong> provides a lightweight, in-process environment for running <strong>End-to-End (E2E) tests</strong>
-without a full system installation. Every official OVOS skill is required to pass <code>ovoscope</code> E2E
-tests.</p>
+without a full system installation. Most <code>ovos-skill-*</code> repositories in the OpenVoiceOS organization
+run their <code>ovoscope</code> E2E tests on every pull request through the shared
+<a href="../gh-automations-skill-test-workflows/#ovoscopeyml"><code>ovoscope.yml</code></a> workflow.</p>
 <hr />
 <h2 id="why-e2e-testing">Why E2E testing?<a class="headerlink" href="#why-e2e-testing" title="Permanent link">&para;</a></h2>
 <p>Traditional unit tests miss integration issues (for example, a skill that loads fine but fails to match a
