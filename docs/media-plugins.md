@@ -35,7 +35,7 @@ both families. The table below shows what each package supports.
 | [ovos-media-plugin-mpv](#ovos-media-plugin-mpv) | MPV (audio + video) | yes: both | Apache-2.0 | Stable |
 | [ovos-media-plugin-ffplay](#ovos-media-plugin-ffplay) | ffplay (audio) | yes: both | Apache-2.0 | Stable |
 | [ovos-media-plugin-cli](#ovos-media-plugin-cli) | generic CLI-command player (audio) | yes: both | Apache-2.0 | Alpha |
-| [ovos-plugin-vlc](#ovos-plugin-vlc) | VLC | old audio service only (legacy). Use ovos-media-plugin-vlc for ovos-media | Apache-2.0 | Stable |
+| [ovos-plugin-vlc](#ovos-plugin-vlc) | VLC | old audio service only (legacy). Use ovos-media-plugin-vlc for ovos-media | Apache-2.0 | Deprecated |
 | [ovos-media-plugin-mass](#ovos-media-plugin-mass) | Music Assistant server (audio) | yes: both (old audio service + ovos-media) | Apache-2.0 | Alpha |
 | ovos-media-plugin-mpris | external MPRIS player (audio + video) | ovos-media only | — | Unpublished |
 
