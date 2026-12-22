@@ -5,6 +5,10 @@
     link, description, entry-point group where it differs from the obvious one, and config keys.
     Start at [Agent Plugins](agent-plugins.md) to pick a plugin, come here for the exact settings.
 
+!!! warning "Alpha channel only"
+    The agent engines and toolboxes on this page need the prerelease of `ovos-plugin-manager`.
+    See [Agent Plugins](agent-plugins.md).
+
 ## ovos-qdrant-embeddings-plugin
 
 - **GitHub**: [OpenVoiceOS/ovos-qdrant-embeddings-plugin](https://github.com/OpenVoiceOS/ovos-qdrant-embeddings-plugin)
@@ -130,6 +134,10 @@ Per-collection metadata defaults `hnsw:space` to `cosine` when not specified.
 
 - **GitHub**: [OpenVoiceOS/ovos-wordnet-plugin](https://github.com/OpenVoiceOS/ovos-wordnet-plugin)
 
+
+!!! warning "Alpha channel only"
+    Install the plugin from the prerelease channel: `pip install --pre ovos-wordnet-plugin`.
+    The stable release registers the toolbox as `ovos-wordnet-tool`.
 
 - **Description**: Answers word-knowledge questions from the local WordNet corpus. Registers a `RetrievalEngine` (`opm.agents.retrieval`, entry point `ovos-wordnet-plugin`) that matches locale intent patterns such as "what are the antonyms of dog?" and falls back to multi-sense definition passages for bare word lookups, plus the `ovos-wordnet-tools` toolbox (`define_word`, `word_relations`) documented on [Tool Plugins](tool-plugins.md#available-toolboxes).
 

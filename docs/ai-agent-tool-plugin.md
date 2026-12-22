@@ -1,5 +1,7 @@
 # Write a Tool Plugin (OPM ToolBox)
 
+--8<-- "snippets/alpha-only.md"
+
 Write a tool plugin: a Python package that gives AI agents a typed tool, which every OVOS agent component can find and call. Use a tool plugin when an AI agent must do a task of your own in Python, such as read a sensor or call a service. You write the tool one time, and three OVOS components use it. The persona server serves it over MCP and UTCP. The PHAL plugin shares it on the messagebus. The agentic loop gives it to a language model.
 
 ## What you get
@@ -27,7 +29,7 @@ A package with one `ToolBox` class. The class declares its tools with Pydantic m
     [project]
     name = "my-math-tools"
     version = "0.1.0"
-    dependencies = ["ovos-plugin-manager"]
+    dependencies = ["ovos-plugin-manager>=2.11.1a1"]
 
     [project.entry-points."opm.agents.toolbox"]
     my-math-tools = "my_math_tools:MathToolBox"

@@ -193,6 +193,14 @@ surface stays minimal. It answers straight from the configured persona.
 Pointing the persona at an OpenAI-compatible endpoint, as in the example below, is a working
 LLM-fallback deployment: the remote node just forwards chat to that endpoint.
 
+!!! warning "Alpha channel only"
+    The `ovos-chat-openai-plugin` engine in this example is in the prerelease of
+    `ovos-openai-plugin`. Install it and the persona agent on the server:
+
+    ```bash
+    pip install --pre hivemind-persona-agent-plugin ovos-openai-plugin
+    ```
+
 ```json
 {
   "agent_protocol": {

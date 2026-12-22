@@ -6,6 +6,8 @@
     to test the result. If you only want to *use* existing plugins, read
     [Agent Engine Types](agent-plugins.md) and [Agents & Personas](personas.md) instead.
 
+--8<-- "snippets/alpha-only.md"
+
 Every agent engine is a normal Python class that subclasses one abstract base from
 `ovos_plugin_manager.templates.agents` (or `ovos_plugin_manager.templates.agent_tools` for
 toolboxes) and registers under one `opm.agents.*` entry-point group. OVOS discovers it
