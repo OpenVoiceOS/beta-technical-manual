@@ -115,7 +115,7 @@ See [What can I say? — Smart Home](skill-examples.md#smart-home) for the skill
 
 !!! info "Community project, not maintained by OpenVoiceOS"
     [haos-ovos-addons](https://github.com/andlo/haos-ovos-addons) and its companion
-    [ha-ovos-integration](https://github.com/andlo/ha-ovos-integration) are third-party
+    [ha-ovos-integration](https://github.com/emkay-voice/ha-ovos-integration) are third-party
     projects, not part of the `OpenVoiceOS` org. Install-from-store convenience trades off
     against depending on someone else's packaging; check the repos' own state before relying
     on them.
@@ -128,8 +128,22 @@ then install add-ons from the store like any other. No manual config files.
 For just better STT/TTS/wake word in Assist, the `ovos-wyoming-*` add-ons alone are enough —
 they're the same bridges described in Direction 1 above, just packaged for one-click install.
 For full OVOS skills running through Assist, add `ovos-core` and `ovos-skills`, then install
-`ha-ovos-integration` via HACS to expose OVOS config and skill settings as HA entities and pick
-**OpenVoiceOS** as the Assist conversation agent.
+version `v0.8.0` of `ha-ovos-integration` with [HACS](https://hacs.xyz):
+
+1. In HACS, open **⋮ → Custom repositories**. Add
+   `https://github.com/emkay-voice/ha-ovos-integration` with the type **Integration**.
+2. Download the repository. In the download dialog, under **Need a different version?**, select
+   `v0.8.0`. Then restart Home Assistant.
+3. Add the **OpenVoiceOS** integration and choose **The OpenVoiceOS add-ons on this Home
+   Assistant (haos-ovos-addons)**.
+4. In the settings of your Assist pipeline, select **OpenVoiceOS** as the conversation agent.
+
+The integration also shows OVOS config and skill settings as HA entities.
+
+!!! warning "Do not update the integration past v0.8.0"
+    `v0.8.0` is the last version that supports the add-ons. Later versions only connect OVOS
+    devices to Home Assistant. They have no conversation agent, and the add-ons entry fails to
+    load. HACS selects the newest version by default and offers it as an update.
 
 ---
 
