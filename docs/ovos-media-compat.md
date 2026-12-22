@@ -46,8 +46,9 @@ registers `@ocp_search()` to expose liked songs as a search result. There is no
 ### Music Assistant next/prev delegate to the queue API
 
 The Music Assistant audio backend's `next()`/`previous()` on the legacy `AudioBackend`
-interface work: they delegate internally to Music Assistant's own queue API
-(`next_track()`/`previous_track()`) rather than implementing track skipping themselves.
+interface work. They delegate to Music Assistant's own queue API through the
+`py-music-assistant` client: `next()` calls `queue_command_next()` and `previous()` calls
+`queue_command_previous()`. The backend does not implement track skipping itself.
 
 ---
 **Read next:** [ovos-media HiveMind: multi-session gating](ovos-media.md#hivemind-multi-session-gating)
