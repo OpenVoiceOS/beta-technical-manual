@@ -210,7 +210,7 @@ Neither OVOS adapter is on PyPI.
 | `ovos-gui-plugin-ag-ui` | `ovos-gui-plugin-ag-ui` | `AgUiGuiPlugin` | Sends the pages to browser frontends with the ag-ui protocol. The source is not public |
 
 !!! warning "Alpha channel only"
-    To use the Qt adapter, install it from its
+    To use the Qt adapter, install the `dev` branch of its
     [source repository](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin) into the
     environment of `ovos-gui`, with the `ovos-date-parser` package that it imports.
 

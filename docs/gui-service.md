@@ -207,7 +207,7 @@ The GUI WebSocket server is configured under `gui_websocket` in `mycroft.conf`:
     **A Qt screen needs an adapter.** `ovos-gui` 1.6.x has no WebSocket server, does not load
     `opm.gui` extensions, and has no `HomescreenManager`: the code for each display type is in an
     adapter plugin. The Qt WebSocket server and the `HomescreenManager` are in the adapter
-    `ovos-legacy-mycroft-gui-plugin`. It has no PyPI release. Install it from its
+    `ovos-legacy-mycroft-gui-plugin`. It has no PyPI release. Install the `dev` branch of its
     [source repository](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin) into the
     environment of `ovos-gui`. An `ovos-gui` version below 1.6 has the Qt WebSocket server built
     in. For a Mark 2, see [A Mark 2 on the alpha channel](gui-status.md#a-mark-2-on-the-alpha-channel).

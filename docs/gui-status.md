@@ -23,7 +23,7 @@ release contains the rework, so do not plan a product around it. See
 
 !!! warning "Alpha channel only"
     The service of the rework runs in the alpha releases: `ovos-gui` 1.6.1a1 and later start, load
-    adapters and send display events to them. No adapter that draws on a screen is on PyPI.
+    adapters and send display events to them. Neither OVOS adapter is on PyPI.
 
 ## Practical recommendation
 
@@ -61,8 +61,8 @@ The stable `ovos-gui` release has the Qt WebSocket server built in.
     ~/.venvs/ovos/bin/pip show ovos-gui
     ```
 
-    `ovos-gui` versions below 1.6 have the Qt WebSocket server built in. This command keeps such
-    a version. An installer run can install 1.6.x again.
+    `ovos-gui` versions below 1.6 have the Qt WebSocket server built in. This command installs
+    the newest of these versions. An installer run can install 1.6.x again.
 
     ```bash
     ~/.venvs/ovos/bin/pip install --pre "ovos-gui<1.6"
@@ -70,9 +70,10 @@ The stable `ovos-gui` release has the Qt WebSocket server built in.
 
     From `ovos-gui` 1.6.0a1, the Qt screen uses the adapter `ovos-legacy-mycroft-gui-plugin`.
     This adapter has the WebSocket server on port 18181 that `ovos-shell` connects to, and the
-    `HomescreenManager`. The adapter has no PyPI release. Install it from its
+    `HomescreenManager`. The adapter has no PyPI release. Install the `dev` branch of its
     [source repository](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin) into the
-    environment of `ovos-gui` (`~/.venvs/ovos`). Also install the `ovos-date-parser` package,
+    environment of `ovos-gui` (`~/.venvs/ovos`). The default branch, `master`, requires
+    `ovos-plugin-manager<3.0.0`, so do not install it. Also install the `ovos-date-parser` package,
     which the adapter imports.
 
     After you change the packages, restart OVOS:
