@@ -5,6 +5,19 @@
 
 **When you'd want this:** every intent-matching skill has had its turn and none of them understood the utterance. Instead of a flat "sorry, I don't understand," hand it to a language-model-backed plugin and speak whatever it comes back with.
 
+!!! warning "Alpha channel only"
+    The prerelease of `ovos-openai-plugin` registers no solver, so this skill finds no plugin
+    there and answers nothing. On the prerelease channel, load a chat engine in the skill instead.
+    See [the skill developer FAQ](skill-dev-faq.md#can-i-use-an-llm-inside-my-skill).
+
+Install a solver plugin:
+
+```bash
+pip install ovos-openai-plugin
+```
+
+Then write the skill:
+
 ```python
 from ovos_plugin_manager.templates.solvers import QuestionSolver
 from ovos_workshop.skills.fallback import FallbackSkill
@@ -12,18 +25,19 @@ from ovos_workshop.skills.fallback import FallbackSkill
 
 class LLMFallbackSkill(FallbackSkill):
     def initialize(self):
-        # a specific solver plugin id, e.g. "ovos-solver-openai-persona-plugin" from the legacy
-        # package of that name (1.2.0); its successor ovos-openai-plugin registers no solver;
+        # the entry point name of a solver plugin.
         # find_question_solver_plugins lists everything registered under opm.solver.question
         from ovos_plugin_manager.solvers import find_question_solver_plugins
-        plugin_id = self.settings.get("solver_plugin", "ovos-solver-openai-persona-plugin")
+        plugin_id = self.settings.get("solver_plugin", "ovos-solver-openai-plugin")
         plugins = find_question_solver_plugins()
         if plugin_id not in plugins:
             self.log.warning(f"solver plugin '{plugin_id}' not installed, "
                               "falling back to a plain 'I don't understand'")
             self.solver = None
         else:
-            self.solver: QuestionSolver = plugins[plugin_id]()
+            # the OpenAI solver raises ValueError when its config has no "key"
+            solver_class = plugins[plugin_id]
+            self.solver: QuestionSolver = solver_class(config=self.settings.get("solver_config", {}))
 
         # broad catch-all: let every more specific fallback/skill go first
         self.register_fallback(self.handle_fallback, 90)
@@ -41,6 +55,20 @@ class LLMFallbackSkill(FallbackSkill):
             self.speak(answer)
             return True
         return False
+```
+
+Put the solver settings in the `settings.json` of the skill. `key` is required, also for a local
+server that does not check it:
+
+```json
+{
+  "solver_plugin": "ovos-solver-openai-plugin",
+  "solver_config": {
+    "api_url": "https://api.openai.com/v1",
+    "key": "sk-...",
+    "system_prompt": "You are a helpful assistant. Give short answers."
+  }
+}
 ```
 
 ### Moving parts

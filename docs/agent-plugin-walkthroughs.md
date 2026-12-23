@@ -7,6 +7,8 @@
     checklist follow. For picking the right base class and the rules every engine follows, see
     [Building Agent Plugins](building-agent-plugins.md).
 
+--8<-- "snippets/alpha-only.md"
+
 ---
 
 ## Walkthrough: a DocumentIndexerEngine

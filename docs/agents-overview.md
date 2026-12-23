@@ -1,5 +1,13 @@
 # Agents Overview
 
+<!-- agent-hint
+covers: reading order of the Agents tab
+source: none. This navigation page links other manual pages and states no code fact of its own.
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: personas.md
+-->
+
 !!! abstract "In a nutshell"
     This tab covers adding conversational AI or LLM-backed behavior to OVOS through personas, instead of (or alongside) fixed skills. It walks from the persona concept through engine choice, memory, tools, and the LLM backends a persona can run on. For a fixed, deterministic skill instead, see the Skills tab.
 

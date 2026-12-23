@@ -1,5 +1,13 @@
 # Migrating OCP Config to ovos-media
 
+<!-- agent-hint
+covers: moving OCP settings to the ovos-media config section
+source: OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-audio:ovos_audio/audio.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovos-media.md
+-->
+
 !!! abstract "In a nutshell"
     Deployers and plugin maintainers with an `OCP` config block are
     affected. Splitting audio-service responsibility into a dedicated

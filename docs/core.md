@@ -66,6 +66,10 @@ For more detail on each subsystem:
 
 ### Intent pipeline limits
 
+!!! warning "Alpha channel only"
+    These limits are in `ovos-core` 3.7.0a1 and later. The stable `ovos-core` 2.1.1 has no limit
+    and waits until the match call returns.
+
 The intent service bounds each match call of a pipeline plugin:
 
 | Setting | Default | Function |

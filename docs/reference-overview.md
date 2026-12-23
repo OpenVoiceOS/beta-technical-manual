@@ -1,5 +1,13 @@
 # Reference Overview
 
+<!-- agent-hint
+covers: reading order of the Reference tab
+source: none. This navigation page links other manual pages and states no code fact of its own.
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: index.md
+-->
+
 !!! abstract "In a nutshell"
     This tab is for looking up a specific fact: an event name, a CLI command, a repository, a parser library, or a hardware detail, without reading a tutorial. It also holds the pages contributors need: how to submit a change and how the CI workflows work.
 

@@ -1,5 +1,13 @@
 # OVOS & Home Assistant
 
+<!-- agent-hint
+covers: the three ways to join OVOS and Home Assistant
+source: OscillateLabsLLC/skill-homeassistant:skill_homeassistant/__init__.py, OpenVoiceOS/wyoming-ovos-stt:README.md, OpenVoiceOS/ovos-installer:README.md, OpenVoiceOS/wyoming-ovos-tts:README.md, OpenVoiceOS/wyoming-ovos-wakeword:README.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/home-assistant.md
+see: wyoming-bridges.md
+-->
+
 !!! abstract "In a nutshell"
     OVOS and [Home Assistant](https://www.home-assistant.io/) (HA) are two different open-source
     projects. They can work together in **two separate, independent directions**: OVOS can

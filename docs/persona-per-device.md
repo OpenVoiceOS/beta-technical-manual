@@ -1,5 +1,13 @@
 # Use a Persona per Device
 
+<!-- agent-hint
+covers: a different persona for each device or session
+source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/persona-per-device.md
+see: personas.md
+-->
+
 --8<-- "snippets/alpha-only.md"
 
 This page gives each device its own persona on one OVOS install. You have more than one device, for example a speaker in the kitchen and one in the bedroom. You want a different persona in each room.

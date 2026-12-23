@@ -1,5 +1,13 @@
 # Concepts Overview
 
+<!-- agent-hint
+covers: reading order of the Concepts tab
+source: none. This navigation page links other manual pages. Those pages name the sources of the facts that it summarises.
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: architecture-overview.md
+-->
+
 !!! abstract "In a nutshell"
     This tab explains how OpenVoiceOS is built: the processes, the shared message bus that connects them, and the rules each part must follow. It is for developers, integrators, and curious users who want the architecture, not just the install steps. For hands-on install and setup, see the Get Started tab.
 

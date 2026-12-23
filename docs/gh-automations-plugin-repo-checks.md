@@ -1,6 +1,14 @@
 
 # Reusable Workflow Reference: Plugin, License, and Repo Checks
 
+<!-- agent-hint
+covers: reusable OPM, license and repo-health workflows
+source: OpenVoiceOS/gh-automations:.github/workflows/opm-check.yml, OpenVoiceOS/gh-automations:.github/workflows/license-check.yml, OpenVoiceOS/gh-automations:.github/workflows/repo-health.yml, OpenVoiceOS/gh-automations:scripts/check_opm.py
+generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-plugin-repo-checks.md
+see: gh-automations-pr-workflows.md
+-->
+
 !!! abstract "In a nutshell"
     Three shared workflows verify that a package is a valid OVOS plugin and keep its repo in good order: `opm-check.yml`, `license-check.yml`, and `repo-health.yml`. For the build-matrix checks, see [Build Checks](gh-automations-build-checks.md). For skill and locale packaging checks, see [Skill and Locale Checks](gh-automations-repo-skill-checks.md). For end-to-end skill test execution, see [Skill Test Workflows](gh-automations-skill-test-workflows.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 
