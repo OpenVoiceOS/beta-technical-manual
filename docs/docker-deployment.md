@@ -138,11 +138,11 @@ private bridge network and no inter-container DNS: a container reaches the bus a
     for the same warning applied to a thin-client fleet.
 
 The bus listens on port `8181`. The GUI service listens on a separate port, `18181` by
-default (config key `gui_websocket.base_port`, see [Bus Service](bus-service.md)). Both the
-bus and the GUI socket ship bound to `127.0.0.1`. Widening `gui_websocket.host` to `0.0.0.0`
-(required for remote display clients) combined with host networking puts the unauthenticated
-GUI socket on the whole LAN, not just the device — keep the default unless a remote display
-client needs it, and check upgraded configs that may carry an old `0.0.0.0` value.
+default (config key `gui_websocket.base_port`, see [Bus Service](bus-service.md)). The bus
+ships bound to `127.0.0.1`. `gui_websocket.host` is `0.0.0.0` (all interfaces) in the stable
+`ovos-config` 2.1.1, and `127.0.0.1` from 2.3.8a2. With the value `0.0.0.0` and host
+networking, the unauthenticated GUI socket is on the whole LAN. Set `127.0.0.1` in your
+configuration unless a remote display client needs the socket.
 
 If you ever run these images with a non-host network driver instead (a private bridge
 network), point `websocket.host` in each container's `mycroft.conf` at the messagebus

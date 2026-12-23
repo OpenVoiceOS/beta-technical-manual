@@ -82,9 +82,9 @@ display clients connect over a second WebSocket.
     assumptions. Distributing those services is a deliberate config change, not the
     out-of-the-box behavior. See [Caveats](#caveats) below.
 
-    `gui_websocket.host` ships as `127.0.0.1`, like the bus. Widen it to `0.0.0.0` only
-    when a display client genuinely runs on another machine — doing so exposes the
-    unauthenticated GUI protocol socket to the LAN.
+    `gui_websocket.host` is `0.0.0.0` (all interfaces) in the stable `ovos-config` 2.1.1, and
+    `127.0.0.1` from 2.3.8a2. The value `0.0.0.0` exposes the unauthenticated GUI protocol
+    socket to the LAN. Use it only when a display client runs on another machine.
 
 ## Running one skill in its own process
 
