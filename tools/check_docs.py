@@ -27,8 +27,11 @@ from urllib.parse import unquote
 DOCS_DIR = Path("docs")
 ALLOWLIST_PATH = Path("tools/docs_checks_allowlist.yaml")
 
-FENCE_RE = re.compile(r"^(?P<indent>[ \t]*)```(?P<lang>[a-zA-Z0-9_-]*)[ \t]*\n(?P<body>.*?)^(?P=indent)```[ \t]*$",
-                       re.DOTALL | re.MULTILINE)
+# A fence is three or more backticks or tildes, and can carry options such as title="x".
+FENCE_RE = re.compile(r"^(?P<indent>[ \t]*)(?P<fence>(?P<mark>[`~])(?P=mark){2,})[ \t]*(?P<lang>[a-zA-Z0-9_-]*)[^`\n]*\n"
+                      r"(?P<body>.*?)^(?P=indent)(?P=fence)(?P=mark)*[ \t]*$",
+                      re.DOTALL | re.MULTILINE)
+CODE_SPAN_RE = re.compile(r"(?<![\\`])(`+)(?!`).+?(?<!`)\1(?!`)")
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 IMG_RE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$", re.MULTILINE)
@@ -125,6 +128,11 @@ def iter_fences(text: str):
         yield lang, body, start_line, skip
 
 
+def _blank(m: re.Match) -> str:
+    """Spaces in place of the match, so that offsets and line numbers hold."""
+    return re.sub(r"[^\n]", " ", m.group())
+
+
 def slugify_heading(text: str) -> str:
     """Approximate GitHub/mkdocs-material heading slug algorithm."""
     text = re.sub(r"<[^>]+>", "", text)  # strip inline html
@@ -157,7 +165,7 @@ def check_links() -> tuple[int, int, list[str]]:
         headings_by_file[f] = slugs
 
     for f in all_md_files():
-        text = f.read_text(errors="replace")
+        text = CODE_SPAN_RE.sub(_blank, FENCE_RE.sub(_blank, f.read_text(errors="replace")))
         links = [(m.start(), m.group(1)) for m in LINK_RE.finditer(text)]
         imgs = [(m.start(), m.group(1)) for m in IMG_RE.finditer(text)]
         for pos, target in links:

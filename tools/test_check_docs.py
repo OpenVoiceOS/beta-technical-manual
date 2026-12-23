@@ -8,8 +8,10 @@ versions.
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -70,6 +72,54 @@ class ImportFailureKeepsTheReason(unittest.TestCase):
     def test_existing_module_passes(self):
         """Control: a module of the standard library imports."""
         self.assertEqual(check_docs._check_module_attr("json", "loads"), (True, ""))
+
+
+class DocsPage(unittest.TestCase):
+    """Run a check on a manual that has one page."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.page = Path(tmp.name) / "page.md"
+        patcher = mock.patch.object(check_docs, "DOCS_DIR", Path(tmp.name))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+
+class LinkCheckIgnoresCode(DocsPage):
+    """Code such as `plugins[name](config=cfg)` is not a Markdown link."""
+
+    CODE = "engine = plugins[name](config=cfg)\n![x](no.png)\n"
+
+    def check(self, text):
+        self.page.write_text(text)
+        return check_docs.check_links()
+
+    def test_fences(self):
+        for name, opener, closer in (
+                ("backticks", "```python", "```"),
+                ("title", '```python title="a.py"', "```"),
+                ("four backticks", "````markdown\n```python", "```\n````"),
+                ("tildes", "~~~python", "~~~")):
+            with self.subTest(name):
+                self.assertEqual(self.check(f"# P\n\n{opener}\n{self.CODE}{closer}\n"), (0, 0, []))
+
+    def test_indented_fence(self):
+        text = '=== "Tab"\n\n    ```python\n    plugins[name](config=cfg)\n    ```\n'
+        self.assertEqual(self.check(text), (0, 0, []))
+
+    def test_inline_code_span(self):
+        text = "Call `plugins[name](config=cfg)` or ``a ` [b](c)``.\n"
+        self.assertEqual(self.check(text), (0, 0, []))
+
+    def test_broken_link_next_to_code_fails(self):
+        """Control for the fences: prose between and after them is still read."""
+        text = ('```yaml title="a.yml"\na: 1\n```\n\n[gone](gone.md) and [`code`](lost.md)\n\n'
+                "```bash\nls\n```\n")
+        passed, failed, failures = self.check(text)
+        self.assertEqual((passed, failed), (0, 2))
+        self.assertIn("page.md:5: link 'gone.md'", failures[0])
+        self.assertIn("page.md:5: link 'lost.md'", failures[1])
 
 
 if __name__ == "__main__":
