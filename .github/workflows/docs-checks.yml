@@ -44,6 +44,11 @@ jobs:
           python3 tools/test_alpha_only.py
           python3 tools/alpha_only.py check
 
+      - name: Test the main manual sync tool
+        run: |
+          python3 -m pip install "PyYAML>=6.0"
+          python3 tools/test_main_sync.py
+
   strict-build:
     name: Strict mkdocs build
     runs-on: ubuntu-latest

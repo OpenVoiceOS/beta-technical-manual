@@ -1,0 +1,65 @@
+name: Main Manual Sync Branch
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: main-sync
+
+jobs:
+  main-sync:
+    name: Update the main-sync branch
+    # The sync tree carries this file to the main manual, where it must not run.
+    if: github.repository == 'OpenVoiceOS/beta-technical-manual'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install PyYAML
+        run: python3 -m pip install "PyYAML>=6.0"
+
+      - name: Test the sync tool
+        run: |
+          python3 tools/test_alpha_only.py
+          python3 tools/test_main_sync.py
+
+      # The person who reviews the sync decides about the unmapped pages.
+      - name: Build the sync tree
+        run: python3 tools/build_main_sync.py "$RUNNER_TEMP/main-sync" --allow-unmapped
+
+      # No force push: the previous head of main-sync is the first parent.
+      - name: Update main-sync
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/main-sync.index"
+          git --work-tree="$RUNNER_TEMP/main-sync" add --all --force
+          tree=$(git write-tree)
+          unset GIT_INDEX_FILE
+          source=$(git rev-parse HEAD)
+          parents=(-p "$source")
+          if git ls-remote --exit-code --heads origin main-sync > /dev/null; then
+            git fetch origin main-sync
+            previous=$(git rev-parse FETCH_HEAD)
+            if [ "$(git rev-parse "$previous^{tree}")" = "$tree" ]; then
+              echo "main-sync already holds this tree"
+              exit 0
+            fi
+            parents=(-p "$previous" "${parents[@]}")
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          commit=$(git commit-tree "$tree" "${parents[@]}" -m "docs: sync the manual from $source")
+          git push origin "$commit:refs/heads/main-sync"
