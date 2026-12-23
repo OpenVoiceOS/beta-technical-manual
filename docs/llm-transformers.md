@@ -21,6 +21,17 @@ backends.
 LLM-backed implementations are provided by `ovos-openai-plugin` / `ovos-gguf-plugin`
 (dialog transformers).
 
+!!! warning "Alpha channel only"
+    This page describes the prerelease of both plugins:
+
+    ```bash
+    pip install --pre ovos-openai-plugin ovos-gguf-plugin
+    ```
+
+    The stable `ovos-openai-plugin` has the same transformer in the module
+    `ovos_solver_openai_persona`. It ignores the `model` key and always requests `gpt-4o-mini`,
+    and it does not load without a `key`. `ovos-gguf-plugin` has no stable release.
+
 Multiple transformers of each type can be stacked. Each plugin sets its own `priority`
 (lower runs first, OVOS-TRANSFORM-1 §4), and an `"order"` list of plugin names in the config
 section overrides it.

@@ -1,5 +1,13 @@
 # It's Not Working - Quick Fixes
 
+<!-- agent-hint
+covers: quick fixes for listening, speaking and wrong answers
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-skill-volume:__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: troubleshooting.md
+-->
+
 !!! abstract "In a nutshell"
     Something is wrong and you just want your assistant talking again. No terminal, no
     programming. Below are the most common everyday problems ("it won't

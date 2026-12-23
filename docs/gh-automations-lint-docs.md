@@ -1,6 +1,14 @@
 
 # Reusable Workflow Reference: Lint, Docs, and Notification Workflows
 
+<!-- agent-hint
+covers: reusable lint, type-check, docs-check, markdown and Matrix workflows
+source: OpenVoiceOS/gh-automations:.github/workflows/lint.yml, OpenVoiceOS/gh-automations:.github/workflows/type-check.yml, OpenVoiceOS/gh-automations:.github/workflows/docs-check.yml, OpenVoiceOS/gh-automations:.github/workflows/notify-matrix.yml, OpenVoiceOS/gh-automations:.github/workflows/markdown-check.yml
+generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-lint-docs.md
+see: gh-automations-quality-workflows.md
+-->
+
 !!! abstract "In a nutshell"
     Five shared workflows cover lint, type-checking, docs presence, Markdown content checks, and Matrix chat notifications: `lint.yml`, `type-check.yml`, `docs-check.yml`, `markdown-check.yml`, and `notify-matrix.yml`. For coverage and dependency security scans, see [Coverage and Security Workflows](gh-automations-coverage-security.md). For the PR-comment aggregation pattern and the shared Python scripts, see [PR Comment Pattern and Scripts](gh-automations-pr-comment-scripts.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 

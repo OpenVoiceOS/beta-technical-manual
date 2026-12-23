@@ -7,15 +7,23 @@
 OpenAI itself, local models via [Ollama](https://ollama.com) or `llama.cpp`, self-hosted
 proxies, and [`ovos-persona-server`](persona-server.md).
 
-Install: `pip install ovos-openai-plugin`
+Install: `pip install --pre ovos-openai-plugin`
 
 **GitHub**: [OpenVoiceOS/ovos-openai-plugin](https://github.com/OpenVoiceOS/ovos-openai-plugin)
 
-!!! note "Removed legacy solver"
-    The package has no `ovos-solver-openai-plugin` entry point and no `OpenAIChatCompletionsSolver` /
-    `OpenAICompletionsSolver` classes. Personas that reference them must
-    use the `ovos-chat-openai-plugin` agent engine (listed under a persona's
-    `handlers` key).
+!!! warning "Alpha channel only"
+    This page describes the prerelease, which has the Python module `ovos_openai_plugin`. A
+    plain `pip install` gets the stable release, which has the module
+    `ovos_solver_openai_persona`. The chat engine, the RAG memory, the translator and the
+    language detector are not in the stable release.
+
+    The stable release has the `ovos-solver-openai-plugin` entry point and the classes
+    `OpenAIChatCompletionsSolver` and `OpenAICompletionsSolver`. The prerelease has none of
+    them. On the prerelease, a persona names the `ovos-chat-openai-plugin` agent engine in its
+    `handlers` list instead. See [Move From Solver Plugins to Agent
+    Engines](persona-solver-migration.md).
+
+    Read [Release Channels](release-channels.md) before you mix channels.
 
 ---
 
