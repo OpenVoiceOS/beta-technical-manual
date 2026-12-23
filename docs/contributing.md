@@ -25,9 +25,10 @@ Every OVOS repository publishes through the same shared pipeline, described in f
    Checks**: build/install/test, license and dependency scanning, plugin-manifest detection
    (for plugin repos), coverage, and a version-bump preview. These checks post their results
    as a single comment on the PR. A maintainer then decides on the merge. The checks are
-   advisory: no OVOS repository requires a check on `dev`, so GitHub lets a maintainer merge a PR
-   that has a failed check. Fix each failure before you ask for the merge, because the code on
-   `dev` goes into the next alpha. Push the fix to the same branch, and the checks run again. See
+   advisory: no repository of the OpenVoiceOS organisation requires a check on `dev`, so
+   GitHub lets a maintainer merge a PR that has a failed check. Fix each failure before you ask
+   for the merge, because the code on `dev` goes into the next alpha. Push the fix to the same
+   branch, and the checks run again. See
    [What GitHub enforces](gh-automations-overview.md#what-github-enforces).
 3. **Merge to `dev`**: a merged PR triggers an automatic alpha release to PyPI, so the change
    is installable (as a pre-release) right away.

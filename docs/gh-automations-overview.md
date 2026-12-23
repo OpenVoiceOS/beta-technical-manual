@@ -128,9 +128,9 @@ full diagram of this same pipeline.
 A failed check does not block a merge by itself. GitHub blocks the merge only when the settings of
 the repository make that check a
 [required status check](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches#require-status-checks-before-merging).
-A branch protection rule or a ruleset can do this. No OVOS repository requires a check on `dev`, so
-the maintainer who merges must read the check results. `publish-alpha` does not read them: it starts
-after a merge, even if a check failed.
+A branch protection rule or a ruleset can do this. No repository of the OpenVoiceOS organisation
+requires a check on `dev`, so the maintainer who merges must read the check results.
+`publish-alpha` does not read them: it starts after a merge, even if a check failed.
 
 To see which checks a repository requires on `dev`, use the [GitHub CLI](https://cli.github.com)
 with your GitHub login. For another repository or branch, replace `ovos-core` or `dev`:
@@ -248,7 +248,7 @@ Located in `scripts/`. Checked out by the reusable workflows at run time, not in
 | `check_locale_build.py` | `find_locale_dirs(repo_root)` | Verify locale folders are included in the package build (backs `locale-check.yml`) |
 | `check_repo_health.py` | `check_required_files(repo_root, ...)` | Repository health: required files, contributor status, breaking changes (backs `repo-health.yml`) |
 | `format_tts_intel.py` | `_parse_marker` + report formatter | Format a TTS-intelligibility pytest json-report into a markdown table (backs `tts-intelligibility.yml`) |
-| `check_release_channels.py` | `normalize_package_name` + channel check | Check a predicted version against the ovos-releases channel constraints (backs `release-preview.yml`) |
+| `check_release_channels.py` | `normalize_package_name` + channel check | Check a predicted version against the release channel constraints (backs `release-preview.yml`) |
 | `aggregate_python_results.py` | `main()` | Aggregate Python version compatibility results across matrix jobs (backs `python-support.yml`) |
 
 All version scripts share the `version.py` block format:
@@ -278,7 +278,7 @@ VERSION_ALPHA = 4   # 0 = stable
 
 | Repo | Role |
 |---|---|
-| [OpenVoiceOS/OpenVoiceOS](https://github.com/OpenVoiceOS/OpenVoiceOS) | Holds `constraints-alpha/testing/stable.txt`, updated after stable releases. `release-preview.yml` reads the release channels from [OpenVoiceOS/ovos-releases](https://github.com/OpenVoiceOS/ovos-releases), not from this repository. `downstream-check.yml` reads `constraints-alpha.txt` from [OpenVoiceOS/ovos-releases](https://github.com/OpenVoiceOS/ovos-releases) by default (`constraints_url` input). `channel-compat.yml` reads the `channel_url` input, which the caller must pass. |
+| [OpenVoiceOS/OpenVoiceOS](https://github.com/OpenVoiceOS/OpenVoiceOS) | Holds `constraints-alpha/testing/stable.txt`, updated after stable releases. `release-preview.yml` reads the release channels from this repository. `downstream-check.yml` reads `constraints-alpha.txt` from it by default (`constraints_url` input). Both workflows use the old name of the repository, `ovos-releases`. `channel-compat.yml` reads the `channel_url` input, which the caller must pass. |
 | [raspOVOS](https://github.com/OpenVoiceOS/raspOVOS) | Uses a `constraints-*.txt` URL as the `CONSTRAINTS` env var during image builds. |
 
 ---

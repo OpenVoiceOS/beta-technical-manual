@@ -63,10 +63,10 @@ Priority is major > minor > build > alpha. If the current version is already sta
 
 Your repo's workflow calls `publish-alpha.yml@dev`. **The version bump, changelog, pre-release tag, release PR, PyPI publish, and Matrix notify are all jobs inside `publish-alpha.yml` itself**, each gated by an input. Your wrapper file is just the trigger plus the `uses:` call.
 
-Worked example: a repo currently at version `1.2.3` merges a PR to `dev` labeled `minor`.
+Worked example: a repo currently at version `1.2.3` merges a PR to `dev` labeled `feature`.
 
 ```text
-PR merged → dev   (repo currently at version 1.2.3, PR labeled "minor")
+PR merged → dev   (repo currently at version 1.2.3, PR labeled "feature")
     │
     ▼
 your-repo workflow  (e.g. release.yml)
@@ -82,7 +82,7 @@ your-repo workflow  (e.g. release.yml)
                 │   Checkout repo + gh-automations scripts (@dev)
                 │   if: PR merged (skipping allcontributors/pre-commit-ci bots
                 │       when skip_bot_prs) OR workflow_dispatch
-                │   Determine bump part from PR labels → "minor" label found
+                │   Determine bump part from PR labels → "feature" label found
                 │   update_version.py minor --version-file ...  →  1.3.0a1
                 │   git-auto-commit-action@v7 → push to `branch` (default dev)
                 │
@@ -169,9 +169,9 @@ The guard exists at both layers for belt-and-suspenders protection:
 
 ---
 
-## Release Channels (ovos-releases)
+## Release Channels
 
-After a stable release is published to PyPI, the constraints files in [ovos-releases](https://github.com/OpenVoiceOS/ovos-releases) are updated:
+After a stable release is published to PyPI, the constraints files in [OpenVoiceOS/OpenVoiceOS](https://github.com/OpenVoiceOS/OpenVoiceOS) are updated. The old name of this repository is `ovos-releases`, and some workflows use that name.
 
 | File | Channel |
 |------|---------|
