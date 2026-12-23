@@ -139,12 +139,7 @@ separately-licensed model or a paid cloud service, that is called out under "mod
 
 --8<-- "snippets/maturity-disclaimer.md"
 
-!!! note "License and Maturity are independent axes"
-    The **License** column reports what the repository itself declares. "No
-    license file" just means no SPDX license was found, not that the code is unmature.
-    The **Maturity** column reports repository health (age, activity, issues/PRs, docs).
-    A plugin can be **Mature** and still ship no license file. A plugin can be **Stable**
-    with a permissive license but thin docs. Don't read one column as implying the other.
+--8<-- "snippets/license-maturity-axes.md"
 
 ## Choosing a TTS engine family
 

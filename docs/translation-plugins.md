@@ -39,14 +39,9 @@ A single package may ship one or both. In `mycroft.conf` you select them under t
 | `ovos-lang-detect-plugin-linguonnx` ([repo](https://github.com/OpenVoiceOS/ovos-plugin-linguonnx)) | yes | no | FOSS (Offline) | Apache-2.0 | GlotLID on ONNX. Same package as `ovos-translate-plugin-linguonnx`. See [linguonnx Language Plugins](linguonnx-plugins.md). | Alpha |
 | `ovos-google-translate-plugin` ([repo](https://github.com/OpenVoiceOS/ovos-google-translate-plugin)) | yes | yes | API (free) | Apache-2.0 (cloud service, separate Google terms) | Translate (`ovos-google-translate-plugin`) and detect (`ovos-google-lang-detector-plugin`) are separate entry-points. | Stable |
 
-Maturity reflects repository health (age, activity, open issues/PRs, in-repo docs), not version. See the [Maturity Scale](maturity.md).
+--8<-- "snippets/maturity-disclaimer.md"
 
-!!! note "License and Maturity are independent axes"
-    The **License** column reports what the repository itself declares. "No
-    license file" just means no SPDX license was found, not that the code is unmature.
-    The **Maturity** column reports repository health (age, activity, issues/PRs, docs).
-    A plugin can be **Mature** and still ship no license file. A plugin can be **Stable**
-    with a permissive license but thin docs. Do not read one column as implying the other.
+--8<-- "snippets/license-maturity-axes.md"
 
 > **Heads up:** the package repo name, the pip name, and the **entry-point name you put in config** are not always the same. Configure plugins by their *entry-point name* (for example `ovos-translate-plugin-server`, not the repo `ovos-translate-server-plugin`). The names in the table above are entry-point names.
 

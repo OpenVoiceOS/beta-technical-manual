@@ -261,7 +261,7 @@ Writing a plugin instead of choosing one? See [Writing a Transformer Plugin](tra
 | [ovos_tts_transformer_FlashSR](#ovos_tts_transformer_flashsr) | ONNX-based audio super-resolution that upsamples synthesized TTS audio before playback (not on PyPI). | Proof-of-concept |
 | [ovos_tts_transformer_NovaSR](#ovos_tts_transformer_novasr) | torch-based audio super-resolution upsampler for synthesized TTS audio (not on PyPI). | Proof-of-concept |
 
-Maturity reflects repository health (age, activity, open issues/PRs, in-repo docs), not version. See the [Maturity Scale](maturity.md).
+--8<-- "snippets/maturity-disclaimer.md"
 
 ## ovos-dialog-normalizer-plugin
 
