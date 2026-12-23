@@ -83,7 +83,7 @@ sequenceDiagram
 
 ## Set it up
 
-This plugin does not translate anything itself. A language **detection** plugin and a **translation** plugin do the work (see [Translation Plugins](translation-plugins.md)). The utterance transformer needs both, even when `verify_lang` is off. The dialog transformer needs only the translation plugin.
+This plugin does not translate anything itself. A language **detection** plugin and a **translation** plugin do the work (see [Translation Plugins](translation-plugins.md)). The utterance transformer needs both, even when `verify_lang` is off.<!-- ISSUE-LINK: 02 --> The dialog transformer needs only the translation plugin.
 
 This section is for a voice device, which also needs [a speech detector](#hear-spanish-on-a-device-with-a-microphone) and [a voice in the user's language](#give-the-reply-a-spanish-voice).
 
@@ -171,7 +171,7 @@ Two other settings look right but do not help:
 
 ### Give the reply a Spanish voice
 
-`ovos-audio` translates the text of the reply. It then [gives the wrong language](https://github.com/OpenVoiceOS/ovos-audio/issues/284), the primary one, to the Text-to-Speech (TTS) plugin. A plugin that selects a voice by language then reads the Spanish text with an English voice.
+`ovos-audio` translates the text of the reply. The Text-to-Speech (TTS) plugin then [gets the wrong language](https://github.com/OpenVoiceOS/ovos-audio/issues/284), the primary one. A plugin that selects a voice by language then reads the Spanish text with an English voice.
 
 Set a fixed voice in the TTS plugin to prevent this. This example uses [phoonnx](tts-plugins-reference.md#ovos-tts-plugin-phoonnx), and its Spanish voice needs the `espeak` extra:
 
@@ -239,7 +239,7 @@ The languages that the system handles are `lang` and `secondary_langs` in `mycro
 
 ## Set up a text client
 
-A client that sends the correct language needs less. It needs no `verify_lang`, no `secondary_langs` and no speech detector. The detection plugin must still be installed.
+A client that sends the correct language needs less. It needs no `verify_lang`, no `secondary_langs` and no speech detector. The detection plugin must still be installed.<!-- ISSUE-LINK: 02 -->
 
 ```json
 {
@@ -287,13 +287,13 @@ Both messages apply to the session in their context. `ovos-audio` speaks only fo
 
 - **Stable release:** version 0.1.2 of the plugin [discards the translated utterance](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin/issues/6). Only the reply half works.
 
-- **Short commands:** `verify_lang` [trusts the text detector more than the speech detector](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin/issues/30). A text detector often names the wrong language for one word, in English too. With linguonnx, "stop", "no" and "hello" are examples. OVOS can then miss the command and answer in another language.
+- **Short commands:** `verify_lang` [trusts the text detector more than the speech detector](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin/issues/30). A text detector often names the wrong language for one word, in English too. The fastText detector calls "Stop." German and "no" Portuguese. OVOS can then miss the command and answer in another language.
 
 - **Speech that stays untranslated:** `ovos-audio` transforms only speech that names its skill. Speech that does not answer a translated question, such as an alert, stays in the primary language. It skips the skills in `dialog_transformers.blacklisted_skills`, which holds the joke skill `skill-ovos-icanhazdadjokes.openvoiceos` by default.
 
 - **Audio for remote clients:** a reply that `ovos-audio` renders as audio for a remote client [skips the dialog transformers](https://github.com/OpenVoiceOS/ovos-audio/issues/272).
 
-- **First utterance only:** when STT gives several candidate utterances, the plugin translates only the first. The others pass through untranslated.
+- **First utterance only:** when STT gives several candidate utterances, the plugin translates only the first.<!-- ISSUE-LINK: 06 --> The others pass through untranslated.
 
 - **Latency:** each turn can need two translations, one for the utterance and one for the reply.
 

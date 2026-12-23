@@ -247,7 +247,7 @@ Hook into the text / audio / dialog / TTS stages. See the [Transformers catalog]
 | ovos-utterance-corrections-plugin | Stable | offline | Correct STT outputs for better intent matching |
 | ovos-utterance-plugin-cancel | Stable | offline | Cancel an utterance ending in "nevermind that" |
 | ovos-dialog-normalizer-plugin | Stable | offline | Normalize dialog text before TTS |
-| ovos-bidirectional-translation-plugin | Stable | hybrid | Understand + speak in *any* language via paired transformers |
+| ovos-bidirectional-translation-plugin | Alpha | hybrid | Understand and speak in many languages via paired transformers |
 | ovos-audio-transformer-plugin-ggwave | Mature | offline | Data-over-sound encode/decode on the audio path |
 
 ---

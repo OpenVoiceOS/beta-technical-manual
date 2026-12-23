@@ -18,9 +18,11 @@ A single package may ship one or both. In `mycroft.conf` you select them under t
 !!! tip "Recommended: NLLB + fastText (offline)"
     For offline translation, the recommended default is `ovos-translate-plugin-nllb` (NLLB-200)
     paired with `ovos-lang-detector-fasttext-plugin` for offline detection. Both run fully
-    on-device once their models are downloaded. Install `"numpy<2"` beside the fastText
-    plugin, because it
-    [fails with NumPy 2](https://github.com/OpenVoiceOS/ovos-lang-detector-fasttext-plugin/issues/33). Use `ovos-google-translate-plugin` or
+    on-device once their models are downloaded. The pair has two open defects. The fastText
+    plugin [fails with NumPy 2](https://github.com/OpenVoiceOS/ovos-lang-detector-fasttext-plugin/issues/33),
+    so install `"numpy<2"` beside it and use Python 3.11 or 3.12. The NLLB plugin
+    [refuses the fastText tags for ten languages](https://github.com/OpenVoiceOS/ovos-translate-plugin-nllb/issues/24),
+    Arabic and Swahili among them. Use `ovos-google-translate-plugin` or
     `ovos-translate-plugin-server` when translation coverage or quality matters more than
     keeping text off the network. They are also a good choice when the device lacks the
     compute budget to run NLLB locally.

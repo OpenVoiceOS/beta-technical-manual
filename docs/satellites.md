@@ -104,8 +104,8 @@ for matching server and satellite `docker-compose.yml` files.
     `session_id` filtering in a skill. It is a property of the shared bus. See
     [Composable Deployments: services are implicit singletons per bus](composable-deployments.md#services-are-implicit-singletons-per-bus).
 
-    Language is the exception: it is **not** part of the shared state. Each satellite's own
-    listener/STT configuration decides the `stt_lang` that rides its utterances (see
+    Language is the exception: it is **not** part of the shared state. The listener of each
+    satellite sends the `lang` of its own `mycroft.conf` with each utterance (see
     [Per-satellite language](#per-satellite-language) below), so two rooms can listen in two
     languages while still sharing one `ovos-core`.
 
