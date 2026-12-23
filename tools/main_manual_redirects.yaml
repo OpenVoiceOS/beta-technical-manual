@@ -69,6 +69,7 @@ redirects:
   701-gui_protocol.md: gui-protocol.md
   702-ovos-shell.md: ovos-shell.md
   710-qt5-gui.md: qt5-gui.md
+  711-qt_voice_apps.md: qt5-gui.md
   720-skill_gui.md: skill-gui.md
   800-mk1_api.md: mark1.md
   801-mk1_utils.md: mark1.md
@@ -98,6 +99,5 @@ redirects:
 
 # Old pages that no page of this manual covers.
 unmapped:
-  711-qt_voice_apps.md: "Standalone Qt5 voice applications in QML, started from .desktop files."
   990-eggscript.md: "Eggscript, an experimental markup language that compiles to a skill."
   999-ovos_bigscreen.md: "The OVOS fork of the Plasma Bigscreen TV launcher."
