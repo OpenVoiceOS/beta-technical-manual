@@ -5,12 +5,12 @@
     idle. It typically shows the clock, date, weather, and small widgets, much like a smart
     speaker's standby face. When nothing else is shown, OVOS falls back to this screen. The
     sections below cover the **legacy** screen stack, which is deprecated and mainly relevant to
-    **Mark 2** devices. In the unreleased GUI rework, the home screen is a job for the display
+    **Mark 2** devices. In the GUI rework, which only alpha releases contain, the home screen is a job for the display
     backend rather than a skill. See the [Glossary](glossary.md) for terms.
 
 !!! danger "The OVOS GUI is deprecated. See [Screens on OVOS](gui-status.md) for the full picture"
-    The home screen is part of the legacy stack. OVOS has no generally usable GUI, and the
-    replacement is not released.
+    The home screen is part of the legacy stack. OVOS has no generally usable GUI, and no
+    stable release contains the replacement.
 
 The home screen is what a device with a display shows when it is idle: clock, date, weather,
 widgets, and so on. It is an ordinary **skill** that registers a *resting screen*. When the
@@ -62,7 +62,7 @@ Select a homescreen skill in `mycroft.conf` (or via [ovos-shell](ovos-shell.md))
     The `homescreen.data.*` / `homescreen.widget.*` messages below belong to
     `ovos-legacy-mycroft-gui-plugin` (`ovos_legacy_mycroft_gui/homescreen.py`), part of the
     [GUI adapter](gui-adapters.md) rework described in [GUI Service](gui-service.md). That
-    rework is not in any published package. Do not rely on any
+    plugin is not on PyPI. Do not rely on any
     of it on an installed system. It lets a display render a live idle screen
     without a skill polling its own data. The legacy stack in the other sections
     does not carry it.

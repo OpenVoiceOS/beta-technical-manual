@@ -316,9 +316,10 @@ User swipes / taps on Qt:
       `opm.gui_adapter` plugin (see [GUI Adapter Plugins](gui-adapters.md)). The Qt WebSocket
       protocol becomes one such adapter.
 
-    `ovos-gui` does not implement any of this. See
-    [GUI Adapter Plugins](gui-adapters.md) for what the adapter plugins being built ahead of
-    this rework have already settled on.
+    `ovos-gui` 1.6.0a1 and later implement these points, except `gui.value.replace`, which they
+    ignore. They also accept the older fields: `data.__from` for the namespace and `data.__idle`
+    for `persist`. A non-template first entry goes to the optional `on_legacy_page` hook of each
+    adapter. See [GUI Adapter Plugins](gui-adapters.md) for the adapter side.
 
 ---
 **Read next:** [OVOS Shell](ovos-shell.md)

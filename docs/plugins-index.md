@@ -33,7 +33,7 @@ their config, and install commands.
 - I want media requests recognized by intent (artist, title, station) → [OCP Media
   Classifiers](media-plugins.md#ovos-media-classifier).
 - I want the actual audio/video to play → [Media Playback](media-plugins.md).
-- I want a custom GUI render backend → [GUI Adapters](gui-adapters.md) (unreleased).
+- I want a custom GUI render backend → [GUI Adapters](gui-adapters.md) (alpha releases only).
 - I want an LLM answering when no skill matches → [Agent Engines](agent-plugins.md) and
   [Personas](personas.md).
 - I want the assistant to remember earlier turns → [Persona Memory](persona-memory.md).
@@ -97,7 +97,7 @@ GUI Adapters exist as a spec, not as a shipped plugin. Media Classifiers ship �
 | [OCP Audio Plugin](ocp-audio-plugin.md) | legacy audio backend | The default playback engine inside ovos-audio |
 | [Stream Extractors](ocp-plugins.md) | `opm.ocp.extractor` | Resolve a stream URL before playback (YouTube, RSS, ...) |
 | [GUI Extensions](gui-service.md) | `opm.gui` | Legacy GUI service extensions. See [GUI status](gui-status.md) for the state of the GUI stack, [the GUI protocol](gui-protocol.md), [ovos-shell](ovos-shell.md), [Qt5 GUI](qt5-gui.md), and [homescreens](homescreen.md) |
-| [GUI Adapters](gui-adapters.md) | `opm.gui_adapter` **(unreleased)** | *(unreleased)* Render backends for the GUI. Not released. See the [GUI Adapters](gui-adapters.md) page. |
+| [GUI Adapters](gui-adapters.md) | `opm.gui_adapter` **(alpha releases only)** | Render backends for the GUI. No OVOS adapter is on PyPI. See the [GUI Adapters](gui-adapters.md) page. |
 
 ## AI Agents & Personas
 

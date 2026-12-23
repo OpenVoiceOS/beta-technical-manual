@@ -200,9 +200,11 @@ class) was already removed outright in `d526e99` (#207, 2026-05-18,
 
 ### Pending plugin-surface changes
 
-Three further breaking changes to plugin templates (GUI adapters gaining
-`session_id`, the PHAL enclosure-abstraction drop, and the `MediaProvider`
-surface) exist only as open pull requests. Nothing shipped implements them.
+Two further breaking changes to plugin templates (the PHAL enclosure-abstraction drop and the
+`MediaProvider` surface) exist only as open pull requests. Nothing shipped implements them.
+
+The [GUI adapter](gui-adapters.md) type, whose methods take a `session_id`, starts in
+`ovos-plugin-manager` 3.3.0a1. No stable release has it.
 
 ---
 

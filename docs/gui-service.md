@@ -1,7 +1,7 @@
 # GUI Service (ovos-gui)
 
 !!! danger "Maturity: Beta ⬤⬤⬤◯◯ — but the stack is deprecated"
-    The `ovos-gui` repository is active, but the GUI **stack it runs is legacy** and being superseded. There is no generally usable OVOS GUI, and a replacement is not released. See [Screens on OVOS](gui-status.md) for the full picture and what to use. The badge rates [repository health](maturity.md), not the stack's status.
+    The `ovos-gui` repository is active, but the GUI **stack it runs is legacy** and being superseded. There is no generally usable OVOS GUI, and no stable release contains the replacement. See [Screens on OVOS](gui-status.md) for the full picture and what to use. The badge rates [repository health](maturity.md), not the stack's status.
 
 !!! abstract "In a nutshell"
     `ovos-gui` is the part of OpenVoiceOS that decides what shows up on a screen: text, images, a music player, or an idle home screen. Skills never draw to the display themselves. They send a request to this service, which keeps track of what each skill wants shown and passes it on to whatever screen is connected. Think of it as a stage manager that decides which scene is in front of the audience at any moment. To learn more, see the [Home Screen](homescreen.md) and the [Glossary](glossary.md).
@@ -147,9 +147,8 @@ music ends         → stack empty → idle view shown
 ```
 
 > **Note:** The stable `ovos-gui` release (1.3.x) does not track namespaces per
-> [Session](session.md). All clients share one global display stack. The 1.6.0a1 alpha keeps
-> one stack per `session_id`, but that alpha fails at import (see the alpha-channel warning
-> below).
+> [Session](session.md). All clients share one global display stack. The 1.6.x alphas keep
+> one stack per `session_id` (see the alpha-channel warning below).
 
 ---
 
@@ -196,36 +195,35 @@ The GUI WebSocket server is configured under `gui_websocket` in `mycroft.conf`:
 
 !!! warning "Alpha channel only"
     The following describes a **plugin-based rendering rework**. It is specified by the
-    [OVOS-GUI-1](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md) spec.
-    `ovos-gui` 1.6.0a1 contains the router, and the adapters are in
-    `ovos-legacy-mycroft-gui-plugin` and `ovos-gui-plugin-ag-ui`. The router fails at import,
-    because its adapter loader is in no `ovos-plugin-manager` release ([ovos-gui#145](https://github.com/OpenVoiceOS/ovos-gui/issues/145)).
-    Do not rely on any of this on a stable install. The open parts are
-    [ovos-plugin-manager#377](https://github.com/OpenVoiceOS/ovos-plugin-manager/pull/377) and
-    [ovos-legacy-mycroft-gui-plugin#3](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/pull/3).
+    [OVOS-GUI-1](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md) spec. The router
+    is in `ovos-gui` 1.6.0a1 and later. It needs `ovos-plugin-manager` 3.3.0a1 or later, which
+    `ovos-gui` 1.6.1a1 and later always install. No stable release contains either part.
 
-    **What changes.** Per OVOS-GUI-1, `ovos-gui` becomes a **pure state-and-dispatch hub**.
-    It runs **no WebSocket server** and renders nothing. It loads every installed
-    **GUI adapter plugin** (`opm.gui_adapter` entry-point group) via
-    `OVOSGUIAdapterFactory.create_all(bus, config)` (not in any `ovos-plugin-manager` release) and fans each display event out to all
-    of them at once. This enables multi-modal output (Qt + browser + terminal at once). A
-    headless device with zero adapters degrades to a no-op dispatch. It never crashes. The
-    Qt WebSocket server moves into the `ovos-legacy-mycroft-gui-plugin` adapter.
+    **An upgrade to these alphas turns off a Qt screen.** `ovos-gui` 1.6.x has no WebSocket
+    server, does not load `opm.gui` extensions, and has no `HomescreenManager`. The Qt server and
+    the `HomescreenManager` are in the adapter `ovos-legacy-mycroft-gui-plugin`, which is not on
+    PyPI. Keep `ovos-gui` 1.3.x on a device that needs its screen.
+
+    **What changes.** `ovos-gui` is a **pure state-and-dispatch service**. It renders nothing. It
+    loads every installed **GUI adapter plugin** (`opm.gui_adapter` entry-point group) and sends
+    each display event to all of them. This lets one device show the same content on a Qt screen,
+    in a browser and in a terminal. A device with no adapter runs without a display and does not
+    fail.
 
     **Templates instead of QML page names.** Skills display one of a **closed vocabulary of
     22 `SYSTEM_*` templates** (`SYSTEM_weather`, `SYSTEM_text`, `SYSTEM_list`, and more) defined by
     the spec. The router sends a custom QML page name to the adapter's `on_legacy_page` hook,
-    with a warning. The template-based
-    `GUIInterface` moves into the standalone `ovos-gui-api-client` package (separate from the
-    current `ovos_bus_client.apis.gui.GUIInterface`).
+    with a warning. Neither OVOS adapter has this hook, so they do not show custom QML pages. The
+    router accepts the page names of the current `ovos_bus_client.apis.gui.GUIInterface`, for
+    example `SYSTEM_TextFrame`, and maps them to the template names. The standalone
+    `ovos-gui-api-client` package has a `GUIInterface` with more templates.
 
     **Addressing is `session_id`-only.** The spec drops any separate site/room/location
     dimension. A GUI message is routed solely by its `session_id`, and a shared/multi-room
-    screen is expressed by clients sharing one `session_id`. This is the intended target
-    design, not a regression.
+    screen is expressed by clients sharing one `session_id`.
 
-    See [GUI Adapter Plugins](gui-adapters.md) for the adapter API and the full template
-    list, and the [OVOS-GUI-1 spec](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md) for the routing
+    See [GUI Adapter Plugins](gui-adapters.md) for the adapter API, an example that
+    you can run, and the known problems of each adapter, and the [OVOS-GUI-1 spec](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md) for the routing
     messages.
 
 ---
