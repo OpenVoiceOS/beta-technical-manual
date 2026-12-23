@@ -99,7 +99,7 @@ class LinkCheckIgnoresCode(DocsPage):
         for name, opener, closer in (
                 ("backticks", "```python", "```"),
                 ("title", '```python title="a.py"', "```"),
-                ("four backticks", "````markdown\n```python", "```\n````"),
+                ("four backticks", "````markdown\n```python\nx = 1\n```", "````"),
                 ("tildes", "~~~python", "~~~")):
             with self.subTest(name):
                 self.assertEqual(self.check(f"# P\n\n{opener}\n{self.CODE}{closer}\n"), (0, 0, []))
@@ -120,6 +120,19 @@ class LinkCheckIgnoresCode(DocsPage):
         self.assertEqual((passed, failed), (0, 2))
         self.assertIn("page.md:5: link 'gone.md'", failures[0])
         self.assertIn("page.md:5: link 'lost.md'", failures[1])
+
+    def test_broken_link_after_lookalike_code_fails(self):
+        """Control: none of these pages puts the link inside code."""
+        link = "\n[gone](gone.md)\n\n"
+        for name, text in (
+                ("longer closer", f"```python\na[b](c)\n````\n{link}```\nx\n```\n"),
+                ("inline triple span", f"```code``` is inline\n{link}```\nx\n```\n"),
+                ("stray backticks", f"A stray ` here\n{link}another ` stray\n"),
+                ("escaped backticks", "\\` [gone](gone.md) \\`\n")):
+            with self.subTest(name):
+                passed, failed, failures = self.check(text)
+                self.assertEqual((passed, failed), (0, 1))
+                self.assertIn("link 'gone.md'", failures[0])
 
 
 class ImportCheckReadsIndentedFences(DocsPage):
