@@ -83,7 +83,7 @@ sequenceDiagram
 
 ## Set it up
 
-This plugin does not translate anything itself. A language **detection** plugin and a **translation** plugin do the work (see [Translation Plugins](translation-plugins.md)). The utterance transformer needs both, even when `verify_lang` is off.<!-- ISSUE-LINK: 02 --> The dialog transformer needs only the translation plugin.
+This plugin does not translate anything itself. A language **detection** plugin and a **translation** plugin do the work (see [Translation Plugins](translation-plugins.md)). The utterance transformer [needs both, even when `verify_lang` is off](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin/issues/31). The dialog transformer needs only the translation plugin.
 
 This section is for a voice device, which also needs [a speech detector](#hear-spanish-on-a-device-with-a-microphone) and [a voice in the user's language](#give-the-reply-a-spanish-voice).
 
@@ -239,7 +239,7 @@ The languages that the system handles are `lang` and `secondary_langs` in `mycro
 
 ## Set up a text client
 
-A client that sends the correct language needs less. It needs no `verify_lang`, no `secondary_langs` and no speech detector. The detection plugin must still be installed.<!-- ISSUE-LINK: 02 -->
+A client that sends the correct language needs less. It needs no `verify_lang`, no `secondary_langs` and no speech detector. The detection plugin [must still be installed](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin/issues/31).
 
 ```json
 {
@@ -293,7 +293,7 @@ Both messages apply to the session in their context. `ovos-audio` speaks only fo
 
 - **Audio for remote clients:** a reply that `ovos-audio` renders as audio for a remote client [skips the dialog transformers](https://github.com/OpenVoiceOS/ovos-audio/issues/272).
 
-- **First utterance only:** when STT gives several candidate utterances, the plugin translates only the first.<!-- ISSUE-LINK: 06 --> The others pass through untranslated.
+- **First utterance only:** when STT gives several candidate utterances, the plugin [translates only the first](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin/issues/32). The others pass through untranslated.
 
 - **Latency:** each turn can need two translations, one for the utterance and one for the reply.
 
