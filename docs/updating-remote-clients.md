@@ -41,19 +41,22 @@ The ecosystem-wide dependency swap landed at `b1a9d39e16` (2023-04-11) in
 
 ### GUI wire protocol: template rework in the alpha releases
 
-A Qt client that connects to port `18181` loses its server when `ovos-gui` moves to 1.6.0a1 or
-later. Those alphas contain no WebSocket server. The server is in the adapter
-`ovos-legacy-mycroft-gui-plugin`, which is not on PyPI. Stay on `ovos-gui` 1.3.x to keep such a
-client. See [GUI Adapter Plugins](gui-adapters.md) for the replacement design.
+No stable release contains the template rework.
 
-On the messagebus, an application names a `SYSTEM_*` template in `gui.page.show` instead of a
-QML page. The `PageTemplates` enum and the matching `show_*` helpers are in the separate package
-`ovos-gui-api-client`.
+!!! warning "Alpha channel only"
+    From `ovos-gui` 1.6.0a1, the WebSocket server for Qt clients on port `18181` is in the adapter
+    `ovos-legacy-mycroft-gui-plugin`, and not in `ovos-gui`. A Qt client needs this adapter in the
+    environment of `ovos-gui`. The adapter has no PyPI release. An `ovos-gui` version below 1.6
+    has the server built in. See [GUI Adapter Plugins](gui-adapters.md#built-in-adapters).
 
-From `ovos-bus-client` 2.11.30a1, each message of its `GUIInterface` carries the context of the
-message that caused it, with `skill_id`
-([ovos-bus-client#397](https://github.com/OpenVoiceOS/ovos-bus-client/pull/397)). A client that
-ignores the context needs no change.
+    On the messagebus, an application names a `SYSTEM_*` template in `gui.page.show` instead of a
+    QML page. The `PageTemplates` enum and the matching `show_*` helpers are in the separate
+    package `ovos-gui-api-client`.
+
+    From `ovos-bus-client` 2.11.30a1, each message of its `GUIInterface` carries the context of
+    the message that caused it, with `skill_id`
+    ([ovos-bus-client#397](https://github.com/OpenVoiceOS/ovos-bus-client/pull/397)). A client
+    that ignores the context needs no change.
 
 ### HiveMind agent protocol and messagebus-solver removed from ovos-bus-client
 

@@ -5,8 +5,8 @@
 
 !!! warning "Alpha channel only"
     The router, the adapter base class and the adapter loader are in alpha releases only. The
-    router runs there, and it loads an adapter that you write. The OVOS project has no adapter
-    that you can use with a screen (see [Built-in adapters](#built-in-adapters)).
+    router runs there, and it loads each installed adapter. For a Qt screen, the adapter is
+    `ovos-legacy-mycroft-gui-plugin` (see [Built-in adapters](#built-in-adapters)).
 
     A stable install has the [legacy GUI](gui-service.md). There is no generally usable OVOS GUI.
     For the screen of a **Mark 2**, see [Screens on OVOS](gui-status.md).
@@ -28,8 +28,8 @@
     The only routing key is **`session_id`**. There is no separate site, room or location key.
     Clients that show the same content share one `session_id`.
 
-In the rework, `ovos-gui` does not render or talk to Qt clients directly, and it opens no
-WebSocket. It is a router that dispatches each display event to every installed **GUI adapter plugin**. Each
+In the rework, `ovos-gui` does not render or talk to Qt clients directly, and it runs no
+WebSocket server. It is a router that dispatches each display event to every installed **GUI adapter plugin**. Each
 adapter translates template events into whatever protocol it needs (Qt WebSocket,
 HTTP+SSE, curses, and more). Multiple adapters can run at once, so output can reach several
 display types at the same time. With no adapter installed, the service runs and shows nothing.
@@ -95,7 +95,7 @@ list.
 | `handle_show_url` | `SYSTEM_url` | `url` |
 | `handle_show_audio_player` | `SYSTEM_audio_player` | `title`, `artist`, `album`, `image`, `playing`, `position`, `duration` |
 | `handle_show_video_player` | `SYSTEM_video_player` | `uri`, `title`, `playing` |
-| `handle_show_media_player` | `SYSTEM_media_player` | `media_title`, `media_artist`, `media_playback_state`, `media_playlist` |
+| `handle_show_media_player` | `SYSTEM_media_player` | `ocp_title`, `ocp_artist`, `ocp_playback_state`, `ocp_playlist`. `show_media_player()` of `ovos-gui-api-client` sends these names. The spec names the same values with the prefix `media_` |
 | `handle_show_clock` | `SYSTEM_clock` | none |
 | `handle_show_timer` | `SYSTEM_timer` | `end_time`, `label`, `count_up` |
 | `handle_show_weather` | `SYSTEM_weather` | `current_temp`, `min_temp`, `max_temp`, `condition`, `icon`, `location` |
@@ -105,7 +105,7 @@ list.
 | `handle_show_face` | `SYSTEM_face` | `sleeping` |
 | `handle_show_idle` | `SYSTEM_idle` | none |
 
-The base class of `ovos-plugin-manager` 3.3.5a1 differs from the 22 templates of OVOS-GUI-1 in
+The base class, from `ovos-plugin-manager` 3.3.0a1, differs from the 22 templates of OVOS-GUI-1 in
 two places:
 
 - **`SYSTEM_input` has no handler.** The base class logs `unknown template 'SYSTEM_input'` and
@@ -143,7 +143,7 @@ A data change does not call the template handler again. To redraw a page, use
 The router calls handlers and hooks one after the other, so a slow one delays all adapters. Do
 not wait for a user, a network or a disk in them. Use a thread.
 
-In `ovos-plugin-manager` 3.3.5a1, `on_idle` of the base class takes no `session_id`. The router
+From `ovos-plugin-manager` 3.3.0a1, `on_idle` of the base class takes no `session_id`. The router
 reads the signature of your method: it passes the `session_id` when your method accepts one.
 
 ### Dispatch
@@ -202,27 +202,34 @@ def any_client_connected(self) -> bool:
 
 ## Built-in adapters
 
-Neither OVOS adapter is on PyPI, and neither shows pages on a screen today.
+Neither OVOS adapter is on PyPI.
 
 | Repo | Entry-point name | Class | Description |
 |---|---|---|---|
 | [`ovos-legacy-mycroft-gui-plugin`](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin) | `ovos-legacy-mycroft-gui` | `LegacyMycoftGuiPlugin` | Tornado WebSocket to Qt / mycroft-gui clients, also runs `HomescreenManager` |
 | `ovos-gui-plugin-ag-ui` | `ovos-gui-plugin-ag-ui` | `AgUiGuiPlugin` | Sends the pages to browser frontends with the ag-ui protocol. The source is not public |
 
-The `gui` extra of `ovos-gui` names the Qt adapter, so `pip install --pre "ovos-gui[gui]"` falls
-back to `ovos-gui` 1.5.4a1, which has no router.
+!!! warning "Alpha channel only"
+    To use the Qt adapter, install it from its
+    [source repository](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin) into the
+    environment of `ovos-gui`, with the `ovos-date-parser` package that it imports.
 
-The source of the Qt adapter on its `dev` branch loads in `ovos-gui` 1.6.2a2 when
-`ovos-date-parser` is also installed. It then sends text and weather templates to a test client
-that speaks the Qt protocol. No Qt application was part of that check. The known problems are:
+    The `gui` extra of `ovos-gui` names the Qt adapter, which has no PyPI release. Thus
+    `pip install --pre "ovos-gui[gui]"` installs `ovos-gui` 1.5.4a1, which has no router. Install
+    `ovos-gui` without the extra.
 
-| Problem | Effect |
+The Qt adapter on its `dev` branch needs the `ovos-date-parser` package beside it. Its known
+limits are:
+
+| Limit | Effect |
 |---|---|
 | It sends page addresses such as `SYSTEM:Text.qml`. The default branches of `mycroft-gui-qt5`, `mycroft-gui-qt6` and `ovos-shell` have no code for them | These clients cannot find the page |
 | It does not declare `ovos-date-parser` ([issue 10](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/10)) | Without that package, the router logs an error and runs with no display |
 | Its default branch, `master`, requires `ovos-plugin-manager<3.0.0` | That branch cannot be installed beside `ovos-gui` 1.6.1a1 or later |
-| It has one display stack for all sessions ([issue 12](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/12)) | With two or more sessions, a client can keep a page that is closed |
 | It has no `any_client_connected` method ([issue 11](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/11)) | `gui.status.request` answers `false` with a client connected |
+
+The Qt adapter keeps one display stack for all its clients. Each satellite runs its own
+`ovos-gui`.
 
 !!! note "The Qt adapter calls the routing key `site_id`"
     The methods of `ovos-legacy-mycroft-gui-plugin` take `site_id` where the base class takes
@@ -286,8 +293,9 @@ packages = ["my_package"]
 The router that loads the adapter is in the alpha releases of `ovos-gui`.
 
 !!! warning "Alpha channel only"
-    Use a separate virtual environment. An alpha `ovos-gui` in the environment of a working
-    device removes the WebSocket server that its Qt screen connects to.
+    Use a separate virtual environment. `ovos-gui` 1.6.x has no display server: on a device with
+    a Qt screen, the screen needs the adapter `ovos-legacy-mycroft-gui-plugin` in the same
+    environment (see [Built-in adapters](#built-in-adapters)).
 
     1. Install the alpha packages and your adapter:
 
@@ -309,7 +317,7 @@ The router that loads the adapter is in the alpha releases of `ovos-gui`.
         ```
 
         The log must show `Loaded GUI adapter plugin: my-terminal-gui`. It also shows
-        `GUI websocket started!`, but the service opens no WebSocket.
+        `GUI websocket started!`, but the service runs no WebSocket server.
 
     4. In a third terminal, save this script as `show.py` and run it with `python show.py`:
 
@@ -384,7 +392,7 @@ ovos-gui router, fanned out to every installed opm.gui_adapter plugin
        └──→ TerminalGUIPlugin.handle_show_weather(…)       → terminal
 ```
 
-Both displays update simultaneously and independently.
+Each adapter gets the event, one after the other.
 
 ---
 **Read next:** [Agents Overview](agents-overview.md)

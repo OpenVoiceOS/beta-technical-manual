@@ -147,8 +147,10 @@ music ends         → stack empty → idle view shown
 ```
 
 > **Note:** The stable `ovos-gui` release (1.3.x) does not track namespaces per
-> [Session](session.md). All clients share one global display stack. The 1.6.x alphas keep
-> one stack per `session_id` (see the alpha-channel warning below).
+> [Session](session.md). All clients share one global display stack.
+
+!!! warning "Alpha channel only"
+    The 1.6.x alphas keep one stack per `session_id`. See the description of the rework below.
 
 ---
 
@@ -202,11 +204,13 @@ The GUI WebSocket server is configured under `gui_websocket` in `mycroft.conf`:
     is in `ovos-gui` 1.6.0a1 and later. It needs `ovos-plugin-manager` 3.3.0a1 or later, which
     `ovos-gui` 1.6.1a1 and later always install. No stable release contains either part.
 
-    **An upgrade to these alphas turns off a Qt screen.** `ovos-gui` 1.6.x has no WebSocket
-    server, does not load `opm.gui` extensions, and has no `HomescreenManager`. The Qt server and
-    the `HomescreenManager` are in the adapter `ovos-legacy-mycroft-gui-plugin`, which is not on
-    PyPI. On a device that needs its screen, keep an `ovos-gui` version below 1.6. The installer
-    puts a [Mark 2 on the alpha channel](gui-status.md#a-mark-2-on-the-alpha-channel).
+    **A Qt screen needs an adapter.** `ovos-gui` 1.6.x has no WebSocket server, does not load
+    `opm.gui` extensions, and has no `HomescreenManager`: the code for each display type is in an
+    adapter plugin. The Qt WebSocket server and the `HomescreenManager` are in the adapter
+    `ovos-legacy-mycroft-gui-plugin`. It has no PyPI release. Install it from its
+    [source repository](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin) into the
+    environment of `ovos-gui`. An `ovos-gui` version below 1.6 has the Qt WebSocket server built
+    in. For a Mark 2, see [A Mark 2 on the alpha channel](gui-status.md#a-mark-2-on-the-alpha-channel).
 
     **What changes.** `ovos-gui` is a **pure state-and-dispatch service**. It renders nothing. It
     loads every installed **GUI adapter plugin** (`opm.gui_adapter` entry-point group) and sends
@@ -219,7 +223,7 @@ The GUI WebSocket server is configured under `gui_websocket` in `mycroft.conf`:
     the spec. The router sends a custom QML page name to the adapter's `on_legacy_page` hook,
     with a warning. The adapter `ovos-legacy-mycroft-gui-plugin` does not have this hook, so it
     does not show custom QML pages. The
-    router accepts the page names of the current `ovos_bus_client.apis.gui.GUIInterface`, for
+    router accepts the page names of `ovos_bus_client.apis.gui.GUIInterface`, for
     example `SYSTEM_TextFrame`, and maps them to the template names. The page of
     `show_input_box()` is the exception: the base class of the adapters drops it
     ([ovos-gui#159](https://github.com/OpenVoiceOS/ovos-gui/issues/159)). The standalone
@@ -230,7 +234,7 @@ The GUI WebSocket server is configured under `gui_websocket` in `mycroft.conf`:
     screen is expressed by clients sharing one `session_id`.
 
     See [GUI Adapter Plugins](gui-adapters.md) for the adapter API, an example that
-    you can run, and the known problems of each adapter, and the [OVOS-GUI-1 spec](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md) for the routing
+    you can run, and the known limits of the adapters, and the [OVOS-GUI-1 spec](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md) for the routing
     messages.
 
 ---

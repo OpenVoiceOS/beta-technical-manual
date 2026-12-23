@@ -120,8 +120,11 @@ gui.show_url(url, override_idle=None, override_animations=False)
 
 #### Input Box
 
-Show a fullscreen text-entry UI with confirm/cancel buttons. This page does not show with
-`ovos-gui` 1.6.0a1 or later ([ovos-gui#159](https://github.com/OpenVoiceOS/ovos-gui/issues/159)).
+Show a fullscreen text-entry UI with confirm/cancel buttons.
+
+!!! warning "Alpha channel only"
+    This page does not show with `ovos-gui` 1.6.0a1 or later
+    ([ovos-gui#159](https://github.com/OpenVoiceOS/ovos-gui/issues/159)).
 
 ```python
 gui.show_input_box(title=None, placeholder=None, confirm_text=None,

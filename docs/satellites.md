@@ -301,10 +301,10 @@ resource limit and healthcheck spelled out.
     container.
 
     Host networking also exposes any service that binds `0.0.0.0` straight onto the LAN, not
-    just the host's own loopback. `gui_websocket.host` ships as `127.0.0.1`. If you widen
-    it to `0.0.0.0` for a remote display, or a config carries that value, then
-    with `network_mode: host` the GUI WebSocket lands on the LAN, not just the device. Keep
-    the loopback default unless a remote display client genuinely needs LAN access.
+    just the host's own loopback. `gui_websocket.host` is `0.0.0.0` (all interfaces) in the
+    stable `ovos-config` 2.1.1, and `127.0.0.1` from 2.3.8a2. With the value `0.0.0.0` and
+    `network_mode: host`, the GUI WebSocket is on the LAN. Set `127.0.0.1` in your
+    configuration unless a remote display client needs LAN access.
 
 Each thin client still runs its own bus, listener, audio and core. Only the heavy STT/TTS
 inference is centralized. This is the same pattern as
