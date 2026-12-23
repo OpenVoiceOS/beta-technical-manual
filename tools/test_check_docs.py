@@ -122,5 +122,46 @@ class LinkCheckIgnoresCode(DocsPage):
         self.assertIn("page.md:5: link 'lost.md'", failures[1])
 
 
+class ImportCheckReadsIndentedFences(DocsPage):
+    """A fence in a list or a content tab is indented as a whole.
+
+    `ast.parse()` rejected the indented body, and the check skipped the fence
+    without a message.
+    """
+
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch.object(check_docs, "VENV_PY", sys.executable)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def check(self, text):
+        self.page.write_text(text)
+        return check_docs.check_python_imports({})
+
+    def test_imports_of_indented_fence(self):
+        text = "1. Step:\n\n    ```python\n    from os import path\n    ```\n"
+        (_, body, _, _), = check_docs.iter_fences(text)
+        self.assertEqual(check_docs._extract_imports(body), [("os", "path", 1)])
+
+    def test_bad_import_in_indented_fence_is_reported(self):
+        passed, failed, failures = self.check(
+            "1. Step:\n\n    ```python\n    import json\n    import no_such_module_x\n    ```\n")
+        self.assertEqual((passed, failed), (1, 1))
+        self.assertIn("import 'no_such_module_x' failed", failures[0])
+
+    def test_fence_that_does_not_parse_is_reported(self):
+        passed, failed, failures = self.check("# P\n\n```python\nfrom os import (\n```\n")
+        self.assertEqual((passed, failed), (0, 1))
+        self.assertIn("page.md:3: python fence does not parse", failures[0])
+
+    def test_fence_without_an_import_need_not_parse(self):
+        self.assertEqual(self.check("```python\ndef f(x: str) -> dict\n```\n"), (0, 0, []))
+
+    def test_parse_failure_of_a_syntax_page_is_left_to_the_syntax_check(self):
+        hint = "<!-- agent-hint\nverify: python3 tools/check_docs.py syntax\n-->\n"
+        self.assertEqual(self.check(f"{hint}\n```python\nfrom os import (\n```\n"), (0, 0, []))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

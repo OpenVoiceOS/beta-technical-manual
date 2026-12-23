@@ -35,6 +35,7 @@ CODE_SPAN_RE = re.compile(r"(?<![\\`])(`+)(?!`).+?(?<!`)\1(?!`)")
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 IMG_RE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$", re.MULTILINE)
+IMPORT_LINE_RE = re.compile(r"^\s*(?:from\s+[\w.]+\s+)?import\s", re.MULTILINE)
 SKIP_NEXT_RE = re.compile(r"<!--\s*docs-check:\s*skip-next\s*-->")
 
 
@@ -402,10 +403,7 @@ VENV_PY = _default_venv_py()
 def _extract_imports(body: str) -> list[tuple[str, str | None, int]]:
     """Return list of (module, attr_or_None, lineno) for top-level import lines."""
     results = []
-    try:
-        tree = ast.parse(body)
-    except SyntaxError:
-        return results
+    tree = ast.parse(textwrap.dedent(body))
     for node in tree.body:
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -455,6 +453,7 @@ def check_python_imports(allowlist) -> tuple[int, int, list[str]]:
         return 0, 0, [f"SKIPPED: venv python not found at {VENV_PY}"]
 
     cache: dict[tuple[str, str | None], tuple[bool, str]] = {}
+    reported_by_syntax = set(syntax_pages())
 
     for f in all_md_files():
         text = f.read_text(errors="replace")
@@ -463,7 +462,16 @@ def check_python_imports(allowlist) -> tuple[int, int, list[str]]:
                 continue
             if skip:
                 continue
-            for module, attr, rel_line in _extract_imports(body):
+            try:
+                imports = _extract_imports(body)
+            except SyntaxError as e:
+                # Sketches such as a bare signature are not Python. Only a fence
+                # with an import has something that this check cannot read.
+                if f not in reported_by_syntax and IMPORT_LINE_RE.search(body):
+                    failures.append(f"{f}:{lineno}: python fence does not parse, "
+                                    f"so its imports are not checked: {e}")
+                continue
+            for module, attr, rel_line in imports:
                 if not module:
                     continue
                 top = module.split(".")[0]
