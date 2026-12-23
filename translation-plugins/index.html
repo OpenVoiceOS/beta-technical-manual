@@ -1484,7 +1484,11 @@
 <p class="admonition-title">Recommended: NLLB + fastText (offline)</p>
 <p>For offline translation, the recommended default is <code>ovos-translate-plugin-nllb</code> (NLLB-200)
 paired with <code>ovos-lang-detector-fasttext-plugin</code> for offline detection. Both run fully
-on-device once their models are downloaded. Use <code>ovos-google-translate-plugin</code> or
+on-device once their models are downloaded. The pair has two open defects. The fastText
+plugin <a href="https://github.com/OpenVoiceOS/ovos-lang-detector-fasttext-plugin/issues/33">fails with NumPy 2</a>,
+so install <code>"numpy&lt;2"</code> beside it and use Python 3.11 or 3.12. The NLLB plugin
+<a href="https://github.com/OpenVoiceOS/ovos-translate-plugin-nllb/issues/24">refuses the fastText tags for ten languages</a>,
+Arabic and Swahili among them. Use <code>ovos-google-translate-plugin</code> or
 <code>ovos-translate-plugin-server</code> when translation coverage or quality matters more than
 keeping text off the network. They are also a good choice when the device lacks the
 compute budget to run NLLB locally.</p>
@@ -1590,10 +1594,14 @@ with a permissive license but thin docs. Do not read one column as implying the 
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">        </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;https://my-nllb.example&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;https://backup-nllb.example&quot;</span><span class="p">],</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">        </span><span class="nt">&quot;timeout&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">        </span><span class="nt">&quot;skip_detection&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">}</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="nt">&quot;ovos-lang-detector-plugin-server&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">        </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;https://my-nllb.example&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;https://backup-nllb.example&quot;</span><span class="p">]</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">}</span>
 </span></code></pre></div>
+<p>The two plugins read their own sections. A <code>host</code> for the translator alone leaves detection on the public servers.</p>
 <ul>
 <li>
 <p><strong><code>host</code></strong>: a URL string or a list of URLs. When a list, the client tries each in order on failure. Omit it to use the built-in public servers (tried in random order to spread load).</p>

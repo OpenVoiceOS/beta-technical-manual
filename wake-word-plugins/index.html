@@ -2251,7 +2251,7 @@ each entry accepts:</p>
 <tr>
 <td><code>stt_lang</code></td>
 <td><code>str</code></td>
-<td>Overrides the STT language for the command that follows this hotword.</td>
+<td>The language of the hotword and of its <code>utterance</code>. The STT language of the command that follows <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener/issues/292">does not change</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -2281,10 +2281,9 @@ each entry accepts:</p>
 </span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>  &quot;hola_mycroft&quot;: {
 </span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>    &quot;module&quot;: &quot;ovos-ww-plugin-precise-lite&quot;,
 </span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>    &quot;listen&quot;: true,
-</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>    &quot;stt_lang&quot;: &quot;es-es&quot;,
-</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>    &quot;active&quot;: true
-</span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>  }
-</span><span id="__span-4-30"><a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>}
+</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>    &quot;active&quot;: true
+</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>  }
+</span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>}
 </span></code></pre></div>
 <h3 id="wake-word-verifiers">Wake-word verifiers<a class="headerlink" href="#wake-word-verifiers" title="Permanent link">&para;</a></h3>
 <p>After a wake-word engine fires, optional <em>verifier</em> plugins can inspect the raw wake word

@@ -1944,13 +1944,13 @@
 <h3 id="ovos-bidirectional-translation-plugin"><strong>OVOS Bidirectional Translation Plugin</strong><a class="headerlink" href="#ovos-bidirectional-translation-plugin" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
-<p><strong>Purpose</strong>: Detects the language of the user's input and translates it to the assistant's primary language if necessary, enabling multilingual interactions.</p>
+<p><strong>Purpose</strong>: Translates the user's input to the assistant's primary language when the system does not handle the user's language. It reads the session language, and detects the language of the text only with <code>verify_lang</code>.</p>
 </li>
 <li>
 <p><strong>Features</strong>:</p>
 <ul>
 <li>
-<p>Language detection and translation to primary language</p>
+<p>Translation to the primary language, with optional language detection</p>
 </li>
 <li>
 <p>Optional translation of responses back to the user's language</p>
@@ -1972,18 +1972,18 @@
 <p><strong>Installation</strong>:</p>
 </li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-bidirectional-translation-plugin
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>-U<span class="w"> </span>ovos-bidirectional-translation-plugin
 </span></code></pre></div>
 <ul>
 <li><strong>Configuration</strong> (the utterance half registers under the entry-point name <code>ovos-utterance-translation-plugin</code>):</li>
 </ul>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>&quot;utterance_transformers&quot;: {
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    &quot;ovos-utterance-translation-plugin&quot;: {
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>      &quot;verify_lang&quot;: true,
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>      &quot;ignore_invalid_langs&quot;: true
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    }
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>}
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>      &quot;verify_lang&quot;: true
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    }
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>}
 </span></code></pre></div>
+<p>This block alone does not make an English-only skill answer. <a href="../bidirectional-translation/#set-it-up">Bidirectional Translation</a> has the full configuration.</p>
 <ul>
 <li><strong>Source</strong>: <a href="https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin">GitHub Repository</a></li>
 </ul>

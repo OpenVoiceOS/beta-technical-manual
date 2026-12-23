@@ -1522,12 +1522,12 @@ is present <em>and</em> resolves to a valid language:</p>
 <tr>
 <td><strong>1</strong></td>
 <td><code>stt_lang</code></td>
-<td>Set by the STT engine that transcribed the speech.</td>
+<td>Set by an audio transformer that detects the language of the speech. The listener transcribes in that language. A wake word with a fixed <code>utterance</code> also sets it.</td>
 </tr>
 <tr>
 <td><strong>2</strong></td>
 <td><code>request_lang</code></td>
-<td>Volunteered by the source (e.g., a per-wake-word <code>stt_lang</code> override — see <a href="../wake-word-plugins/">Wake Word Plugins</a> — or a remote client).</td>
+<td>Volunteered by the source (e.g., a remote client).</td>
 </tr>
 <tr>
 <td><strong>3</strong></td>
