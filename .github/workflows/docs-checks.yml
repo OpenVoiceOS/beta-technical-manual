@@ -66,6 +66,13 @@ jobs:
       - name: Build with --strict
         run: mkdocs build --strict
 
+      # Runs in this job because the check reads yaml fences with PyYAML, which
+      # mkdocs installs.
+      - name: Check the syntax of the examples
+        run: |
+          python3 tools/test_check_docs_syntax.py
+          python3 tools/check_docs.py syntax
+
   python-imports-and-signatures:
     name: Python imports + signatures
     runs-on: ubuntu-latest

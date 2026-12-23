@@ -1,5 +1,13 @@
 # Skill Development Overview
 
+<!-- agent-hint
+covers: reading order of the Skills tab
+source: none. This navigation page links other manual pages and states no code fact of its own.
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: first-skill.md
+-->
+
 !!! abstract "In a nutshell"
     This tab covers building and maintaining an OVOS skill: the code that teaches the assistant to do a specific thing. It walks from a first minimal skill through intent design, testing, and the full skill API, and it covers porting an existing Mycroft skill. For LLM-backed conversational behavior instead of a fixed skill, see the Agents tab.
 

@@ -1,5 +1,13 @@
 # Writing a Media Playback Backend Plugin
 
+<!-- agent-hint
+covers: writing a media playback backend plugin
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/media.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/ocp.py, OpenVoiceOS/ovos-media:ovos_media/media_backends/base.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/media-plugin-development.md
+see: media-plugins.md
+-->
+
 !!! abstract "In a nutshell"
     Write an [`ovos-media`](ovos-media.md) playback backend:
     which base class to subclass, what each method contract expects, how to register the

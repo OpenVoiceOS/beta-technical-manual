@@ -1,5 +1,13 @@
 # Cool Things You Can Do
 
+<!-- agent-hint
+covers: fun things to try: jokes, parrot, personas, voices
+source: OpenVoiceOS/ovos-skill-icanhazdadjokes:__init__.py, OpenVoiceOS/ovos-skill-parrot:__init__.py, TigreGotico/phoonnx:phoonnx/opm.py, OpenVoiceOS/ovos-tts-plugin-edge-tts:ovos_tts_plugin_edge_tts/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-examples.md
+-->
+
 !!! abstract "In a nutshell"
     OVOS is a voice-first assistant. You can point it at other people's brains, other people's
     voices, and your own code. Here is a tour of fun, slightly silly things you can build or

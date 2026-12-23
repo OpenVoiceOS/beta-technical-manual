@@ -1,5 +1,13 @@
 # Building Your Pipeline
 
+<!-- agent-hint
+covers: the intents.pipeline list, example pipelines, ordering rules
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/fallback_service.py, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: pipelines-overview.md
+-->
+
 !!! abstract "In a nutshell"
     The `intents.pipeline` list in `mycroft.conf` is the whole arbitration model for intent
     matching. OVOS tries each stage in the order you list, and the first one that claims the

@@ -1,5 +1,13 @@
 # Writing a TTS Plugin
 
+<!-- agent-hint
+covers: writing a TTS plugin
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/tts.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/config.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/tts-plugin-development.md
+see: tts-plugins.md
+-->
+
 !!! abstract "In a nutshell"
     A tutorial for building your own TTS plugin: the `TTS` base class, the
     `StreamingTTS` variant, the entry point that makes a plugin installable, and how to test

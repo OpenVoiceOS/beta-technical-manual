@@ -1,5 +1,13 @@
 # Maturity Scale
 
+<!-- agent-hint
+covers: the maturity badge scale of this manual
+source: OpenVoiceOS/OpenVoiceOS:constraints-stable.txt, OpenVoiceOS/gh-automations:.github/workflows/publish-alpha.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: index.md
+-->
+
 !!! abstract "In a nutshell"
     Many pages in this manual carry a **maturity** badge. It tells you how much weight a
     component can bear in a real deployment: a rock-solid dependency, a usable-but-moving

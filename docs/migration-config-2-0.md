@@ -1,5 +1,13 @@
 # Migrating to ovos-config 2.0.0
 
+<!-- agent-hint
+covers: ovos-config 2.0.0 pipeline renames and language casing
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-config:ovos_config/locale.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: updating-deployers.md
+-->
+
 !!! abstract "In a nutshell"
     Device and fleet operators with a customized `core.pipeline` list are
     affected, plus anyone comparing the `lang` config value as a literal
