@@ -89,7 +89,7 @@ Listens for the activation phrase. See the [Wake word catalog](wake-word-plugins
 | ovos-ww-plugin-vosk | Stable | offline | Fastest setup for an arbitrary phrase, no model training (good for dev) |
 | ovos-ww-plugin-wakewordlab | Alpha | offline | Very compact (~240 KB) models with a Silero pre-filter (install from source) |
 | ovos-ww-plugin-wakeforge | Alpha | offline | [Ready models](wake-word-plugins.md#ready-wakeforge-models) in English, German, Spanish, Italian and Dutch; a wake word typed as IPA phones; or a custom detector trained from one phrase |
-| ovos-ww-plugin-server | Alpha | hybrid | Thin satellite offloading detection to a self-hosted ww-server. **Not published**: the repositories are private |
+| ovos-ww-plugin-server | Unpublished | hybrid | Thin satellite offloading detection to a self-hosted ww-server. **Not published**: the repositories are private |
 
 *`ovos-ww-plugin-precise-lite` is **deprecated**. It is the TFLite predecessor of precise-onnx,
 kept as a fallback. Do not pick it for a fresh setup.*
@@ -164,7 +164,7 @@ Detect a text's language and translate. See the [Translation catalog](translatio
 ## Media playback
 
 Backend players for [ovos-media](ovos-media.md). See the [Media catalog](media-plugins.md).
-Note: the `ovos-media` service itself is alpha and not officially released. Stock installs
+Note: the `ovos-media` service itself is a proof of concept and not officially released. Stock installs
 play audio through `ovos-audio` (`enable_old_audioservice: true`, the default), so these
 backends only apply once you opt in to `ovos-media`. The maturity column below rates each
 backend plugin, not the service.
