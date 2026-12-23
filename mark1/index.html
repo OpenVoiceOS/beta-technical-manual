@@ -1693,14 +1693,23 @@ three layers:</p>
 </span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">enclosure</span><span class="o">.</span><span class="n">eyes_color</span><span class="p">(</span><span class="mi">255</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>   <span class="c1"># red eyes</span>
 </span></code></pre></div>
 <h3 id="animating-the-eyes">Animating the Eyes<a class="headerlink" href="#animating-the-eyes" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_mark1.eyes</span> <span class="kn">import</span> <span class="n">Eyes</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.util</span> <span class="kn">import</span> <span class="n">get_mycroft_bus</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">get_mycroft_bus</span><span class="p">()</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">eyes</span> <span class="o">=</span> <span class="n">Eyes</span><span class="p">(</span><span class="n">bus</span><span class="p">)</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">eyes</span><span class="o">.</span><span class="n">change_color</span><span class="p">(</span><span class="s2">&quot;blue&quot;</span><span class="p">)</span>  <span class="c1"># named colour</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">eyes</span><span class="o">.</span><span class="n">on</span><span class="p">();</span> <span class="n">eyes</span><span class="o">.</span><span class="n">off</span><span class="p">()</span>      <span class="c1"># raw on / off</span>
+<p>The <code>ovos_mark1.eyes</code> module imports <code>lingua_franca</code>, but the <code>ovos-mark1-utils</code> package
+does not install it
+(<a href="https://github.com/OpenVoiceOS/ovos-mark1-utils/issues/20">ovos-mark1-utils#20</a>).
+Install <code>ovos-lingua-franca</code> too, or the import fails with <code>ModuleNotFoundError</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-mark1-utils<span class="w"> </span>ovos-lingua-franca
 </span></code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">lingua_franca.util.colors</span> <span class="kn">import</span> <span class="n">Color</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span> <span class="nn">ovos_mark1.eyes</span> <span class="kn">import</span> <span class="n">Eyes</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.util</span> <span class="kn">import</span> <span class="n">get_mycroft_bus</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">get_mycroft_bus</span><span class="p">()</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">eyes</span> <span class="o">=</span> <span class="n">Eyes</span><span class="p">(</span><span class="n">bus</span><span class="p">)</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">eyes</span><span class="o">.</span><span class="n">change_color</span><span class="p">(</span><span class="n">Color</span><span class="o">.</span><span class="n">from_hex</span><span class="p">(</span><span class="s2">&quot;#0000ff&quot;</span><span class="p">))</span>  <span class="c1"># blue</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">eyes</span><span class="o">.</span><span class="n">on</span><span class="p">();</span> <span class="n">eyes</span><span class="o">.</span><span class="n">off</span><span class="p">()</span>                         <span class="c1"># raw on / off</span>
+</span></code></pre></div>
+<p>Give <code>change_color</code> a <code>Color</code> object. A color name such as <code>"blue"</code> raises <code>AttributeError</code>
+(<a href="https://github.com/OpenVoiceOS/ovos-mark1-utils/issues/21">ovos-mark1-utils#21</a>).</p>
 <p><code>blink()</code> and the <code>hue_spin</code> / <code>saturation_spin</code> / <code>luminance_spin</code> animations each run an
 unconditional <code>while True:</code> loop with no return — call them in their own thread (or as a
 skill's background task), never inline in a sequential script, since they never hand
@@ -1709,37 +1718,37 @@ control back. The <code>Eyes</code> API also exposes <code>set_hue</code> and <c
 <h3 id="faceplate-icons">Faceplate Icons<a class="headerlink" href="#faceplate-icons" title="Permanent link">&para;</a></h3>
 <p>You can define icons using a simple string grid:</p>
 <p>Each icon is 32 columns wide by 8 rows tall. <code>X</code> is a lit pixel, space is unlit:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_mark1.faceplate</span> <span class="kn">import</span> <span class="n">BlackScreen</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="k">class</span> <span class="nc">MusicIcon</span><span class="p">(</span><span class="n">BlackScreen</span><span class="p">):</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="n">str_grid</span> <span class="o">=</span> <span class="s2">&quot;&quot;&quot;</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="s2">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="s2">XXXXXXXXXXXXXX     XXXXXXXXXXXXX</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="s2">XXXXXXXXXXXXXX     XXXXXXXXXXXXX</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="s2">XXXXXXXXXXXXXX XXX XXXXXXXXXXXXX</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="s2">XXXXXXXXXXXXXX XXX XXXXXXXXXXXXX</span>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="s2">XXXXXXXXXXXXX  XX  XXXXXXXXXXXXX</span>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="s2">XXXXXXXXXXXX   X   XXXXXXXXXXXXX</span>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="s2">XXXXXXXXXXXXX XXX XXXXXXXXXXXXXX</span>
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="s2">&quot;&quot;&quot;</span>
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a><span class="n">icon</span> <span class="o">=</span> <span class="n">MusicIcon</span><span class="p">()</span>  <span class="c1"># connects to the bus via get_mycroft_bus() if none is passed</span>
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="n">icon</span><span class="o">.</span><span class="n">display</span><span class="p">()</span>      <span class="c1"># push the grid to the Mark 1 faceplate over the bus</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_mark1.faceplate</span> <span class="kn">import</span> <span class="n">BlackScreen</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="k">class</span> <span class="nc">MusicIcon</span><span class="p">(</span><span class="n">BlackScreen</span><span class="p">):</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="n">str_grid</span> <span class="o">=</span> <span class="s2">&quot;&quot;&quot;</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="s2">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="s2">XXXXXXXXXXXXXX     XXXXXXXXXXXXX</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="s2">XXXXXXXXXXXXXX     XXXXXXXXXXXXX</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="s2">XXXXXXXXXXXXXX XXX XXXXXXXXXXXXX</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="s2">XXXXXXXXXXXXXX XXX XXXXXXXXXXXXX</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="s2">XXXXXXXXXXXXX  XX  XXXXXXXXXXXXX</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="s2">XXXXXXXXXXXX   X   XXXXXXXXXXXXX</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="s2">XXXXXXXXXXXXX XXX XXXXXXXXXXXXXX</span>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="s2">&quot;&quot;&quot;</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="n">icon</span> <span class="o">=</span> <span class="n">MusicIcon</span><span class="p">()</span>  <span class="c1"># connects to the bus via get_mycroft_bus() if none is passed</span>
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="n">icon</span><span class="o">.</span><span class="n">display</span><span class="p">()</span>      <span class="c1"># push the grid to the Mark 1 faceplate over the bus</span>
 </span></code></pre></div>
 <h3 id="faceplate-animations">Faceplate Animations<a class="headerlink" href="#faceplate-animations" title="Permanent link">&para;</a></h3>
 <p>The library includes base classes for creating dynamic animations, such as cellular automata or particle systems.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_mark1.faceplate.cellular_automaton</span> <span class="kn">import</span> <span class="n">Rule110</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.util</span> <span class="kn">import</span> <span class="n">get_mycroft_bus</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span> <span class="nn">time</span> <span class="kn">import</span> <span class="n">sleep</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">get_mycroft_bus</span><span class="p">()</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">a</span> <span class="o">=</span> <span class="n">Rule110</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="k">for</span> <span class="n">grid</span> <span class="ow">in</span> <span class="n">a</span><span class="p">:</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="n">grid</span><span class="o">.</span><span class="n">display</span><span class="p">(</span><span class="n">invert</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    <span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span> <span class="nn">ovos_mark1.faceplate.cellular_automaton</span> <span class="kn">import</span> <span class="n">Rule110</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.util</span> <span class="kn">import</span> <span class="n">get_mycroft_bus</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="kn">from</span> <span class="nn">time</span> <span class="kn">import</span> <span class="n">sleep</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">get_mycroft_bus</span><span class="p">()</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">a</span> <span class="o">=</span> <span class="n">Rule110</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="k">for</span> <span class="n">grid</span> <span class="ow">in</span> <span class="n">a</span><span class="p">:</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="n">grid</span><span class="o">.</span><span class="n">display</span><span class="p">(</span><span class="n">invert</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
 </span></code></pre></div>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-mark1-utils">OpenVoiceOS/ovos-mark1-utils</a>. See also the <a href="https://openvoiceos.github.io/message_spec/phal_mk1/">PHAL Mark 1 message spec</a>.</em></p>
