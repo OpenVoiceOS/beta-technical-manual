@@ -1656,8 +1656,8 @@ it's easy to conflate them. Pick the one, or both, that matches what you're tryi
 </tr>
 <tr>
 <td><strong>Full OVOS inside HAOS</strong></td>
-<td>OVOS Core and its skills run as Home Assistant Supervisor add-ons and answer through Assist</td>
-<td>Add-ons on the HAOS host, installed from the Add-on Store</td>
+<td>OVOS Core and its skills run as Home Assistant apps and answer through Assist</td>
+<td>Apps on the HAOS host, installed from the <code>haos-ovos-addons</code> repository</td>
 <td>See below</td>
 </tr>
 </tbody>
@@ -1751,20 +1751,36 @@ dedicated intents with barer phrasing.</p>
 <div class="admonition info">
 <p class="admonition-title">Community project, not maintained by OpenVoiceOS</p>
 <p><a href="https://github.com/andlo/haos-ovos-addons">haos-ovos-addons</a> and its companion
-<a href="https://github.com/andlo/ha-ovos-integration">ha-ovos-integration</a> are third-party
+<a href="https://github.com/emkay-voice/ha-ovos-integration">ha-ovos-integration</a> are third-party
 projects, not part of the <code>OpenVoiceOS</code> org. Install-from-store convenience trades off
 against depending on someone else's packaging; check the repos' own state before relying
 on them.</p>
 </div>
 <p><code>haos-ovos-addons</code> packages the OVOS Wyoming bridges, <code>ovos-core</code>, <code>ovos-persona</code>, skill sets,
-and debugging tools (<code>ovos-busmon</code>, <code>ovos-tui</code>, <code>ovos-control-panel</code>) as installable HAOS
-Supervisor add-ons: <strong>Settings → Add-ons → Add-on Store → ⋮ → Repositories</strong>, add the repo URL,
-then install add-ons from the store like any other. No manual config files.</p>
-<p>For just better STT/TTS/wake word in Assist, the <code>ovos-wyoming-*</code> add-ons alone are enough —
+and debugging tools (<code>ovos-busmon</code>, <code>ovos-tui</code>, <code>ovos-control-panel</code>) as Home Assistant apps.
+Home Assistant versions before 2026.2 use the name "add-ons" for apps. In <strong>Settings → Apps</strong>
+(<strong>Settings → Add-ons</strong> before 2026.2), open the store, select <strong>⋮ → Repositories</strong> and add the
+repo URL. Then install the apps from the store. No manual config files.</p>
+<p>For just better STT/TTS/wake word in Assist, the <code>ovos-wyoming-*</code> apps alone are enough —
 they're the same bridges described in Direction 1 above, just packaged for one-click install.
 For full OVOS skills running through Assist, add <code>ovos-core</code> and <code>ovos-skills</code>, then install
-<code>ha-ovos-integration</code> via HACS to expose OVOS config and skill settings as HA entities and pick
-<strong>OpenVoiceOS</strong> as the Assist conversation agent.</p>
+version <code>v0.8.0</code> of <code>ha-ovos-integration</code> with <a href="https://hacs.xyz">HACS</a>:</p>
+<ol>
+<li>In HACS, open <strong>⋮ → Custom repositories</strong>. Add
+   <code>https://github.com/emkay-voice/ha-ovos-integration</code> with the type <strong>Integration</strong>.</li>
+<li>Download the repository. In the download dialog, under <strong>Need a different version?</strong>, select
+   <code>v0.8.0</code>. Then restart Home Assistant.</li>
+<li>Add the <strong>OpenVoiceOS</strong> integration and choose <strong>The OpenVoiceOS add-ons on this Home
+   Assistant (haos-ovos-addons)</strong>.</li>
+<li>In the settings of your Assist pipeline, select <strong>OpenVoiceOS</strong> as the conversation agent.</li>
+</ol>
+<p>The integration also shows OVOS config and skill settings as HA entities.</p>
+<div class="admonition warning">
+<p class="admonition-title">Do not update the integration past v0.8.0</p>
+<p><code>v0.8.0</code> is the last version that supports the add-ons. Later versions only connect OVOS
+devices to Home Assistant. They do not connect to the add-ons, and the add-ons entry fails
+to load. HACS selects the newest version by default and offers it as an update.</p>
+</div>
 <hr />
 <hr />
 <p><strong>Read next:</strong> <a href="../wyoming-bridges/">Wyoming Bridges</a>
