@@ -77,15 +77,28 @@ enclosure.eyes_color(255, 0, 0)   # red eyes
 
 ### Animating the Eyes
 
+The `ovos_mark1.eyes` module imports `lingua_franca`, but the `ovos-mark1-utils` package
+does not install it
+([ovos-mark1-utils#20](https://github.com/OpenVoiceOS/ovos-mark1-utils/issues/20)).
+Install `ovos-lingua-franca` too, or the import fails with `ModuleNotFoundError`:
+
+```bash
+pip install ovos-mark1-utils ovos-lingua-franca
+```
+
 ```python
+from lingua_franca.util.colors import Color
 from ovos_mark1.eyes import Eyes
 from ovos_bus_client.util import get_mycroft_bus
 
 bus = get_mycroft_bus()
 eyes = Eyes(bus)
-eyes.change_color("blue")  # named colour
-eyes.on(); eyes.off()      # raw on / off
+eyes.change_color(Color.from_hex("#0000ff"))  # blue
+eyes.on(); eyes.off()                         # raw on / off
 ```
+
+Give `change_color` a `Color` object. A color name such as `"blue"` raises `AttributeError`
+([ovos-mark1-utils#21](https://github.com/OpenVoiceOS/ovos-mark1-utils/issues/21)).
 
 `blink()` and the `hue_spin` / `saturation_spin` / `luminance_spin` animations each run an
 unconditional `while True:` loop with no return — call them in their own thread (or as a
