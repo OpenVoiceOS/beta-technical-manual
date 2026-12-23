@@ -1590,7 +1590,8 @@
 <p class="admonition-title">In a nutshell</p>
 <p>This is a <em>semantic</em> <a href="../glossary/">intent</a> matcher: instead of matching keywords or example
 phrases literally, it understands what an utterance <strong>means</strong> by comparing it (via
-<a href="../glossary/">embeddings</a>) to the intents your skills registered, and picks the closest one.
+<a href="../glossary/">embeddings</a>) to the labeled examples in a pre-built index. It picks the closest
+intent that is in the index and that your skills registered.
 It's the heavyweight option you reach for when the simpler, deterministic matchers
 (<a href="../adapt-pipeline/">Adapt</a>, <a href="../padatious-pipeline/">Padatious</a>) can't confidently decide.</p>
 </div>
@@ -1620,9 +1621,10 @@ index.</p>
 <li><strong>Two-stage search</strong>: it first narrows to the likely <strong>domain</strong>, then to the <strong>intent</strong> within
   it, using Wu-Lin pairwise probability estimation. This keeps search fast as the intent set
   grows.</li>
-<li>It classifies utterances into the intent labels <strong>already registered</strong> by loaded skills
-  (Adapt, Padatious, and plugin-specific labels), and <strong>ignores</strong> labels from skills that
-  aren't loaded. Adapt and Padatious intents are synced into the index dynamically at runtime.</li>
+<li>It classifies utterances into the intent labels of its <strong>pre-built index</strong>, and <strong>ignores</strong> each
+  label that no loaded skill registered. The pipeline reads the registered Adapt and
+  Padatious intents from the bus at runtime and uses them only as a filter. It does not add them
+  to the index, so another stage must match an intent that the index does not contain.</li>
 <li>Search is automatically scoped to the <strong>domains of loaded skills</strong> (domain pre-filtering).</li>
 </ul>
 <p>It works well as a <strong>high-recall semantic stage</strong> for cases where the deterministic engines
@@ -1649,39 +1651,37 @@ fail to produce a high-confidence match. It is conceptually similar to
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>A weather skill is loaded and has registered the Padatious intent label
-<code>weather.openvoiceos:weather.intent</code>. The user says "how's the sky looking today".</p>
-<p>Neither Padatious nor Adapt match this phrasing directly (it is not one of the
-weather skill's example sentences and shares no required keyword). The pipeline
-reaches <code>ovos-hierarchical-knn-pipeline-high</code>:</p>
+<p>The device runs the stable releases <code>ovos-skill-weather</code> 1.0.6 and <code>ovos-padatious</code> 1.4.3. The skill
+has registered the Padatious intent <code>ovos-skill-weather.openvoiceos:is_clear.intent</code>. The user says
+"how's the sky looking today", and neither Padatious nor Adapt matches it. The pipeline reaches
+<code>ovos-hierarchical-knn-pipeline-high</code>:</p>
 <ol>
 <li><code>_match()</code> (<code>ovos_hierarchical_knn_pipeline/__init__.py</code>) encodes the utterance
    and calls <code>self.model.predict_proba([utterance])</code>, the two-stage domain-then-intent
-   search in <code>HierarchicalPairKNNClassifier</code>.</li>
-<li>The raw prediction is filtered against <code>self.intents</code>, the set of labels the
-   pipeline has synced from the Adapt and Padatious manifests over the bus
-   (<code>intent.service.adapt.manifest</code>, <code>intent.service.padatious.manifest</code>,
-   <code>register_intent</code>, <code>padatious:register_intent</code>). The <code>weather.openvoiceos:...</code>
-   label is registered, so it survives the filter. A label belonging to a skill
-   that is not installed would be dropped even if the classifier scored it highest.</li>
-<li>If the surviving top label's probability is at least <code>conf_high</code> (<code>0.7</code>), <code>match_high</code>
-   returns an <code>IntentHandlerMatch</code> for it. If it only clears <code>0.5</code>, <code>match_high</code>
-   returns <code>None</code> and the orchestrator tries <code>ovos-hierarchical-knn-pipeline-medium</code>
-   next, where the same label now clears <code>conf_medium</code>.</li>
+   search in <code>HierarchicalPairKNNClassifier</code>. The best label is <code>is_clear.intent</code> of the weather
+   skill, with a probability of 0.66.</li>
+<li>The raw prediction is filtered against <code>self.intents</code>, the set of labels that the
+   pipeline read from the Adapt and Padatious manifests on the bus
+   (<code>intent.service.adapt.manifest</code>, <code>intent.service.padatious.manifest</code>). The label is in the
+   index and is registered with the same name, so it stays. The filter drops a label of a skill
+   that is not installed, also when that label has the highest probability.</li>
+<li>0.66 is less than <code>conf_high</code> (<code>0.7</code>), so <code>match_high</code> returns <code>None</code>. The next stage in the
+   pipeline is <code>ovos-hierarchical-knn-pipeline-medium</code>. There the label clears <code>conf_medium</code>
+   (<code>0.5</code>), and <code>match_medium</code> returns an <code>IntentHandlerMatch</code> for it.</li>
 </ol>
-<p>If the user instead says "stop" with no weather skill active, the same <code>_match()</code>
-call also considers the special label <code>stop:stop</code> (source: module-level
-<code>_SPECIAL_LABELS = {"ocp:play", "common_query:common_query", "stop:stop"}</code> in
-<code>__init__.py</code>), but only when <code>ovos-stop-pipeline-plugin</code> is itself present in
-<code>session.pipeline</code> — <code>_allowed_special_labels()</code> maps each special label to the
-downstream pipeline it needs (<code>_SPECIAL_LABEL_PIPELINES</code>) and checks the session's
-own pipeline list before allowing it into the match. The two other special labels
-get the same treatment: <code>ocp:play</code> needs <code>ovos-ocp-pipeline-plugin</code> in
-<code>session.pipeline</code>, and <code>common_query:common_query</code> needs
-<code>ovos-common-query-pipeline-plugin</code>. If the session or its pipeline list can't be
-determined at all (no message, or the lookup fails), the plugin falls back to
-allowing all three special labels, so it keeps working in headless or test
-contexts.</p>
+<div class="admonition warning">
+<p class="admonition-title">The published index matches nothing with ovos-padatious 2.0.1a1 and later</p>
+<p>The filter compares exact names. Each intent label in the published index ends in <code>.intent</code>,
+for example <code>ovos-skill-weather.openvoiceos:is_clear.intent</code>. <code>ovos-padatious</code> 2.0.1a1 and later
+reports its intents without that suffix, so the filter drops every label and the pipeline never
+matches. An index that you train with <code>train/preprocess_data.py</code> has the same limit, because the
+script adds the suffix to each label.</p>
+</div>
+<p>The plugin also allows three special labels that no skill registers: <code>ocp:play</code>,
+<code>common_query:common_query</code> and <code>stop:stop</code>. Each one needs its own pipeline plugin in
+<code>session.pipeline</code>: <code>ovos-ocp-pipeline-plugin</code>, <code>ovos-common-query-pipeline-plugin</code> or
+<code>ovos-stop-pipeline-plugin</code>. The published index names them with the <code>.intent</code> suffix, for example
+<code>stop:stop.intent</code>, so with that index the plugin drops them on both channels.</p>
 <hr />
 <h2 id="when-to-use-it-and-when-not-to">When to use it, and when not to<a class="headerlink" href="#when-to-use-it-and-when-not-to" title="Permanent link">&para;</a></h2>
 <p>Use the Hierarchical KNN pipeline as a <strong>semantic safety net</strong> behind Adapt and
@@ -1721,10 +1721,12 @@ embedding model at all, see <a href="../padacioso/">Padacioso</a> or <a href="..
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">&quot;conf_high&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.7</span><span class="p">,</span>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">&quot;conf_medium&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="nt">&quot;conf_low&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.15</span><span class="p">,</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">      </span><span class="nt">&quot;ignore_intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="p">}</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">      </span><span class="nt">&quot;ignore_intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">      </span><span class="nt">&quot;timeout&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">      </span><span class="nt">&quot;match_timeout&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="p">}</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -1778,7 +1780,12 @@ embedding model at all, see <a href="../padacioso/">Padacioso</a> or <a href="..
 <tr>
 <td><code>timeout</code></td>
 <td><code>1</code></td>
-<td>Seconds to wait for the Adapt/Padatious intent-manifest bus response when (re)syncing the registered-intent allowlist. Matching itself is a synchronous local call with no timeout.</td>
+<td>Seconds that the plugin waits for each of the Adapt and Padatious intent manifests on the bus, when the pipeline syncs the list of registered intents. It does not limit the match.</td>
+</tr>
+<tr>
+<td><code>match_timeout</code></td>
+<td><code>intents.match_timeout</code>, else <code>10</code></td>
+<td>Seconds that one match call can take before it counts as no match. The intent service reads this key, not the plugin, and only in <code>ovos-core</code> 3.7.0a1 and later. See <a href="../core/#intent-pipeline-limits">Intent pipeline limits</a>.</td>
 </tr>
 </tbody>
 </table>

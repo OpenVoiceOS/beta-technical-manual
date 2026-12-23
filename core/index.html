@@ -1855,6 +1855,11 @@
 <li><strong><a href="../skill-installer/">Skill Installer</a></strong>: installs and manages skills and Python packages dynamically at runtime.</li>
 </ul>
 <h3 id="intent-pipeline-limits">Intent pipeline limits<a class="headerlink" href="#intent-pipeline-limits" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>These limits are in <code>ovos-core</code> 3.7.0a1 and later. The stable <code>ovos-core</code> 2.1.1 has no limit
+and waits until the match call returns.</p>
+</div>
 <p>The intent service bounds each match call of a pipeline plugin:</p>
 <table>
 <thead>
