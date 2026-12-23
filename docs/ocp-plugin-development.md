@@ -1,5 +1,13 @@
 # Writing an OCP Stream Extractor Plugin
 
+<!-- agent-hint
+covers: writing an OCP stream extractor plugin
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/ocp.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/ocp.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/ocp-plugin-development.md
+see: ocp-skills.md
+-->
+
 !!! abstract "In a nutshell"
     A tutorial for building your own OCP stream extractor: the
     `OCPStreamExtractor` base class, its abstract methods, the entry point that makes a

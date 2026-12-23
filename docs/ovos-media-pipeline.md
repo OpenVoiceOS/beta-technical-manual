@@ -1,5 +1,13 @@
 # ovos-media OCP Pipeline Plugin
 
+<!-- agent-hint
+covers: the OCP pipeline plugin that ovos-media uses
+source: OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/legacy.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/common_play.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/ovos-media-pipeline.md
+see: ocp-pipeline.md
+-->
+
 !!! abstract "In a nutshell"
     The OCP pipeline plugin is the search/match layer of the media stack: it classifies a media
     request, asks OCP skills for matches, and hands the winner to whichever playback layer is

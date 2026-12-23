@@ -16,9 +16,8 @@ Every OVOS repository publishes through the same shared pipeline, described in f
 [gh-automations](gh-automations-overview.md) page:
 
 1. **Branch**: fork the repo on GitHub, clone your fork, and cut a feature branch **from
-   `dev`**, never from `master` and never directly on `dev`. Name the branch after its
-   conventional-commit type: `fix/<topic>`, `feat/<topic>`, or `docs/<topic>`. The **PR
-   title** (not the branch name) must also carry the conventional-commit prefix
+   `dev`**, never from `master` and never directly on `dev`. The **PR
+   title** (not the branch name) must carry the conventional-commit prefix
    (`fix:`, `feat:`, …) — a per-repo labeller reads the title to apply the label that
    decides the version bump on merge. See
    [Version bump rules](gh-automations-release.md#version-bump-rules).
@@ -28,8 +27,9 @@ Every OVOS repository publishes through the same shared pipeline, described in f
    as a single comment on the PR. A PR merges once they pass.
 3. **Merge to `dev`**: a merged PR triggers an automatic alpha release to PyPI, so the change
    is installable (as a pre-release) right away.
-4. **Promotion to stable**: periodically, a release PR rolls accumulated `dev` changes into
-   `master`. Merging it tags and publishes the stable release.
+4. **Promotion to stable**: each alpha release opens a release PR to `master` from a
+   `release-<version>` branch cut from `dev`, and closes the earlier one that is still open. A
+   maintainer reviews and merges it to tag and publish the stable release.
 
 See [Release Flow](gh-automations-release.md) and [Workflow Reference](gh-automations-workflows.md)
 for the full mechanics, including how versions are bumped from conventional-commit prefixes.
@@ -65,14 +65,19 @@ slow way to find out. Run the same kind of check locally first:
 
 - **Skills and plugins**: use [`ovoscope`](ovoscope-overview.md), the official end-to-end test
   tool. It runs a small in-process pretend assistant, so you can confirm a request is understood
-  and answered correctly without real hardware or a full install. Every official OVOS skill must
-  pass `ovoscope` E2E tests, so writing one for your change also writes the test
-  the PR check will run.
+  and answered correctly without real hardware or a full install. Most `ovos-skill-*`
+  repositories run their `ovoscope` E2E tests on every PR through the shared
+  [`ovoscope.yml`](gh-automations-skill-test-workflows.md#ovoscopeyml) workflow. In those
+  repositories, the test you write for your change is also a test that the PR check runs.
 - **Core repositories** (`ovos-core`, `ovos-bus-client`, `ovos-utils`, and the other libraries
   under [the repository index](ecosystem-index.md)): run that repo's own `pytest` suite from a
-  checkout before opening the PR: `uv pip install -e ".[test]"` (or the extra the repo's
-  `pyproject.toml` names for tests), then `pytest`. See
-  [Development Environment](dev-environment.md) for the full local setup.
+  checkout before opening the PR. The name of the test extra differs per repo, so check
+  `pyproject.toml` first: `uv` only prints a warning when an extra does not exist. Many core
+  repos, such as `ovos-core`, use `test`: run `uv pip install -e ".[test]"`, then `pytest`.
+  `ovos-dinkum-listener` uses `tests`. Some repos, such as `ovos-number-parser`, have no test
+  extra: run `uv pip install -e . pytest`. For `ovos-utils`, run
+  `uv pip install -e ".[extras]" pytest`.
+  See [Development Environment](dev-environment.md) for the full local setup.
 
 Either way, the goal is the same. Catch a failure on your own machine, where you can iterate on
 it in seconds, instead of finding out from a CI comment minutes later.

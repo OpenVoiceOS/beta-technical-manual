@@ -235,6 +235,15 @@ Personas are loaded from the XDG persona config directory (typically `~/.config/
 
 ### Example:
 
+!!! warning "Alpha channel only"
+    The `handlers` key and the `ovos-chat-openai-plugin` engine need the prerelease:
+
+    ```bash
+    pip install --pre ovos-persona ovos-openai-plugin
+    ```
+
+    The stable `ovos-persona` reads only the `solvers` key.
+
 ```json
 {
   "name": "Remote Llama",

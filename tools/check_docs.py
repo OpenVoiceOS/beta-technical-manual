@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Doc-drift checker for the OVOS Technical Manual (mkdocs-material site).
 
-Subcommands: links, json, python-imports, signatures, packages, all
+Subcommands: links, json, python-imports, signatures, packages, syntax, all
 
-Stdlib only (yaml is optional, only used to validate the workflow file
-separately, not by this script).
+`syntax` takes page paths. Without a path it checks every page whose agent-hint
+`verify:` line runs it.
+
+Stdlib only, except that `syntax` needs PyYAML for a page with a yaml fence.
 """
 from __future__ import annotations
 
@@ -16,6 +18,8 @@ import os
 import re
 import subprocess
 import sys
+import textwrap
+import tomllib
 from pathlib import Path
 from typing import Optional
 from urllib.parse import unquote
@@ -294,6 +298,73 @@ def check_json(allowlist) -> tuple[int, int, list[str]]:
                 passed += 1
                 continue
             failures.append(f"{f}:{lineno}: json fence invalid ({lang or 'json'}): {last_err}")
+    return passed, len(failures), failures
+
+
+# ---------------------------------------------------------------------------
+# Check: syntax
+# ---------------------------------------------------------------------------
+
+def _parse_yaml(body: str) -> None:
+    try:
+        import yaml  # type: ignore
+    except ImportError:
+        raise RuntimeError("PyYAML is not installed, so the fence was not checked")
+    for doc in yaml.safe_load_all(body):
+        if not isinstance(doc, (dict, list)):
+            raise ValueError("not a mapping or a list")
+
+
+def _parse_bash(body: str) -> None:
+    proc = subprocess.run(["bash", "-n"], input=body, capture_output=True, text=True,
+                          env={**os.environ, "LC_ALL": "C"})
+    if proc.returncode:
+        raise ValueError(proc.stderr.strip().splitlines()[0])
+
+
+# A comment, a string on one line, a quote that starts no such string, or a bracket.
+QML_TOKEN_RE = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|["'(){}\[\]]""", re.DOTALL)
+
+
+def _parse_qml(body: str) -> None:
+    """QML has no parser in Python, so only strings and bracket pairs are checked."""
+    pairs = {")": "(", "}": "{", "]": "["}
+    stack = []
+    for m in QML_TOKEN_RE.finditer(body):
+        tok = m.group()
+        if tok in ('"', "'"):
+            raise ValueError("string without an end")
+        if tok in ("(", "{", "["):
+            stack.append(tok)
+        elif tok in pairs and (not stack or stack.pop() != pairs[tok]):
+            raise ValueError(f"'{tok}' has no opening bracket")
+    if stack:
+        raise ValueError(f"'{stack[-1]}' has no closing bracket")
+
+
+SYNTAX_PARSERS = {"python": ast.parse, "bash": _parse_bash, "sh": _parse_bash, "shell": _parse_bash,
+                  "yaml": _parse_yaml, "toml": tomllib.loads, "qml": _parse_qml}
+
+
+def syntax_pages() -> list[Path]:
+    """Every page whose agent-hint `verify:` line runs the syntax check."""
+    return [f for f in all_md_files()
+            if re.search(r"^verify:.*check_docs\.py syntax", f.read_text(errors="replace"), re.MULTILINE)]
+
+
+def check_syntax(pages: list[Path]) -> tuple[int, int, list[str]]:
+    failures: list[str] = []
+    passed = 0
+    for f in pages:
+        for lang, body, lineno, skip in iter_fences(f.read_text(errors="replace")):
+            parse = SYNTAX_PARSERS.get(lang.lower())
+            if parse is None or skip:
+                continue
+            try:
+                parse(textwrap.dedent(body))
+                passed += 1
+            except Exception as e:
+                failures.append(f"{f}:{lineno}: {lang} fence does not parse: {e}")
     return passed, len(failures), failures
 
 
@@ -621,8 +692,11 @@ def _report(name: str, passed: int, failed: int, failures: list[str]) -> bool:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("check", choices=["links", "json", "python-imports", "signatures",
-                                          "packages", "all"])
+                                          "packages", "syntax", "all"])
+    parser.add_argument("pages", nargs="*", type=Path, help="pages for the syntax check")
     args = parser.parse_args()
+    if args.pages and args.check != "syntax":
+        parser.error("only the syntax check takes pages")
 
     allowlist = load_allowlist()
     ok = True
@@ -633,6 +707,9 @@ def main():
     if args.check in ("json", "all"):
         p, n, fails = check_json(allowlist)
         ok &= _report("json", p, n, fails)
+    if args.check in ("syntax", "all"):
+        p, n, fails = check_syntax(args.pages or syntax_pages())
+        ok &= _report("syntax", p, n, fails)
     if args.check in ("python-imports", "all"):
         p, n, fails = check_python_imports(allowlist)
         ok &= _report("python-imports", p, n, fails)

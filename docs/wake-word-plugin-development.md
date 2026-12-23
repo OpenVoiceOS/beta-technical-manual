@@ -1,5 +1,13 @@
 # Writing a Wake-word Plugin
 
+<!-- agent-hint
+covers: writing a wake-word plugin
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/hotwords.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/wakewords.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/wake-word-plugin-development.md
+see: wake-word-plugins.md
+-->
+
 !!! abstract "In a nutshell"
     A tutorial for building your own wake-word plugin: the `HotWordEngine` base class, its key methods, the entry point that makes a plugin installable, and how to test it. Looking for a plugin to use instead of writing one? Go to [Wake-word Plugins](wake-word-plugins.md).
 

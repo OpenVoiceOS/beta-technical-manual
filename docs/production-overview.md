@@ -1,5 +1,13 @@
 # Production Overview
 
+<!-- agent-hint
+covers: reading order of the Production tab
+source: none. This navigation page links other manual pages and states no code fact of its own.
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: production-operations.md
+-->
+
 !!! abstract "In a nutshell"
     This tab is for anyone running OVOS beyond a single test device: fleets of devices, self-hosted servers, and deployments that must stay current across upgrades. It is not for a first install on one device; see the Get Started tab for that.
 
