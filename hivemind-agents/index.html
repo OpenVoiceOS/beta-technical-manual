@@ -1702,7 +1702,7 @@
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>OpenVoiceOS runs <strong>local-first</strong>. Sometimes you want one capable machine to do the
-thinking while several small devices ("<a href="https://jarbashivemind.github.io/HiveMind-community-docs/02_terminology/">satellites</a>")
+thinking while several small devices ("<a href="https://jarbashivemind.github.io/HiveMind-community-docs/satellites/">satellites</a>")
 listen and speak. Or you want to reach your assistant securely from off-device.
 <strong>HiveMind</strong> is the companion project that makes this possible. It exposes an OVOS
 install, or a single persona, over an authenticated, encrypted protocol that satellites
@@ -1904,7 +1904,7 @@ sentinel.</p>
 <p>HiveMind also ships bridges into existing chat and telephony surfaces.
 Matrix, Mattermost, Telegram, HackChat, and Twitch each have one, and so does VOIP through <a href="https://github.com/JarbasHiveMind/HiveMind-baresip-bridge">HiveMind-baresip-bridge</a>.
 Each bridge is a client like any other, addressing a different end-user surface.
-The community docs list the <a href="https://jarbashivemind.github.io/HiveMind-community-docs/gpt_bridges/">integrations</a>.</p>
+The community docs list the <a href="https://github.com/JarbasHiveMind/HiveMind-community-docs/blob/master/docs/integrations/index.md">integrations</a>.</p>
 <hr />
 <h2 id="session-isolation-between-clients">Session isolation between clients<a class="headerlink" href="#session-isolation-between-clients" title="Permanent link">&para;</a></h2>
 <p>A <code>session_id</code> (see <a href="../session/">Sessions</a>) names an OVOS-side conversation. HiveMind never
@@ -1935,7 +1935,7 @@ bridged peer that omits a field keeps its own last value, never the orchestrator
 <h2 id="permissions-access-control">Permissions &amp; access control<a class="headerlink" href="#permissions-access-control" title="Permanent link">&para;</a></h2>
 <p>HiveMind is <strong>deny-by-default</strong>: a client may only do what it has been explicitly granted,
 enforced per message type. The
-<a href="https://jarbashivemind.github.io/HiveMind-community-docs/16_permissions/">Security &amp; Permissions community docs</a>
+<a href="https://github.com/JarbasHiveMind/HiveMind-community-docs/blob/master/docs/concepts/security.md">Security &amp; Permissions community docs</a>
 cover the model and the admin CLI. One OVOS-side caveat: the skill/intent blacklist verbs
 (<code>blacklist-skill</code>, <code>blacklist-intent</code>, and their allow counterparts) only write client
 metadata. The <code>OVOSAgentPolicy</code> plugin (from <code>hivemind-ovos-agent-plugin</code>) enforces them.
