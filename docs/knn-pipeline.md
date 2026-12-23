@@ -97,7 +97,7 @@ has registered the Padatious intent `ovos-skill-weather.openvoiceos:is_clear.int
    pipeline is `ovos-hierarchical-knn-pipeline-medium`. There the label clears `conf_medium`
    (`0.5`), and `match_medium` returns an `IntentHandlerMatch` for it.
 
-!!! warning "The published index has no usable label on the alpha channel"
+!!! warning "The published index matches nothing with ovos-padatious 2.0.1a1 and later"
     The filter compares exact names. Each intent label in the published index ends in `.intent`,
     for example `ovos-skill-weather.openvoiceos:is_clear.intent`. `ovos-padatious` 2.0.1a1 and later
     reports its intents without that suffix, so the filter drops every label and the pipeline never
