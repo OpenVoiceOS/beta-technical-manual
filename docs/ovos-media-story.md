@@ -139,7 +139,7 @@ Name: ovos-messagebus
 Version: 0.2.7a1
 ```
 
-The version numbers on your system can be higher. Each package publishes a prerelease for each merged change.
+The version numbers on your system can be higher.
 
 ### 2. Enable the daemon and select the backend
 
