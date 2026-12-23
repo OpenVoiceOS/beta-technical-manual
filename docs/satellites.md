@@ -104,8 +104,8 @@ for matching server and satellite `docker-compose.yml` files.
     `session_id` filtering in a skill. It is a property of the shared bus. See
     [Composable Deployments: services are implicit singletons per bus](composable-deployments.md#services-are-implicit-singletons-per-bus).
 
-    Language is the exception: it is **not** part of the shared state. Each satellite's own
-    listener/STT configuration decides the `stt_lang` that rides its utterances (see
+    Language is the exception: it is **not** part of the shared state. The listener of each
+    satellite sends the `lang` of its own `mycroft.conf` with each utterance (see
     [Per-satellite language](#per-satellite-language) below), so two rooms can listen in two
     languages while still sharing one `ovos-core`.
 
@@ -113,11 +113,11 @@ for matching server and satellite `docker-compose.yml` files.
 
 To make one satellite listen and answer in a different language, change **that satellite's**
 config, not the server's. Set `lang` in the satellite's own `mycroft.conf` (its listener and
-STT plugin follow it), or use a per-wake-word `stt_lang` override to bind a language to a
-specific wake word: say "ok computer" for English, "olá computador" for Portuguese, on the
-same box (see [Wake Word Plugins](wake-word-plugins.md)). The language then rides each
-utterance as `stt_lang` / `request_lang`, which sit above the server's configured default in
-the resolution order (see [Language Selection](lang-selection.md)). So the server answers in
+STT plugin follow it). A wake word with its own `stt_lang` does not select the language of the
+command, because the key
+[does not reach the STT plugin](https://github.com/OpenVoiceOS/ovos-dinkum-listener/issues/292).
+The listener sends the language with each utterance (see
+[Language Selection](lang-selection.md)). So the server answers in
 the language the satellite heard. A satellite that answers in the wrong language almost
 always means its own config fell through to the server's default. For HiveMind mic-satellites
 (`hivemind-mic-satellite`), the per-connection language knobs live in that project's own

@@ -85,7 +85,7 @@ The language for an utterance is chosen based on a priority list from message co
 1. `stt_lang`: language used by [STT](stt-plugins.md) to transcribe.
 
 
-2. `request_lang`: volunteered by the source (e.g. wake word).
+2. `request_lang`: volunteered by the source (e.g. a remote client).
 
 
 3. `detected_lang`: detected by a transformer plugin.

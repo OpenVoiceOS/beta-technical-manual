@@ -147,7 +147,7 @@ each entry accepts:
 | `sound` | `str` \| `list` | Sound file played on detection. |
 | `bus_event` | `str` | Bus message type emitted on detection. |
 | `utterance` | `str` | Hard-coded utterance text, bypassing STT entirely for this entry. |
-| `stt_lang` | `str` | Overrides the STT language for the command that follows this hotword. |
+| `stt_lang` | `str` | The language of the hotword and of its `utterance`. The STT language of the command that follows [does not change](https://github.com/OpenVoiceOS/ovos-dinkum-listener/issues/292). |
 
 ```jsonc
 "hotwords": {
@@ -176,7 +176,6 @@ each entry accepts:
   "hola_mycroft": {
     "module": "ovos-ww-plugin-precise-lite",
     "listen": true,
-    "stt_lang": "es-es",
     "active": true
   }
 }
