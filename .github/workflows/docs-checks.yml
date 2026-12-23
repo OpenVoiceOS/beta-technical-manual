@@ -52,6 +52,8 @@ jobs:
       # A change to a text that the sync tool replaces must fail here, on the
       # pull request, and not after the merge.
       - name: Build the main manual sync tree
+        # The sync tree carries this file to the main manual, where it must not run.
+        if: github.repository == 'OpenVoiceOS/beta-technical-manual'
         run: python3 tools/build_main_sync.py "$RUNNER_TEMP/main-sync" --allow-unmapped
 
   strict-build:

@@ -50,7 +50,7 @@ jobs:
           unset GIT_INDEX_FILE
           source=$(git rev-parse HEAD)
           parents=(-p "$source")
-          if git ls-remote --exit-code --heads origin main-sync > /dev/null; then
+          if git ls-remote --exit-code --heads origin refs/heads/main-sync > /dev/null; then
             git fetch origin main-sync
             previous=$(git rev-parse FETCH_HEAD)
             if [ "$(git rev-parse "$previous^{tree}")" = "$tree" ]; then
