@@ -200,10 +200,12 @@ class) was already removed outright in `d526e99` (#207, 2026-05-18,
 
 ### Pending plugin-surface changes
 
-Two further breaking changes to plugin templates (the PHAL enclosure-abstraction drop and the
-`MediaProvider` surface) exist only as open pull requests. Nothing shipped implements them.
+One further breaking change to plugin templates, the drop of the PHAL enclosure abstraction, is in
+no release.
 
-The [GUI adapter](gui-adapters.md) type, whose methods take a `session_id`, starts in
+The `MediaProvider` type starts in `ovos-plugin-manager` 2.8.0a1. No stable release has it.
+
+The [GUI adapter](gui-adapters.md) type, whose template handlers take a `session_id`, starts in
 `ovos-plugin-manager` 3.3.0a1. No stable release has it.
 
 ---

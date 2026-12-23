@@ -50,7 +50,8 @@ On the messagebus, an application names a `SYSTEM_*` template in `gui.page.show`
 QML page. The `PageTemplates` enum and the matching `show_*` helpers are in the separate package
 `ovos-gui-api-client`.
 
-Each GUI message carries the context of the message that caused it, with `skill_id`
+From `ovos-bus-client` 2.11.30a1, each message of its `GUIInterface` carries the context of the
+message that caused it, with `skill_id`
 ([ovos-bus-client#397](https://github.com/OpenVoiceOS/ovos-bus-client/pull/397)). A client that
 ignores the context needs no change.
 

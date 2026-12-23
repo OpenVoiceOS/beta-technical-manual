@@ -159,7 +159,7 @@ The GUI WebSocket server is configured under `gui_websocket` in `mycroft.conf`:
 ```jsonc
 {
   "gui_websocket": {
-    "host": "127.0.0.1", // loopback-only by default — widen to 0.0.0.0 only for a remote display
+    "host": "127.0.0.1", // set this: the stable default is 0.0.0.0, all interfaces
     "base_port": 18181,
     "route": "/gui"
   }
@@ -168,7 +168,7 @@ The GUI WebSocket server is configured under `gui_websocket` in `mycroft.conf`:
 
 | Key | Description |
 |---|---|
-| `host` | Interface the Tornado WebSocket server binds to (default: `127.0.0.1`, loopback only) |
+| `host` | Interface the Tornado WebSocket server binds to. The default is `0.0.0.0` (all interfaces) in the stable `ovos-config` 2.1.1, and `127.0.0.1` (loopback only) from 2.3.8a2 |
 | `base_port` | TCP port Qt clients connect to (default: `18181`) |
 | `route` | WebSocket route path (default: `/gui`) |
 
@@ -182,9 +182,10 @@ The GUI WebSocket server is configured under `gui_websocket` in `mycroft.conf`:
     in `ovos_gui/bus.py` reads only `route`, `base_port`, and `host`, so nothing turns this
     socket into `wss://`.
 
-    It ships bound to `127.0.0.1` (loopback only). Widen `gui_websocket.host` to `0.0.0.0`
-    only if a remote display genuinely needs network access, and check that your config does
-    not carry `0.0.0.0` by accident. Never leave `0.0.0.0` on an
+    **The stable release binds it to all interfaces.** With `ovos-config` 2.1.1 and no
+    `gui_websocket` section in your configuration, `ovos-gui` listens on `0.0.0.0:18181`, and each
+    device on the network can reach it. Set `gui_websocket.host` to `127.0.0.1`, as in the example
+    above. Use `0.0.0.0` only if a remote display needs network access. Never leave it on an
     untrusted network, and never expose port `18181` beyond a trusted network. If a display
     really must run on another machine, put it behind a VPN or a reverse proxy that
     authenticates and terminates TLS. Or use
@@ -215,7 +216,9 @@ The GUI WebSocket server is configured under `gui_websocket` in `mycroft.conf`:
     the spec. The router sends a custom QML page name to the adapter's `on_legacy_page` hook,
     with a warning. Neither OVOS adapter has this hook, so they do not show custom QML pages. The
     router accepts the page names of the current `ovos_bus_client.apis.gui.GUIInterface`, for
-    example `SYSTEM_TextFrame`, and maps them to the template names. The standalone
+    example `SYSTEM_TextFrame`, and maps them to the template names. The page of
+    `show_input_box()` is the exception: no adapter shows it
+    ([ovos-gui#159](https://github.com/OpenVoiceOS/ovos-gui/issues/159)). The standalone
     `ovos-gui-api-client` package has a `GUIInterface` with more templates.
 
     **Addressing is `session_id`-only.** The spec drops any separate site/room/location

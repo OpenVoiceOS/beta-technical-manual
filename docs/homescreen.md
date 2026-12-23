@@ -19,8 +19,8 @@ display its idle page.
 
 On the legacy stack (`ovos-gui` 1.3.x), `ovos-gui` tracks the configured homescreen via its
 `HomescreenManager` (`ovos_gui/homescreen.py`). The GUI-1 rework removes that file, and the
-legacy adapter plugin carries the `HomescreenManager`. That manager only handles **skill
-selection and lifecycle**: which homescreen skill is active, registering or removing candidate
+legacy adapter plugin has its own `HomescreenManager`. The manager of `ovos-gui` 1.3.x only handles
+**skill selection and lifecycle**: which homescreen skill is active, registering or removing candidate
 homescreens, and asking the active one to display itself (`homescreen.manager.*` messages). It
 does **not** push clock, weather, or widget data over the bus. A homescreen skill fetches or
 computes whatever data it wants to show on its own.

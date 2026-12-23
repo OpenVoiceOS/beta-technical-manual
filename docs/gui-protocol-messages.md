@@ -12,7 +12,8 @@
 
 ## Qt WebSocket Protocol (Legacy Adapter)
 
-> This section applies only when `ovos-legacy-mycroft-gui-plugin` is installed.
+> `ovos-gui` 1.3.x serves this protocol itself. With `ovos-gui` 1.6.0a1 and later, only the
+> adapter `ovos-legacy-mycroft-gui-plugin` serves it.
 
 All messages are JSON objects sent over the WebSocket connection at `ws://localhost:18181/gui`.
 

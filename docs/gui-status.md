@@ -49,14 +49,14 @@ The GUI adapter rework spans several repositories:
 | Router (`ovos-gui`) | In the alphas from 1.6.0a1 | A stable release |
 | Base class and loader (`ovos-plugin-manager`) | In the alphas from 3.3.0a1 | A stable release, and a handler for the `SYSTEM_input` template |
 | Template API (`ovos-gui-api-client`) | Stable from 0.1.0 | Skills do not use it by default. See [GUI Skills](skill-gui.md) |
-| Qt adapter (`ovos-legacy-mycroft-gui-plugin`) | Source only | A PyPI release, [the `ovos-date-parser` dependency](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/10) and [one display stack for each session](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/12) |
-| ag-ui adapter (`ovos-gui-plugin-ag-ui`) | Source only | A PyPI release and [support for the current `ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-gui-plugin-ag-ui/issues/6) |
+| Qt adapter (`ovos-legacy-mycroft-gui-plugin`) | Source only | A PyPI release, [the `ovos-date-parser` dependency](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/10), a Qt client that can find the pages of the adapter, and [one display stack for each session](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/12) |
+| ag-ui adapter (`ovos-gui-plugin-ag-ui`) | Source only | A PyPI release, [one display state for each session](https://github.com/OpenVoiceOS/ovos-gui-plugin-ag-ui/issues/9) and [support for the current `ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-gui-plugin-ag-ui/issues/6) |
 
 ## GUI generations at a glance
 
 | Generation | Status | What it is | Page |
 |---|---|---|---|
-| Legacy GUI service | Deprecated, only thing that runs | The `ovos-gui` daemon that tracks GUI state and speaks the legacy protocol | [GUI Service](gui-service.md) |
+| Legacy GUI service | Deprecated, the one in stable releases | The `ovos-gui` daemon that tracks GUI state and speaks the legacy protocol | [GUI Service](gui-service.md) |
 | Legacy protocol | Deprecated | The Qt-WebSocket messages (`gui.value.set`, `gui.page.show`, …) between skills and screen clients | [GUI Protocol](gui-protocol.md) |
 | Qt5/QML client | Deprecated upstream, the only runnable client | `mycroft-gui-qt5`, the Qt5/QML rendering toolkit | [Qt5 GUI](qt5-gui.md) |
 | Shell application | Deprecated, in use on Mark 2 | `ovos-shell`, the full-screen Kirigami app wrapping the Qt5 client | [OVOS Shell](ovos-shell.md) |

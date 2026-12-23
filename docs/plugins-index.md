@@ -87,7 +87,7 @@ matchers (Padacioso, Nebulento, Palavreado, Hierarchical KNN, Markov, HiveMind).
 ## Media & GUI
 
 About 17 plugins in the catalog, across OCP stream extractors and media playback backends. OCP
-GUI Adapters exist as a spec, not as a shipped plugin. Media Classifiers ship — see the row below.
+The GUI adapter type is in the alpha releases, and no OVOS adapter is on PyPI. Media Classifiers ship — see the row below.
 
 | Type | Entry point | What it does |
 |---|---|---|
