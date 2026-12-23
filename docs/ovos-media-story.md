@@ -224,7 +224,6 @@ The configuration keys in the example have these defaults:
 - [Media Service (ovos-media)](ovos-media.md) describes the daemon, its maturity and its relation to the legacy audio service.
 - [OCP to ovos-media](migration-ocp-to-media.md) explains the move from the legacy service.
 - [Getting started](https://github.com/OpenVoiceOS/ovos-media/blob/dev/docs/getting-started.md) and [Configuration](https://github.com/OpenVoiceOS/ovos-media/blob/dev/docs/configuration.md) are the ovos-media source pages for this example.
-- **Upcoming**: the [plugin-author migration guide](https://github.com/OpenVoiceOS/ovos-media/blob/23ece59e0e320c6d587abd6bdf06665acc0c2dd4/docs/plugin-migration.md) for backend authors. The link shows a draft at a fixed commit.
 
 ---
 **Read next:** [ovos-media OCP Pipeline Plugin](ovos-media-pipeline.md)
