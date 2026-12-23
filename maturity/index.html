@@ -1657,10 +1657,12 @@ below, then read the criteria under <a href="#why-its-not-the-version-number">Wh
 <tr>
 <td>⚠️</td>
 <td><strong>Deprecated</strong></td>
-<td>The repository is archived or not maintained. Avoid it for new work; the page notes what replaces it where a replacement exists.</td>
+<td>The repository is archived or not maintained, or its README names a replacement. Avoid it for new work; the page notes what replaces it where a replacement exists.</td>
 </tr>
 </tbody>
 </table>
+<p>A catalog table can also say <strong>not rated</strong> (the manual gives the component no rating) or
+<strong>Unpublished</strong> (the package has no public release). These two values are not levels.</p>
 <div class="admonition info">
 <p class="admonition-title">How maturity is judged</p>
 <p>A component's rating comes from the <strong>health of its source repository</strong>, not its version
@@ -1684,7 +1686,7 @@ the badge.</p>
 commit can move a <code>0.x</code> library to the next minor, and a <code>chore!:</code> moves it to a new major. That
 makes versions a precise record of <em>what changed</em>, but a poor proxy for <em>how much you can rely on
 it</em>. Repository health is a better signal: age, sustained maintenance, an engaged issue tracker,
-and in-repo docs. It answers the only question a maturity badge should answer: <strong>if I depend on
+and in-repo docs and tests. It answers the only question a maturity badge should answer: <strong>if I depend on
 this, will it still be here and still work in a year?</strong></p>
 <p>Ratings are a point-in-time judgement and move as repositories do. Treat a badge as guidance, not
 a guarantee.</p>

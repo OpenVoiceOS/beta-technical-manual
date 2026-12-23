@@ -1839,7 +1839,7 @@ separately-licensed model, that is called out under "model".</p>
 <td><a href="../stt-plugins-reference/#ovos-stt-plugin-citrinet">ovos-stt-plugin-citrinet</a></td>
 <td>OpenVoiceOS STT plugin. Warning: deprecated by its own README in favor of <a href="../stt-plugins-reference/#ovos-stt-plugin-onnx-asr">onnx-asr</a>, which runs the same Citrinet models and more.</td>
 <td>Apache-2.0 (model: see model card)</td>
-<td>Stable</td>
+<td>Deprecated</td>
 </tr>
 <tr>
 <td><a href="../stt-plugins-reference/#ovos-stt-plugin-nos">ovos-stt-plugin-nos</a></td>
@@ -1891,14 +1891,14 @@ separately-licensed model, that is called out under "model".</p>
 </tr>
 </tbody>
 </table>
-<p>Maturity reflects repository health (age, activity, open issues/PRs, in-repo docs), not version. See the <a href="../maturity/">Maturity Scale</a>.</p>
+<p>Maturity rates the health of the source repository (age, commit activity, open issues and pull requests, in-repo docs and tests), not the version number. See the <a href="../maturity/">Maturity Scale</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">License and Maturity are independent axes</p>
 <p>The <strong>License</strong> column reports what the repository itself declares. "No
-license file" just means no SPDX license was found, not that the code is unmature.
-The <strong>Maturity</strong> column reports repository health (age, activity, issues/PRs, docs).
-A plugin can be <strong>Mature</strong> and still ship no license file. A plugin can be <strong>Stable</strong>
-with a permissive license but thin docs. Don't read one column as implying the other.</p>
+license file" means that no SPDX license was found, not that the code is immature.
+The <strong>Maturity</strong> column reports repository health. A plugin can be <strong>Mature</strong> and
+ship no license file. A plugin can be a <strong>Proof-of-concept</strong> and ship a permissive
+license. Do not read one column as implying the other.</p>
 </div>
 <h2 id="choosing-an-asr-model-family">Choosing an ASR model family<a class="headerlink" href="#choosing-an-asr-model-family" title="Permanent link">&para;</a></h2>
 <p>The plugins above wrap a handful of model families with very different trade-offs. Each

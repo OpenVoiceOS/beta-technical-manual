@@ -1471,7 +1471,7 @@ right in your browser. It needs no code, no setup, and no command line.</p>
 <p>OVOS does not use the third-party service <em>GitLocalize</em>. Translations happen on
 <strong><a href="https://openvoiceos.github.io/ovos-localize/">OVOS Localize</a></strong>,
 a purpose-built tool that understands OVOS resource files (intents, dialogs,
-vocabularies) and shows you the actual skill code each phrase belongs to. If you
+vocabularies) and shows the skill that each phrase belongs to. If you
 have GitLocalize bookmarks, switch to the link above.</p>
 </div>
 <blockquote>
@@ -1506,8 +1506,8 @@ have GitLocalize bookmarks, switch to the link above.</p>
 </tr>
 </tbody>
 </table>
-<p>You translate the <em>meaning</em>, not word-for-word. The tool shows you, on screen, which
-skill and which line of code each phrase comes from, so you always have context.</p>
+<p>You translate the <em>meaning</em>, not word-for-word. The tool shows which skill each
+phrase comes from and, when it knows it, the code that uses the phrase.</p>
 <hr />
 <h2 id="step-1-open-the-site-and-pick-a-language">Step 1 — Open the site and pick a language<a class="headerlink" href="#step-1-open-the-site-and-pick-a-language" title="Permanent link">&para;</a></h2>
 <ol>
@@ -1530,22 +1530,20 @@ before the phrases reach the matcher, so they are notes about the file rather th
 phrases to translate. Translate the lines below them and leave the notes alone.</p>
 </div>
 <h2 id="step-2-translate">Step 2 — Translate<a class="headerlink" href="#step-2-translate" title="Permanent link">&para;</a></h2>
-<p>The editor has three columns:</p>
+<p>The editor has two columns:</p>
 <ul>
-<li><strong>Left</strong>: the original English phrase.</li>
-<li><strong>Center</strong>: where you type your translation (with a live preview so you can see how
-  it expands).</li>
-<li><strong>Right</strong>: the <strong>skill code context</strong>, the actual Python function that uses this
-  phrase, so you understand <em>when</em> OVOS says or expects it.</li>
+<li><strong>Left</strong>: the original English phrases.</li>
+<li><strong>Right</strong>: where you type your translation, with a live preview below it so you can see how
+  it expands.</li>
 </ul>
-<p>You can also use the <strong>auto-translate</strong> button to get a machine-translation starting
-point, then fix it up. This is much faster than starting from a blank box.</p>
-<p>You submit one file at a time. When you're happy with a file, you file it for
-translation and OVOS Localize opens a pre-filled GitHub issue for that single file. A bot
-turns it into a pull request.</p>
+<p>When OVOS Localize knows the Python function that uses the file, a <strong>Code</strong> button above the
+editor shows that function, so you understand <em>when</em> OVOS says or expects the phrase.</p>
+<p>When the editor shows an <strong>Auto-translate</strong> button, you can use it to get a
+machine-translation starting point, then fix it up. This is much faster than starting from a blank box.</p>
+<p>You submit one file at a time.</p>
 <h2 id="step-3-submit">Step 3 — Submit<a class="headerlink" href="#step-3-submit" title="Permanent link">&para;</a></h2>
-<p>When you're happy with a file, click <strong>Submit</strong>. OVOS Localize files your work for you
-and a bot turns it into a pull request on GitHub. A native speaker or maintainer reviews
+<p>When you're happy with a file, click <strong>Submit</strong>. OVOS Localize opens a pre-filled GitHub issue
+in a new tab. Create that issue, and a bot turns it into a pull request on GitHub. A native speaker or maintainer reviews
 it, and once merged your translation ships in the next skill release. You'll need a free
 <strong>GitHub account</strong> to submit, but you never have to touch git or write code.</p>
 <hr />
@@ -1577,8 +1575,9 @@ recognize (or speak) varied phrasings. Each line is a <strong>variant</strong>. 
 else: a <code>{variable}</code> placeholder inside a line.)</p>
 <ul>
 <li>Translate <strong>at least one</strong> variant per file.</li>
-<li>If a line doesn't make sense in your language, enter <code>[UNUSED]</code>. That convention tells
-  us you reviewed it on purpose.</li>
+<li>If a line doesn't make sense in your language, leave it out. Your file can have fewer lines
+  than the English one. Don't write a mark such as <code>[UNUSED]</code>: no tool removes it, and OVOS
+  reads it as a line of your translation.</li>
 <li>Need more room for natural variations? Add a new line and write another translation.</li>
 </ul>
 <hr />
@@ -1586,11 +1585,11 @@ else: a <code>{variable}</code> placeholder inside a line.)</p>
 <ul>
 <li><strong>Meaning over literalness</strong>: convey what's meant, not a word-for-word swap.</li>
 <li><strong>Be consistent</strong>: use the same term for the same concept throughout.</li>
-<li><strong>Use the code context</strong> (right column) when a phrase is ambiguous.</li>
+<li><strong>Use the code context</strong> (the <strong>Code</strong> button) when a phrase is ambiguous.</li>
 <li><strong>Sound natural</strong>: these are things a person says out loud to a voice assistant.</li>
 <li><strong>Watch for a "hollow" line</strong>: a line with a double space in it, or one that ends on a bare
-  article or preposition, is a sign a word got dropped in translation. A line like that will
-  not match at runtime, so re-read it and put the missing word back.</li>
+  article or preposition, is a sign a word got dropped in translation. A line like that can be
+  a phrase that nobody says, so re-read it and put the missing word back.</li>
 </ul>
 <hr />
 <h2 id="where-this-fits-in-ovos">Where this fits in OVOS<a class="headerlink" href="#where-this-fits-in-ovos" title="Permanent link">&para;</a></h2>

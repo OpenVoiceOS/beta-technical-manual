@@ -1832,7 +1832,7 @@ page for its config.</p>
 </tr>
 <tr>
 <td>ovos-ww-plugin-server</td>
-<td>Alpha</td>
+<td>Unpublished</td>
 <td>hybrid</td>
 <td>Thin satellite offloading detection to a self-hosted ww-server. <strong>Not published</strong>: the repositories are private</td>
 </tr>
@@ -1978,7 +1978,7 @@ mouth/face, you don't need a G2P plugin at all.</strong> See the <a href="../g2p
 <tbody>
 <tr>
 <td>⭐ <strong>ovos-tts-plugin-mimic</strong></td>
-<td>Beta</td>
+<td>Mature</td>
 <td>offline</td>
 <td>The PyPI-published default — ships the <code>ovos-g2p-plugin-mimic</code> entry point, ARPA phonemes via the Mimic 1 engine</td>
 </tr>
@@ -2033,7 +2033,7 @@ mouth/face, you don't need a G2P plugin at all.</strong> See the <a href="../g2p
 <hr />
 <h2 id="media-playback">Media playback<a class="headerlink" href="#media-playback" title="Permanent link">&para;</a></h2>
 <p>Backend players for <a href="../ovos-media/">ovos-media</a>. See the <a href="../media-plugins/">Media catalog</a>.
-Note: the <code>ovos-media</code> service itself is alpha and not officially released. Stock installs
+Note: the <code>ovos-media</code> service itself is a proof of concept and not officially released. Stock installs
 play audio through <code>ovos-audio</code> (<code>enable_old_audioservice: true</code>, the default), so these
 backends only apply once you opt in to <code>ovos-media</code>. The maturity column below rates each
 backend plugin, not the service.</p>
@@ -2148,8 +2148,7 @@ maturity rating.</p>
 <hr />
 <h2 id="embeddings-stores">Embeddings stores<a class="headerlink" href="#embeddings-stores" title="Permanent link">&para;</a></h2>
 <p>Backends for <code>EmbeddingsDB</code>, the vector store an <a href="../agent-plugins/">agent engine</a> uses for
-retrieval or memory. See the <a href="../agent-plugins/">Agent Plugins catalog</a>. None of the entries
-there state a maturity rating.</p>
+retrieval or memory. See the <a href="../agent-plugins/#plugin-catalog">Agent Plugins catalog</a>.</p>
 <table>
 <thead>
 <tr>
@@ -2162,19 +2161,19 @@ there state a maturity rating.</p>
 <tbody>
 <tr>
 <td>⭐ <strong>ovos-chromadb-embeddings-plugin</strong></td>
-<td>not rated</td>
+<td>Beta</td>
 <td>offline</td>
 <td>Recommended default: local persistent client, no separate server to run</td>
 </tr>
 <tr>
 <td>ovos-qdrant-embeddings-plugin</td>
-<td>not rated</td>
+<td>Beta</td>
 <td>hybrid</td>
 <td>Scaling to a self-hosted Qdrant server for a larger vector store</td>
 </tr>
 <tr>
 <td>ovos-gguf-embeddings-plugin</td>
-<td>not rated</td>
+<td>Beta</td>
 <td>offline</td>
 <td>Already running <a href="../gguf-plugin/">ovos-gguf-plugin</a>, reuse it for text embeddings too, no extra service</td>
 </tr>
@@ -2184,8 +2183,7 @@ there state a maturity rating.</p>
 <h2 id="ai-agents-llm-chat-backends">AI Agents &amp; LLM Chat Backends<a class="headerlink" href="#ai-agents-llm-chat-backends" title="Permanent link">&para;</a></h2>
 <p>The "brain" behind a <a href="../personas/">persona</a>: a chat engine answers when no skill handles the
 utterance. See <a href="../agent-plugins/">Agent Plugins</a>, <a href="../openai-plugin/">OpenAI Plugin</a>, <a href="../gguf-plugin/">GGUF
-Plugin</a>, and <a href="../personas/">Personas</a> for the full catalogs and config. None of
-those pages state a maturity rating for these plugins.</p>
+Plugin</a>, and <a href="../personas/">Personas</a> for the full catalogs and config.</p>
 <table>
 <thead>
 <tr>
@@ -2198,43 +2196,43 @@ those pages state a maturity rating for these plugins.</p>
 <tbody>
 <tr>
 <td>⭐ <strong>ovos-gguf-plugin</strong></td>
-<td>not rated</td>
+<td>Beta</td>
 <td>offline</td>
 <td>Recommended default: fully local GGUF model via <code>llama-cpp-python</code>, no account, no network, private</td>
 </tr>
 <tr>
 <td>ovos-openai-plugin</td>
-<td>not rated</td>
+<td>Beta</td>
 <td>online</td>
 <td>Pointing at OpenAI or any OpenAI-compatible endpoint (cloud, Ollama, vLLM, LocalAI, <code>ovos-persona-server</code>)</td>
 </tr>
 <tr>
 <td>ovos-messagebus-chat-plugin</td>
-<td>not rated</td>
+<td>Alpha</td>
 <td>offline</td>
 <td>Answering through the existing skills/intent stack instead of an LLM</td>
 </tr>
 <tr>
 <td>ovos-solver-rivescript-plugin / ovos-solver-aiml-plugin</td>
-<td>not rated</td>
+<td>Alpha</td>
 <td>offline</td>
 <td>A lightweight scripted chatbot, no model weights at all. The repos put the words in a different order (<code>ovos-solver-plugin-rivescript</code>, <code>ovos-solver-plugin-aiml</code>), but the package and handler names are the ones shown here</td>
 </tr>
 <tr>
 <td>ovos-wikipedia-plugin</td>
-<td>not rated</td>
+<td>Alpha</td>
 <td>online</td>
 <td>Factual questions answered from Wikipedia</td>
 </tr>
 <tr>
 <td>ovos-wolfram-alpha-plugin</td>
-<td>not rated</td>
+<td>Alpha</td>
 <td>online</td>
 <td>Computational/factual questions (math, unit conversion, …)</td>
 </tr>
 <tr>
 <td>ovos-ddg-plugin</td>
-<td>not rated</td>
+<td>Alpha</td>
 <td>online</td>
 <td>General web-search-style answers via DuckDuckGo</td>
 </tr>
