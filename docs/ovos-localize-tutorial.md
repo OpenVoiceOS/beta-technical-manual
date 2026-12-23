@@ -28,8 +28,8 @@ OVOS skills keep their language in small text files. You'll mostly meet three ki
 | **intents** (`.intent`) | sentences **the user says** | "what is the weather like" |
 | **vocab** (`.voc`) | keywords / fragments | "weather", "forecast" |
 
-You translate the *meaning*, not word-for-word. The tool shows you, on screen, which
-skill and which line of code each phrase comes from, so you always have context.
+You translate the *meaning*, not word-for-word. The tool shows which skill each
+phrase comes from and, when it knows it, the code that uses the phrase.
 
 ---
 
@@ -53,16 +53,17 @@ skill and which line of code each phrase comes from, so you always have context.
 
 ## Step 2 — Translate
 
-The editor has three columns:
+The editor has two columns:
 
-- **Left**: the original English phrase.
-- **Center**: where you type your translation (with a live preview so you can see how
-  it expands).
-- **Right**: the **skill code context**, the actual Python function that uses this
-  phrase, so you understand *when* OVOS says or expects it.
+- **Left**: the original English phrases.
+- **Right**: where you type your translation, with a live preview below it so you can see how
+  it expands.
 
-You can also use the **auto-translate** button to get a machine-translation starting
-point, then fix it up. This is much faster than starting from a blank box.
+When OVOS Localize knows the Python function that uses the file, a **Code** button above the
+editor shows that function, so you understand *when* OVOS says or expects the phrase.
+
+When the editor shows an **Auto-translate** button, you can use it to get a
+machine-translation starting point, then fix it up. This is much faster than starting from a blank box.
 
 You submit one file at a time. When you're happy with a file, you file it for
 translation and OVOS Localize opens a pre-filled GitHub issue for that single file. A bot
@@ -70,8 +71,8 @@ turns it into a pull request.
 
 ## Step 3 — Submit
 
-When you're happy with a file, click **Submit**. OVOS Localize files your work for you
-and a bot turns it into a pull request on GitHub. A native speaker or maintainer reviews
+When you're happy with a file, click **Submit**. OVOS Localize opens a pre-filled GitHub issue
+in a new tab. Create that issue, and a bot turns it into a pull request on GitHub. A native speaker or maintainer reviews
 it, and once merged your translation ships in the next skill release. You'll need a free
 **GitHub account** to submit, but you never have to touch git or write code.
 
@@ -111,7 +112,8 @@ else: a `{variable}` placeholder inside a line.)
 
 - Translate **at least one** variant per file.
 - If a line doesn't make sense in your language, leave it out. Your file can have fewer lines
-  than the English one. Don't write a mark such as `[UNUSED]`: it ships as a phrase of the skill.
+  than the English one. Don't write a mark such as `[UNUSED]`: no tool removes it, and OVOS
+  reads it as a line of your translation.
 - Need more room for natural variations? Add a new line and write another translation.
 
 ---
@@ -120,11 +122,11 @@ else: a `{variable}` placeholder inside a line.)
 
 - **Meaning over literalness**: convey what's meant, not a word-for-word swap.
 - **Be consistent**: use the same term for the same concept throughout.
-- **Use the code context** (right column) when a phrase is ambiguous.
+- **Use the code context** (the **Code** button) when a phrase is ambiguous.
 - **Sound natural**: these are things a person says out loud to a voice assistant.
 - **Watch for a "hollow" line**: a line with a double space in it, or one that ends on a bare
-  article or preposition, is a sign a word got dropped in translation. A line like that will
-  not match at runtime, so re-read it and put the missing word back.
+  article or preposition, is a sign a word got dropped in translation. A line like that can be
+  a phrase that nobody says, so re-read it and put the missing word back.
 
 ---
 
