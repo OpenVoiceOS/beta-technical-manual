@@ -30,7 +30,7 @@ see: translation-plugins.md, utterance-transformers.md, dialog-transformers.md
     responds, before speech synthesis). For the full set see the
     **[spec index](architecture-specs.md)**.
 
-The **Bidirectional Translation Plugin** (`ovos-bidirectional-translation-plugin`) lets OpenVoiceOS interact in **any language**, even if the installed skills are only available in a single primary language, like English.
+The **Bidirectional Translation Plugin** (`ovos-bidirectional-translation-plugin`) lets OpenVoiceOS interact in **many languages**, even if the installed skills are only available in a single primary language, like English.
 
 It translates user utterances into the primary language of the system (`lang` in `mycroft.conf`) before intent matching. Then it translates the spoken responses back into the user's language.
 
@@ -64,7 +64,7 @@ sequenceDiagram
     TTS->>U: speaks Spanish response
 ```
 
-*Diagram:* The sequence starts with the Spanish-speaking user and ends with TTS speaking the Spanish response, branching through translation to English for the skill match and back to Spanish for the reply.
+*Diagram:* The sequence starts with the Spanish-speaking user and ends with TTS speaking the Spanish response, passing through translation to English for the skill match and back to Spanish for the reply.
 
 1.  **User speaks** in Spanish: *"¿Qué hora es?"*
 2.  **STT** transcribes to text (Spanish).
@@ -87,15 +87,19 @@ This plugin does not translate anything itself. A language **detection** plugin 
 
 This section is for a voice device, which also needs [a speech detector](#hear-spanish-on-a-device-with-a-microphone) and [a voice in the user's language](#give-the-reply-a-spanish-voice).
 
-Translation runs offline after the first start, which downloads about 1.8 GB of models: 1.2 GB for the detector and 0.6 GB for the translator. The speech detector also installs PyTorch, which is several GB on an x86 PC. The setup needs Python 3.11 or 3.12. On Linux it also needs a C++ compiler to build `fasttext` (`sudo apt install build-essential` on Debian and Raspberry Pi OS).
+Translation runs offline after the first use, which downloads the models. The translator needs about 600 MB of disk space. The speech detector also installs PyTorch, which is several GB on an x86 PC.
+
+!!! danger "The default plugins send text to public servers"
+    Without a `language` section in your `mycroft.conf`, OVOS selects the two remote plugins,
+    and they use public servers. With `verify_lang`, the text of every utterance goes to such a
+    server. Select offline plugins, or set `host` to your own server for
+    [both plugins](translation-plugins.md#configuring-ovos-translate-plugin-server).
 
 Run the command in the environment of OVOS. For an install by the [`ovos-installer`](ovos-installer.md), use `~/.venvs/ovos/bin/pip`.
 
 ```bash
-pip install --pre -U ovos-bidirectional-translation-plugin ovos-translate-plugin-nllb ovos-lang-detector-fasttext-plugin "numpy<2"
+pip install --pre -U ovos-bidirectional-translation-plugin ovos-translate-plugin-nllb ovos-plugin-linguonnx
 ```
-
-The fastText plugin [fails with NumPy 2](https://github.com/OpenVoiceOS/ovos-lang-detector-fasttext-plugin/issues/33), so the command asks for NumPy 1. NumPy 1 has no prebuilt package for Python 3.13 or later.
 
 Merge this into [`~/.config/mycroft/mycroft.conf`](config.md), then restart OVOS. If the file already has one of these keys, change that key and do not add it a second time. This configuration lets an English-only skill answer in Spanish:
 
@@ -107,7 +111,7 @@ Merge this into [`~/.config/mycroft/mycroft.conf`](config.md), then restart OVOS
     "multilingual_matching": true
   },
   "language": {
-    "detection_module": "ovos-lang-detector-fasttext-plugin",
+    "detection_module": "ovos-lang-detect-plugin-linguonnx",
     "translation_module": "ovos-translate-plugin-nllb"
   },
   "utterance_transformers": {
@@ -132,17 +136,20 @@ Each key has a purpose:
 
 - **`multilingual_matching`**: `ovos-core` matches the translated text [in the user's language first](https://github.com/OpenVoiceOS/ovos-core/issues/1151). This key makes it try the other enabled languages next, English included. Without it, this configuration does not match an English-only skill. The key also adds work to each command that does not match at once.
 
-> The two transformers are keyed by their **entry-point names** — `ovos-utterance-translation-plugin` (an `opm.transformer.text` plugin, the class `UtteranceTranslator`) and `ovos-dialog-translation-plugin` (an `opm.transformer.dialog` plugin, the class `DialogTranslator`). Both ship from the single package `ovos-bidirectional-translation-plugin`.
+The configuration names each transformer by its **entry point**. Both come from the package `ovos-bidirectional-translation-plugin`:
+
+| Entry point | Group | Class |
+|-------------|-------|-------|
+| `ovos-utterance-translation-plugin` | `opm.transformer.text` | `UtteranceTranslator` |
+| `ovos-dialog-translation-plugin` | `opm.transformer.dialog` | `DialogTranslator` |
 
 ### Hear Spanish on a device with a microphone
 
 The Speech-to-Text (STT) plugin must transcribe Spanish as Spanish before anything can translate it. By default, it transcribes in the primary language, here English. An audio transformer that detects the language of the speech corrects this:
 
 ```bash
-pip install --pre ovos-audio-transformer-plugin-speechbrain-langdetect "numpy<2"
+pip install --pre ovos-audio-transformer-plugin-speechbrain-langdetect
 ```
-
-Keep `"numpy<2"` in this command. Without it, pip can replace NumPy 1 and break the fastText plugin.
 
 Add this section to the same `mycroft.conf`:
 
@@ -164,12 +171,12 @@ Two other settings look right but do not help:
 
 ### Give the reply a Spanish voice
 
-`ovos-audio` translates the text of the reply, but it [gives the Text-to-Speech (TTS) plugin the primary language](https://github.com/OpenVoiceOS/ovos-audio/issues/284). A plugin that selects a voice by language then reads the Spanish text with an English voice.
+`ovos-audio` translates the text of the reply. It then [gives the wrong language](https://github.com/OpenVoiceOS/ovos-audio/issues/284), the primary one, to the Text-to-Speech (TTS) plugin. A plugin that selects a voice by language then reads the Spanish text with an English voice.
 
 Set a fixed voice in the TTS plugin to prevent this. This example uses [phoonnx](tts-plugins-reference.md#ovos-tts-plugin-phoonnx), and its Spanish voice needs the `espeak` extra:
 
 ```bash
-pip install --pre "phoonnx[espeak]" "numpy<2"
+pip install --pre "phoonnx[espeak]"
 ```
 
 ```json
@@ -197,17 +204,40 @@ If the detection or translation plugin fails to load, the log shows `Failed to l
 
 ### Where to install the plugins
 
-In a split deployment such as ovos-docker, each half runs in its own service:
+In a split deployment such as [ovos-docker](docker-deployment.md), each half runs in its own service:
 
-| Service | Transformer | Plugins to install there |
-|---------|-------------|--------------------------|
-| `ovos-core` | utterance | translation plugin and detection plugin |
-| `ovos-audio` | dialog | translation plugin and the fixed voice |
-| `ovos-dinkum-listener` | audio | speech detector |
+| Service | Packages to install there |
+|---------|---------------------------|
+| `ovos-core` | `ovos-bidirectional-translation-plugin`, the translation plugin and the detection plugin |
+| `ovos-audio` | `ovos-bidirectional-translation-plugin`, the translation plugin and the TTS plugin |
+| `ovos-dinkum-listener` (container `ovos_listener`) | the speech detector |
 
-The ovos-docker images use Python 3.13, so the fastText plugin and `"numpy<2"` do not install there. Use another detector and leave `"numpy<2"` out.
+In ovos-docker, write the packages in `skills.list` for `ovos-core`, `audio.list` for `ovos-audio` and `listener.list` for the listener, one on each line. The files go beside `mycroft.conf`, and each container installs its list at startup.
 
-### Set up a text client
+### Other detection and translation plugins
+
+- **fastText detector**: `ovos-lang-detector-fasttext-plugin` [fails with NumPy 2](https://github.com/OpenVoiceOS/ovos-lang-detector-fasttext-plugin/issues/33), so it needs `"numpy<2"` and Python 3.11 or 3.12. The NLLB plugin [refuses its tags for ten languages](https://github.com/OpenVoiceOS/ovos-translate-plugin-nllb/issues/24), Arabic and Swahili among them.
+
+- **Voter detector**: `ovos-lang-detector-plugin-voter` [often names the wrong language for a short sentence](https://github.com/OpenVoiceOS/ovos-lang-detector-classics-plugin/issues/30), so it is a poor match for `verify_lang`.
+
+- **Remote**: `ovos-translate-plugin-server` for translation and `ovos-lang-detector-plugin-server` for detection. Both come from `ovos-translate-server-plugin` and use an [ovos-translate-server](https://github.com/OpenVoiceOS/ovos-translate-server).
+
+### Option Reference
+
+These keys go in the `ovos-utterance-translation-plugin` config block. Defaults are what the plugin uses when the key is absent.
+
+| Key | Default | Effect |
+|-----|---------|--------|
+| `bidirectional` | `true` | When an utterance is translated in, also translate the spoken response back to the user's language. If `false`, OVOS understands the user but answers in its primary language. |
+| `verify_lang` | `false` | Run the detector on every utterance and trust the detected language over the `Session` language. A voice device needs it. It also helps with chat clients that send an unreliable language tag. A wrong detection gives a wrong translation and a reply in the wrong language. |
+| `ignore_invalid_langs` | `false` | Only meaningful with `verify_lang`. Ignore a detected language that the system does not handle. This guards against false detections on short text, but it also stops the translation of each language that only the detector finds. Leave it `false` to translate speech. |
+| `translate_secondary_langs` | `false` | If `true`, the system handles only the primary `lang`, and the plugin translates the `secondary_langs` too. If `false`, secondary languages are treated as already understood and pass through untranslated. |
+
+The languages that the system handles are `lang` and `secondary_langs` in `mycroft.conf`, or only `lang` with `translate_secondary_langs`. The plugin translates an utterance when its language is not close to one of them. Most regional variants are close: `pt-BR` passes untranslated when the system handles `pt-PT`. `zh-TW` and `zh-CN` are not close. This comparison starts in release 0.1.4a1.
+
+---
+
+## Set up a text client
 
 A client that sends the correct language needs less. It needs no `verify_lang`, no `secondary_langs` and no speech detector. The detection plugin must still be installed.
 
@@ -217,7 +247,7 @@ A client that sends the correct language needs less. It needs no `verify_lang`, 
     "multilingual_matching": true
   },
   "language": {
-    "detection_module": "ovos-lang-detector-fasttext-plugin",
+    "detection_module": "ovos-lang-detect-plugin-linguonnx",
     "translation_module": "ovos-translate-plugin-nllb"
   },
   "utterance_transformers": {
@@ -238,31 +268,6 @@ Set the language in the session of each message. The plugin does not read `data.
 
 The reply has the primary language. Translate it in the client, for example with [a translation plugin](translation-plugins.md#standalone-usage).
 
-### Other detection and translation plugins
-
-- **Voter detector**: `ovos-lang-detector-plugin-voter` runs on Python 3.13 and later. It is a poor match for `verify_lang`, because it [often names the wrong language for a short sentence](https://github.com/OpenVoiceOS/ovos-lang-detector-classics-plugin/issues/30). The voter loads cld2, langdetect and fastlang and raises at startup if any of them is missing, so install it as `ovos-lang-detector-classics-plugin pycld2 langdetect fastlang`.
-
-- **Remote**: `ovos-translate-plugin-server` for translation and `ovos-lang-detector-plugin-server` for detection. Both come from `ovos-translate-server-plugin` and use an [ovos-translate-server](https://github.com/OpenVoiceOS/ovos-translate-server).
-
-!!! danger "The default plugins send text to public servers"
-    Without a `language` section in your `mycroft.conf`, OVOS selects the two remote plugins,
-    and they use public servers. With `verify_lang`, the text of every utterance goes to such a
-    server. Select offline plugins, or set `host` to your own server for
-    [both plugins](translation-plugins.md#configuring-ovos-translate-plugin-server).
-
-### Option Reference
-
-These keys go in the `ovos-utterance-translation-plugin` config block. Defaults are what the plugin uses when the key is absent.
-
-| Key | Default | Effect |
-|-----|---------|--------|
-| `bidirectional` | `true` | When an utterance is translated in, also translate the spoken response back to the user's language. If `false`, OVOS understands the user but answers in its primary language. |
-| `verify_lang` | `false` | Run the detector on every utterance and trust the detected language over the `Session` language. A voice device needs it. It also helps with chat clients that send an unreliable language tag. A wrong detection gives a wrong translation and a reply in the wrong language. |
-| `ignore_invalid_langs` | `false` | Only meaningful with `verify_lang`. Ignore a detected language that the system does not handle. This guards against false detections on short text, but it also stops the translation of each language that only the detector finds. Leave it `false` to translate speech. |
-| `translate_secondary_langs` | `false` | If `true`, the system handles only the primary `lang`, and the plugin translates the `secondary_langs` too. If `false`, secondary languages are treated as already understood and pass through untranslated. |
-
-The languages that the system handles are `lang` and `secondary_langs` in `mycroft.conf`, or only `lang` with `translate_secondary_langs`. The plugin translates an utterance when its language is not close to one of them. Most regional variants are close: `pt-BR` passes untranslated when the system handles `pt-PT`. `zh-TW` and `zh-CN` are not close. This comparison starts in release 0.1.4a1.
-
 ---
 
 ## Forcing the Output Language (Bus API)
@@ -272,9 +277,9 @@ The `DialogTranslator` listens on the [messagebus](bus-service.md). A skill can 
 | Message | `data` | Effect |
 |---------|--------|--------|
 | `ovos.language.output.force` | `{"lang": "<bcp47>"}` | Translate the dialog of skills into `<lang>` until reset. `lang` is required. |
-| `ovos.language.output.reset` | — | Clear the forced output language. |
+| `ovos.language.output.reset` | none | Clear the forced output language. |
 
-Both messages apply to the session in their context. `ovos-audio` speaks only for the session `default`, the device itself, so a forced language on another session has no effect there. A restart of `ovos-audio` also clears it.
+Both messages apply to the session in their context. `ovos-audio` speaks only for the session `default`, which is the device itself. A forced language on another session has no effect there. A restart of `ovos-audio` also clears it.
 
 ---
 
@@ -282,9 +287,7 @@ Both messages apply to the session in their context. `ovos-audio` speaks only fo
 
 - **Stable release:** version 0.1.2 of the plugin [discards the translated utterance](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin/issues/6). Only the reply half works.
 
-- **Short commands:** `verify_lang` [trusts the text detector more than the speech detector](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin/issues/30). The fastText detector often names the wrong language for one or two words, in English too. "Stop.", "no" and "cancel" are examples. OVOS can then miss the command and answer in another language.
-
-- **Languages:** the NLLB plugin [refuses the tags of ten languages](https://github.com/OpenVoiceOS/ovos-translate-plugin-nllb/issues/24) from the fastText detector, Arabic and Swahili among them. A client that sends `ar` in the session does not have this problem.
+- **Short commands:** `verify_lang` [trusts the text detector more than the speech detector](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin/issues/30). A text detector often names the wrong language for one word, in English too. With linguonnx, "stop", "no" and "hello" are examples. OVOS can then miss the command and answer in another language.
 
 - **Speech that stays untranslated:** `ovos-audio` transforms only speech that names its skill. Speech that does not answer a translated question, such as an alert, stays in the primary language. It skips the skills in `dialog_transformers.blacklisted_skills`, which holds the joke skill `skill-ovos-icanhazdadjokes.openvoiceos` by default.
 
