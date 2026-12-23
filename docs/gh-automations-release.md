@@ -84,7 +84,7 @@ your-repo workflow  (e.g. release.yml)
                 │       when skip_bot_prs) OR workflow_dispatch
                 │   Determine bump part from PR labels → "feature" label found
                 │   update_version.py minor --version-file ...  →  1.3.0a1
-                │   git-auto-commit-action@v7 → push to `branch` (default dev)
+                │   git push to `branch` (default dev), up to 6 attempts
                 │
                 ├─ [update_changelog job]   if: update_changelog
                 │   github-changelog-generator → commit & push
