@@ -2329,9 +2329,14 @@ Lifecycle:</li>
 class) was already removed outright in <code>d526e99</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/207" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #207">#207</a>, 2026-05-18,
 <code>2.0.0</code>): migrate to <code>ovos-messagebus-chat-plugin</code>.</p>
 <h3 id="pending-plugin-surface-changes">Pending plugin-surface changes<a class="headerlink" href="#pending-plugin-surface-changes" title="Permanent link">&para;</a></h3>
-<p>Three further breaking changes to plugin templates (GUI adapters gaining
-<code>session_id</code>, the PHAL enclosure-abstraction drop, and the <code>MediaProvider</code>
-surface) exist only as open pull requests. Nothing shipped implements them.</p>
+<p>One further breaking change to plugin templates, the drop of the PHAL enclosure abstraction, is in
+no release.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>MediaProvider</code> type starts in <code>ovos-plugin-manager</code> 2.8.0a1. No stable release has it.</p>
+<p>The <a href="../gui-adapters/">GUI adapter</a> type, whose template handlers take a <code>session_id</code>, starts
+in <code>ovos-plugin-manager</code> 3.3.0a1. No stable release has it.</p>
+</div>
 <hr />
 <p><strong>Read next:</strong> <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a>
 <strong>Related:</strong> <a href="../updating-from-older-ovos/">Updating from Older OVOS</a> · <a href="../ovos-media/">Media Service (ovos-media)</a></p>

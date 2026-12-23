@@ -2382,8 +2382,8 @@ It's a different config subtree from the same-named <code>listener.VAD</code> se
 </tr>
 <tr>
 <td><code>gui_websocket.host</code></td>
-<td><code>"127.0.0.1"</code></td>
-<td>Host the GUI websocket binds to. Loopback-only by default, matching the core bus. Widen to <code>0.0.0.0</code> only when a display client runs on another machine. See <a href="../bus-service/">Bus Service</a> for network-exposure guidance.</td>
+<td><code>"0.0.0.0"</code> in the stable <code>ovos-config</code> 2.1.1, <code>"127.0.0.1"</code> from 2.3.8a2</td>
+<td>Host the GUI websocket binds to. <code>0.0.0.0</code> is all interfaces. Use it only when a display client runs on another machine. See <a href="../bus-service/">Bus Service</a> for network-exposure guidance.</td>
 </tr>
 <tr>
 <td><code>gui_websocket.base_port</code></td>
@@ -2406,8 +2406,8 @@ It's a different config subtree from the same-named <code>listener.VAD</code> se
 <p class="admonition-title">Widening <code>gui_websocket.host</code> exposes an unauthenticated socket</p>
 <p>The GUI websocket is unauthenticated. Setting <code>gui_websocket.host</code> to <code>"0.0.0.0"</code>
 (needed for a remote display) makes it reachable by any device on the network unless
-you firewall the port. Configs written before the loopback default may still carry
-<code>"0.0.0.0"</code> — check after upgrades.</p>
+you firewall the port. Set <code>"127.0.0.1"</code> in your configuration to keep the socket on the
+device.</p>
 </div>
 <p>Source: the <code>gui_websocket</code> and <code>gui</code> sections of <code>mycroft.conf</code> in <a href="https://github.com/OpenVoiceOS/ovos-config">OpenVoiceOS/ovos-config</a>.</p>
 <hr />

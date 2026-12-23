@@ -1792,10 +1792,11 @@ The entry point group is the canonical identifier used in <code>setup.py</code> 
 </table>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>A dedicated GUI-adapter plugin type (entry point <code>opm.gui_adapter</code>, base class
-<code>AbstractGUIPlugin</code>) is in development. Tracked in
-<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/pull/377">ovos-plugin-manager#377</a>.
-Until it lands, the current GUI plugin type is <code>opm.gui</code> (<code>GUIExtension</code>).</p>
+<p><code>ovos-plugin-manager</code> 3.3.0a1 adds a second GUI plugin type, the
+<a href="../gui-adapters/">GUI adapter</a>: entry point <code>opm.gui_adapter</code>, base class
+<code>ovos_plugin_manager.templates.gui.AbstractGUIPlugin</code>. <code>ovos-gui</code> 1.6.0a1 and later load only
+this type, and every installed adapter runs. The stable <code>ovos-gui</code> loads only <code>opm.gui</code>
+(<code>GUIExtension</code>).</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">How many can run at once?</p>

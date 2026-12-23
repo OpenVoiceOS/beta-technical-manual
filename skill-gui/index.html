@@ -1876,12 +1876,12 @@
 </div>
 <div class="admonition danger">
 <p class="admonition-title">The OVOS GUI is deprecated — see <a href="../gui-status/">Screens on OVOS</a> for the full picture</p>
-<p>The skill GUI API is legacy. OVOS has no generally usable GUI, and the replacement is
-not released. Voice is the primary interface.</p>
+<p>The skill GUI API is legacy. OVOS has no generally usable GUI, and no stable release
+contains the replacement. Voice is the primary interface.</p>
 </div>
 <details class="info">
 <summary>📐 Formal specification</summary>
-<p>The <strong>forward</strong> model a skill targets is <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1 — GUI Display Subsystem</a></strong> (a formal <a href="../architecture-specs/">architecture spec</a>). Under it, <code>self.gui</code> declares display intent by naming a template from the <strong>closed <code>SYSTEM_*</code> vocabulary</strong> (<code>SYSTEM_text</code>, <code>SYSTEM_image</code>, <code>SYSTEM_list</code>, <code>SYSTEM_weather</code>, <code>SYSTEM_confirm</code>, …) and pushing flat session-data. Interchangeable <strong>render backends</strong> draw it, routed by <code>session_id</code>. Two rules matter for skill authors. A skill <strong>MUST NOT</strong> invent template names or ship its own home/resting screen (the resting display is owned entirely by the backend, §6.9). Image keys carry an <code>http(s)</code> URL or <code>data:</code> URI, <strong>never a local filesystem path</strong>. The <code>show_*</code> helpers below map onto these templates. The custom-<code>.qml</code> path is legacy and unsupported under OVOS-GUI-1. Where this manual and the spec differ, the spec is the canonical target.</p>
+<p>The <strong>forward</strong> model a skill targets is <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1 — GUI Display Subsystem</a></strong> (a formal <a href="../architecture-specs/">architecture spec</a>). Under it, <code>self.gui</code> declares display intent by naming a template from the <strong>closed <code>SYSTEM_*</code> vocabulary</strong> (<code>SYSTEM_text</code>, <code>SYSTEM_image</code>, <code>SYSTEM_list</code>, <code>SYSTEM_weather</code>, <code>SYSTEM_confirm</code>, …) and pushing flat session-data. Interchangeable <strong>render backends</strong> draw it, routed by <code>session_id</code>. Two rules matter for skill authors. A skill <strong>MUST NOT</strong> invent template names or ship its own home/resting screen (the resting display is owned entirely by the backend, §6.9). Image keys carry an <code>http(s)</code> URL or <code>data:</code> URI, <strong>never a local filesystem path</strong>. The <code>show_*</code> helpers below map onto these templates, except <code>show_input_box()</code> (<a href="https://github.com/OpenVoiceOS/ovos-gui/issues/159">ovos-gui#159</a>). The custom-<code>.qml</code> path is legacy and unsupported under OVOS-GUI-1. Where this manual and the spec differ, the spec is the canonical target.</p>
 </details>
 <p>Many OVOS devices have a screen. A skill can drive that screen the same way it
 speaks: through a small Python API. You set some values, ask for a page to be
@@ -1925,7 +1925,7 @@ is connected to the same messagebus as the skill.</p>
 <h2 id="standard-page-templates">Standard page templates<a class="headerlink" href="#standard-page-templates" title="Permanent link">&para;</a></h2>
 <p>To get a unified look and feel without writing any UI code, <code>GUIInterface</code>
 provides ready-made <code>SYSTEM_*</code> page templates. You call a helper, it sets the
-needed values and shows the matching template. These render on every GUI client
+needed values and shows the matching template. Each GUI client renders them
 according to its local capabilities.</p>
 <h4 id="text">Text<a class="headerlink" href="#text" title="Permanent link">&para;</a></h4>
 <p>Display simple strings of text (auto-paginated).</p>
@@ -1965,6 +1965,11 @@ clients.</p>
 </span></code></pre></div>
 <h4 id="input-box">Input Box<a class="headerlink" href="#input-box" title="Permanent link">&para;</a></h4>
 <p>Show a fullscreen text-entry UI with confirm/cancel buttons.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page does not show with <code>ovos-gui</code> 1.6.0a1 or later
+(<a href="https://github.com/OpenVoiceOS/ovos-gui/issues/159">ovos-gui#159</a>).</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">gui</span><span class="o">.</span><span class="n">show_input_box</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">placeholder</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">confirm_text</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>                   <span class="n">exit_text</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">override_idle</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>                   <span class="n">override_animations</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>

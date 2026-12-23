@@ -2700,7 +2700,7 @@ each one does and where it's actually stored.</p>
 <tr>
 <td><code>gui_websocket.host</code></td>
 <td><code>"127.0.0.1"</code></td>
-<td>Bound to <code>127.0.0.1</code> by default. Remote display clients require widening this to <code>0.0.0.0</code>, which exposes the socket to the whole network. See <a href="../bus-service/">Bus Service</a> for network-exposure guidance.</td>
+<td>The stable <code>ovos-config</code> 2.1.1 binds <code>0.0.0.0</code> (all interfaces). From 2.3.8a2 the default is <code>127.0.0.1</code>. A remote display client needs <code>0.0.0.0</code>, which exposes the socket to the whole network. See <a href="../bus-service/">Bus Service</a> for network-exposure guidance.</td>
 </tr>
 <tr>
 <td><code>gui_websocket.base_port</code></td>

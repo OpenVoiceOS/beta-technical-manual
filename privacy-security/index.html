@@ -2009,8 +2009,8 @@ There is no secrets manager or encryption layer.</p>
       <a href="../tts-plugins/">TTS plugins</a>).</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Keep the messagebus bound to <code>127.0.0.1</code>. Never expose port <code>8181</code>
       directly to the internet (<a href="../bus-service/">Bus Service</a>).</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Keep <code>gui_websocket.host</code> at <code>127.0.0.1</code> (the shipped default) and make sure
-      your config does not carry <code>0.0.0.0</code>. Widen it only
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Set <code>gui_websocket.host</code> to <code>127.0.0.1</code>. The default is <code>0.0.0.0</code> (all interfaces)
+      in the stable <code>ovos-config</code> 2.1.1, and <code>127.0.0.1</code> from 2.3.8a2. Widen it only
       behind a VPN or an authenticating proxy. That socket carries the same
       authority as the bus (<a href="../gui-service/">GUI Service</a>).</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Point <code>network_tests</code> at your own infrastructure if the default connectivity

@@ -2162,11 +2162,10 @@ plugin such as <code>ovos-PHAL-plugin-system</code> is installed and enabled (se
   already has full access, so only install software you trust.</li>
 <li><strong>The GUI WebSocket needs the same treatment.</strong> <code>ovos-gui</code> serves a second, equally
   unauthenticated socket on port <code>18181</code>, and messages received there are translated into
-  emits on this bus, so it carries the same authority. Like the bus, it ships bound to
-  <code>127.0.0.1</code>. Widening <code>gui_websocket.host</code> to <code>0.0.0.0</code> (required for a remote
-  display) exposes that unauthenticated socket to the whole network. Keep the loopback
-  default unless a remote display needs it, and make sure your config does not
-  carry a <code>0.0.0.0</code> value.</li>
+  emits on this bus, so it carries the same authority. <code>gui_websocket.host</code> is <code>0.0.0.0</code>
+  (all interfaces) in the stable <code>ovos-config</code> 2.1.1, and <code>127.0.0.1</code> from 2.3.8a2. The
+  value <code>0.0.0.0</code> exposes that unauthenticated socket to the whole network. Set
+  <code>127.0.0.1</code> in your configuration unless a remote display needs the socket.</li>
 </ul>
 <p>See <a href="../privacy-security/">Privacy &amp; Security</a> for the full trust model.</p>
 </div>

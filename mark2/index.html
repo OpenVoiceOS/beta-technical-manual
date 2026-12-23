@@ -1731,12 +1731,22 @@ OVOS experience:</p>
 <ul>
 <li>The standard <a href="../architecture-overview/">core services</a> run exactly as on any other device.
   There is no Mark 2 fork of <code>ovos-core</code>.</li>
-<li>The screen is driven by the <a href="../gui-service/">GUI service</a> feeding the
+<li>
+<p>The screen is driven by the <a href="../gui-service/">GUI service</a> feeding the
   <strong><a href="../ovos-shell/"><code>ovos-shell</code></a></strong> Qt5/<a href="../qt5-gui/">Kirigami</a> application. The
   <a href="../ovos-installer/">ovos-installer</a> installs <code>ovos-shell</code> on Mark 2 devices so they keep a
-  screen until the <a href="../gui-adapters/">GUI rework</a> replacement lands.</li>
-<li>The microphone is read through the <strong><code>ovos-microphone-plugin-sounddevice</code></strong> plugin (the
-  installer tunes its block size and latency for the SJ201), <em>not</em> an ALSA/i2c helper.</li>
+  screen until the <a href="../gui-adapters/">GUI rework</a> replacement lands.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>ovos-gui</code> 1.6.0a1 or later, this screen uses the adapter
+<code>ovos-legacy-mycroft-gui-plugin</code>. See
+<a href="../gui-status/#a-mark-2-on-the-alpha-channel">A Mark 2 on the alpha channel</a>.</p>
+</div>
+</li>
+<li>
+<p>The microphone is read through the <strong><code>ovos-microphone-plugin-sounddevice</code></strong> plugin (the
+  installer tunes its block size and latency for the SJ201), <em>not</em> an ALSA/i2c helper.</p>
+</li>
 </ul>
 <hr />
 <h2 id="what-the-ovos-installer-does-for-the-mark-2">What the ovos-installer does for the Mark 2<a class="headerlink" href="#what-the-ovos-installer-does-for-the-mark-2" title="Permanent link">&para;</a></h2>

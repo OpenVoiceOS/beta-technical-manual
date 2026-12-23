@@ -1314,6 +1314,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-mark-2-on-the-alpha-channel" class="md-nav__link">
+    <span class="md-ellipsis">
+      A Mark 2 on the alpha channel
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tracked-rework" class="md-nav__link">
     <span class="md-ellipsis">
       Tracked rework
@@ -1841,6 +1850,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-mark-2-on-the-alpha-channel" class="md-nav__link">
+    <span class="md-ellipsis">
+      A Mark 2 on the alpha channel
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tracked-rework" class="md-nav__link">
     <span class="md-ellipsis">
       Tracked rework
@@ -1882,7 +1900,7 @@
 <p>OVOS is voice-first, but some devices (notably the <strong>Mark 2</strong>) also have a screen.
 The screen software that exists is old, deprecated, and best described as
 "just barely working". It stays alive only so existing Mark 2 devices don't go dark. A
-ground-up replacement is in design, and it is not usable.
+ground-up replacement is in the alpha releases.
 Every other GUI page links here for the state of GUI on OVOS.</p>
 </div>
 <h2 id="the-honest-verdict">The honest verdict<a class="headerlink" href="#the-honest-verdict" title="Permanent link">&para;</a></h2>
@@ -1893,39 +1911,105 @@ runs is the <strong>legacy Qt5 stack</strong>: <a href="../ovos-shell/"><code>ov
 updates) and treated as <strong>broken</strong>, in the sense that no active development happens
 on it. It stays around solely so devices that already have it (Mark 2s shipped via the
 <a href="../ovos-installer/"><code>ovos-installer</code></a>) keep a working screen.</p>
-<p>A ground-up replacement, the <strong>GUI adapter rework</strong>, formalized as spec
-<strong>OVOS-GUI-1</strong>, fixes this. The <code>ovos-gui</code> part is merged to <code>dev</code> and ships in the
-<code>ovos-gui</code> 1.6.0a1 alpha. That alpha fails at import, because it imports
-<code>OVOSGUIAdapterFactory</code> from <code>ovos-plugin-manager</code>, and no release of that package
-contains it (<a href="https://github.com/OpenVoiceOS/ovos-gui/issues/145">ovos-gui#145</a>). The OPM
-base class is not merged. The legacy adapter subclasses that base class, and its
-<code>session_id</code> conformance is not merged. No stable release contains the rework, so do not
-plan a product around it. See
+<p>A ground-up replacement, the <strong>GUI adapter rework</strong>, follows the spec <strong>OVOS-GUI-1</strong>. No stable
+release contains the rework, so do not plan a product around it. See
 <a href="../gui-adapters/">GUI Adapter Plugins</a> for the technical design.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The service of the rework runs in the alpha releases: <code>ovos-gui</code> 1.6.1a1 and later start, load
+adapters and send display events to them. Neither OVOS adapter is on PyPI.</p>
+</div>
 <h2 id="practical-recommendation">Practical recommendation<a class="headerlink" href="#practical-recommendation" title="Permanent link">&para;</a></h2>
 <p>If you are shipping a device with a screen:</p>
 <ul>
 <li>Voice must remain the primary interface. Treat any screen as a bonus, never a
   requirement, since the display stack can vanish or be swapped without warning.</li>
-<li>If you need a screen, use the legacy Mark 2 path: <code>ovos-shell</code> +
+<li>If you need a screen, use the legacy path: <code>ovos-shell</code> +
   <code>mycroft-gui-qt5</code>, installed automatically by the <a href="../ovos-installer/"><code>ovos-installer</code></a>.
   Do not invest in new QML pages against this stack — it will not gain new capability.</li>
-<li>Do not build against the adapter/rework APIs; they are unreleased and their
-  shape can change before release.</li>
+<li>Do not ship a product on the adapter/rework APIs. They are in alpha releases only, and their
+  shape can change before a stable release. To try them, write an adapter as
+  <a href="../gui-adapters/#writing-a-custom-adapter">GUI Adapter Plugins</a> shows.</li>
 <li>If a screen is not a hard requirement, skip the GUI entirely. OVOS works fully
   voice-only, and this sidesteps the whole legacy/rework transition.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>ovos-gui</code> 1.6.0a1 or later, a Qt screen uses the adapter
+<code>ovos-legacy-mycroft-gui-plugin</code>. See
+<a href="#a-mark-2-on-the-alpha-channel">A Mark 2 on the alpha channel</a>.</p>
+</div>
+<h2 id="a-mark-2-on-the-alpha-channel">A Mark 2 on the alpha channel<a class="headerlink" href="#a-mark-2-on-the-alpha-channel" title="Permanent link">&para;</a></h2>
+<p>The stable <code>ovos-gui</code> release has the Qt WebSocket server built in.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <a href="../ovos-installer/"><code>ovos-installer</code></a> puts a Mark 2 on the alpha channel, where <code>ovos-gui</code>
+is version 1.6.x. This <code>ovos-gui</code> keeps the display state and sends each display event to
+the installed <a href="../gui-adapters/">adapter plugins</a>. It has no display server: the code for
+each display type is in an adapter. Voice does not depend on a display.</p>
+<p>To show the installed version on the device, run this command:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>~/.venvs/ovos/bin/pip<span class="w"> </span>show<span class="w"> </span>ovos-gui
+</span></code></pre></div>
+<p><code>ovos-gui</code> versions below 1.6 have the Qt WebSocket server built in. This command installs
+the newest of these versions. An installer run can install 1.6.x again.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>~/.venvs/ovos/bin/pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-gui&lt;1.6&quot;</span>
+</span></code></pre></div>
+<p>From <code>ovos-gui</code> 1.6.0a1, the Qt screen uses the adapter <code>ovos-legacy-mycroft-gui-plugin</code>.
+This adapter has the WebSocket server on port 18181 that <code>ovos-shell</code> connects to, and the
+<code>HomescreenManager</code>. The adapter has no PyPI release. Install the <code>dev</code> branch of its
+<a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin">source repository</a> into the
+environment of <code>ovos-gui</code> (<code>~/.venvs/ovos</code>). The default branch, <code>master</code>, requires
+<code>ovos-plugin-manager&lt;3.0.0</code>, so do not install it. Also install the <code>ovos-date-parser</code> package,
+which the adapter imports.</p>
+<p>After you change the packages, restart OVOS:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
+</span></code></pre></div>
+<p>With the adapter installed, the log of the GUI service shows
+<code>Loaded GUI adapter plugin: ovos-legacy-mycroft-gui</code>.</p>
+<p>The adapter sends page addresses such as <code>SYSTEM:Text.qml</code>. The Qt client must be a version
+that resolves them. See <a href="../gui-adapters/#built-in-adapters">Built-in adapters</a>.</p>
+</div>
 <h2 id="tracked-rework">Tracked rework<a class="headerlink" href="#tracked-rework" title="Permanent link">&para;</a></h2>
-<p>The GUI adapter rework spans several repositories. The rework is not usable until the
-base class and the router ship:</p>
-<ul>
-<li><a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/pull/377">ovos-plugin-manager#377</a>: <code>AbstractGUIPlugin</code> base class (open)</li>
-<li><a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/pull/475">ovos-plugin-manager#475</a>: GUI-1 adapter hooks (open)</li>
-<li><a href="https://github.com/OpenVoiceOS/ovos-gui/issues/145">ovos-gui#145</a>: <code>ovos-gui</code> 1.6.0a1 imports <code>OVOSGUIAdapterFactory</code>, which no <code>ovos-plugin-manager</code> contains (open)</li>
-<li><a href="https://github.com/OpenVoiceOS/ovos-gui/pull/112">ovos-gui#112</a>: adapter/template rework (merged, in alphas)</li>
-<li><a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/238">ovos-bus-client#238</a>: GUI-1-conformant wire shapes (merged)</li>
-<li><a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/pull/3">ovos-legacy-mycroft-gui-plugin#3</a>: legacy adapter conforming to the session_id-only contract (open)</li>
-</ul>
+<p>No stable release contains the GUI adapter rework.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>What is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Router (<code>ovos-gui</code>)</td>
+<td>In the alphas from 1.6.0a1</td>
+<td>A stable release</td>
+</tr>
+<tr>
+<td>Base class and loader (<code>ovos-plugin-manager</code>)</td>
+<td>In the alphas from 3.3.0a1</td>
+<td>A stable release, and a handler for the <code>SYSTEM_input</code> template</td>
+</tr>
+<tr>
+<td>Template API (<code>ovos-gui-api-client</code>)</td>
+<td>Stable from 0.1.0</td>
+<td>Skills do not use it by default. See <a href="../skill-gui/">GUI Skills</a></td>
+</tr>
+<tr>
+<td>Qt adapter (<code>ovos-legacy-mycroft-gui-plugin</code>)</td>
+<td>Source only</td>
+<td>A PyPI release, <a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/10">the <code>ovos-date-parser</code> dependency</a>, and a Qt client that can find the pages of the adapter</td>
+</tr>
+<tr>
+<td>ag-ui adapter (<code>ovos-gui-plugin-ag-ui</code>) for browser frontends</td>
+<td>Not public</td>
+<td>A public source and a PyPI release</td>
+</tr>
+</tbody>
+</table>
+</div>
 <h2 id="gui-generations-at-a-glance">GUI generations at a glance<a class="headerlink" href="#gui-generations-at-a-glance" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1939,7 +2023,7 @@ base class and the router ship:</p>
 <tbody>
 <tr>
 <td>Legacy GUI service</td>
-<td>Deprecated, only thing that runs</td>
+<td>Deprecated, the one in stable releases</td>
 <td>The <code>ovos-gui</code> daemon that tracks GUI state and speaks the legacy protocol</td>
 <td><a href="../gui-service/">GUI Service</a></td>
 </tr>
@@ -1975,7 +2059,7 @@ base class and the router ship:</p>
 </tr>
 <tr>
 <td>Adapter rework (OVOS-GUI-1)</td>
-<td>Not in a stable release</td>
+<td>Alpha releases only, no adapter on PyPI</td>
 <td>Planned replacement: skills declare <code>SYSTEM_*</code> templates, interchangeable render backends draw them</td>
 <td><a href="../gui-adapters/">GUI Adapter Plugins</a></td>
 </tr>

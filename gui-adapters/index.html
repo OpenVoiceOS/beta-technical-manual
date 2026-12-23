@@ -1237,6 +1237,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#supporting-system_input" class="md-nav__link">
+    <span class="md-ellipsis">
+      Supporting SYSTEM_input
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#connection-status" class="md-nav__link">
     <span class="md-ellipsis">
       Connection status
@@ -1265,6 +1274,21 @@
       Writing a custom adapter
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Writing a custom adapter">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#running-the-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      Running the adapter
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1593,6 +1617,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#supporting-system_input" class="md-nav__link">
+    <span class="md-ellipsis">
+      Supporting SYSTEM_input
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#connection-status" class="md-nav__link">
     <span class="md-ellipsis">
       Connection status
@@ -1621,6 +1654,21 @@
       Writing a custom adapter
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Writing a custom adapter">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#running-the-adapter" class="md-nav__link">
+    <span class="md-ellipsis">
+      Running the adapter
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1663,53 +1711,70 @@
 <h1 id="gui-adapter-plugins">GUI Adapter Plugins<a class="headerlink" href="#gui-adapter-plugins" title="Permanent link">&para;</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>For developers: the <strong>unfinished</strong> design for how OVOS draws things on a screen, the planned replacement for the deprecated GUI. The idea: instead of OVOS talking to one kind of screen directly, it sends a generic "show this weather card" message. Small plugins called <strong>adapters</strong> translate that into whatever the actual display is (a touchscreen, a web browser, even a terminal). Several adapters can run at once, so the same content shows on multiple screens. It is work in progress, not the everyday path. See the <a href="../gui-protocol/">GUI Protocol</a> for the legacy screen and the <a href="../glossary/">Glossary</a> for terms.</p>
+<p>For developers: the prerelease design for how OVOS draws things on a screen, the planned replacement for the deprecated GUI. The idea: instead of OVOS talking to one kind of screen directly, it sends a generic "show this weather card" message. Small plugins called <strong>adapters</strong> translate that into whatever the actual display is (a touchscreen, a web browser, even a terminal). Several adapters can run at once, so the same content shows on multiple screens. No stable release contains it. See the <a href="../gui-protocol/">GUI Protocol</a> for the legacy screen and the <a href="../glossary/">Glossary</a> for terms.</p>
 </div>
 <div class="admonition warning">
-<p class="admonition-title">The adapter base class is not released, so the router does not run</p>
-<p>The adapter design is the <strong>in-progress replacement</strong> for the deprecated
-<a href="../gui-service/">legacy GUI</a>. None of it runs on any install. Until it
-ships, there is no generally usable OVOS GUI. <strong>Mark 2</strong> devices keep a screen via the
-legacy stack that the <a href="../ovos-installer/"><code>ovos-installer</code></a> sets up. The pieces are at
-different stages:</p>
-<ul>
-<li><code>ovos-gui-api-client</code>: a template-based <code>GUIInterface</code> exists and works.</li>
-<li><code>ovos-legacy-mycroft-gui-plugin</code> and <code>ovos-gui-plugin-ag-ui</code> implement the
-  adapter-side contract described below (an <code>AbstractGUIPlugin</code> subclass registered under
-  <code>opm.gui_adapter</code>). But that base class does not exist in any released
-  <code>ovos-plugin-manager</code>.</li>
-<li><code>ovos-gui</code> 1.6.0a1 contains the router. It imports <code>OVOSGUIAdapterFactory</code> from
-  <code>ovos-plugin-manager</code>, and no release of that package contains it, so the service fails at
-  import (<a href="https://github.com/OpenVoiceOS/ovos-gui/issues/145">ovos-gui#145</a>).</li>
-<li>The formal contract is specified by
-  <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1</a>, an
-  <a href="../architecture-specs/">architecture spec</a>. The spec deliberately leaves the exact
-  entry-point group name and method signatures <strong>non-normative</strong>. It gives them only as an
-  illustrative example. The names below (<code>AbstractGUIPlugin</code>, <code>handle_show_*</code>,
-  <code>opm.gui_adapter</code>) are what the real adapter plugins linked above
-  standardized on. That is why the examples below use them.</li>
-</ul>
-<p>Per OVOS-GUI-1, the sole per-event routing key for the adapter contract is <strong><code>session_id</code></strong>.
-There is no separate site/room/location dimension. A shared/multi-room screen is expressed
-by its clients sharing one <code>session_id</code>. The <code>ovos-gui-plugin-ag-ui</code> adapter follows
-this convention (every <code>handle_show_*</code> / lifecycle signature takes <code>session_id: str = "default"</code>).</p>
+<p class="admonition-title">Alpha channel only</p>
+<p>The router, the adapter base class and the adapter loader are in alpha releases only. The
+router runs there, and it loads each installed adapter. For a Qt screen, the adapter is
+<code>ovos-legacy-mycroft-gui-plugin</code> (see <a href="#built-in-adapters">Built-in adapters</a>).</p>
+<p>A stable install has the <a href="../gui-service/">legacy GUI</a>. There is no generally usable OVOS GUI.
+For the screen of a <strong>Mark 2</strong>, see <a href="../gui-status/">Screens on OVOS</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Package</th>
+<th>First release</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Router</td>
+<td><code>ovos-gui</code></td>
+<td>1.6.0a1. Use 1.6.1a1 or later: these versions always install a plugin manager that has the loader</td>
+</tr>
+<tr>
+<td><code>AbstractGUIPlugin</code> and <code>OVOSGUIAdapterFactory</code></td>
+<td><code>ovos-plugin-manager</code></td>
+<td>3.3.0a1</td>
+</tr>
+<tr>
+<td>Template-based <code>GUIInterface</code> for applications</td>
+<td><code>ovos-gui-api-client</code></td>
+<td>0.1.0 is the first stable release</td>
+</tr>
+<tr>
+<td>Qt adapter</td>
+<td><code>ovos-legacy-mycroft-gui-plugin</code></td>
+<td>None</td>
+</tr>
+<tr>
+<td>ag-ui adapter</td>
+<td><code>ovos-gui-plugin-ag-ui</code></td>
+<td>None, and the source is not public</td>
+</tr>
+</tbody>
+</table>
+</div>
 <div class="admonition note">
-<p class="admonition-title">The legacy adapter routes on <code>site_id</code> (in flux)</p>
-<p>The shipped <code>ovos-legacy-mycroft-gui-plugin</code> does <strong>not</strong> follow the <code>session_id</code>
-contract. Every <code>handle_show_*</code> and lifecycle method takes <code>site_id: str = "default"</code>
-instead (<code>ovos_legacy_mycroft_gui/__init__.py</code>), and its websocket layer routes on
-<code>site_id</code> (<code>send_to_clients_for_site(site_id)</code>). The Qt6 client rework branch
-(<code>mycroft-gui-qt6</code>) likewise ships a separate <strong><code>site_id</code></strong> dimension (<code>--site-id</code>
-flag, <code>MYCROFT_SITE_ID</code> env var) for multi-site setups. So at both the <em>legacy adapter</em>
-and <em>client</em> layers, site_id remains, even though the OVOS-GUI-1 <em>adapter contract</em>
-collapses routing to <code>session_id</code>.</p>
+<p class="admonition-title">Formal specification</p>
+<p><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1</a>, an
+<a href="../architecture-specs/">architecture spec</a>, defines the behavior of adapters. It does not
+fix the entry-point group name or the method signatures. The names on this page
+(<code>opm.gui_adapter</code>, <code>AbstractGUIPlugin</code>, <code>handle_show_*</code>) come from <code>ovos-plugin-manager</code>.</p>
+<p>The only routing key is <strong><code>session_id</code></strong>. There is no separate site, room or location key.
+Clients that show the same content share one <code>session_id</code>.</p>
 </div>
-</div>
-<p>In the rework, <code>ovos-gui</code> does not render or talk to Qt clients directly. It becomes a
-router that dispatches each display event to every installed <strong>GUI adapter plugin</strong>. Each
+<p>In the rework, <code>ovos-gui</code> does not render or talk to Qt clients directly, and it runs no
+WebSocket server. It is a router that dispatches each display event to every installed <strong>GUI adapter plugin</strong>. Each
 adapter translates template events into whatever protocol it needs (Qt WebSocket,
 HTTP+SSE, curses, and more). Multiple adapters can run at once, so output can reach several
-display types at the same time.</p>
+display types at the same time. With no adapter installed, the service runs and shows nothing.
+An adapter that fails to load is logged and skipped.</p>
+<p>Each skill has one <strong>namespace</strong>, named after its <code>skill_id</code>, with its data and its pages. Each
+session has a stack of namespaces, and the top one shows. By default, a namespace leaves the
+stack 30 seconds after its last page request.</p>
 <div class="admonition info">
 <p class="admonition-title">Adapters can add their own extra functionality (optional)</p>
 <p>Beyond rendering the standard display templates, a GUI adapter plugin <strong>may define its own
@@ -1726,19 +1791,22 @@ by whichever adapter(s) are installed.</p>
 </span></code></pre></div>
 <p>The class extends <code>AbstractGUIPlugin</code> from <code>ovos_plugin_manager.templates.gui</code>.</p>
 <h2 id="abstractguiplugin"><code>AbstractGUIPlugin</code><a class="headerlink" href="#abstractguiplugin" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># NOTE: this import fails — AbstractGUIPlugin does not exist in any released</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="c1"># ovos-plugin-manager (see the warning above). This is a forward-looking example.</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.gui</span> <span class="kn">import</span> <span class="n">AbstractGUIPlugin</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">class</span> <span class="nc">MyGUIPlugin</span><span class="p">(</span><span class="n">AbstractGUIPlugin</span><span class="p">):</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">bus</span><span class="p">)</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="c1"># start your server / rendering pipeline here</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># needs ovos-plugin-manager 3.3.0a1 or later</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.gui</span> <span class="kn">import</span> <span class="n">AbstractGUIPlugin</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">class</span> <span class="nc">MyGUIPlugin</span><span class="p">(</span><span class="n">AbstractGUIPlugin</span><span class="p">):</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">bus</span><span class="p">)</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>        <span class="c1"># start your server / rendering pipeline here</span>
 </span></code></pre></div>
 <h3 id="template-handlers">Template handlers<a class="headerlink" href="#template-handlers" title="Permanent link">&para;</a></h3>
 <p>Override any of the following methods to render a template. Each receives <code>skill_id: str</code>
 (the namespace), <code>data: dict</code> (current session data), and <code>session_id: str</code> (the routing
-id, default <code>"default"</code>). All default to no-ops, so partial implementations are valid.</p>
+id, default <code>"default"</code>). All default to no-ops, so partial implementations are valid.
+The table shows the main data keys. A key can be absent, so read it with <code>data.get()</code>. When a
+handler raises an exception, the base class logs it and the page does not show.
+<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md#34-catalogue">OVOS-GUI-1 §3.4</a> has the full
+list.</p>
 <table>
 <thead>
 <tr>
@@ -1748,11 +1816,6 @@ id, default <code>"default"</code>). All default to no-ops, so partial implement
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><code>handle_show_input</code></td>
-<td><code>SYSTEM_input</code></td>
-<td><code>prompt</code>, <code>placeholder</code>, <code>secret</code></td>
-</tr>
 <tr>
 <td><code>handle_show_loading</code></td>
 <td><code>SYSTEM_loading</code></td>
@@ -1821,7 +1884,7 @@ id, default <code>"default"</code>). All default to no-ops, so partial implement
 <tr>
 <td><code>handle_show_media_player</code></td>
 <td><code>SYSTEM_media_player</code></td>
-<td>media fields</td>
+<td><code>ocp_title</code>, <code>ocp_artist</code>, <code>ocp_playback_state</code>, <code>ocp_playlist</code>. <code>show_media_player()</code> of <code>ovos-gui-api-client</code> sends these names. The spec names the same values with the prefix <code>media_</code></td>
 </tr>
 <tr>
 <td><code>handle_show_clock</code></td>
@@ -1859,26 +1922,24 @@ id, default <code>"default"</code>). All default to no-ops, so partial implement
 <td><code>sleeping</code></td>
 </tr>
 <tr>
-<td><code>handle_show_ocp_now_playing</code></td>
-<td><code>SYSTEM_ocp_now_playing</code></td>
-<td>media fields</td>
-</tr>
-<tr>
-<td><code>handle_show_ocp_search</code></td>
-<td><code>SYSTEM_ocp_search</code></td>
-<td>search-result fields</td>
-</tr>
-<tr>
-<td><code>handle_show_ocp_playlist</code></td>
-<td><code>SYSTEM_ocp_playlist</code></td>
-<td>playlist fields</td>
+<td><code>handle_show_idle</code></td>
+<td><code>SYSTEM_idle</code></td>
+<td>none</td>
 </tr>
 </tbody>
 </table>
-<p><code>SYSTEM_idle</code> is not in OVOS-GUI-1: the spec forbids an application resting screen (§6.9), and the session's idle state reaches the adapter through <code>on_idle(session_id)</code>. The three <code>SYSTEM_ocp_*</code> rows are a <strong>legacy-adapter extension</strong>, not part of OVOS-GUI-1's
-closed vocabulary of 22 templates (see <a href="../gui-service/">GUI Service</a>): the legacy
-mycroft-gui adapter implements them, the ag-ui adapter implements 22 templates (with <code>SYSTEM_idle</code> and without <code>SYSTEM_input</code>), and a
-spec-conformant adapter is not required to handle them.</p>
+<p>The base class, from <code>ovos-plugin-manager</code> 3.3.0a1, differs from the 22 templates of OVOS-GUI-1 in
+two places:</p>
+<ul>
+<li><strong><code>SYSTEM_input</code> has no handler.</strong> The base class logs <code>unknown template 'SYSTEM_input'</code> and
+  drops the request. A <code>handle_show_input</code> method in your adapter is not called. See
+  <a href="#supporting-system_input">Supporting <code>SYSTEM_input</code></a>.</li>
+<li><strong><code>SYSTEM_idle</code> has a handler, but it is not in the spec.</strong> The spec forbids a resting screen
+  that an application supplies (§6.9). Use <code>on_idle</code> to show the resting display.</li>
+</ul>
+<p>The Qt adapter also has methods for <code>SYSTEM_ocp_now_playing</code>, <code>SYSTEM_ocp_search</code> and
+<code>SYSTEM_ocp_playlist</code>. These names are not in the spec or in the base class, so the router
+cannot reach the methods. <code>SYSTEM_media_player</code> is the media template.</p>
 <h3 id="lifecycle-hooks">Lifecycle hooks<a class="headerlink" href="#lifecycle-hooks" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">def</span> <span class="nf">on_namespace_activated</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">skill_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;default&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Called when a namespace moves to the top of the display stack.&quot;&quot;&quot;</span>
@@ -1886,8 +1947,8 @@ spec-conformant adapter is not required to handle them.</p>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">def</span> <span class="nf">on_namespace_deactivated</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">skill_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;default&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Called when a namespace is removed from the display stack.&quot;&quot;&quot;</span>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="k">def</span> <span class="nf">on_idle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Called when the display returns to the idle/resting state.&quot;&quot;&quot;</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="k">def</span> <span class="nf">on_idle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;default&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Called when the display stack of a session becomes empty.&quot;&quot;&quot;</span>
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="k">def</span> <span class="nf">on_session_update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">skill_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;default&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 </span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Called whenever skill session data changes (e.g. gui[&#39;key&#39;] = value).&quot;&quot;&quot;</span>
@@ -1895,28 +1956,59 @@ spec-conformant adapter is not required to handle them.</p>
 </span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="k">def</span> <span class="nf">on_status_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">event_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;default&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 </span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Called for system status events (wakeword, utterance handled, etc.).&quot;&quot;&quot;</span>
 </span></code></pre></div>
+<p>A data change does not call the template handler again. To redraw a page, use
+<code>on_session_update</code>. The router calls it before the first page request too.</p>
+<p>The router calls handlers and hooks one after the other, so a slow one delays all adapters. Do
+not wait for a user, a network or a disk in them. Use a thread.</p>
+<p>From <code>ovos-plugin-manager</code> 3.3.0a1, <code>on_idle</code> of the base class takes no <code>session_id</code>. The router
+reads the signature of your method: it passes the <code>session_id</code> when your method accepts one.</p>
 <h3 id="dispatch">Dispatch<a class="headerlink" href="#dispatch" title="Permanent link">&para;</a></h3>
-<p>The router calls one hook per page. A <code>SYSTEM_*</code> first page goes to
-<code>dispatch_template(page, namespace, data, session_id)</code>, and any other first page goes to
-<code>on_legacy_page(namespace, page, data, session_id)</code>. The base class maps each template name in
-<code>dispatch_template</code> to the matching <code>handle_show_*</code> method. The naming convention <code>handle_show_&lt;template suffix&gt;</code> is fixed
-by the adapter plugins that implement this contract. An adapter overrides only the
-individual <code>handle_show_*</code> methods it cares about. Unimplemented ones default to no-ops.</p>
+<p>A <code>gui.page.show</code> request holds a list of page names and the index of the active one. The router
+calls one hook for each request. The first name selects the hook, and the hook gets the active
+page:</p>
+<ul>
+<li>The first name starts with <code>SYSTEM_</code>: <code>dispatch_template(page, namespace, data, session_id)</code>.</li>
+<li>Any other first name: <code>on_legacy_page(namespace, page, data, session_id)</code>.</li>
+</ul>
+<p>The base class maps each template name in
+<code>dispatch_template</code> to the matching <code>handle_show_*</code> method. An adapter overrides only the
+<code>handle_show_*</code> methods that it needs.</p>
+<p><code>on_legacy_page</code> is optional, and the base class does not have it. The router skips an adapter
+that does not define it, so a custom <code>.qml</code> page shows nothing there.</p>
+<p>When a hook also accepts <code>index</code> and <code>page_count</code>, the router passes the position of the active
+page and the number of pages. When a hook does not, the router logs <code>takes no index or page_count</code>
+once. That line is not an error.</p>
+<h3 id="supporting-system_input">Supporting <code>SYSTEM_input</code><a class="headerlink" href="#supporting-system_input" title="Permanent link">&para;</a></h3>
+<p>Override <code>dispatch_template</code> and pass all other templates to the base class. The
+<code>show_input_box()</code> method of a skill sends the older name <code>SYSTEM_InputBox</code>, with the prompt in
+<code>title</code>. This adapter accepts both names:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.gui</span> <span class="kn">import</span> <span class="n">AbstractGUIPlugin</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="k">class</span> <span class="nc">InputGUIPlugin</span><span class="p">(</span><span class="n">AbstractGUIPlugin</span><span class="p">):</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="k">def</span> <span class="nf">dispatch_template</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">template</span><span class="p">,</span> <span class="n">skill_id</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">session_id</span><span class="o">=</span><span class="s2">&quot;default&quot;</span><span class="p">):</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>        <span class="k">if</span> <span class="n">template</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;SYSTEM_input&quot;</span><span class="p">,</span> <span class="s2">&quot;SYSTEM_InputBox&quot;</span><span class="p">):</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>            <span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;prompt&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;title&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">),</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>                  <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;placeholder&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">),</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>        <span class="k">else</span><span class="p">:</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>            <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">dispatch_template</span><span class="p">(</span><span class="n">template</span><span class="p">,</span> <span class="n">skill_id</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">session_id</span><span class="p">)</span>
+</span></code></pre></div>
+<p>The data keys of <code>SYSTEM_input</code> are <code>prompt</code>, <code>placeholder</code> and <code>secret</code>. The spec returns the
+answer of the user in a <code>gui.interaction</code> message
+(<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md#72-interaction-events">OVOS-GUI-1 §7.2</a>).</p>
 <h3 id="connection-status">Connection status<a class="headerlink" href="#connection-status" title="Permanent link">&para;</a></h3>
-<p>The legacy <a href="../gui-protocol/"><code>gui.status.request</code></a> bus message exists and answers
-whether any display is connected. An adapter is expected to optionally provide an
-<code>any_client_connected() -&gt; bool</code> method, so a future router can fold it into that response. The
-legacy adapter ships a concrete module-level <code>any_client_connected()</code>
-(<code>ovos_legacy_mycroft_gui/websocket.py</code>) as a reference implementation. Since the base class is not released, treat the exact hook-up (duck-typing or otherwise) as illustrative:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">def</span> <span class="nf">any_client_connected</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_my_connected_clients</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span>
+<p>The <code>gui.status.request</code> bus message asks if a display is connected. The router
+answers <code>true</code> when <code>any_client_connected()</code> of at least one adapter returns <code>True</code>. The method is
+optional, and the base class does not have it. Without the method, an adapter counts as not
+connected:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">def</span> <span class="nf">any_client_connected</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_my_connected_clients</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span>
 </span></code></pre></div>
 <h2 id="built-in-adapters">Built-in adapters<a class="headerlink" href="#built-in-adapters" title="Permanent link">&para;</a></h2>
+<p>Neither OVOS adapter is on PyPI.</p>
 <table>
 <thead>
 <tr>
 <th>Repo</th>
-<th>PyPI release</th>
 <th>Entry-point name</th>
 <th>Class</th>
 <th>Description</th>
@@ -1924,24 +2016,68 @@ legacy adapter ships a concrete module-level <code>any_client_connected()</code>
 </thead>
 <tbody>
 <tr>
-<td><code>ovos-legacy-mycroft-gui-plugin</code></td>
-<td>not on PyPI</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin"><code>ovos-legacy-mycroft-gui-plugin</code></a></td>
 <td><code>ovos-legacy-mycroft-gui</code></td>
 <td><code>LegacyMycoftGuiPlugin</code></td>
 <td>Tornado WebSocket to Qt / mycroft-gui clients, also runs <code>HomescreenManager</code></td>
 </tr>
 <tr>
 <td><code>ovos-gui-plugin-ag-ui</code></td>
-<td>not on PyPI</td>
 <td><code>ovos-gui-plugin-ag-ui</code></td>
 <td><code>AgUiGuiPlugin</code></td>
-<td>ag-ui protocol adapter: renders GUI state/template events as ag-ui SSE events for ag-ui / CopilotKit frontends</td>
+<td>Sends the pages to browser frontends with the ag-ui protocol. The source is not public</td>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>To use the Qt adapter, install the <code>dev</code> branch of its
+<a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin">source repository</a> into the
+environment of <code>ovos-gui</code>, with the <code>ovos-date-parser</code> package that it imports.</p>
+<p>The <code>gui</code> extra of <code>ovos-gui</code> names the Qt adapter, which has no PyPI release. Thus
+<code>pip install --pre "ovos-gui[gui]"</code> installs <code>ovos-gui</code> 1.5.4a1, which has no router. Install
+<code>ovos-gui</code> without the extra.</p>
+</div>
+<p>The Qt adapter on its <code>dev</code> branch needs the <code>ovos-date-parser</code> package beside it. Its known
+limits are:</p>
+<table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>It sends page addresses such as <code>SYSTEM:Text.qml</code>. The default branches of <code>mycroft-gui-qt5</code>, <code>mycroft-gui-qt6</code> and <code>ovos-shell</code> have no code for them</td>
+<td>These clients cannot find the page</td>
+</tr>
+<tr>
+<td>It does not declare <code>ovos-date-parser</code> (<a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/10">issue 10</a>)</td>
+<td>Without that package, the router logs an error and runs with no display</td>
+</tr>
+<tr>
+<td>Its default branch, <code>master</code>, requires <code>ovos-plugin-manager&lt;3.0.0</code></td>
+<td>That branch cannot be installed beside <code>ovos-gui</code> 1.6.1a1 or later</td>
+</tr>
+<tr>
+<td>It has no <code>any_client_connected</code> method (<a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/11">issue 11</a>)</td>
+<td><code>gui.status.request</code> answers <code>false</code> with a client connected</td>
+</tr>
+</tbody>
+</table>
+<p>The Qt adapter keeps one display stack for all its clients. Each satellite runs its own
+<code>ovos-gui</code>.</p>
+<div class="admonition note">
+<p class="admonition-title">The Qt adapter calls the routing key <code>site_id</code></p>
+<p>The methods of <code>ovos-legacy-mycroft-gui-plugin</code> take <code>site_id</code> where the base class takes
+<code>session_id</code>. The router passes the value by position, so the adapter gets the <code>session_id</code>.
+A Qt client selects its session with the <code>site_id</code> field of its <code>mycroft.gui.connected</code>
+message. The default is <code>"default"</code>.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title"><code>pyhtmx-gui-client</code> is a client, not an adapter</p>
-<p>The <code>pyhtmx-gui-client</code> repo (PyPI <code>ovos-pyhtmx-gui-client</code>, console script <code>pyhtmx-gui</code>)
+<p>The <code>pyhtmx-gui-client</code> repo (not on PyPI, console script <code>pyhtmx-gui</code>)
 is <strong>not</strong> a GUI adapter plugin. It ships no <code>AbstractGUIPlugin</code> subclass and no
 <code>opm.gui_adapter</code> entry point. It is a standalone FastAPI/uvicorn GUI <em>client</em> whose
 <code>GUIClient</code> connects as a WebSocket client to the legacy <code>ovos-gui</code> protocol
@@ -1950,65 +2086,127 @@ mycroft-gui Qt client. It belongs to the legacy websocket-client path, not the a
 architecture described here.</p>
 </div>
 <h2 id="writing-a-custom-adapter">Writing a custom adapter<a class="headerlink" href="#writing-a-custom-adapter" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.gui</span> <span class="kn">import</span> <span class="n">AbstractGUIPlugin</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">class</span> <span class="nc">TerminalGUIPlugin</span><span class="p">(</span><span class="n">AbstractGUIPlugin</span><span class="p">):</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Render OVOS GUI templates in the terminal.&quot;&quot;&quot;</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">bus</span><span class="p">)</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="k">def</span> <span class="nf">handle_show_text</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">skill_id</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">session_id</span><span class="o">=</span><span class="s2">&quot;default&quot;</span><span class="p">):</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;title&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">))</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;text&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">))</span>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    <span class="k">def</span> <span class="nf">handle_show_weather</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">skill_id</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">session_id</span><span class="o">=</span><span class="s2">&quot;default&quot;</span><span class="p">):</span>
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;location&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">),</span>
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>              <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">data</span><span class="p">[</span><span class="s1">&#39;current_temp&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">° — </span><span class="si">{</span><span class="n">data</span><span class="p">[</span><span class="s1">&#39;condition&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<p>This adapter prints text and weather to the terminal of the GUI service. Put it in
+<code>my_package/__init__.py</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.gui</span> <span class="kn">import</span> <span class="n">AbstractGUIPlugin</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">class</span> <span class="nc">TerminalGUIPlugin</span><span class="p">(</span><span class="n">AbstractGUIPlugin</span><span class="p">):</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Render OVOS GUI templates in the terminal.&quot;&quot;&quot;</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="k">def</span> <span class="nf">handle_show_text</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">skill_id</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">session_id</span><span class="o">=</span><span class="s2">&quot;default&quot;</span><span class="p">):</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;title&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">),</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;text&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">),</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="k">def</span> <span class="nf">handle_show_weather</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">skill_id</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">session_id</span><span class="o">=</span><span class="s2">&quot;default&quot;</span><span class="p">):</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;location&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">),</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;current_temp&quot;</span><span class="p">,</span> <span class="s2">&quot;?&quot;</span><span class="p">),</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>              <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;condition&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">),</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>    <span class="k">def</span> <span class="nf">on_idle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session_id</span><span class="o">=</span><span class="s2">&quot;default&quot;</span><span class="p">):</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;idle:&quot;</span><span class="p">,</span> <span class="n">session_id</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
-<p>Register in <code>pyproject.toml</code>:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.gui_adapter&quot;</span><span class="k">]</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="s2">&quot;my-terminal-gui&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_package:TerminalGUIPlugin&quot;</span>
+<p>Register it in <code>pyproject.toml</code>:</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[build-system]</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">requires</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;setuptools&gt;=61&quot;</span><span class="p">]</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">build-backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;setuptools.build_meta&quot;</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="k">[project]</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my-terminal-gui&quot;</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-plugin-manager&quot;</span><span class="p">]</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.gui_adapter&quot;</span><span class="k">]</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="s2">&quot;my-terminal-gui&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_package:TerminalGUIPlugin&quot;</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="k">[tool.setuptools]</span>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;my_package&quot;</span><span class="p">]</span>
 </span></code></pre></div>
+<h3 id="running-the-adapter">Running the adapter<a class="headerlink" href="#running-the-adapter" title="Permanent link">&para;</a></h3>
+<p>The router that loads the adapter is in the alpha releases of <code>ovos-gui</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Use a separate virtual environment. <code>ovos-gui</code> 1.6.x has no display server: on a device with
+a Qt screen, the screen needs the adapter <code>ovos-legacy-mycroft-gui-plugin</code> in the same
+environment (see <a href="#built-in-adapters">Built-in adapters</a>).</p>
+<ol>
+<li>
+<p>Install the alpha packages and your adapter:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-gui<span class="w"> </span>ovos-messagebus<span class="w"> </span>ovos-gui-api-client
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>.
+</span></code></pre></div>
+</li>
+<li>
+<p>Start the messagebus. Keep it running:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>ovos-messagebus
+</span></code></pre></div>
+</li>
+<li>
+<p>In a second terminal, start the GUI service:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>ovos-gui-service
+</span></code></pre></div>
+<p>The log must show <code>Loaded GUI adapter plugin: my-terminal-gui</code>. It also shows
+<code>GUI websocket started!</code>, but the service runs no WebSocket server.</p>
+</li>
+<li>
+<p>In a third terminal, save this script as <code>show.py</code> and run it with <code>python show.py</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">import</span> <span class="nn">time</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="kn">from</span> <span class="nn">ovos_bus_client</span> <span class="kn">import</span> <span class="n">MessageBusClient</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="kn">from</span> <span class="nn">ovos_gui_api_client</span> <span class="kn">import</span> <span class="n">GUIInterface</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">MessageBusClient</span><span class="p">()</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="n">bus</span><span class="o">.</span><span class="n">run_in_thread</span><span class="p">()</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="n">bus</span><span class="o">.</span><span class="n">connected_event</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="n">gui</span> <span class="o">=</span> <span class="n">GUIInterface</span><span class="p">(</span><span class="s2">&quot;my-test.skill&quot;</span><span class="p">,</span> <span class="n">bus</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="n">gui</span><span class="o">.</span><span class="n">show_text</span><span class="p">(</span><span class="s2">&quot;Hello from OVOS&quot;</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Greeting&quot;</span><span class="p">)</span>
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="n">gui</span><span class="o">.</span><span class="n">show_weather</span><span class="p">(</span><span class="n">current_temp</span><span class="o">=</span><span class="mi">18</span><span class="p">,</span> <span class="n">min_temp</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">max_temp</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
+</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>                 <span class="n">condition</span><span class="o">=</span><span class="s2">&quot;clear&quot;</span><span class="p">,</span> <span class="n">location</span><span class="o">=</span><span class="s2">&quot;Porto&quot;</span><span class="p">)</span>
+</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a><span class="n">gui</span><span class="o">.</span><span class="n">release</span><span class="p">()</span>
+</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a><span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a><span class="n">bus</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span></code></pre></div>
+</li>
+</ol>
+<p>The terminal of the GUI service prints these lines between its log lines:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>Greeting
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>Hello from OVOS
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>Porto 18 clear
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>idle: default
+</span></code></pre></div>
+<p>After you change the adapter, install it again and restart the GUI service.</p>
+</div>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p><code>ovos-gui</code> 1.6.0a1 reads the <code>gui.adapters</code> section of <a href="../config/"><code>mycroft.conf</code></a> and gives
-the whole section to <code>OVOSGUIAdapterFactory.create_all()</code>. That factory exists only in unmerged
-<code>ovos-plugin-manager</code> pull requests, so no released code fixes how each adapter gets its own
-<code>config</code> dict. The expected key is <code>gui.adapters.&lt;entry-point-name&gt;</code>, which follows the
-<code>get_plugin_config()</code> convention of other OPM plugin types. Treat it as illustrative:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;gui&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">&quot;adapters&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">      </span><span class="nt">&quot;ovos-gui-plugin-ag-ui&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">        </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0.0.0.0&quot;</span><span class="p">,</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">        </span><span class="nt">&quot;port&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">8080</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">      </span><span class="p">}</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="p">}</span>
+<p>Each adapter gets the section <code>gui.adapters.&lt;entry-point-name&gt;</code> of <a href="../config/"><code>mycroft.conf</code></a> as
+its <code>config</code> dict. Without that section, <code>config</code> is an empty dict. There is no key that enables
+an adapter: the router loads every installed one.</p>
+<p>This section gives the adapter of the example above a <code>config</code> of <code>{"colour": "green"}</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">{</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">&quot;gui&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">    </span><span class="nt">&quot;adapters&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">      </span><span class="nt">&quot;my-terminal-gui&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">        </span><span class="nt">&quot;colour&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;green&quot;</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>The legacy adapter on <code>master</code> also reads the top-level <code>gui_websocket</code> section through
-<code>ovos_config</code>. When that section is absent, the defaults are <code>host</code> <code>0.0.0.0</code>, <code>base_port</code>
-<code>18181</code>, <code>route</code> <code>/gui</code> and <code>ssl</code> <code>false</code>. It reads <code>default_qt_version</code> (default <code>5</code>) from
-its own adapter <code>config</code> dict:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;gui_websocket&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0.0.0.0&quot;</span><span class="p">,</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="nt">&quot;base_port&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">18181</span><span class="p">,</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="nt">&quot;route&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/gui&quot;</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="p">}</span>
-</span></code></pre></div>
+<p>The Qt adapter reads its address from the top-level <a href="../gui-service/#configuration"><code>gui_websocket</code></a>
+section, not from <code>gui.adapters</code>. The default is port <code>18181</code> and route <code>/gui</code>. The default host
+comes from <code>ovos-config</code>: <code>127.0.0.1</code> from 2.3.8a2, and <code>0.0.0.0</code> in the stable 2.1.1. The
+adapter ignores <code>ssl</code>. A client that does not report its Qt version counts as Qt 5. To change
+that, set <code>default_qt_version</code> in the <code>gui</code> section and in <code>gui.adapters.ovos-legacy-mycroft-gui</code>.</p>
 <h2 id="multi-modal-rendering">Multi-modal rendering<a class="headerlink" href="#multi-modal-rendering" title="Permanent link">&para;</a></h2>
-<p>With two adapters installed (e.g. legacy Qt and ag-ui), every display event is dispatched
-to both:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>self.gui.show_weather(…)
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>       ↓
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>ovos-gui router, fanned out to every installed opm.gui_adapter plugin
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>       ├──→ LegacyMycoftGuiPlugin.handle_show_weather(…)   → Qt client
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>       └──→ AgUiGuiPlugin.handle_show_weather(…)            → ag-ui / CopilotKit frontend
+<p>With two adapters installed (for example Qt and the terminal adapter above), every display event is dispatched
+to both. The <code>gui</code> object here is the <code>GUIInterface</code> of <code>ovos-gui-api-client</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>gui.show_weather(…)
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>       ↓
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>ovos-gui router, fanned out to every installed opm.gui_adapter plugin
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>       ├──→ LegacyMycoftGuiPlugin.handle_show_weather(…)   → Qt client
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>       └──→ TerminalGUIPlugin.handle_show_weather(…)       → terminal
 </span></code></pre></div>
-<p>Both displays update simultaneously and independently.</p>
+<p>Each adapter gets the event, one after the other.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../agents-overview/">Agents Overview</a>
 <strong>Related:</strong> <a href="../gui-protocol/">GUI Protocol</a> · <a href="../homescreen/">Home Screen</a> · <a href="../plugin-manager/">Plugin Manager</a></p>

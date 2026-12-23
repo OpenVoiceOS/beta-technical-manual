@@ -1490,9 +1490,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#gui-wire-protocol-template-rework-in-development-nothing-shipped" class="md-nav__link">
+  <a href="#gui-wire-protocol-template-rework-in-the-alpha-releases" class="md-nav__link">
     <span class="md-ellipsis">
-      GUI wire protocol: template rework in development, nothing shipped
+      GUI wire protocol: template rework in the alpha releases
     </span>
   </a>
   
@@ -1779,9 +1779,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#gui-wire-protocol-template-rework-in-development-nothing-shipped" class="md-nav__link">
+  <a href="#gui-wire-protocol-template-rework-in-the-alpha-releases" class="md-nav__link">
     <span class="md-ellipsis">
-      GUI wire protocol: template rework in development, nothing shipped
+      GUI wire protocol: template rework in the alpha releases
     </span>
   </a>
   
@@ -1895,15 +1895,22 @@ dual-emit bridge.</p>
 <p>The ecosystem-wide dependency swap landed at <code>b1a9d39e16</code> (2023-04-11) in
 <code>ovos-core</code>, and matching one-line swaps in <code>ovos-audio</code> (<code>426a48b</code>) and
 <code>ovos-messagebus</code> (<code>a1bc1c1</code>), all within the same week.</p>
-<h3 id="gui-wire-protocol-template-rework-in-development-nothing-shipped">GUI wire protocol: template rework in development, nothing shipped<a class="headerlink" href="#gui-wire-protocol-template-rework-in-development-nothing-shipped" title="Permanent link">&para;</a></h3>
-<p>A template-based GUI wire protocol (OVOS-GUI-1 §3-4: <code>gui.value.set</code> +
-<code>gui.page.show</code> with a <code>PageTemplates</code> enum and <code>show_*</code> helpers) is being
-built on unmerged <code>ovos-bus-client</code> branches. One GUI wire change is on <code>dev</code>
-(<a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/397">ovos-bus-client#397</a>): each GUI
-message carries the context of the message that caused it, with <code>skill_id</code>. A remote GUI
-client that reads the message context gets these fields. A client that ignores the context
-needs no change. Read the <code>ovos-bus-client</code> release notes
-before you depend on the template primitives.</p>
+<h3 id="gui-wire-protocol-template-rework-in-the-alpha-releases">GUI wire protocol: template rework in the alpha releases<a class="headerlink" href="#gui-wire-protocol-template-rework-in-the-alpha-releases" title="Permanent link">&para;</a></h3>
+<p>No stable release contains the template rework.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>From <code>ovos-gui</code> 1.6.0a1, the WebSocket server for Qt clients on port <code>18181</code> is in the adapter
+<code>ovos-legacy-mycroft-gui-plugin</code>, and not in <code>ovos-gui</code>. A Qt client needs this adapter in the
+environment of <code>ovos-gui</code>. The adapter has no PyPI release. An <code>ovos-gui</code> version below 1.6
+has the server built in. See <a href="../gui-adapters/#built-in-adapters">GUI Adapter Plugins</a>.</p>
+<p>On the messagebus, an application names a <code>SYSTEM_*</code> template in <code>gui.page.show</code> instead of a
+QML page. The <code>PageTemplates</code> enum and the matching <code>show_*</code> helpers are in the separate
+package <code>ovos-gui-api-client</code>.</p>
+<p>From <code>ovos-bus-client</code> 2.11.30a1, each message of its <code>GUIInterface</code> carries the context of
+the message that caused it, with <code>skill_id</code>
+(<a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/397">ovos-bus-client#397</a>). A client
+that ignores the context needs no change.</p>
+</div>
 <h3 id="hivemind-agent-protocol-and-messagebus-solver-removed-from-ovos-bus-client">HiveMind agent protocol and messagebus-solver removed from ovos-bus-client<a class="headerlink" href="#hivemind-agent-protocol-and-messagebus-solver-removed-from-ovos-bus-client" title="Permanent link">&para;</a></h3>
 <p><code>ovos_bus_client/hpm.py</code> (<code>OVOSAgentProtocol</code>/<code>OVOSProtocol</code>) and
 <code>ovos_bus_client/opm.py</code> (the <code>neon.plugin.solver</code>-based chat class) were

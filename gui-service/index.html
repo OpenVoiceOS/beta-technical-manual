@@ -1909,7 +1909,7 @@
 <h1 id="gui-service-ovos-gui">GUI Service (ovos-gui)<a class="headerlink" href="#gui-service-ovos-gui" title="Permanent link">&para;</a></h1>
 <div class="admonition danger">
 <p class="admonition-title">Maturity: Beta ⬤⬤⬤◯◯ — but the stack is deprecated</p>
-<p>The <code>ovos-gui</code> repository is active, but the GUI <strong>stack it runs is legacy</strong> and being superseded. There is no generally usable OVOS GUI, and a replacement is not released. See <a href="../gui-status/">Screens on OVOS</a> for the full picture and what to use. The badge rates <a href="../maturity/">repository health</a>, not the stack's status.</p>
+<p>The <code>ovos-gui</code> repository is active, but the GUI <strong>stack it runs is legacy</strong> and being superseded. There is no generally usable OVOS GUI, and no stable release contains the replacement. See <a href="../gui-status/">Screens on OVOS</a> for the full picture and what to use. The badge rates <a href="../maturity/">repository health</a>, not the stack's status.</p>
 </div>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
@@ -2108,16 +2108,18 @@ namespace holds session data (key/value pairs) and an ordered list of displayed 
 </span></code></pre></div>
 <blockquote>
 <p><strong>Note:</strong> The stable <code>ovos-gui</code> release (1.3.x) does not track namespaces per
-<a href="../session/">Session</a>. All clients share one global display stack. The 1.6.0a1 alpha keeps
-one stack per <code>session_id</code>, but that alpha fails at import (see the alpha-channel warning
-below).</p>
+<a href="../session/">Session</a>. All clients share one global display stack.</p>
 </blockquote>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The 1.6.x alphas keep one stack per <code>session_id</code>. See the description of the rework below.</p>
+</div>
 <hr />
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
 <p>The GUI WebSocket server is configured under <code>gui_websocket</code> in <code>mycroft.conf</code>:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>{
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  &quot;gui_websocket&quot;: {
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    &quot;host&quot;: &quot;127.0.0.1&quot;, // loopback-only by default — widen to 0.0.0.0 only for a remote display
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    &quot;host&quot;: &quot;127.0.0.1&quot;, // set this: the stable default is 0.0.0.0, all interfaces
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    &quot;base_port&quot;: 18181,
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    &quot;route&quot;: &quot;/gui&quot;
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>  }
@@ -2133,7 +2135,7 @@ below).</p>
 <tbody>
 <tr>
 <td><code>host</code></td>
-<td>Interface the Tornado WebSocket server binds to (default: <code>127.0.0.1</code>, loopback only)</td>
+<td>Interface the Tornado WebSocket server binds to. The default is <code>0.0.0.0</code> (all interfaces) in the stable <code>ovos-config</code> 2.1.1, and <code>127.0.0.1</code> (loopback only) from 2.3.8a2</td>
 </tr>
 <tr>
 <td><code>base_port</code></td>
@@ -2155,9 +2157,12 @@ WebSocket server has no working <code>gui_websocket.ssl</code> server path. The 
 key does exist in the default config (value <code>false</code>), but it is a no-op. <code>create_gui_service</code>
 in <code>ovos_gui/bus.py</code> reads only <code>route</code>, <code>base_port</code>, and <code>host</code>, so nothing turns this
 socket into <code>wss://</code>.</p>
-<p>It ships bound to <code>127.0.0.1</code> (loopback only). Widen <code>gui_websocket.host</code> to <code>0.0.0.0</code>
-only if a remote display genuinely needs network access, and check that your config does
-not carry <code>0.0.0.0</code> by accident. Never leave <code>0.0.0.0</code> on an
+<p><strong>The stable release binds it to all interfaces.</strong> With <code>ovos-config</code> 2.1.1 and no
+<code>gui_websocket</code> section in your configuration, <code>ovos-gui</code> listens on <code>0.0.0.0:18181</code>, and each
+device on the network can reach it. To see the address, run
+<code>ss -ltn | grep 18181</code>. Set <code>gui_websocket.host</code> to <code>127.0.0.1</code> in
+<a href="../config/"><code>~/.config/mycroft/mycroft.conf</code></a>, as in the example above, and restart OVOS. A
+screen on the same device continues to work. Use <code>0.0.0.0</code> only if a remote display needs network access. Never leave it on an
 untrusted network, and never expose port <code>18181</code> beyond a trusted network. If a display
 really must run on another machine, put it behind a VPN or a reverse proxy that
 authenticates and terminates TLS. Or use
@@ -2168,32 +2173,36 @@ transport.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The following describes a <strong>plugin-based rendering rework</strong>. It is specified by the
-<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1</a> spec.
-<code>ovos-gui</code> 1.6.0a1 contains the router, and the adapters are in
-<code>ovos-legacy-mycroft-gui-plugin</code> and <code>ovos-gui-plugin-ag-ui</code>. The router fails at import,
-because its adapter loader is in no <code>ovos-plugin-manager</code> release (<a href="https://github.com/OpenVoiceOS/ovos-gui/issues/145">ovos-gui#145</a>).
-Do not rely on any of this on a stable install. The open parts are
-<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/pull/377">ovos-plugin-manager#377</a> and
-<a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/pull/3">ovos-legacy-mycroft-gui-plugin#3</a>.</p>
-<p><strong>What changes.</strong> Per OVOS-GUI-1, <code>ovos-gui</code> becomes a <strong>pure state-and-dispatch hub</strong>.
-It runs <strong>no WebSocket server</strong> and renders nothing. It loads every installed
-<strong>GUI adapter plugin</strong> (<code>opm.gui_adapter</code> entry-point group) via
-<code>OVOSGUIAdapterFactory.create_all(bus, config)</code> (not in any <code>ovos-plugin-manager</code> release) and fans each display event out to all
-of them at once. This enables multi-modal output (Qt + browser + terminal at once). A
-headless device with zero adapters degrades to a no-op dispatch. It never crashes. The
-Qt WebSocket server moves into the <code>ovos-legacy-mycroft-gui-plugin</code> adapter.</p>
+<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1</a> spec. The router
+is in <code>ovos-gui</code> 1.6.0a1 and later. It needs <code>ovos-plugin-manager</code> 3.3.0a1 or later, which
+<code>ovos-gui</code> 1.6.1a1 and later always install. No stable release contains either part.</p>
+<p><strong>A Qt screen needs an adapter.</strong> <code>ovos-gui</code> 1.6.x has no WebSocket server, does not load
+<code>opm.gui</code> extensions, and has no <code>HomescreenManager</code>: the code for each display type is in an
+adapter plugin. The Qt WebSocket server and the <code>HomescreenManager</code> are in the adapter
+<code>ovos-legacy-mycroft-gui-plugin</code>. It has no PyPI release. Install the <code>dev</code> branch of its
+<a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin">source repository</a> into the
+environment of <code>ovos-gui</code>. An <code>ovos-gui</code> version below 1.6 has the Qt WebSocket server built
+in. For a Mark 2, see <a href="../gui-status/#a-mark-2-on-the-alpha-channel">A Mark 2 on the alpha channel</a>.</p>
+<p><strong>What changes.</strong> <code>ovos-gui</code> is a <strong>pure state-and-dispatch service</strong>. It renders nothing. It
+loads every installed <strong>GUI adapter plugin</strong> (<code>opm.gui_adapter</code> entry-point group) and sends
+each display event to all of them. This lets one device show the same content on a Qt screen,
+in a browser and in a terminal. A device with no adapter runs without a display and does not
+fail.</p>
 <p><strong>Templates instead of QML page names.</strong> Skills display one of a <strong>closed vocabulary of
 22 <code>SYSTEM_*</code> templates</strong> (<code>SYSTEM_weather</code>, <code>SYSTEM_text</code>, <code>SYSTEM_list</code>, and more) defined by
 the spec. The router sends a custom QML page name to the adapter's <code>on_legacy_page</code> hook,
-with a warning. The template-based
-<code>GUIInterface</code> moves into the standalone <code>ovos-gui-api-client</code> package (separate from the
-current <code>ovos_bus_client.apis.gui.GUIInterface</code>).</p>
+with a warning. The adapter <code>ovos-legacy-mycroft-gui-plugin</code> does not have this hook, so it
+does not show custom QML pages. The
+router accepts the page names of <code>ovos_bus_client.apis.gui.GUIInterface</code>, for
+example <code>SYSTEM_TextFrame</code>, and maps them to the template names. The page of
+<code>show_input_box()</code> is the exception: the base class of the adapters drops it
+(<a href="https://github.com/OpenVoiceOS/ovos-gui/issues/159">ovos-gui#159</a>). The standalone
+<code>ovos-gui-api-client</code> package has a <code>GUIInterface</code> with more templates.</p>
 <p><strong>Addressing is <code>session_id</code>-only.</strong> The spec drops any separate site/room/location
 dimension. A GUI message is routed solely by its <code>session_id</code>, and a shared/multi-room
-screen is expressed by clients sharing one <code>session_id</code>. This is the intended target
-design, not a regression.</p>
-<p>See <a href="../gui-adapters/">GUI Adapter Plugins</a> for the adapter API and the full template
-list, and the <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1 spec</a> for the routing
+screen is expressed by clients sharing one <code>session_id</code>.</p>
+<p>See <a href="../gui-adapters/">GUI Adapter Plugins</a> for the adapter API, an example that
+you can run, and the known limits of the adapters, and the <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1 spec</a> for the routing
 messages.</p>
 </div>
 <hr />

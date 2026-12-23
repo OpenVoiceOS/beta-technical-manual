@@ -1686,8 +1686,13 @@ and see <a href="../gui-status/">Screens on OVOS</a> for the current approach.</
 <hr />
 <h2 id="qt-websocket-protocol-legacy-adapter">Qt WebSocket Protocol (Legacy Adapter)<a class="headerlink" href="#qt-websocket-protocol-legacy-adapter" title="Permanent link">&para;</a></h2>
 <blockquote>
-<p>This section applies only when <code>ovos-legacy-mycroft-gui-plugin</code> is installed.</p>
+<p><code>ovos-gui</code> versions below 1.6 serve this protocol themselves.</p>
 </blockquote>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>ovos-gui</code> 1.6.0a1 and later, only the adapter <code>ovos-legacy-mycroft-gui-plugin</code> serves
+this protocol. Install the adapter before you do the raw client example on this page.</p>
+</div>
 <p>All messages are JSON objects sent over the WebSocket connection at <code>ws://localhost:18181/gui</code>.</p>
 <h3 id="connection-handshake">Connection handshake<a class="headerlink" href="#connection-handshake" title="Permanent link">&para;</a></h3>
 <p><strong>Qt client → <code>ovos-gui</code> (OVOS messagebus):</strong></p>
@@ -1712,8 +1717,8 @@ and see <a href="../gui-status/">Screens on OVOS</a> for the current approach.</
 <p>The Qt client then opens a WebSocket connection to <code>ws://localhost:18181/gui</code>.</p>
 <div class="admonition example">
 <p class="admonition-title">Try it: connect a raw WebSocket client to 18181</p>
-<p>You don't need a Qt client to see this handshake happen. With <code>ovos-gui</code> running and the
-legacy adapter installed, connect any WebSocket client to <code>ws://localhost:18181/gui</code> (for
+<p>You don't need a Qt client to see this handshake happen. With <code>ovos-gui</code> running,
+connect any WebSocket client to <code>ws://localhost:18181/gui</code> (for
 example <code>websocat ws://localhost:18181/gui</code> or a short <code>websockets</code> Python script) and trigger
 a skill that shows a GUI page. You should observe the server immediately replay
 <code>mycroft.session.list.insert</code> and <code>mycroft.gui.list.insert</code> messages for the active
@@ -1920,9 +1925,10 @@ as normal bus events.</p>
   <code>opm.gui_adapter</code> plugin (see <a href="../gui-adapters/">GUI Adapter Plugins</a>). The Qt WebSocket
   protocol becomes one such adapter.</li>
 </ul>
-<p><code>ovos-gui</code> does not implement any of this. See
-<a href="../gui-adapters/">GUI Adapter Plugins</a> for what the adapter plugins being built ahead of
-this rework have already settled on.</p>
+<p><code>ovos-gui</code> 1.6.0a1 and later implement these points, except <code>gui.value.replace</code>, which they
+ignore. They also accept the older fields: <code>data.__from</code> for the namespace and <code>data.__idle</code>
+for <code>persist</code>. A non-template first entry goes to the optional <code>on_legacy_page</code> hook of each
+adapter. See <a href="../gui-adapters/">GUI Adapter Plugins</a> for the adapter side.</p>
 </div>
 <hr />
 <p><strong>Read next:</strong> <a href="../ovos-shell/">OVOS Shell</a>

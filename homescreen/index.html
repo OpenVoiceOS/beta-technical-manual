@@ -1595,13 +1595,13 @@
 idle. It typically shows the clock, date, weather, and small widgets, much like a smart
 speaker's standby face. When nothing else is shown, OVOS falls back to this screen. The
 sections below cover the <strong>legacy</strong> screen stack, which is deprecated and mainly relevant to
-<strong>Mark 2</strong> devices. In the unreleased GUI rework, the home screen is a job for the display
+<strong>Mark 2</strong> devices. In the GUI rework, which only alpha releases contain, the home screen is a job for the display
 backend rather than a skill. See the <a href="../glossary/">Glossary</a> for terms.</p>
 </div>
 <div class="admonition danger">
 <p class="admonition-title">The OVOS GUI is deprecated. See <a href="../gui-status/">Screens on OVOS</a> for the full picture</p>
-<p>The home screen is part of the legacy stack. OVOS has no generally usable GUI, and the
-replacement is not released.</p>
+<p>The home screen is part of the legacy stack. OVOS has no generally usable GUI, and no
+stable release contains the replacement.</p>
 </div>
 <p>The home screen is what a device with a display shows when it is idle: clock, date, weather,
 widgets, and so on. It is an ordinary <strong>skill</strong> that registers a <em>resting screen</em>. When the
@@ -1609,8 +1609,8 @@ widgets, and so on. It is an ordinary <strong>skill</strong> that registers a <e
 display its idle page.</p>
 <p>On the legacy stack (<code>ovos-gui</code> 1.3.x), <code>ovos-gui</code> tracks the configured homescreen via its
 <code>HomescreenManager</code> (<code>ovos_gui/homescreen.py</code>). The GUI-1 rework removes that file, and the
-legacy adapter plugin carries the <code>HomescreenManager</code>. That manager only handles <strong>skill
-selection and lifecycle</strong>: which homescreen skill is active, registering or removing candidate
+legacy adapter plugin has its own <code>HomescreenManager</code>. The manager of <code>ovos-gui</code> 1.3.x only handles
+<strong>skill selection and lifecycle</strong>: which homescreen skill is active, registering or removing candidate
 homescreens, and asking the active one to display itself (<code>homescreen.manager.*</code> messages). It
 does <strong>not</strong> push clock, weather, or widget data over the bus. A homescreen skill fetches or
 computes whatever data it wants to show on its own.</p>
@@ -1642,7 +1642,7 @@ computes whatever data it wants to show on its own.</p>
 <p>The <code>homescreen.data.*</code> / <code>homescreen.widget.*</code> messages below belong to
 <code>ovos-legacy-mycroft-gui-plugin</code> (<code>ovos_legacy_mycroft_gui/homescreen.py</code>), part of the
 <a href="../gui-adapters/">GUI adapter</a> rework described in <a href="../gui-service/">GUI Service</a>. That
-rework is not in any published package. Do not rely on any
+plugin is not on PyPI. Do not rely on any
 of it on an installed system. It lets a display render a live idle screen
 without a skill polling its own data. The legacy stack in the other sections
 does not carry it.</p>
