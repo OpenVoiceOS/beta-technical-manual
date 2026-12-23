@@ -1,6 +1,14 @@
 
 # Reusable Workflow Reference: Skill Test Workflows
 
+<!-- agent-hint
+covers: reusable ovoscope, intent, TTS, golden-utterance and locale-lint workflows
+source: OpenVoiceOS/gh-automations:.github/workflows/ovoscope.yml, OpenVoiceOS/gh-automations:.github/workflows/intent-case-tests.yml, OpenVoiceOS/gh-automations:.github/workflows/tts-intelligibility.yml, OpenVoiceOS/gh-automations:.github/workflows/golden-utterances.yml, OpenVoiceOS/gh-automations:.github/workflows/locale-lint.yml
+generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-skill-test-workflows.md
+see: gh-automations-pr-workflows.md
+-->
+
 !!! abstract "In a nutshell"
     This page documents the shared workflows that execute skill tests: `ovoscope.yml` for hand-written end-to-end skill tests, `intent-case-tests.yml` for the bulk generated intent-routing accuracy matrix, `tts-intelligibility.yml` for synthesize-then-transcribe TTS scoring, `golden-utterances.yml` for golden-utterance corpora, and `locale-lint.yml` for locale linting. For build and OVOS-plugin (OPM) checks, see [Build Checks](gh-automations-build-checks.md) and [Plugin, License, and Repo Checks](gh-automations-plugin-repo-checks.md). For skill-packaging checks, see [Skill and Locale Checks](gh-automations-repo-skill-checks.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 

@@ -1,5 +1,13 @@
 # Debugging Intent Matching
 
+<!-- agent-hint
+covers: diagnosis of no match, wrong skill and wrong handler
+source: OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/opm.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py, OpenVoiceOS/ovos-common-query-pipeline-plugin:ovos_commonqa/opm.py, OpenVoiceOS/ovos-adapt-pipeline-plugin:ovos_adapt/opm.py, OpenVoiceOS/ovos-hierarchical-knn-pipeline:ovos_hierarchical_knn_pipeline/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: intent-service.md
+-->
+
 !!! abstract "In a nutshell"
     Intent matching problems fall into four buckets: nothing matched at all, the wrong skill
     answered, matching is slow or seems to "wake up" after a while, or a match happened but the

@@ -1,5 +1,13 @@
 # User-configurable behavior: settings + settingsmeta + live reload
 
+<!-- agent-hint
+covers: skill settings, settingsmeta and live reload
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/settings.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/recipe-reactive-settings.md
+see: skill-settings.md
+-->
+
 !!! abstract "In a nutshell"
     You build an `OVOSSkill` that reacts immediately to a changed setting, using `settings_change_callback` alongside a `settingsmeta.yaml` field declaration.
 

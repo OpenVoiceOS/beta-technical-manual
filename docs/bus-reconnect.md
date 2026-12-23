@@ -1,5 +1,13 @@
 # Bus restart / reconnect behavior
 
+<!-- agent-hint
+covers: client behaviour when the message bus restarts
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: bus-service.md
+-->
+
 !!! abstract "In a nutshell"
     When a client's connection to `ovos-messagebus` fails with a socket error, the client backs
     off and reconnects on its own. A clean close does not start a reconnect. Messages sent during the outage are lost, not queued. The sections below

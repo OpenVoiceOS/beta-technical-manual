@@ -1,5 +1,13 @@
 # Ambient behavior from bus events: react to listening state and time of day
 
+<!-- agent-hint
+covers: a skill that reacts to listener and audio bus events
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/message.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/recipe-ambient-bus-events.md
+see: skill-cookbook.md
+-->
+
 !!! abstract "In a nutshell"
     You build an `OVOSSkill` that reacts to bus events instead of utterances, using `add_event` on `ovos.listener.record.*` / `ovos.audio.output.*` events plus a repeating scheduled check.
 

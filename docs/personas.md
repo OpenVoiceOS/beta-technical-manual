@@ -14,6 +14,17 @@
     After these steps, the LLM answers anything that no skill handles. The sections below give the full
     architecture. You don't need it to get started.
 
+!!! warning "Alpha channel only"
+    The `opm.agents.chat` engines and the `handlers` key need the prerelease of the persona
+    packages:
+
+    ```bash
+    pip install --pre ovos-persona ovos-openai-plugin
+    ```
+
+    The stable `ovos-persona` reads only the `solvers` key. It loads a persona file that has
+    only `handlers`, but that persona has no LLM and logs no error about it.
+
 OpenVoiceOS (OVOS) provides a flexible, modular system for integrating AI agents into voice-first
 environments. The architecture is built in layers: low-level **agent engine plugins** registered
 through OPM, named **personas** that combine one or more engines into a conversational identity,

@@ -1,5 +1,13 @@
 # Developer FAQ
 
+<!-- agent-hint
+covers: frequent skill developer questions
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/agents.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/converse_service.py, OpenVoiceOS/ovos-config:ovos_config/meta.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/skill-dev-faq.md
+see: skills-overview.md
+-->
+
 !!! abstract "In a nutshell"
     Short, direct answers to the questions that come up most often while building an OVOS skill.
     Each answer links to the full page for the depth you need. The answers assume you have
@@ -205,11 +213,18 @@ what a [persona](personas.md) is for, with no skill code needed. If you specific
 own handler to call an LLM (to phrase a reply, summarize something, classify an answer), load an
 agent engine plugin directly and call it like any other object:
 
+!!! warning "Alpha channel only"
+    The chat engines and `load_chat_plugin` need the prerelease:
+
+    ```bash
+    pip install --pre ovos-openai-plugin
+    ```
+
 ```python
 from ovos_plugin_manager.agents import load_chat_plugin
 from ovos_plugin_manager.templates.agents import AgentMessage, MessageRole
 
-engine_cls = load_chat_plugin("ovos-openai-plugin")  # or ovos-gguf-plugin, etc.
+engine_cls = load_chat_plugin("ovos-chat-openai-plugin")  # the entry point name, not the package name
 engine = engine_cls(config={})  # see the plugin's own README for its config keys (API URL, key, model)
 reply = engine.continue_chat([AgentMessage(role=MessageRole.USER, content="summarize this in one sentence: ...")])
 ```
