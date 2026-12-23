@@ -81,7 +81,9 @@ OVOS experience:
 - The screen is driven by the [GUI service](gui-service.md) feeding the
   **[`ovos-shell`](ovos-shell.md)** Qt5/[Kirigami](qt5-gui.md) application. The
   [ovos-installer](ovos-installer.md) installs `ovos-shell` on Mark 2 devices so they keep a
-  screen until the [GUI rework](gui-adapters.md) replacement lands.
+  screen until the [GUI rework](gui-adapters.md) replacement lands. The alpha releases of
+  `ovos-gui` from 1.6.0a1 have no server for this screen. If the screen stays empty after an
+  update, see [A Mark 2 on the alpha channel](gui-status.md#a-mark-2-on-the-alpha-channel).
 - The microphone is read through the **`ovos-microphone-plugin-sounddevice`** plugin (the
   installer tunes its block size and latency for the SJ201), *not* an ALSA/i2c helper.
 

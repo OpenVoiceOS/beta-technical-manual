@@ -184,8 +184,10 @@ The GUI WebSocket server is configured under `gui_websocket` in `mycroft.conf`:
 
     **The stable release binds it to all interfaces.** With `ovos-config` 2.1.1 and no
     `gui_websocket` section in your configuration, `ovos-gui` listens on `0.0.0.0:18181`, and each
-    device on the network can reach it. Set `gui_websocket.host` to `127.0.0.1`, as in the example
-    above. Use `0.0.0.0` only if a remote display needs network access. Never leave it on an
+    device on the network can reach it. To see the address, run
+    `ss -ltn | grep 18181`. Set `gui_websocket.host` to `127.0.0.1` in
+    [`~/.config/mycroft/mycroft.conf`](config.md), as in the example above, and restart OVOS. A
+    screen on the same device continues to work. Use `0.0.0.0` only if a remote display needs network access. Never leave it on an
     untrusted network, and never expose port `18181` beyond a trusted network. If a display
     really must run on another machine, put it behind a VPN or a reverse proxy that
     authenticates and terminates TLS. Or use
@@ -203,7 +205,8 @@ The GUI WebSocket server is configured under `gui_websocket` in `mycroft.conf`:
     **An upgrade to these alphas turns off a Qt screen.** `ovos-gui` 1.6.x has no WebSocket
     server, does not load `opm.gui` extensions, and has no `HomescreenManager`. The Qt server and
     the `HomescreenManager` are in the adapter `ovos-legacy-mycroft-gui-plugin`, which is not on
-    PyPI. Keep `ovos-gui` 1.3.x on a device that needs its screen.
+    PyPI. On a device that needs its screen, keep an `ovos-gui` version below 1.6. The installer
+    puts a [Mark 2 on the alpha channel](gui-status.md#a-mark-2-on-the-alpha-channel).
 
     **What changes.** `ovos-gui` is a **pure state-and-dispatch service**. It renders nothing. It
     loads every installed **GUI adapter plugin** (`opm.gui_adapter` entry-point group) and sends
@@ -214,10 +217,11 @@ The GUI WebSocket server is configured under `gui_websocket` in `mycroft.conf`:
     **Templates instead of QML page names.** Skills display one of a **closed vocabulary of
     22 `SYSTEM_*` templates** (`SYSTEM_weather`, `SYSTEM_text`, `SYSTEM_list`, and more) defined by
     the spec. The router sends a custom QML page name to the adapter's `on_legacy_page` hook,
-    with a warning. Neither OVOS adapter has this hook, so they do not show custom QML pages. The
+    with a warning. The adapter `ovos-legacy-mycroft-gui-plugin` does not have this hook, so it
+    does not show custom QML pages. The
     router accepts the page names of the current `ovos_bus_client.apis.gui.GUIInterface`, for
     example `SYSTEM_TextFrame`, and maps them to the template names. The page of
-    `show_input_box()` is the exception: no adapter shows it
+    `show_input_box()` is the exception: the base class of the adapters drops it
     ([ovos-gui#159](https://github.com/OpenVoiceOS/ovos-gui/issues/159)). The standalone
     `ovos-gui-api-client` package has a `GUIInterface` with more templates.
 

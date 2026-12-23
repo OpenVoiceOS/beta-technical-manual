@@ -59,7 +59,7 @@ skill's namespace.
 
 To get a unified look and feel without writing any UI code, `GUIInterface`
 provides ready-made `SYSTEM_*` page templates. You call a helper, it sets the
-needed values and shows the matching template. These render on every GUI client
+needed values and shows the matching template. Each GUI client renders them
 according to its local capabilities.
 
 #### Text
@@ -120,7 +120,8 @@ gui.show_url(url, override_idle=None, override_animations=False)
 
 #### Input Box
 
-Show a fullscreen text-entry UI with confirm/cancel buttons.
+Show a fullscreen text-entry UI with confirm/cancel buttons. This page does not show with
+`ovos-gui` 1.6.0a1 or later ([ovos-gui#159](https://github.com/OpenVoiceOS/ovos-gui/issues/159)).
 
 ```python
 gui.show_input_box(title=None, placeholder=None, confirm_text=None,

@@ -4,14 +4,12 @@
     For developers: the prerelease design for how OVOS draws things on a screen, the planned replacement for the deprecated GUI. The idea: instead of OVOS talking to one kind of screen directly, it sends a generic "show this weather card" message. Small plugins called **adapters** translate that into whatever the actual display is (a touchscreen, a web browser, even a terminal). Several adapters can run at once, so the same content shows on multiple screens. No stable release contains it. See the [GUI Protocol](gui-protocol.md) for the legacy screen and the [Glossary](glossary.md) for terms.
 
 !!! warning "Alpha channel only"
-    Everything on this page needs prerelease packages. No stable release contains the router,
-    the adapter base class or the adapter loader. The router runs in the alpha releases, and it
-    loads an adapter that you write. The two OVOS adapters are not on PyPI, and each has a
-    dependency problem (see [Built-in adapters](#built-in-adapters)).
+    The router, the adapter base class and the adapter loader are in alpha releases only. The
+    router runs there, and it loads an adapter that you write. The OVOS project has no adapter
+    that you can use with a screen (see [Built-in adapters](#built-in-adapters)).
 
     A stable install has the [legacy GUI](gui-service.md). There is no generally usable OVOS GUI.
-    **Mark 2** devices keep a screen with the legacy stack that the
-    [`ovos-installer`](ovos-installer.md) sets up.
+    For the screen of a **Mark 2**, see [Screens on OVOS](gui-status.md).
 
     | Part | Package | First release |
     |---|---|---|
@@ -19,7 +17,7 @@
     | `AbstractGUIPlugin` and `OVOSGUIAdapterFactory` | `ovos-plugin-manager` | 3.3.0a1 |
     | Template-based `GUIInterface` for applications | `ovos-gui-api-client` | 0.1.0 is the first stable release |
     | Qt adapter | `ovos-legacy-mycroft-gui-plugin` | None |
-    | ag-ui adapter | `ovos-gui-plugin-ag-ui` | None |
+    | ag-ui adapter | `ovos-gui-plugin-ag-ui` | None, and the source is not public |
 
 !!! note "Formal specification"
     [OVOS-GUI-1](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md), an
@@ -78,8 +76,8 @@ Override any of the following methods to render a template. Each receives `skill
 (the namespace), `data: dict` (current session data), and `session_id: str` (the routing
 id, default `"default"`). All default to no-ops, so partial implementations are valid.
 The table shows the main data keys. A key can be absent, so read it with `data.get()`. When a
-handler raises an exception, the base class logs it and the page does not show. OVOS-GUI-1
-[§3.4](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md#34-catalogue) has the full
+handler raises an exception, the base class logs it and the page does not show.
+[OVOS-GUI-1 §3.4](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md#34-catalogue) has the full
 list.
 
 | Method | Template | Key data keys |
@@ -170,22 +168,25 @@ once. That line is not an error.
 
 ### Supporting `SYSTEM_input`
 
-Override `dispatch_template` and pass all other templates to the base class:
+Override `dispatch_template` and pass all other templates to the base class. The
+`show_input_box()` method of a skill sends the older name `SYSTEM_InputBox`, with the prompt in
+`title`. This adapter accepts both names:
 
 ```python
 from ovos_plugin_manager.templates.gui import AbstractGUIPlugin
 
 class InputGUIPlugin(AbstractGUIPlugin):
     def dispatch_template(self, template, skill_id, data, session_id="default"):
-        if template == "SYSTEM_input":
-            print(data.get("prompt", ""), data.get("placeholder", ""), flush=True)
+        if template in ("SYSTEM_input", "SYSTEM_InputBox"):
+            print(data.get("prompt") or data.get("title", ""),
+                  data.get("placeholder", ""), flush=True)
         else:
             super().dispatch_template(template, skill_id, data, session_id)
 ```
 
-The data keys are `prompt`, `placeholder` and `secret`. The spec returns the answer of the user
-in a `gui.interaction` message
-([§7.2](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md#72-interaction-events)).
+The data keys of `SYSTEM_input` are `prompt`, `placeholder` and `secret`. The spec returns the
+answer of the user in a `gui.interaction` message
+([OVOS-GUI-1 §7.2](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md#72-interaction-events)).
 
 ### Connection status
 
@@ -201,28 +202,27 @@ def any_client_connected(self) -> bool:
 
 ## Built-in adapters
 
+Neither OVOS adapter is on PyPI, and neither shows pages on a screen today.
+
 | Repo | Entry-point name | Class | Description |
 |---|---|---|---|
 | [`ovos-legacy-mycroft-gui-plugin`](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin) | `ovos-legacy-mycroft-gui` | `LegacyMycoftGuiPlugin` | Tornado WebSocket to Qt / mycroft-gui clients, also runs `HomescreenManager` |
-| [`ovos-gui-plugin-ag-ui`](https://github.com/OpenVoiceOS/ovos-gui-plugin-ag-ui) | `ovos-gui-plugin-ag-ui` | `AgUiGuiPlugin` | ag-ui protocol adapter: renders GUI state/template events as ag-ui SSE events for ag-ui / CopilotKit frontends |
+| `ovos-gui-plugin-ag-ui` | `ovos-gui-plugin-ag-ui` | `AgUiGuiPlugin` | Sends the pages to browser frontends with the ag-ui protocol. The source is not public |
 
-Neither package is on PyPI. The `gui` extra of `ovos-gui` names the Qt adapter, so
-`pip install --pre "ovos-gui[gui]"` falls back to `ovos-gui` 1.5.4a1, which has no router.
+The `gui` extra of `ovos-gui` names the Qt adapter, so `pip install --pre "ovos-gui[gui]"` falls
+back to `ovos-gui` 1.5.4a1, which has no router.
 
-The source of each adapter loads in `ovos-gui` 1.6.2a2 after you fix its dependencies by hand.
-Each one then sends text and weather templates to a connected test client. The test clients
-speak the protocol only. No Qt or CopilotKit application was part of that check.
+The source of the Qt adapter on its `dev` branch loads in `ovos-gui` 1.6.2a2 when
+`ovos-date-parser` is also installed. It then sends text and weather templates to a test client
+that speaks the Qt protocol. No Qt application was part of that check. The known problems are:
 
-| Adapter | Problem | Effect |
-|---|---|---|
-| Qt | It does not declare `ovos-date-parser` ([#10](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/10)) | Without that package, the router logs an error and runs with no display |
-| Qt | It sends page addresses such as `SYSTEM:Text.qml`, and the default branches of `mycroft-gui-qt5`, `mycroft-gui-qt6` and `ovos-shell` have no code for them | These clients cannot find the page |
-| Qt | One display stack for all sessions ([#12](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/12)) | With two or more sessions, a client can keep a page that is closed |
-| Qt | No `any_client_connected` method ([#11](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/11)) | `gui.status.request` answers `false` with a client connected |
-| ag-ui | It requires `ovos-plugin-manager<3.0.0` ([#6](https://github.com/OpenVoiceOS/ovos-gui-plugin-ag-ui/issues/6)) | It cannot be installed beside `ovos-gui` 1.6.1a1 or later |
-| ag-ui | Its default port is 8181, the port of the [messagebus](bus-service.md) ([#8](https://github.com/OpenVoiceOS/ovos-gui-plugin-ag-ui/issues/8)) | Its server does not start until you set another port |
-| ag-ui | One display state for all sessions ([#9](https://github.com/OpenVoiceOS/ovos-gui-plugin-ag-ui/issues/9)) | Each client gets the pages of every session |
-| ag-ui | No `any_client_connected` method ([#7](https://github.com/OpenVoiceOS/ovos-gui-plugin-ag-ui/issues/7)) | `gui.status.request` answers `false` with a client connected |
+| Problem | Effect |
+|---|---|
+| It sends page addresses such as `SYSTEM:Text.qml`. The default branches of `mycroft-gui-qt5`, `mycroft-gui-qt6` and `ovos-shell` have no code for them | These clients cannot find the page |
+| It does not declare `ovos-date-parser` ([issue 10](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/10)) | Without that package, the router logs an error and runs with no display |
+| Its default branch, `master`, requires `ovos-plugin-manager<3.0.0` | That branch cannot be installed beside `ovos-gui` 1.6.1a1 or later |
+| It has one display stack for all sessions ([issue 12](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/12)) | With two or more sessions, a client can keep a page that is closed |
+| It has no `any_client_connected` method ([issue 11](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/11)) | `gui.status.request` answers `false` with a client connected |
 
 !!! note "The Qt adapter calls the routing key `site_id`"
     The methods of `ovos-legacy-mycroft-gui-plugin` take `site_id` where the base class takes
@@ -281,9 +281,13 @@ dependencies = ["ovos-plugin-manager"]
 packages = ["my_package"]
 ```
 
+### Running the adapter
+
+The router that loads the adapter is in the alpha releases of `ovos-gui`.
+
 !!! warning "Alpha channel only"
-    **Run the adapter.** Use a separate virtual environment. An alpha `ovos-gui` in the environment of a working device
-    removes the WebSocket server that its Qt screen connects to.
+    Use a separate virtual environment. An alpha `ovos-gui` in the environment of a working
+    device removes the WebSocket server that its Qt screen connects to.
 
     1. Install the alpha packages and your adapter:
 
@@ -347,24 +351,19 @@ Each adapter gets the section `gui.adapters.<entry-point-name>` of [`mycroft.con
 its `config` dict. Without that section, `config` is an empty dict. There is no key that enables
 an adapter: the router loads every installed one.
 
-The ag-ui adapter needs a port that the messagebus does not use:
+This section gives the adapter of the example above a `config` of `{"colour": "green"}`:
 
 ```json
 {
   "gui": {
     "adapters": {
-      "ovos-gui-plugin-ag-ui": {
-        "host": "127.0.0.1",
-        "port": 8080
+      "my-terminal-gui": {
+        "colour": "green"
       }
     }
   }
 }
 ```
-
-!!! danger "The ag-ui server has no authentication"
-    Its default `host` is `0.0.0.0`, so each device on the network can read what the screen shows
-    and what the assistant says. Set `host` to `127.0.0.1` unless a remote frontend must connect.
 
 The Qt adapter reads its address from the top-level [`gui_websocket`](gui-service.md#configuration)
 section, not from `gui.adapters`. The default is port `18181` and route `/gui`. The default host
@@ -374,7 +373,7 @@ that, set `default_qt_version` in the `gui` section and in `gui.adapters.ovos-le
 
 ## Multi-modal rendering
 
-With two adapters installed (for example Qt and ag-ui), every display event is dispatched
+With two adapters installed (for example Qt and the terminal adapter above), every display event is dispatched
 to both. The `gui` object here is the `GUIInterface` of `ovos-gui-api-client`:
 
 ```text
@@ -382,7 +381,7 @@ gui.show_weather(…)
        ↓
 ovos-gui router, fanned out to every installed opm.gui_adapter plugin
        ├──→ LegacyMycoftGuiPlugin.handle_show_weather(…)   → Qt client
-       └──→ AgUiGuiPlugin.handle_show_weather(…)            → ag-ui / CopilotKit frontend
+       └──→ TerminalGUIPlugin.handle_show_weather(…)       → terminal
 ```
 
 Both displays update simultaneously and independently.
