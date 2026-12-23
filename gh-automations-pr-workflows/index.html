@@ -1685,6 +1685,14 @@
 
 
 <h1 id="reusable-workflow-reference-pr-workflows">Reusable Workflow Reference: PR Workflows<a class="headerlink" href="#reusable-workflow-reference-pr-workflows" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: index of the reusable PR workflows
+source: OpenVoiceOS/gh-automations:.github/workflows/build-tests.yml, OpenVoiceOS/gh-automations:.github/workflows/channel-compat.yml, OpenVoiceOS/gh-automations:.github/workflows/python-support.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-pr-workflows.md
+see: gh-automations-overview.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>An index of the shared workflows that gate a pull request: build/install/test matrices, plugin (OPM) detection, license and repo-health checks, ovoscope skill tests, and the language-specific skill, locale, spec, intent-case, and TTS-intelligibility checks. Most post a section to the shared OVOS PR Checks comment (see the <a href="../gh-automations-pr-comment-scripts/#pr-checks-comment-pattern">PR Checks Comment Pattern</a>). For version-bump and release workflows, see <a href="../gh-automations-release-workflows/">Release Workflows</a>. For lint, coverage, security scans, and notifications, see <a href="../gh-automations-quality-workflows/">Quality Workflows</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>

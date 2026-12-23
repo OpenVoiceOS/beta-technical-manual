@@ -2173,6 +2173,14 @@
 
 
 <h1 id="reusable-workflow-reference-release-workflows">Reusable Workflow Reference: Release Workflows<a class="headerlink" href="#reusable-workflow-reference-release-workflows" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: reusable alpha, stable and release-preview workflows
+source: OpenVoiceOS/gh-automations:.github/workflows/publish-alpha.yml, OpenVoiceOS/gh-automations:.github/workflows/publish-stable.yml, OpenVoiceOS/gh-automations:.github/workflows/release-preview.yml, OpenVoiceOS/gh-automations:scripts/check_release.py
+generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-release-workflows.md
+see: gh-automations-release.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Three shared workflows move a package through its release lifecycle: bumping the version and opening a release PR, publishing the stable tag, and previewing the next version number on an open PR. For the PR-gate checks that run before a merge, see <a href="../gh-automations-pr-workflows/">PR Workflows</a>. For lint, coverage, security scans, and notifications, see <a href="../gh-automations-quality-workflows/">Quality Workflows</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>

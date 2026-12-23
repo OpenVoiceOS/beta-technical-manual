@@ -2143,6 +2143,14 @@
 
 
 <h1 id="reusable-workflow-reference-coverage-and-security-workflows">Reusable Workflow Reference: Coverage and Security Workflows<a class="headerlink" href="#reusable-workflow-reference-coverage-and-security-workflows" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: reusable coverage, audit, downstream and redistribution workflows
+source: OpenVoiceOS/gh-automations:.github/workflows/coverage.yml, OpenVoiceOS/gh-automations:.github/workflows/coverage-pages.yml, OpenVoiceOS/gh-automations:.github/workflows/pip-audit.yml, OpenVoiceOS/gh-automations:.github/workflows/downstream-check.yml, OpenVoiceOS/gh-automations:.github/workflows/redistribution-guard.yml
+generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-coverage-security.md
+see: gh-automations-quality-workflows.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>These are the shared workflows for test coverage and dependency security: <code>coverage.yml</code>, the deprecated <code>coverage-pages.yml</code>, <code>pip-audit.yml</code>, <code>downstream-check.yml</code>, and <code>redistribution-guard.yml</code>. For lint, type-checking, docs presence, and Matrix notifications, see <a href="../gh-automations-lint-docs/">Lint and Docs Workflows</a>. For the PR-comment aggregation pattern and the shared Python scripts, see <a href="../gh-automations-pr-comment-scripts/">PR Comment Pattern and Scripts</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>

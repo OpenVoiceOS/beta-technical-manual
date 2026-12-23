@@ -1916,6 +1916,14 @@
 
 
 <h1 id="ovos-media-legacy-compatibility">ovos-media Legacy Compatibility<a class="headerlink" href="#ovos-media-legacy-compatibility" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: ovos-media bridges for the legacy audio service and CommonPlay
+source: OpenVoiceOS/ovos-media:ovos_media/skill.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/ocp.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/legacy.py, OpenVoiceOS/ovos-media-plugin-mass:ovos_media_plugin_mass/audio.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovos-media.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>How <code>ovos-media</code> and its OCP pipeline plugin stay compatible with the legacy audio backend and with old-style pre-OCP skills, plus the known architectural coupling issues carried over from that history. For the core <code>ovos-media</code> service this extends, see <a href="../ovos-media/">ovos-media</a>. For the legacy audio backend itself, see <a href="../audio-service/">Audio Service</a>.</p>

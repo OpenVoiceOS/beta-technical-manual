@@ -1910,6 +1910,14 @@
 
 
 <h1 id="updating-plugins-from-older-ovos">Updating Plugins From Older OVOS<a class="headerlink" href="#updating-plugins-from-older-ovos" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: plugin template changes for a plugin maintainer
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/media.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/stt.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/embeddings.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/solvers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-bus-client:pyproject.toml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: updating-from-older-ovos.md
+-->
+
 <h2 id="in-a-nutshell">In a nutshell<a class="headerlink" href="#in-a-nutshell" title="Permanent link">&para;</a></h2>
 <p>For maintainers of <a href="../stt-plugins/">STT</a>, <a href="../tts-plugins/">TTS</a>, <a href="../wake-word-plugins/">wake word</a>, audio-backend, <a href="../media-plugins/">media</a>,
 <a href="../gui-adapters/">GUI-adapter</a>, <a href="../phal/">PHAL</a>, and solver/engine plugins moving forward from an older

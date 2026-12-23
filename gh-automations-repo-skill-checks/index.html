@@ -1957,6 +1957,14 @@
 
 
 <h1 id="reusable-workflow-reference-skill-and-locale-checks">Reusable Workflow Reference: Skill and Locale Checks<a class="headerlink" href="#reusable-workflow-reference-skill-and-locale-checks" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: reusable skill, locale and spec-lint workflows
+source: OpenVoiceOS/gh-automations:.github/workflows/skill-check.yml, OpenVoiceOS/gh-automations:.github/workflows/locale-check.yml, OpenVoiceOS/gh-automations:.github/workflows/spec-lint.yml
+generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-repo-skill-checks.md
+see: gh-automations-pr-workflows.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Three shared workflows check OVOS skill packaging: <code>skill-check.yml</code>, <code>locale-check.yml</code>, and <code>spec-lint.yml</code>. For build and OVOS-plugin (OPM) checks, see <a href="../gh-automations-build-checks/">Build Checks</a> and <a href="../gh-automations-plugin-repo-checks/">Plugin, License, and Repo Checks</a>. For end-to-end skill test execution, see <a href="../gh-automations-skill-test-workflows/">Skill Test Workflows</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>

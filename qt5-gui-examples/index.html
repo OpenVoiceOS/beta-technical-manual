@@ -1721,6 +1721,14 @@
 
 
 <h1 id="qml-worked-examples">QML Worked Examples<a class="headerlink" href="#qml-worked-examples" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: QML examples for the legacy Qt5 GUI
+source: OpenVoiceOS/mycroft-gui-qt5:import/qml/ProportionalDelegate.qml, OpenVoiceOS/mycroft-gui-qt5:import/qml/SlideShow.qml, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/gui.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/qt5-gui-examples.md
+see: skill-gui.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Worked QML snippets for common legacy skill-display patterns: Lottie animations, sliding images, paginated text, card list views, proportional/auto-fit layouts, slideshows, event handling, and resting (idle) faces. For the QML concepts and design guidelines these examples build on, see <a href="../qt5-gui/">Mycroft-GUI QT5</a>.</p>
@@ -1777,6 +1785,7 @@ and the replacement is not released. See <a href="../gui-adapters/">GUI Adapters
 <h3 id="display-a-vertical-listview-with-information-cards">Display A Vertical ListView With Information Cards<a class="headerlink" href="#display-a-vertical-listview-with-information-cards" title="Permanent link">&para;</a></h3>
 <p>Kirigami CardsListView is a ListView that can have AbstractCard as its delegate. It automatically assigns the proper spacing and margins around the cards, following the design guidelines.</p>
 <p><strong>Python Skill Example</strong></p>
+<!-- docs-check: skip-next -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="o">...</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">def</span> <span class="nf">handle_food_places</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="o">...</span>
@@ -1929,6 +1938,7 @@ and the replacement is not released. See <a href="../gui-adapters/">GUI Adapters
 <p>Mycroft GUI API provides an Event Handling Protocol between the skill and QML display. It lets skill authors forward events in either direction to an event consumer. Skill authors can create any number of custom events. Event names that start with "system." are available to all skills, like previous/next/pick.</p>
 <h3 id="simple-event-trigger-example-from-qml-display-to-skill">Simple Event Trigger Example From QML Display To Skill<a class="headerlink" href="#simple-event-trigger-example-from-qml-display-to-skill" title="Permanent link">&para;</a></h3>
 <p><strong>Python Skill Example</strong></p>
+<!-- docs-check: skip-next -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="c1"># Initialize...</span>
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">register_handler</span><span class="p">(</span><span class="s1">&#39;skill.foo.event&#39;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">handle_foo_event</span><span class="p">)</span>
@@ -1955,6 +1965,7 @@ and the replacement is not released. See <a href="../gui-adapters/">GUI Adapters
 </span></code></pre></div>
 <h3 id="simple-event-trigger-example-from-skill-to-qml-display">Simple Event Trigger Example From Skill To QML Display<a class="headerlink" href="#simple-event-trigger-example-from-skill-to-qml-display" title="Permanent link">&para;</a></h3>
 <p><strong>Python Skill Example</strong></p>
+<!-- docs-check: skip-next -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="o">...</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>    <span class="k">def</span> <span class="nf">handle_foo_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="p">[</span><span class="s1">&#39;foobar&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;utterance&quot;</span><span class="p">)</span>

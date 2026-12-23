@@ -1585,6 +1585,14 @@
 
 
 <h1 id="bus-restart-reconnect-behavior">Bus restart / reconnect behavior<a class="headerlink" href="#bus-restart-reconnect-behavior" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: client behaviour when the message bus restarts
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: bus-service.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>When a client's connection to <code>ovos-messagebus</code> fails with a socket error, the client backs

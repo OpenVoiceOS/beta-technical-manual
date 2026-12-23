@@ -1820,6 +1820,14 @@
 
 
 <h1 id="ovos-media-mpris-integration">ovos-media MPRIS Integration<a class="headerlink" href="#ovos-media-mpris-integration" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the ovos-media MPRIS exporter and external player control
+source: OpenVoiceOS/ovos-media:ovos_media/mpris/__init__.py, OpenVoiceOS/ovos-media:ovos_media/mpris/exporter.py, OpenVoiceOS/ovos-media:ovos_media/mpris/manager.py, OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/ovos-media-mpris.md
+see: ovos-media.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p><code>ovos-media</code> can register on the D-Bus session bus as an MPRIS player (so tools like <code>playerctl</code> and desktop media widgets can control it) and, opt-in, can also reflect and take over other MPRIS players already running on the machine. For the core <code>ovos-media</code> service this extends, see <a href="../ovos-media/">ovos-media</a>.</p>

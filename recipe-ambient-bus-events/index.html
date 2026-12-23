@@ -1749,6 +1749,14 @@
 
 
 <h1 id="ambient-behavior-from-bus-events-react-to-listening-state-and-time-of-day">Ambient behavior from bus events: react to listening state and time of day<a class="headerlink" href="#ambient-behavior-from-bus-events-react-to-listening-state-and-time-of-day" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: a skill that reacts to listener and audio bus events
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/message.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/recipe-ambient-bus-events.md
+see: skill-cookbook.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>You build an <code>OVOSSkill</code> that reacts to bus events instead of utterances, using <code>add_event</code> on <code>ovos.listener.record.*</code> / <code>ovos.audio.output.*</code> events plus a repeating scheduled check.</p>

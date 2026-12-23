@@ -1675,6 +1675,14 @@
 
 
 <h1 id="security-trust-model">Security &amp; Trust Model<a class="headerlink" href="#security-trust-model" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the trust boundary, bus access, skill isolation and AdminPHAL
+source: OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/admin.py, JarbasHiveMind/hivemind-core:README.md, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: privacy-security.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>OVOS trusts everything running on the same device. The <a href="../bus-service/">messagebus</a> has
