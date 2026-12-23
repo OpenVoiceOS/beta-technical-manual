@@ -113,7 +113,7 @@ The messagebus client runs handlers on worker threads, and the daemon can send `
 
 ## Steps
 
-Do all steps in one directory, for example `~/ovos-test`. Its full path, with symbolic links resolved, must contain only ASCII letters, digits, `/`, `-`, `_` and `.`. The file does not play from a directory with a space or an accent in its path, for example `My Music` or `Música`. The client percent-encodes these characters, and the backend does not decode them ([ovos-media-plugin-cli#51](https://github.com/OpenVoiceOS/ovos-media-plugin-cli/issues/51)).
+Do all steps in one directory, for example `~/ovos-test`. Its full path, with symbolic links resolved, must contain only ASCII letters, digits, `/`, `-`, `_`, `.` and `~`. The file does not play from a directory with a space or an accent in its path, for example `My Music` or `Música`. The client percent-encodes these characters, and the backend does not decode them ([ovos-media-plugin-cli#51](https://github.com/OpenVoiceOS/ovos-media-plugin-cli/issues/51)).
 
 ### 1. Install the daemon and a backend
 
@@ -138,6 +138,8 @@ Version: 1.0.4a1
 Name: ovos-messagebus
 Version: 0.2.7a1
 ```
+
+The version numbers on your system can be higher. Each package publishes a prerelease for each merged change.
 
 ### 2. Enable the daemon and select the backend
 
@@ -187,7 +189,7 @@ Start the daemon in a second terminal, from the same directory:
 .venv/bin/ovos-media
 ```
 
-The daemon prints its log in this terminal. The log contains `Media service is ready.` when startup finishes. The errors `No video backends loaded` and `No web backends loaded` are normal here, because the example configures only audio. On a host with no audio device, put `SDL_AUDIODRIVER=dummy` before the daemon command. `ffplay` then plays without sound.
+The daemon prints its log in this terminal. The log contains `Media service is ready.` when startup finishes. The errors `No video backends loaded` and `No web backends loaded` are normal here, because the example installs only an audio backend. On a host with no audio device, put `SDL_AUDIODRIVER=dummy` before the daemon command. `ffplay` then plays without sound.
 
 ### 5. Play the file
 
@@ -199,7 +201,7 @@ Save the example as `play.py` in the directory that contains `tone.wav`, then ru
 
 The client prints the output shown in the example. It asks for the status while the tone plays, waits for `player.state` `0`, and then asks again. Make sure that no other track plays when you start the client.
 
-`player.state` `0` means that playback stopped for any cause: the end of the track, a stop request or a failure. For a longer track, increase the 30-second timeout.
+`player.state` `0` means that playback stopped for any cause: the end of the last track in the queue, a stop request or a failure. For a longer track, increase the 30-second timeout.
 
 ## If it fails
 
@@ -209,7 +211,7 @@ The client prints the output shown in the example. It asks for the status while 
 | `ping: no answer` | The daemon is not running or cannot reach the messagebus | Start `ovos-media`. Check that its log contains `Media service is ready.` |
 | `ovos.common_play.media.state {'state': 8}`, and the daemon log contains `configured but not installed` | The backend package is missing | Install `ovos-media-plugin-cli` in the environment of the daemon, then restart the daemon |
 | `ovos.common_play.media.state {'state': 8}`, and the daemon log contains `reported a playback error` | The player command is missing, or it exited with an error code | Check that `ffplay` runs, and check the `command` value |
-| `ovos.common_play.media.state {'state': 7}` immediately, then `player_state: 0` below `while playing:`. The daemon log contains an `ffplay` error, for example `No such file or directory` | `ffplay` cannot read the file. It exits with code 0, so the daemon reports a normal end of the track | Check that `tone.wav` is in the directory where you run the client. If the directory path has a space or an accent, use a different directory, as [Steps](#steps) describes |
+| `ovos.common_play.media.state {'state': 7}` immediately, then `player_state: 0` below `while playing:`. The daemon terminal shows an `ffplay` error, for example `No such file or directory` | `ffplay` cannot read the file. It exits with code 0, so the daemon reports a normal end of the track | Check that `tone.wav` is in the directory where you run the client. If the directory path has a space or an accent, use a different directory, as [Steps](#steps) describes |
 
 ## Reference
 
