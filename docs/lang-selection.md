@@ -55,7 +55,7 @@ is present *and* resolves to a valid language:
 
 | Priority | Context Key | Source |
 |---|---|---|
-| **1** | `stt_lang` | Set by an audio transformer that detects the language of the speech. The listener transcribes in that language. |
+| **1** | `stt_lang` | Set by an audio transformer that detects the language of the speech. The listener transcribes in that language. A wake word with a fixed `utterance` also sets it. |
 | **2** | `request_lang` | Volunteered by the source (e.g., a remote client). |
 | **3** | `detected_lang` | Set by a [Transformer](transformer-plugins.md) plugin (e.g., a language classifier). |
 

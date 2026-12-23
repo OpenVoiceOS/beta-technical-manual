@@ -61,10 +61,15 @@ If you don't set anything, the client shuffles through its built-in public-serve
         "host": ["https://my-nllb.example", "https://backup-nllb.example"],
         "timeout": 5,
         "skip_detection": false
+    },
+    "ovos-lang-detector-plugin-server": {
+        "host": ["https://my-nllb.example", "https://backup-nllb.example"]
     }
   }
 }
 ```
+
+The two plugins read their own sections. A `host` for the translator alone leaves detection on the public servers.
 
 - **`host`**: a URL string or a list of URLs. When a list, the client tries each in order on failure. Omit it to use the built-in public servers (tried in random order to spread load).
 
