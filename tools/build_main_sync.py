@@ -3,11 +3,10 @@
 
     python3 tools/build_main_sync.py <empty directory> [--allow-unmapped]
 
-Run it from the repository root. The tree is a copy of the tracked files with
-the prerelease-only content stripped, mkdocs.yml and the text that names this
-manual pointed at the main manual, and a redirect for each page name of the main
-manual. Exit status 1 means that the tree has problems, one line each. Needs
-PyYAML.
+Run it from the repository root. The tree is a copy of the tracked files, with
+mkdocs.yml and the text that names this manual pointed at the main manual, and a
+redirect for each page name of the main manual. The prerelease markers stay.
+Exit status 1 means that the tree has problems, one line each. Needs PyYAML.
 """
 from __future__ import annotations
 
@@ -17,6 +16,7 @@ import io
 import re
 import shutil
 import subprocess
+from collections import Counter
 from pathlib import Path
 
 import yaml
@@ -119,38 +119,12 @@ def copy_tracked(source: Path, out: Path) -> None:
         shutil.copy2(source / name, target, follow_symlinks=False)
 
 
-def strip_alpha(out: Path) -> list[str]:
-    """Strip the copy. Returns the marker problems that the strip cannot see."""
-    with contextlib.chdir(out):
-        report = io.StringIO()
-        with contextlib.redirect_stdout(report):
-            alpha_only.cmd_check(argparse.Namespace())
-        for page in alpha_only.pages():
-            text = page.read_text()
-            new = alpha_only.strip_text(text)
-            if new != text:
-                page.write_text(new)
+def marker_problems(out: Path) -> list[str]:
+    """What `alpha_only.py check` reports on the copy, one line each."""
+    report = io.StringIO()
+    with contextlib.chdir(out), contextlib.redirect_stdout(report):
+        alpha_only.cmd_check(argparse.Namespace())
     return [line for line in report.getvalue().splitlines() if line.startswith("docs/")]
-
-
-def alpha_survivors(out: Path) -> list[str]:
-    """Prerelease content in any page or included snippet of the copy."""
-    problems = []
-    for path in sorted((out / "docs").rglob("*.md")):
-        name = path.relative_to(out)
-        # The marker snippet is not a page, and the strip removes each include.
-        if name.as_posix() == f"docs/{alpha_only.SNIPPET}":
-            continue
-        text = path.read_text()
-        lines = text.split("\n")
-        problems += [f"{name}:{start + 1}: alpha marker survives"
-                     for start, _end, kind, title in alpha_only.blocks(lines)
-                     if alpha_only.is_marker(kind, title)]
-        problems += [f"{name}:{number}: alpha snippet include survives"
-                     for number, line in enumerate(lines, 1) if alpha_only.INCLUDE_RE.match(line)]
-        problems += [f"{p}:{number}: asks for a prerelease: {line}"
-                     for p, number, line in alpha_only.surviving_mentions(name, text)]
-    return problems
 
 
 def verify(out: Path, redirects: dict[str, str], unmapped: dict[str, str],
@@ -163,13 +137,15 @@ def verify(out: Path, redirects: dict[str, str], unmapped: dict[str, str],
                 if not (docs / new.partition("#")[0]).is_file()]
     problems += [f"redirect {old} -> {new}: the source is a real page"
                  for old, new in written if (docs / old).is_file()]
+    problems += [f"redirect {old}: {count} entries in redirect_maps"
+                 for old, count in Counter(old for old, _new in written).items() if count > 1]
     for page in old_pages:
         if page in unmapped:
             if not allow_unmapped:
                 problems.append(f"old page {page}: unmapped")
         elif page not in redirects:
             problems.append(f"old page {page}: no entry in {MAP_PATH}")
-    problems += alpha_survivors(out)
+    problems += marker_problems(out)
     problems += beta_mentions(out)
     with contextlib.chdir(out):
         problems += check_docs.check_links()[2]
@@ -187,13 +163,12 @@ def build(source: Path, out: Path, allow_unmapped: bool,
 
     copy_tracked(source, out)
     pages_in = len(list((out / "docs").rglob("*.md")))
-    problems = strip_alpha(out)
     # A page that keeps its name needs no redirect.
     moved = {old: new for old, new in redirects.items() if old != new}
     mkdocs = out / "mkdocs.yml"
     mkdocs.write_text(edit_mkdocs(mkdocs.read_text(), moved))
     replace_text(out, replacements)
-    problems += verify(out, redirects, unmapped, old_pages, allow_unmapped)
+    problems = verify(out, redirects, unmapped, old_pages, allow_unmapped)
 
     for problem in problems:
         print(problem)

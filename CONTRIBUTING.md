@@ -91,15 +91,18 @@ canonical admonition, which the strip removes whole.
 ## Syncing the main manual
 
 [OpenVoiceOS/ovos-technical-manual](https://github.com/OpenVoiceOS/ovos-technical-manual) is the
-manual for the stable channel. The `main-sync` branch of this repository holds the tree for it. The
-`Main Manual Sync Branch` workflow updates the branch after each push to `master`.
-`tools/build_main_sync.py` makes the tree:
+manual for the stable channel. The `main-sync` branch of
+[OpenVoiceOS/beta-technical-manual](https://github.com/OpenVoiceOS/beta-technical-manual) holds the
+tree for it. The `Main Manual Sync Branch` workflow of that repository updates the branch after each
+push to its `master` branch. `tools/build_main_sync.py` makes the tree. It is the tree of that
+`master` branch, with these differences:
 
-* the prerelease-only content is not in it
-* `mkdocs.yml` names the main manual
-* the text that sends a reader to this manual names the main manual, from the `REPLACEMENTS` list
-  in the tool
-* each page name of the main manual redirects to a page of this manual
+* `mkdocs.yml` has the site URL and the repository names of the main manual
+* the text that sends a reader to `OpenVoiceOS/beta-technical-manual` names the main manual, from the
+  `REPLACEMENTS` list in the tool
+* each page name of the main manual redirects to a page of the tree
+
+The prerelease markers stay in the tree, so a page says where it needs a prerelease.
 
 `tools/main_manual_redirects.yaml` holds the redirects. A page under `unmapped:` in that file has no
 redirect, so its address stops working on the main site.
@@ -120,7 +123,8 @@ gh pr create --repo OpenVoiceOS/ovos-technical-manual --base master --head main-
 Merge the pull request with a merge commit. A squash or a rebase removes the history that the two
 manuals share, and then the next pull request has conflicts.
 
-Do not commit to the `main-sync` branch. Make each correction in this manual, on `master`.
+Do not commit to the `main-sync` branch. Make each correction in
+`OpenVoiceOS/beta-technical-manual`, on `master`.
 
 ## Code fences
 

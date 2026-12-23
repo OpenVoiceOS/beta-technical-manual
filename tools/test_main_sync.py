@@ -61,17 +61,16 @@ PAGE = """\
 
     Only the prerelease has this.
 
+--8<-- "snippets/alpha-only.md"
+
 ```bash
 pip install --pre ovos-example
 ```
 """
 
-PAGE_STRIPPED = """\
-# Page
-
-```bash
-pip install ovos-example
-```
+SNIPPET = """\
+!!! warning "Alpha channel only"
+    Install with `--pre`.
 """
 
 README = "# Manual\n\nThis is the beta manual.\n"
@@ -104,6 +103,7 @@ class Build(unittest.TestCase):
             "mkdocs.yml": MKDOCS,
             "docs/index.md": "# Home\n\n[Page](page.md)\n",
             "docs/page.md": PAGE,
+            "docs/snippets/alpha-only.md": SNIPPET,
             "README.md": README,
             "tools/main_manual_redirects.yaml": MAP,
             "tools/main_manual_pages.txt": "001-page.md\n990-old.md\nindex.md\n",
@@ -117,38 +117,23 @@ class Build(unittest.TestCase):
             code = build_main_sync.build(source, out, allow_unmapped, REPLACEMENTS)
         return code, report.getvalue(), source, out
 
-    def test_the_tree_is_stripped_and_points_at_the_main_manual(self):
+    def test_the_tree_points_at_the_main_manual_and_keeps_the_markers(self):
         code, report, source, out = self.build(allow_unmapped=True)
-        self.assertEqual(report, "pages in: 2\npages out: 2\nredirects written: 1\n"
+        self.assertEqual(report, "pages in: 3\npages out: 3\nredirects written: 1\n"
                                  "old pages unmapped: 1\nproblems: 0\n")
         self.assertEqual(code, 0)
-        self.assertEqual((out / "docs/page.md").read_text(), PAGE_STRIPPED)
+        self.assertEqual((out / "docs/page.md").read_bytes(), PAGE.encode())
+        self.assertEqual((out / "docs/snippets/alpha-only.md").read_bytes(), SNIPPET.encode())
         self.assertEqual((out / "mkdocs.yml").read_text(), MKDOCS_MAIN)
         self.assertEqual((out / "README.md").read_text(), "# Manual\n\nThis is the stable manual.\n")
         self.assertFalse((out / "untracked.txt").exists())
-        self.assertEqual((source / "docs/page.md").read_text(), PAGE)
+        self.assertEqual((source / "README.md").read_text(), README)
 
     def test_an_unmapped_page_fails_without_the_flag(self):
         code, report, _source, _out = self.build(allow_unmapped=False)
         self.assertEqual(code, 1)
         self.assertEqual(report.splitlines()[0], "old page 990-old.md: unmapped")
         self.assertIn("problems: 1\n", report)
-
-    def test_a_link_to_an_anchor_that_the_strip_removes_fails(self):
-        code, report, _source, _out = self.build(
-            allow_unmapped=True,
-            **{"docs/index.md": "# Home\n\n[Part](page.md#prerelease-part)\n",
-               "docs/page.md": '# Page\n\n!!! warning "Alpha channel only"\n    Text.\n\n'
-                               "## Prerelease part\n"})
-        self.assertEqual((code, report.splitlines()[-1]), (0, "problems: 0"))
-        code, report, _source, _out = self.build(
-            allow_unmapped=True,
-            **{"docs/index.md": "# Home\n\n[Part](page.md#prerelease-part)\n",
-               "docs/page.md": '# Page\n\n!!! warning "Alpha channel only"\n    Text.\n'})
-        self.assertEqual(code, 1)
-        self.assertEqual(report.splitlines()[0],
-                         "docs/index.md:3: link 'page.md#prerelease-part' -> "
-                         "anchor #prerelease-part not found in page.md")
 
     def test_another_spelling_of_the_marker_fails(self):
         code, report, _source, _out = self.build(
@@ -201,18 +186,22 @@ class Verify(unittest.TestCase):
             self.verify({}, old_pages=["lost.md"]),
             ["old page lost.md: no entry in tools/main_manual_redirects.yaml"])
 
-    def test_a_marker_an_include_and_a_prerelease_install_that_survive(self):
-        self.assertEqual(
-            self.verify({
-                "docs/a.md": '!!! warning "Alpha channel only"\n    Text.\n',
-                "docs/b.md": '--8<-- "snippets/alpha-only.md"\n',
-                "docs/snippets/install.md": 'pip install "ovos-core>=2.0.0a1"\n',
-                "docs/snippets/alpha-only.md": '!!! warning "Alpha channel only"\n    `--pre`\n',
-            }),
-            ["docs/a.md:1: alpha marker survives",
-             "docs/b.md:1: alpha snippet include survives",
-             'docs/snippets/install.md:1: asks for a prerelease: pip install "ovos-core>=2.0.0a1"'])
+    def test_a_target_with_an_anchor(self):
+        self.assertEqual(self.verify({}, redirects={"old.md": "page.md#part"}), [])
 
+    def test_a_comment_in_redirect_maps(self):
+        text = MKDOCS_MAIN.replace("        gone.md", "        # old.md: absent.md\n        gone.md")
+        self.assertEqual(self.verify({"mkdocs.yml": text}), [])
+
+    def test_a_source_that_is_in_redirect_maps_twice(self):
+        text = MKDOCS_MAIN.replace("gone.md: page.md", "001-page.md: page.md")
+        self.assertEqual(self.verify({"mkdocs.yml": text}),
+                         ["redirect 001-page.md: 2 entries in redirect_maps"])
+
+    def test_a_broken_link(self):
+        self.assertEqual(
+            self.verify({"docs/page.md": "# Page\n\n[Part](page.md#absent)\n"}),
+            ["docs/page.md:3: link 'page.md#absent' -> anchor #absent not found in page.md"])
 
     def test_a_line_that_names_the_beta_manual(self):
         entry = "[beta-technical-manual](https://github.com/OpenVoiceOS/beta-technical-manual)"
@@ -229,6 +218,18 @@ class Verify(unittest.TestCase):
              f"docs/ecosystem-index.md:2: names beta-technical-manual: "
              f"{entry} and beta-technical-manual",
              f"docs/other.md:1: names beta-technical-manual: {entry}"])
+
+
+class CopyTracked(unittest.TestCase):
+    def test_a_symlink_stays_a_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, out = Path(tmp, "source"), Path(tmp, "out")
+            fixture(source, {"page.md": "# Page\n"})
+            (source / "link.md").symlink_to("page.md")
+            subprocess.run(["git", "init", "-q"], cwd=source, check=True)
+            subprocess.run(["git", "add", "-A"], cwd=source, check=True)
+            build_main_sync.copy_tracked(source, out)
+            self.assertEqual((out / "link.md").readlink(), Path("page.md"))
 
 
 class ReplaceText(unittest.TestCase):
@@ -262,6 +263,10 @@ class EditMkdocs(unittest.TestCase):
     def test_a_missing_setting_stops_the_build(self):
         with self.assertRaisesRegex(SystemExit, "expected one `repo_url:` line, found 0"):
             build_main_sync.edit_mkdocs(MKDOCS.replace("repo_url:", "repo_link:"), {})
+
+    def test_a_duplicate_setting_stops_the_build(self):
+        with self.assertRaisesRegex(SystemExit, "expected one `repo_url:` line, found 2"):
+            build_main_sync.edit_mkdocs(MKDOCS + "repo_url: https://example.org\n", {})
 
 
 if __name__ == "__main__":
