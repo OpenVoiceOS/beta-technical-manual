@@ -1912,6 +1912,11 @@ confirmation, or a slot it was never given.</p>
 <p>Returns <code>None</code> if no valid response is detected.</p>
 </li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>ask_yesno_plugin</code> setting needs the prerelease of <code>ovos-workshop</code>. The stable
+<code>ovos-workshop</code> always uses <code>ovos-solver-yes-no-plugin</code>.</p>
+</div>
 <blockquote>
 <p>Yes/No detection is a pluggable OPM agent plugin (group <code>opm.agents.yesno</code>). Override
 it per skill via the <code>ask_yesno_plugin</code> setting, or for all skills via

@@ -1662,6 +1662,11 @@
 link, description, entry-point group where it differs from the obvious one, and config keys.
 Start at <a href="../agent-plugins/">Agent Plugins</a> to pick a plugin, come here for the exact settings.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The agent engines and toolboxes on this page need the prerelease of <code>ovos-plugin-manager</code>.
+See <a href="../agent-plugins/">Agent Plugins</a>.</p>
+</div>
 <h2 id="ovos-qdrant-embeddings-plugin">ovos-qdrant-embeddings-plugin<a class="headerlink" href="#ovos-qdrant-embeddings-plugin" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
@@ -1852,12 +1857,15 @@ Start at <a href="../agent-plugins/">Agent Plugins</a> to pick a plugin, come he
 <hr />
 <h2 id="ovos-wordnet-plugin">ovos-wordnet-plugin<a class="headerlink" href="#ovos-wordnet-plugin" title="Permanent link">&para;</a></h2>
 <ul>
-<li>
-<p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-wordnet-plugin">OpenVoiceOS/ovos-wordnet-plugin</a></p>
-</li>
-<li>
-<p><strong>Description</strong>: Answers word-knowledge questions from the local WordNet corpus. Registers a <code>RetrievalEngine</code> (<code>opm.agents.retrieval</code>, entry point <code>ovos-wordnet-plugin</code>) that matches locale intent patterns such as "what are the antonyms of dog?" and falls back to multi-sense definition passages for bare word lookups, plus the <code>ovos-wordnet-tools</code> toolbox (<code>define_word</code>, <code>word_relations</code>) documented on <a href="../tool-plugins/#available-toolboxes">Tool Plugins</a>.</p>
-</li>
+<li><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-wordnet-plugin">OpenVoiceOS/ovos-wordnet-plugin</a></li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Install the plugin from the prerelease channel: <code>pip install --pre ovos-wordnet-plugin</code>.
+The stable release registers the toolbox as <code>ovos-wordnet-tool</code>.</p>
+</div>
+<ul>
+<li><strong>Description</strong>: Answers word-knowledge questions from the local WordNet corpus. Registers a <code>RetrievalEngine</code> (<code>opm.agents.retrieval</code>, entry point <code>ovos-wordnet-plugin</code>) that matches locale intent patterns such as "what are the antonyms of dog?" and falls back to multi-sense definition passages for bare word lookups, plus the <code>ovos-wordnet-tools</code> toolbox (<code>define_word</code>, <code>word_relations</code>) documented on <a href="../tool-plugins/#available-toolboxes">Tool Plugins</a>.</li>
 </ul>
 <hr />
 <h2 id="ovos-solver-yesno-plugin">ovos-solver-YesNo-plugin<a class="headerlink" href="#ovos-solver-yesno-plugin" title="Permanent link">&para;</a></h2>

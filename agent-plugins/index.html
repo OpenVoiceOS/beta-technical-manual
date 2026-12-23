@@ -1684,6 +1684,20 @@
 <p class="admonition-title">In a nutshell</p>
 <p>Agent plugins are the swappable "brains" your assistant can use to do thinking work: holding a conversation, answering a factual question, summarizing a document, picking the best of several answers, remembering what was said earlier, or figuring out who "she" refers to. You don't run them yourself. You list the ones you want in a <a href="../personas/">persona</a>, and OVOS loads them. Think of it like choosing which browser extensions to install, except each "extension" is a different reasoning skill. See <a href="../personas/">Agents &amp; Personas</a> or the <a href="../glossary/">Glossary</a> for related terms.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The agent engine classes and most of the <code>opm.agents.*</code> groups need the prerelease of the
+plugin manager:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-plugin-manager
+</span></code></pre></div>
+<p>The stable <code>ovos-plugin-manager</code> has two of these groups: <code>opm.agents.memory</code> and
+<code>opm.agents.multimodal_adapter</code>. The import of a base class of any other group raises an
+<code>ImportError</code> there. The stable release has the <a href="#deprecated-solver-types">deprecated solver
+types</a> instead.</p>
+<p>Some agent plugins, for example <code>ovos-yes-no-plugin</code>, name a prerelease of the plugin manager
+in their requirements. A plain <code>pip install</code> of such a plugin also installs that prerelease.
+Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
+</div>
 <p><strong>For beginners:</strong> agent plugins are the installable building blocks that let a persona think,
 answer, rank, summarize, remember, or resolve pronouns. You don't call them directly. You list
 them in a <a href="../personas/">persona</a> and the <a href="../personas/#personaservice-pipeline-plugin">PersonaService</a>
@@ -1803,11 +1817,11 @@ discoverable, configurable, and usable together with other engine types on its o
 <p><strong>Base class:</strong> <code>ReRankerEngine</code></p>
 <p>Scores a list of candidate answers by relevance to a query and returns them ranked highest-first.
 Used internally by the <a href="../cq-pipeline/">Common Query pipeline</a>.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">ReRankerEngine</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># Returns: List[Tuple[float, str]] sorted descending</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">ranked</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">rerank</span><span class="p">(</span><span class="s2">&quot;play bohemian rhapsody&quot;</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;Bohemian Rhapsody by Queen&quot;</span><span class="p">,</span> <span class="s2">&quot;Bohemian Groove Mix&quot;</span><span class="p">])</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">best</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">select_answer</span><span class="p">(</span><span class="s2">&quot;play bohemian rhapsody&quot;</span><span class="p">,</span> <span class="n">candidates</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">ReRankerEngine</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># Returns: List[Tuple[float, str]] sorted descending</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">ranked</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">rerank</span><span class="p">(</span><span class="s2">&quot;play bohemian rhapsody&quot;</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;Bohemian Rhapsody by Queen&quot;</span><span class="p">,</span> <span class="s2">&quot;Bohemian Groove Mix&quot;</span><span class="p">])</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">best</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">select_answer</span><span class="p">(</span><span class="s2">&quot;play bohemian rhapsody&quot;</span><span class="p">,</span> <span class="n">candidates</span><span class="p">)</span>
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Score semantics</p>
@@ -1824,16 +1838,16 @@ by a raw-logit model would need its own calibration. Check the plugin's docs bef
 reusing the same threshold.</p>
 </div>
 <h4 id="common-query-pipeline-config">Common Query pipeline config<a class="headerlink" href="#common-query-pipeline-config" title="Permanent link">&para;</a></h4>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;ovos-common-query-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">&quot;min_self_confidence&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">      </span><span class="nt">&quot;min_reranker_score&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.2</span><span class="p">,</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">      </span><span class="nt">&quot;reranker&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&lt;your-reranker-plugin&gt;&quot;</span><span class="p">,</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">      </span><span class="nt">&quot;&lt;your-reranker-plugin&gt;&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;ovos-common-query-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">&quot;min_self_confidence&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">&quot;min_reranker_score&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.2</span><span class="p">,</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">&quot;reranker&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&lt;your-reranker-plugin&gt;&quot;</span><span class="p">,</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="nt">&quot;&lt;your-reranker-plugin&gt;&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>The <code>reranker</code> key names an installed legacy <code>opm.solver.multiple_choice</code> plugin (see the
 note above).</p>
@@ -1843,13 +1857,13 @@ note above).</p>
 <p>Given a paragraph of evidence text and a question, returns the exact sentence(s) that answer
 the question. Used by knowledge-retrieval skills (Wikipedia, news reader) to avoid speaking
 entire documents.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">evidence</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="s2">&quot;The Eiffel Tower stands 330 metres tall. &quot;</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="s2">&quot;It was constructed from 1887 to 1889 as the centrepiece of the 1889 World&#39;s Fair.&quot;</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">)</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">answer</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">get_best_passage</span><span class="p">(</span><span class="n">evidence</span><span class="p">,</span> <span class="s2">&quot;How tall is the Eiffel Tower?&quot;</span><span class="p">)</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1"># &quot;The Eiffel Tower stands 330 metres tall.&quot;</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">evidence</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="s2">&quot;The Eiffel Tower stands 330 metres tall. &quot;</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="s2">&quot;It was constructed from 1887 to 1889 as the centrepiece of the 1889 World&#39;s Fair.&quot;</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="p">)</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">answer</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">get_best_passage</span><span class="p">(</span><span class="n">evidence</span><span class="p">,</span> <span class="s2">&quot;How tall is the Eiffel Tower?&quot;</span><span class="p">)</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># &quot;The Eiffel Tower stands 330 metres tall.&quot;</span>
 </span></code></pre></div>
 <p>No OVOS org plugin implements this type. The base class and entry-point group exist so a plugin can provide one — see <a href="../building-agent-plugins/">Building Agent Plugins</a>.</p>
 <hr />
@@ -1857,20 +1871,20 @@ entire documents.</p>
 <p><strong>Base class:</strong> <code>SummarizerEngine</code></p>
 <p>Condenses a plain-text document into one to three sentences. Used by solvers and skills before passing
 text to <a href="../tts-plugins/">TTS</a> to avoid overwhelming the user with long responses.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">summarize</span><span class="p">(</span><span class="n">long_article_text</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">summarize</span><span class="p">(</span><span class="n">long_article_text</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Implementations: <code>OpenAISummarizer</code>, and <code>GGUFSummarizer</code> from the <a href="../gguf-plugin/">GGUF plugin</a> (entry point <code>ovos-summarizer-gguf-plugin</code>).</p>
 <hr />
 <h3 id="chat-summarizer-opmagentssummarizerchat">Chat Summarizer: <code>opm.agents.summarizer.chat</code><a class="headerlink" href="#chat-summarizer-opmagentssummarizerchat" title="Permanent link">&para;</a></h3>
 <p>Converts a structured <code>List[AgentMessage]</code> chat history into a concise narrative summary. A memory plugin can use one to compress history
 when it exceeds <code>max_history</code> turns, keeping the context window manageable.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">AgentMessage</span><span class="p">,</span> <span class="n">MessageRole</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">messages</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">AgentMessage</span><span class="p">(</span><span class="n">MessageRole</span><span class="o">.</span><span class="n">USER</span><span class="p">,</span> <span class="s2">&quot;What&#39;s the weather?&quot;</span><span class="p">),</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">AgentMessage</span><span class="p">(</span><span class="n">MessageRole</span><span class="o">.</span><span class="n">ASSISTANT</span><span class="p">,</span> <span class="s2">&quot;It&#39;s sunny and 22°C.&quot;</span><span class="p">),</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="p">]</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">summary_text</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">summarize</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">AgentMessage</span><span class="p">,</span> <span class="n">MessageRole</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">messages</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">AgentMessage</span><span class="p">(</span><span class="n">MessageRole</span><span class="o">.</span><span class="n">USER</span><span class="p">,</span> <span class="s2">&quot;What&#39;s the weather?&quot;</span><span class="p">),</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">AgentMessage</span><span class="p">(</span><span class="n">MessageRole</span><span class="o">.</span><span class="n">ASSISTANT</span><span class="p">,</span> <span class="s2">&quot;It&#39;s sunny and 22°C.&quot;</span><span class="p">),</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">]</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">summary_text</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">summarize</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span>
 </span></code></pre></div>
 <p>No OVOS org plugin implements this type. The base class and entry-point group exist so a plugin can provide one — see <a href="../building-agent-plugins/">Building Agent Plugins</a>.</p>
 <hr />
@@ -1878,16 +1892,16 @@ when it exceeds <code>max_history</code> turns, keeping the context window manag
 <p><strong>Base class:</strong> <code>NaturalLanguageInferenceEngine</code></p>
 <p>Predicts whether a <em>premise</em> logically entails a <em>hypothesis</em>. Used for reasoning chains, intent
 conflict detection, and condition evaluation in skills.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">predict_entailment</span><span class="p">(</span><span class="s2">&quot;It is raining heavily.&quot;</span><span class="p">,</span> <span class="s2">&quot;The weather is wet.&quot;</span><span class="p">))</span>  <span class="c1"># True</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">predict_entailment</span><span class="p">(</span><span class="s2">&quot;It is sunny.&quot;</span><span class="p">,</span> <span class="s2">&quot;You need an umbrella.&quot;</span><span class="p">))</span>           <span class="c1"># False</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">predict_entailment</span><span class="p">(</span><span class="s2">&quot;It is raining heavily.&quot;</span><span class="p">,</span> <span class="s2">&quot;The weather is wet.&quot;</span><span class="p">))</span>  <span class="c1"># True</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">predict_entailment</span><span class="p">(</span><span class="s2">&quot;It is sunny.&quot;</span><span class="p">,</span> <span class="s2">&quot;You need an umbrella.&quot;</span><span class="p">))</span>           <span class="c1"># False</span>
 </span></code></pre></div>
 <p>No OVOS org plugin implements this type. The base class and entry-point group exist so a plugin can provide one — see <a href="../building-agent-plugins/">Building Agent Plugins</a>.</p>
 <hr />
 <h3 id="yesno-classifier-opmagentsyesno">Yes/No Classifier: <code>opm.agents.yesno</code><a class="headerlink" href="#yesno-classifier-opmagentsyesno" title="Permanent link">&para;</a></h3>
 <p>Classifies a user's ambiguous confirmation as <code>True</code> (yes), <code>False</code> (no), or <code>None</code> (unclear).</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">yes_or_no</span><span class="p">(</span><span class="s2">&quot;Do you want me to set a timer?&quot;</span><span class="p">,</span> <span class="s2">&quot;sure, go ahead&quot;</span><span class="p">))</span>  <span class="c1"># True</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">yes_or_no</span><span class="p">(</span><span class="s2">&quot;Shall I call John?&quot;</span><span class="p">,</span> <span class="s2">&quot;no, not now&quot;</span><span class="p">))</span>                  <span class="c1"># False</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">yes_or_no</span><span class="p">(</span><span class="s2">&quot;Ready?&quot;</span><span class="p">,</span> <span class="s2">&quot;what do you mean?&quot;</span><span class="p">))</span>                        <span class="c1"># None</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">yes_or_no</span><span class="p">(</span><span class="s2">&quot;Do you want me to set a timer?&quot;</span><span class="p">,</span> <span class="s2">&quot;sure, go ahead&quot;</span><span class="p">))</span>  <span class="c1"># True</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">yes_or_no</span><span class="p">(</span><span class="s2">&quot;Shall I call John?&quot;</span><span class="p">,</span> <span class="s2">&quot;no, not now&quot;</span><span class="p">))</span>                  <span class="c1"># False</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">yes_or_no</span><span class="p">(</span><span class="s2">&quot;Ready?&quot;</span><span class="p">,</span> <span class="s2">&quot;what do you mean?&quot;</span><span class="p">))</span>                        <span class="c1"># None</span>
 </span></code></pre></div>
 <p>Use this in skills when <code>ask_yesno()</code> receives uncertain phrasing like "I guess" or "maybe".</p>
 <p><a href="https://github.com/OpenVoiceOS/ovos-YesNo-plugin"><code>ovos-YesNo-plugin</code></a> (PyPI <code>ovos-yes-no-plugin</code>) implements this type with <code>HeuristicYesNoEngine</code>. To write another one, see <a href="../building-agent-plugins/">Building Agent Plugins</a>.</p>
@@ -1912,14 +1926,14 @@ It returns <code>None</code> if nothing matches.</p>
 The base class owns the <em>state</em> (a per-language context vault). The plugin subclass provides the
 <em>intelligence</em> (the NLP that rewrites the text). <code>resolve()</code> first calls <code>contains_corefs()</code> to
 skip expensive work when no pronouns are present.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Stateless one-shot resolution:</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">result</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="s2">&quot;Turn it off&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># With memory: register context, then resolve future turns against it</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">engine</span><span class="o">.</span><span class="n">set_context</span><span class="p">(</span><span class="s2">&quot;it&quot;</span><span class="p">,</span> <span class="s2">&quot;Bohemian Rhapsody&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">result</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="s2">&quot;Turn it off&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">,</span> <span class="n">use_memory</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="c1"># &quot;Turn Bohemian Rhapsody off&quot;</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Stateless one-shot resolution:</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">result</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="s2">&quot;Turn it off&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># With memory: register context, then resolve future turns against it</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">engine</span><span class="o">.</span><span class="n">set_context</span><span class="p">(</span><span class="s2">&quot;it&quot;</span><span class="p">,</span> <span class="s2">&quot;Bohemian Rhapsody&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">result</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="s2">&quot;Turn it off&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">,</span> <span class="n">use_memory</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="c1"># &quot;Turn Bohemian Rhapsody off&quot;</span>
 </span></code></pre></div>
 <p><code>use_memory</code> (default <code>False</code>) gates the learn/apply-context steps. Pass <code>use_memory=True</code> to
 have <code>resolve()</code> apply previously registered context and learn new mappings from each turn.
@@ -1933,20 +1947,20 @@ valid before it is pruned.</p>
 from <code>ovos-persona</code>) stores history in RAM with <code>max_history</code> truncation. An LLM-powered
 implementation can also compress old history into a SYSTEM summary message when the history
 exceeds a configurable threshold; the config below is the shape such a plugin reads.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">AgentContextManager</span><span class="p">,</span> <span class="n">AgentMessage</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="c1"># Abstract interface</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">ctx</span> <span class="o">=</span> <span class="n">manager</span><span class="o">.</span><span class="n">build_conversation_context</span><span class="p">(</span><span class="n">utterance</span><span class="p">,</span> <span class="n">session_id</span><span class="p">)</span>  <span class="c1"># List[AgentMessage]</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">manager</span><span class="o">.</span><span class="n">update_history</span><span class="p">([</span><span class="n">user_msg</span><span class="p">,</span> <span class="n">assistant_msg</span><span class="p">],</span> <span class="n">session_id</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">AgentContextManager</span><span class="p">,</span> <span class="n">AgentMessage</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1"># Abstract interface</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">ctx</span> <span class="o">=</span> <span class="n">manager</span><span class="o">.</span><span class="n">build_conversation_context</span><span class="p">(</span><span class="n">utterance</span><span class="p">,</span> <span class="n">session_id</span><span class="p">)</span>  <span class="c1"># List[AgentMessage]</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">manager</span><span class="o">.</span><span class="n">update_history</span><span class="p">([</span><span class="n">user_msg</span><span class="p">,</span> <span class="n">assistant_msg</span><span class="p">],</span> <span class="n">session_id</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Compression config:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">&quot;&lt;your-memory-plugin&gt;&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;You are a helpful assistant.&quot;</span><span class="p">,</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nt">&quot;max_history&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">    </span><span class="nt">&quot;compress&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">&quot;&lt;your-memory-plugin&gt;&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;You are a helpful assistant.&quot;</span><span class="p">,</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">    </span><span class="nt">&quot;max_history&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="nt">&quot;compress&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>The default no-LLM memory plugin <code>ovos-agents-short-term-memory-plugin</code> (<code>BasicShortTermMemory</code>)
 needs no API key and is always available when <code>ovos-persona</code> is installed.</p>
@@ -1955,16 +1969,16 @@ needs no API key and is always available when <code>ovos-persona</code> is insta
 <p>Extends <code>ChatEngine</code> with image input. Images are passed as base64-encoded strings in
 <code>MultimodalAgentMessage.image_content</code>. OPM does not strip data-URI headers, so the plugin
 handles them.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">MultimodalAgentMessage</span><span class="p">,</span> <span class="n">MessageRole</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">messages</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>    <span class="n">MultimodalAgentMessage</span><span class="p">(</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>        <span class="n">role</span><span class="o">=</span><span class="n">MessageRole</span><span class="o">.</span><span class="n">USER</span><span class="p">,</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>        <span class="n">content</span><span class="o">=</span><span class="s2">&quot;What is in this image?&quot;</span><span class="p">,</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>        <span class="n">image_content</span><span class="o">=</span><span class="p">[</span><span class="n">b64_string</span><span class="p">],</span>
-</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>    <span class="p">)</span>
-</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="p">]</span>
-</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="n">reply</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">continue_chat</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">MultimodalAgentMessage</span><span class="p">,</span> <span class="n">MessageRole</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">messages</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    <span class="n">MultimodalAgentMessage</span><span class="p">(</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>        <span class="n">role</span><span class="o">=</span><span class="n">MessageRole</span><span class="o">.</span><span class="n">USER</span><span class="p">,</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>        <span class="n">content</span><span class="o">=</span><span class="s2">&quot;What is in this image?&quot;</span><span class="p">,</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>        <span class="n">image_content</span><span class="o">=</span><span class="p">[</span><span class="n">b64_string</span><span class="p">],</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>    <span class="p">)</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="p">]</span>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="n">reply</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">continue_chat</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Provided by any installed <code>opm.agents.chat.multimodal</code> plugin.</p>
 <hr />
