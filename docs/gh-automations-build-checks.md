@@ -35,7 +35,7 @@ Runs build, install, and optionally tests across a configurable matrix of Python
 | `gh_automations_ref` | string | `dev` | Branch or sha of OpenVoiceOS/gh-automations to take the helper scripts from. A caller testing a gh-automations branch passes that branch here so the scripts match the workflow it calls. |
 | `uv_prerelease` | string | `allow` | uv prerelease resolution mode (allow \| if-necessary \| explicit \| disallow). Defaults to "allow": the OVOS ecosystem ships pre-1.0 alphas and relies on prerelease floor-pins resolving the way pip did. |
 | `runner` | string | `ubuntu-latest` | Runner label |
-| `python_versions` | string | `["3.10", "3.11", "3.12", "3.13", "3.14"]` | JSON array of Python versions to test against |
+| `python_versions` | string | `["3.11", "3.12", "3.13", "3.14"]` | JSON array of Python versions to test against |
 | `system_deps` | string | `""` | Extra apt packages to install before building (space-separated) |
 | `install_extras` | string | `""` | Extra dependencies applied when installing the built wheel. Accepts a bare extras name ('test'), a bracketed list ('[dev,test]'), a full target ('.[test]'), or raw pip arguments ('-r requirements/test.txt'). |
 | `pre_install_pip` | string | `""` | Optional space-separated pip requirement specs to install BEFORE the package build/install step. Use this to override transitive deps with git URLs (e.g. for testing against an unreleased version of a sibling package). Each whitespace-separated item is passed as a single argument to `pip install`, so quoted git URLs are supported. |
@@ -192,7 +192,7 @@ Runs an install matrix across Python versions and install modes (regular + edita
 | `uv_prerelease` | string | `allow` | uv prerelease resolution mode (allow \| if-necessary \| explicit \| disallow). Defaults to "allow": the OVOS ecosystem ships pre-1.0 alphas and relies on prerelease floor-pins resolving the way pip did. |
 | `runner` | string | `ubuntu-latest` | Runner label |
 | `package_name` | string | `""` | Package name (for OPM verification). If empty, attempt to read from setup.py/pyproject.toml. |
-| `python_versions` | string | `["3.10", "3.11", "3.12", "3.13", "3.14"]` | JSON array of Python versions to check |
+| `python_versions` | string | `["3.11", "3.12", "3.13", "3.14"]` | JSON array of Python versions to check |
 | `version_file` | string | `""` | Path to version.py (relative to repo root). If empty, auto-detects. |
 | `install_modes` | string | `["regular", "editable"]` | JSON array of install modes ('regular', 'editable') |
 | `install_extras` | string | `""` | Extra dependencies to install. Accepts a bare extras name ('dev'), a bracketed list ('[dev,rl]'), a full target ('.[dev]'), or raw pip arguments ('-r requirements/test.txt'). |
