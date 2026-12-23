@@ -49,6 +49,11 @@ jobs:
           python3 -m pip install "PyYAML>=6.0"
           python3 tools/test_main_sync.py
 
+      # A change to a text that the sync tool replaces must fail here, on the
+      # pull request, and not after the merge.
+      - name: Build the main manual sync tree
+        run: python3 tools/build_main_sync.py "$RUNNER_TEMP/main-sync" --allow-unmapped
+
   strict-build:
     name: Strict mkdocs build
     runs-on: ubuntu-latest
