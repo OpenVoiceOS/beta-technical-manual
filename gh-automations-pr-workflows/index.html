@@ -1695,7 +1695,7 @@ see: gh-automations-overview.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>An index of the shared workflows that gate a pull request: build/install/test matrices, plugin (OPM) detection, license and repo-health checks, ovoscope skill tests, and the language-specific skill, locale, spec, intent-case, and TTS-intelligibility checks. Most post a section to the shared OVOS PR Checks comment (see the <a href="../gh-automations-pr-comment-scripts/#pr-checks-comment-pattern">PR Checks Comment Pattern</a>). For version-bump and release workflows, see <a href="../gh-automations-release-workflows/">Release Workflows</a>. For lint, coverage, security scans, and notifications, see <a href="../gh-automations-quality-workflows/">Quality Workflows</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
+<p>An index of the shared workflows that check a pull request: build/install/test matrices, plugin (OPM) detection, license and repo-health checks, ovoscope skill tests, and the language-specific skill, locale, spec, intent-case, and TTS-intelligibility checks. Most post a section to the shared OVOS PR Checks comment (see the <a href="../gh-automations-pr-comment-scripts/#pr-checks-comment-pattern">PR Checks Comment Pattern</a>). For version-bump and release workflows, see <a href="../gh-automations-release-workflows/">Release Workflows</a>. For lint, coverage, security scans, and notifications, see <a href="../gh-automations-quality-workflows/">Quality Workflows</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
 </div>
 <p>All reusable workflows are in <code>.github/workflows/</code> and are called via:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/&lt;name&gt;.yml@dev</span>
@@ -1704,7 +1704,7 @@ see: gh-automations-overview.md
 <p><strong>Ref:</strong> Always use <code>@dev</code>.</p>
 </blockquote>
 <p>The individual workflows are listed once, in the
-<a href="../gh-automations-workflows/">Workflow Reference index</a>. The PR-gate ones are
+<a href="../gh-automations-workflows/">Workflow Reference index</a>. The pull request ones are
 specified in detail on four topic pages:</p>
 <ul>
 <li><a href="../gh-automations-build-checks/">Build Checks</a>: <code>build-tests.yml</code>, <code>channel-compat.yml</code>, and the deprecated <code>python-support.yml</code>.</li>

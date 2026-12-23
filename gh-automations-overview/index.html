@@ -1399,6 +1399,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Worked example: wiring build-tests + publish-alpha + publish-stable together">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-github-enforces" class="md-nav__link">
+    <span class="md-ellipsis">
+      What GitHub enforces
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1882,6 +1897,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Worked example: wiring build-tests + publish-alpha + publish-stable together">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-github-enforces" class="md-nav__link">
+    <span class="md-ellipsis">
+      What GitHub enforces
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2046,11 +2076,11 @@
 </details>
 <hr />
 <h2 id="worked-example-wiring-build-tests-publish-alpha-publish-stable-together">Worked example: wiring build-tests + publish-alpha + publish-stable together<a class="headerlink" href="#worked-example-wiring-build-tests-publish-alpha-publish-stable-together" title="Permanent link">&para;</a></h2>
-<p>A typical repo runs <code>build-tests.yml</code> as a PR gate, <code>publish-alpha.yml</code> when a PR merges to
+<p>A typical repo runs <code>build-tests.yml</code> on each PR, <code>publish-alpha.yml</code> when a PR merges to
 <code>dev</code>, and <code>publish-stable.yml</code> when the resulting release PR merges to <code>master</code>:</p>
 <details class="example">
 <summary>Worked example: full workflow files</summary>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># .github/workflows/build_tests.yml - gate every PR into dev</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># .github/workflows/build_tests.yml - test every PR into dev</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Run Build Tests</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nt">on</span><span class="p">:</span>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">pull_request</span><span class="p">:</span>
@@ -2092,18 +2122,41 @@
 </span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">      </span><span class="nt">sync_dev</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </span></code></pre></div>
 </details>
-<p>The three form a pipeline. <code>build-tests</code> must pass before a PR can merge to <code>dev</code>.
-<code>publish-alpha</code> then bumps the version, tags a pre-release, publishes it to PyPI, and opens the
-release PR to <code>master</code>.</p>
+<p>The three form a pipeline. <code>build-tests</code> runs on each PR into <code>dev</code>. After the merge,
+<code>publish-alpha</code> bumps the version, publishes a pre-release to PyPI, and opens the release PR to
+<code>master</code>.</p>
 <p>Merging that PR triggers <code>publish-stable</code>, which drops the alpha suffix,
 tags the stable release, and publishes it. With <code>sync_dev: true</code>, it also pushes <code>master</code> back into
 <code>dev</code> so both branches stay aligned. <code>secrets: inherit</code> is required on every call so
 <code>PYPI_TOKEN</code> reaches the reusable workflow. See <a href="../gh-automations-release/">Release Flow</a> for the
 full diagram of this same pipeline.</p>
+<h3 id="what-github-enforces">What GitHub enforces<a class="headerlink" href="#what-github-enforces" title="Permanent link">&para;</a></h3>
+<p>A failed check does not block a merge by itself. GitHub blocks the merge only when the settings of
+the repository make that check a
+<a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches#require-status-checks-before-merging">required status check</a>.
+A branch protection rule or a ruleset can do this. No repository of the OpenVoiceOS organisation
+requires a check on <code>dev</code>, so the maintainer who merges must read the check results.
+<code>publish-alpha</code> does not read them: it starts after a merge, even if a check failed.</p>
+<p>To see which checks a repository requires on <code>dev</code>, use the <a href="https://cli.github.com">GitHub CLI</a>
+with your GitHub login. For another repository or branch, replace <code>ovos-core</code> or <code>dev</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># checks that a branch protection rule requires</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>gh<span class="w"> </span>api<span class="w"> </span>repos/OpenVoiceOS/ovos-core/branches/dev<span class="w"> </span>--jq<span class="w"> </span><span class="s1">&#39;.protection.required_status_checks.contexts&#39;</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1"># checks that a ruleset requires</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>gh<span class="w"> </span>api<span class="w"> </span>repos/OpenVoiceOS/ovos-core/rules/branches/dev<span class="w"> </span>--jq<span class="w"> </span><span class="s1">&#39;[.[] | select(.type == &quot;required_status_checks&quot;)]&#39;</span>
+</span></code></pre></div>
+<p>When both commands print <code>[]</code>, a failed check does not block the merge. Any other output names
+the checks that must pass.</p>
+<div class="admonition warning">
+<p class="admonition-title">A required check on <code>dev</code> rejects the version push</p>
+<p>Do not require a check on <code>dev</code> in a repository that uses <code>publish-alpha</code>. A required status
+check also applies to a direct push. <code>publish-alpha</code> pushes the version bump directly to <code>dev</code>
+with the default <code>GITHUB_TOKEN</code>, so GitHub rejects that push. The PR stays merged, but the
+workflow makes no alpha and no release PR.</p>
+</div>
 <hr />
 <h2 id="reusable-workflows">Reusable Workflows<a class="headerlink" href="#reusable-workflows" title="Permanent link">&para;</a></h2>
 <p>Every reusable workflow lives in <code>.github/workflows/</code> and is called as:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/&lt;name&gt;.yml@dev</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/&lt;name&gt;.yml@dev</span>
 </span></code></pre></div>
 <p>The filename below is the actual file in this repo (the <code>&lt;name&gt;.yml</code>). The name of the wrapper workflow in your own repo is up to you.</p>
 <p>Each table below names the PR-comment section a workflow posts. The bot prefixes every section title with an emoji marker; the tables give the title text only.</p>
@@ -2200,7 +2253,7 @@ full diagram of this same pipeline.</p>
 </tr>
 <tr>
 <td><code>markdown-check.yml</code></td>
-<td>For a repo of Markdown content: run markdownlint-cli2 on every Markdown file and lychee on every link. Both jobs block.</td>
+<td>For a repo of Markdown content: run markdownlint-cli2 on every Markdown file and lychee on every link. Each job fails on a finding.</td>
 </tr>
 <tr>
 <td><code>redistribution-guard.yml</code></td>
@@ -2362,7 +2415,7 @@ full diagram of this same pipeline.</p>
 <tr>
 <td><code>check_release_channels.py</code></td>
 <td><code>normalize_package_name</code> + channel check</td>
-<td>Check a predicted version against the ovos-releases channel constraints (backs <code>release-preview.yml</code>)</td>
+<td>Check a predicted version against the release channel constraints (backs <code>release-preview.yml</code>)</td>
 </tr>
 <tr>
 <td><code>aggregate_python_results.py</code></td>
@@ -2372,13 +2425,13 @@ full diagram of this same pipeline.</p>
 </tbody>
 </table>
 <p>All version scripts share the <code>version.py</code> block format:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># START_VERSION_BLOCK</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">VERSION_MAJOR</span> <span class="o">=</span> <span class="mi">1</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">VERSION_MINOR</span> <span class="o">=</span> <span class="mi">2</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">VERSION_BUILD</span> <span class="o">=</span> <span class="mi">3</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">VERSION_ALPHA</span> <span class="o">=</span> <span class="mi">4</span>   <span class="c1"># 0 = stable</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="c1"># END_VERSION_BLOCK</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># START_VERSION_BLOCK</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">VERSION_MAJOR</span> <span class="o">=</span> <span class="mi">1</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">VERSION_MINOR</span> <span class="o">=</span> <span class="mi">2</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">VERSION_BUILD</span> <span class="o">=</span> <span class="mi">3</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">VERSION_ALPHA</span> <span class="o">=</span> <span class="mi">4</span>   <span class="c1"># 0 = stable</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># END_VERSION_BLOCK</span>
 </span></code></pre></div>
 <hr />
 <h2 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h2>
@@ -2398,7 +2451,7 @@ full diagram of this same pipeline.</p>
 <tbody>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/OpenVoiceOS">OpenVoiceOS/OpenVoiceOS</a></td>
-<td>Holds <code>constraints-alpha/testing/stable.txt</code>, updated after stable releases. <code>release-preview.yml</code> reads the release channels from <a href="https://github.com/OpenVoiceOS/ovos-releases">OpenVoiceOS/ovos-releases</a>, not from this repository. <code>downstream-check.yml</code> reads <code>constraints-alpha.txt</code> from <a href="https://github.com/OpenVoiceOS/ovos-releases">OpenVoiceOS/ovos-releases</a> by default (<code>constraints_url</code> input). <code>channel-compat.yml</code> reads the <code>channel_url</code> input, which the caller must pass.</td>
+<td>Holds <code>constraints-alpha/testing/stable.txt</code>, updated after stable releases. <code>release-preview.yml</code> reads the release channels from this repository. <code>downstream-check.yml</code> reads <code>constraints-alpha.txt</code> from it by default (<code>constraints_url</code> input). Both workflows use the old name of the repository, <code>ovos-releases</code>. <code>channel-compat.yml</code> reads the <code>channel_url</code> input, which the caller must pass.</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/raspOVOS">raspOVOS</a></td>

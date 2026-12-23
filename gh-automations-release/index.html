@@ -1447,9 +1447,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#release-channels-ovos-releases" class="md-nav__link">
+  <a href="#release-channels" class="md-nav__link">
     <span class="md-ellipsis">
-      Release Channels (ovos-releases)
+      Release Channels
     </span>
   </a>
   
@@ -1855,9 +1855,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#release-channels-ovos-releases" class="md-nav__link">
+  <a href="#release-channels" class="md-nav__link">
     <span class="md-ellipsis">
-      Release Channels (ovos-releases)
+      Release Channels
     </span>
   </a>
   
@@ -1917,7 +1917,7 @@
 </tr>
 <tr>
 <td><code>master</code></td>
-<td>Stable. Receives only reviewed release PRs opened by automation.</td>
+<td>Stable. Receives the release PRs that automation opens.</td>
 </tr>
 </tbody>
 </table>
@@ -1971,8 +1971,8 @@
 <hr />
 <h2 id="alpha-release-on-pr-merge-to-dev">Alpha Release (on PR merge to <code>dev</code>)<a class="headerlink" href="#alpha-release-on-pr-merge-to-dev" title="Permanent link">&para;</a></h2>
 <p>Your repo's workflow calls <code>publish-alpha.yml@dev</code>. <strong>The version bump, changelog, pre-release tag, release PR, PyPI publish, and Matrix notify are all jobs inside <code>publish-alpha.yml</code> itself</strong>, each gated by an input. Your wrapper file is just the trigger plus the <code>uses:</code> call.</p>
-<p>Worked example: a repo currently at version <code>1.2.3</code> merges a PR to <code>dev</code> labeled <code>minor</code>.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>PR merged → dev   (repo currently at version 1.2.3, PR labeled &quot;minor&quot;)
+<p>Worked example: a repo currently at version <code>1.2.3</code> merges a PR to <code>dev</code> labeled <code>feature</code>.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>PR merged → dev   (repo currently at version 1.2.3, PR labeled &quot;feature&quot;)
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    │
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    ▼
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>your-repo workflow  (e.g. release.yml)
@@ -1988,9 +1988,9 @@
 </span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>                │   Checkout repo + gh-automations scripts (@dev)
 </span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>                │   if: PR merged (skipping allcontributors/pre-commit-ci bots
 </span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>                │       when skip_bot_prs) OR workflow_dispatch
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>                │   Determine bump part from PR labels → &quot;minor&quot; label found
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>                │   Determine bump part from PR labels → &quot;feature&quot; label found
 </span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>                │   update_version.py minor --version-file ...  →  1.3.0a1
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>                │   git-auto-commit-action@v7 → push to `branch` (default dev)
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>                │   git push to `branch` (default dev), up to 6 attempts
 </span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>                │
 </span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>                ├─ [update_changelog job]   if: update_changelog
 </span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>                │   github-changelog-generator → commit &amp; push
@@ -2016,7 +2016,7 @@
 </blockquote>
 <hr />
 <h2 id="stable-release-on-pr-merge-to-master">Stable Release (on PR merge to <code>master</code>)<a class="headerlink" href="#stable-release-on-pr-merge-to-master" title="Permanent link">&para;</a></h2>
-<p>The <code>release-X.Y.ZaN</code> PR opened by the alpha flow requires <strong>human review</strong> before merging. This is the only manual gate in the pipeline.</p>
+<p>A maintainer merges the <code>release-X.Y.ZaN</code> PR that the alpha flow opens. This step is manual: automation opens the PR, but does not merge it. The PR body asks for a human review, but GitHub does not require one.</p>
 <p>Like the alpha flow, <strong>every step lives inside <code>publish-stable.yml</code></strong>. Your wrapper is the <code>push: master</code> trigger plus the <code>uses:</code> call.</p>
 <p>Continuing the same worked example: the <code>release-1.3.0a1</code> PR opened above is reviewed and merged
 to <code>master</code>.</p>
@@ -2063,8 +2063,8 @@ to <code>master</code>.</p>
 <li>In your repo's wrapper job that calls <code>publish-stable.yml</code> (same condition).</li>
 </ul>
 <hr />
-<h2 id="release-channels-ovos-releases">Release Channels (ovos-releases)<a class="headerlink" href="#release-channels-ovos-releases" title="Permanent link">&para;</a></h2>
-<p>After a stable release is published to PyPI, the constraints files in <a href="https://github.com/OpenVoiceOS/ovos-releases">ovos-releases</a> are updated:</p>
+<h2 id="release-channels">Release Channels<a class="headerlink" href="#release-channels" title="Permanent link">&para;</a></h2>
+<p>After a stable release is published to PyPI, the constraints files in <a href="https://github.com/OpenVoiceOS/OpenVoiceOS">OpenVoiceOS/OpenVoiceOS</a> are updated. The old name of this repository is <code>ovos-releases</code>, and some workflows use that name.</p>
 <table>
 <thead>
 <tr>

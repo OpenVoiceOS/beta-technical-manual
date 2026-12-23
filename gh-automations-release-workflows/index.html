@@ -2183,7 +2183,7 @@ see: gh-automations-release.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Three shared workflows move a package through its release lifecycle: bumping the version and opening a release PR, publishing the stable tag, and previewing the next version number on an open PR. For the PR-gate checks that run before a merge, see <a href="../gh-automations-pr-workflows/">PR Workflows</a>. For lint, coverage, security scans, and notifications, see <a href="../gh-automations-quality-workflows/">Quality Workflows</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
+<p>Three shared workflows move a package through its release lifecycle: bumping the version and opening a release PR, publishing the stable tag, and previewing the next version number on an open PR. For the checks that run on a pull request, see <a href="../gh-automations-pr-workflows/">PR Workflows</a>. For lint, coverage, security scans, and notifications, see <a href="../gh-automations-quality-workflows/">Quality Workflows</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
 </div>
 <p>All reusable workflows are in <code>.github/workflows/</code> and are called via:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/&lt;name&gt;.yml@dev</span>
@@ -2374,7 +2374,7 @@ see: gh-automations-release.md
 <tr>
 <td><code>bump_version</code></td>
 <td><code>merged == true &amp;&amp; not a skipped bot \|\| workflow_dispatch</code></td>
-<td>Determines bump type from PR labels, calls <code>update_version.py</code>, commits and pushes to <code>branch</code> via <code>git-auto-commit-action@v7</code>. Skips PRs from <code>allcontributors[bot]</code> and <code>pre-commit-ci[bot]</code> when <code>skip_bot_prs: true</code>.</td>
+<td>Determines bump type from PR labels, calls <code>update_version.py</code>, then commits and pushes to <code>branch</code> with <code>git push</code>, up to 6 attempts. Skips PRs from <code>allcontributors[bot]</code> and <code>pre-commit-ci[bot]</code> when <code>skip_bot_prs: true</code>.</td>
 </tr>
 <tr>
 <td><code>update_changelog</code></td>

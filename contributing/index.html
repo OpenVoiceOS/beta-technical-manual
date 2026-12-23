@@ -1872,7 +1872,12 @@ service you're changing, and reloading your changes while you work.</p>
 <li><strong>Pull request into <code>dev</code></strong>: opening a PR against <code>dev</code> triggers the shared <strong>OVOS PR
    Checks</strong>: build/install/test, license and dependency scanning, plugin-manifest detection
    (for plugin repos), coverage, and a version-bump preview. These checks post their results
-   as a single comment on the PR. A PR merges once they pass.</li>
+   as a single comment on the PR. A maintainer then decides on the merge. The checks are
+   advisory: no repository of the OpenVoiceOS organisation requires a check on <code>dev</code>, so
+   GitHub lets a maintainer merge a PR that has a failed check. Fix each failure before you ask
+   for the merge, because the code on <code>dev</code> goes into the next alpha. Push the fix to the same
+   branch, and the checks run again. See
+   <a href="../gh-automations-overview/#what-github-enforces">What GitHub enforces</a>.</li>
 <li><strong>Merge to <code>dev</code></strong>: a merged PR triggers an automatic alpha release to PyPI, so the change
    is installable (as a pre-release) right away.</li>
 <li><strong>Promotion to stable</strong>: each alpha release opens a release PR to <code>master</code> from a
@@ -1897,8 +1902,8 @@ the message-spec definitions fit together.</p>
 <p>The harness also runs a <strong>mixed-version back-compat matrix</strong>: two package sets alive at once
 (a skill container and a core in separate venvs, talking through a real <code>ovos-messagebus</code>),
 covering old/new version boundaries and cells pinned to the live release channels' constraints
-files. Heavier tiers run on a schedule rather than blocking every PR. If your change touches a
-wire surface (bus topics, session fields, registration payloads), expect it to land as a matrix
+files. Heavier tiers run on pushes to <code>dev</code> and on a schedule, not on every PR. If your change
+touches a wire surface (bus topics, session fields, registration payloads), expect it to land as a matrix
 cell — see <a href="../spec-test-harness/">ovos-test-harness</a> for the full grid and what each cell pins.</p>
 <h2 id="testing-your-change-locally">Testing your change locally<a class="headerlink" href="#testing-your-change-locally" title="Permanent link">&para;</a></h2>
 <p>The shared <strong>OVOS PR Checks</strong> above catch a broken change, but waiting for CI to tell you is the
