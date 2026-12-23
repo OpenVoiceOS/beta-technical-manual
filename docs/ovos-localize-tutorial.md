@@ -11,7 +11,7 @@ right in your browser. It needs no code, no setup, and no command line.
     OVOS does not use the third-party service *GitLocalize*. Translations happen on
     **[OVOS Localize](https://openvoiceos.github.io/ovos-localize/)**,
     a purpose-built tool that understands OVOS resource files (intents, dialogs,
-    vocabularies) and shows you the actual skill code each phrase belongs to. If you
+    vocabularies) and shows the skill that each phrase belongs to. If you
     have GitLocalize bookmarks, switch to the link above.
 
 > **Live site:** **[openvoiceos.github.io/ovos-localize](https://openvoiceos.github.io/ovos-localize/)**
@@ -65,9 +65,7 @@ editor shows that function, so you understand *when* OVOS says or expects the ph
 When the editor shows an **Auto-translate** button, you can use it to get a
 machine-translation starting point, then fix it up. This is much faster than starting from a blank box.
 
-You submit one file at a time. When you're happy with a file, you file it for
-translation and OVOS Localize opens a pre-filled GitHub issue for that single file. A bot
-turns it into a pull request.
+You submit one file at a time.
 
 ## Step 3 — Submit
 
