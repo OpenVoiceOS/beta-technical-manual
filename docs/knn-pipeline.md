@@ -44,8 +44,7 @@ flowchart TD
   it, using Wu-Lin pairwise probability estimation. This keeps search fast as the intent set
   grows.
 - It classifies utterances into the intent labels of its **pre-built index**, and **ignores** each
-  label that no loaded skill registered. The three special labels in the
-  [worked example](#worked-example) are the exception. The pipeline reads the registered Adapt and
+  label that no loaded skill registered. The pipeline reads the registered Adapt and
   Padatious intents from the bus at runtime and uses them only as a filter. It does not add them
   to the index, so another stage must match an intent that the index does not contain.
 - Search is automatically scoped to the **domains of loaded skills** (domain pre-filtering).
@@ -80,42 +79,36 @@ Suppose a device ships this pipeline config:
 }
 ```
 
-A weather skill is loaded and has registered the Padatious intent label
-`ovos-skill-weather.openvoiceos:current_weather.intent`. The user says "how's the sky looking
-today".
-
-Neither Padatious nor Adapt match this phrasing directly (it is not one of the
-weather skill's example sentences and shares no required keyword). The pipeline
-reaches `ovos-hierarchical-knn-pipeline-high`:
+The device runs the stable releases `ovos-skill-weather` 1.0.6 and `ovos-padatious` 1.4.3. The skill
+has registered the Padatious intent `ovos-skill-weather.openvoiceos:is_clear.intent`. The user says
+"how's the sky looking today", and neither Padatious nor Adapt matches it. The pipeline reaches
+`ovos-hierarchical-knn-pipeline-high`:
 
 1. `_match()` (`ovos_hierarchical_knn_pipeline/__init__.py`) encodes the utterance
    and calls `self.model.predict_proba([utterance])`, the two-stage domain-then-intent
-   search in `HierarchicalPairKNNClassifier`.
-2. The raw prediction is filtered against `self.intents`, the set of labels the
-   pipeline has synced from the Adapt and Padatious manifests over the bus
-   (`intent.service.adapt.manifest`, `intent.service.padatious.manifest`,
-   `register_intent`, `padatious:register_intent`). The
-   `ovos-skill-weather.openvoiceos:...` label is in the index and is registered, so it survives
-   the filter. A label belonging to a skill that is not installed would be dropped even if the
-   classifier scored it highest.
-3. If the surviving top label's probability is at least `conf_high` (`0.7`), `match_high`
-   returns an `IntentHandlerMatch` for it. If it only clears `0.5`, `match_high`
-   returns `None` and the orchestrator tries `ovos-hierarchical-knn-pipeline-medium`
-   next, where the same label now clears `conf_medium`.
+   search in `HierarchicalPairKNNClassifier`. The best label is `is_clear.intent` of the weather
+   skill, with a probability of 0.66.
+2. The raw prediction is filtered against `self.intents`, the set of labels that the
+   pipeline read from the Adapt and Padatious manifests on the bus
+   (`intent.service.adapt.manifest`, `intent.service.padatious.manifest`). The label is in the
+   index and is registered with the same name, so it stays. The filter drops a label of a skill
+   that is not installed, also when that label has the highest probability.
+3. 0.66 is less than `conf_high` (`0.7`), so `match_high` returns `None`. The next stage in the
+   pipeline is `ovos-hierarchical-knn-pipeline-medium`. There the label clears `conf_medium`
+   (`0.5`), and `match_medium` returns an `IntentHandlerMatch` for it.
 
-If the user instead says "stop" with no weather skill active, the same `_match()`
-call also considers the special label `stop:stop` (source: module-level
-`_SPECIAL_LABELS = {"ocp:play", "common_query:common_query", "stop:stop"}` in
-`__init__.py`), but only when `ovos-stop-pipeline-plugin` is itself present in
-`session.pipeline` — `_allowed_special_labels()` maps each special label to the
-downstream pipeline it needs (`_SPECIAL_LABEL_PIPELINES`) and checks the session's
-own pipeline list before allowing it into the match. The two other special labels
-get the same treatment: `ocp:play` needs `ovos-ocp-pipeline-plugin` in
-`session.pipeline`, and `common_query:common_query` needs
-`ovos-common-query-pipeline-plugin`. If the session or its pipeline list can't be
-determined at all (no message, or the lookup fails), the plugin falls back to
-allowing all three special labels, so it keeps working in headless or test
-contexts.
+!!! warning "The published index has no usable label on the alpha channel"
+    The filter compares exact names. Each intent label in the published index ends in `.intent`,
+    for example `ovos-skill-weather.openvoiceos:is_clear.intent`. `ovos-padatious` 2.0.1a1 and later
+    reports its intents without that suffix, so the filter drops every label and the pipeline never
+    matches. An index that you train with `train/preprocess_data.py` has the same limit, because the
+    script adds the suffix to each label.
+
+The plugin also allows three special labels that no skill registers: `ocp:play`,
+`common_query:common_query` and `stop:stop`. Each one needs its own pipeline plugin in
+`session.pipeline`: `ovos-ocp-pipeline-plugin`, `ovos-common-query-pipeline-plugin` or
+`ovos-stop-pipeline-plugin`. The published index names them with the `.intent` suffix, for example
+`stop:stop.intent`, so with that index the plugin drops them on both channels.
 
 ---
 

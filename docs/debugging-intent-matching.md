@@ -123,7 +123,9 @@ a while, but the first attempt (or every attempt) feels sluggish.
   and Padatious manifests on the bus. A manifest is the list of intents that an engine knows. The
   pipeline does this when it loads, and again 3 seconds after a skill registers an intent. A sync
   does not add an intent to the index. Another stage, such as Adapt or Padatious, must match an
-  intent that is not in the index.
+  intent that is not in the index. On the alpha channel the names of the published index do not
+  agree with the registered names, so the pipeline never matches. See
+  [Hierarchical KNN Pipeline: Worked example](knn-pipeline.md#worked-example).
 - **The Hierarchical KNN `timeout` is the wait for each manifest, not a limit on the match.** The
   default is 1 second. If a manifest does not arrive in time, the intents that are in both the
   manifest and the index can stay unmatched. Raise `timeout` on slow hardware, for example to `3`.
