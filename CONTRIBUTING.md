@@ -88,6 +88,38 @@ A sentence that demands the flag, beside a command that no longer carries it, is
 alone. Two ways out: write the sentence so it does not name the flag, or put it inside the
 canonical admonition, which the strip removes whole.
 
+## Syncing the main manual
+
+[OpenVoiceOS/ovos-technical-manual](https://github.com/OpenVoiceOS/ovos-technical-manual) is the
+manual for the stable channel. The `main-sync` branch of this repository holds the tree for it. The
+`Main Manual Sync Branch` workflow updates the branch after each push to `master`.
+`tools/build_main_sync.py` makes the tree:
+
+* the prerelease-only content is not in it
+* `mkdocs.yml` names the main manual
+* each page name of the main manual redirects to a page of this manual
+
+`tools/main_manual_redirects.yaml` holds the redirects. A page under `unmapped:` in that file has no
+redirect, so its address stops working on the main site.
+
+Only a person opens, reviews and merges the pull request to the main manual. No workflow and no
+agent does it. Run these commands in your clone of the main manual:
+
+```bash
+git remote add beta https://github.com/OpenVoiceOS/beta-technical-manual.git   # one time only
+git fetch origin
+git fetch beta main-sync
+git push origin refs/remotes/beta/main-sync:refs/heads/main-sync
+gh pr create --repo OpenVoiceOS/ovos-technical-manual --base master --head main-sync \
+  --title "docs: sync from the beta manual" \
+  --body "Sync of the manual from the main-sync branch of the beta manual."
+```
+
+Merge the pull request with a merge commit. A squash or a rebase removes the history that the two
+manuals share, and then the next pull request has conflicts.
+
+Do not commit to the `main-sync` branch. Make each correction in this manual, on `master`.
+
 ## Code fences
 
 Every fenced code block **must** carry a language tag (` ```python `, ` ```bash `, ` ```json `,
