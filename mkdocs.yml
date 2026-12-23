@@ -1,7 +1,7 @@
 site_name: OpenVoiceOS Technical Manual
-site_url: https://openvoiceos.github.io/beta-technical-manual/
-repo_name: OpenVoiceOS/beta-technical-manual
-repo_url: https://github.com/OpenVoiceOS/beta-technical-manual
+site_url: https://openvoiceos.github.io/ovos-technical-manual/
+repo_name: OpenVoiceOS/ovos-technical-manual
+repo_url: https://github.com/OpenVoiceOS/ovos-technical-manual
 edit_uri: edit/master/docs/
 
 # snippets/ holds include-only fragments. They are pulled into real pages by
@@ -52,6 +52,99 @@ plugins:
         upcoming-changes.md: updating-from-older-ovos.md
         advanced-solvers.md: agent-plugins.md
         agent-interop.md: ai-agents.md
+        001-release_channels.md: release-channels.md
+        002-license.md: license.md
+        003-timeline.md: timeline.md
+        100-bus_service.md: bus-service.md
+        101-speech_service.md: speech-service.md
+        102-core.md: core.md
+        103-audio_service.md: audio-service.md
+        104-gui_service.md: gui-service.md
+        110-config.md: config.md
+        150-advanced_solvers.md: agent-plugins.md
+        150-personas.md: personas.md
+        151-llm-transformers.md: llm-transformers.md
+        152-hivemind-agents.md: hivemind-agents.md
+        153-persona_pipeline.md: persona-pipeline.md
+        199-WIP_ovos_media.md: ovos-media.md
+        200-stt_server.md: stt-server.md
+        201-tts_server.md: tts-server.md
+        202-persona_server.md: persona-server.md
+        203-translate_server.md: translate-server.md
+        300-plugin-manager.md: plugin-manager.md
+        310-mic_plugins.md: mic-plugins.md
+        311-vad_plugins.md: vad-plugins.md
+        312-wake_word_plugins.md: wake-word-plugins.md
+        313-stt_plugins.md: stt-plugins.md
+        320-tts_plugins.md: tts-plugins.md
+        321-g2p_plugins.md: g2p-plugins.md
+        330-transformer_plugins.md: transformer-plugins.md
+        340-PHAL.md: phal.md
+        350-translation_plugins.md: translation-plugins.md
+        360-solver_plugins.md: agent-plugins.md
+        361-nlp_plugins.md: plugin-types-reference.md
+        370-ocp_plugins.md: ocp-plugins.md
+        371-media_plugins.md: media-plugins.md
+        399-intents.md: intents.md
+        400-skill-design-guidelines.md: skill-design-guidelines.md
+        401-skill_structure.md: skill-structure.md
+        402-statements.md: statements.md
+        403-intents.md: intents.md
+        405-customization.md: customization.md
+        406-messagebus.md: recipe-ambient-bus-events.md
+        407-skill_filesystem.md: skill-filesystem.md
+        408-skill_settings.md: skill-settings.md
+        408-skill_settings_meta.md: skill-settings-meta.md
+        409-skill_api.md: skill-api.md
+        410-skill_runtime_requirements.md: skill-runtime-requirements.md
+        411-skill_json.md: skill-json.md
+        420-ssml.md: ssml.md
+        430-skill_dev_faq.md: skill-dev-faq.md
+        50-ovos_installer.md: ovos-installer.md
+        500-prompts.md: prompts.md
+        501-context.md: context.md
+        502-converse.md: converse.md
+        503-layers.md: layers.md
+        504-session.md: session.md
+        51-install_raspovos.md: install-raspovos.md
+        54-skill-examples.md: skill-examples.md
+        55-raspovos_troubleshooting.md: raspovos-troubleshooting.md
+        590-voice_apps.md: skill-classes-reference.md
+        600-fallbacks.md: fallbacks.md
+        610-common_query.md: common-query.md
+        620-universal_skills.md: universal-skills.md
+        630-OCP_skills.md: ocp-skills.md
+        631-OCP_pipeline.md: ocp-pipeline.md
+        700-homescreen.md: homescreen.md
+        701-gui_protocol.md: gui-protocol.md
+        702-ovos-shell.md: ovos-shell.md
+        710-qt5-gui.md: qt5-gui.md
+        711-qt_voice_apps.md: qt5-gui.md
+        720-skill_gui.md: skill-gui.md
+        800-mk1_api.md: mark1.md
+        801-mk1_utils.md: mark1.md
+        890-date_parser.md: date-parser.md
+        891-number_parser.md: number-parser.md
+        893-color_parser.md: color-parser.md
+        900-bus_client.md: bus-recipes.md
+        910-quebra_frases.md: quebra-frases.md
+        920-padacioso.md: padacioso.md
+        99-architecture-overview.md: architecture-overview.md
+        adapt_pipeline.md: adapt-pipeline.md
+        audio_transformers.md: audio-transformers.md
+        converse_pipeline.md: converse-pipeline.md
+        cq_pipeline.md: cq-pipeline.md
+        dialog_transformers.md: dialog-transformers.md
+        fallback_pipeline.md: fallback-pipeline.md
+        gitlocalize_tutorial.md: ovos-localize-tutorial.md
+        intent_transformers.md: intent-transformers.md
+        lang_support.md: lang-support.md
+        m2v_pipeline.md: m2v-pipeline.md
+        padatious_pipeline.md: padatious-pipeline.md
+        pipelines_overview.md: pipelines-overview.md
+        stop_pipeline.md: stop-pipeline.md
+        tts_transformers.md: tts-transformers.md
+        utterance_transformers.md: utterance-transformers.md
 
 markdown_extensions:
   - admonition
@@ -80,7 +173,7 @@ markdown_extensions:
   - pymdownx.magiclink:
       repo_url_shorthand: true
       user: OpenVoiceOS
-      repo: beta-technical-manual
+      repo: ovos-technical-manual
   - pymdownx.mark
   - pymdownx.smartsymbols
   - pymdownx.snippets:
