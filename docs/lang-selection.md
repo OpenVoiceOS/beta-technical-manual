@@ -55,8 +55,8 @@ is present *and* resolves to a valid language:
 
 | Priority | Context Key | Source |
 |---|---|---|
-| **1** | `stt_lang` | Set by the STT engine that transcribed the speech. |
-| **2** | `request_lang` | Volunteered by the source (e.g., a per-wake-word `stt_lang` override — see [Wake Word Plugins](wake-word-plugins.md) — or a remote client). |
+| **1** | `stt_lang` | Set by an audio transformer that detects the language of the speech. The listener transcribes in that language. |
+| **2** | `request_lang` | Volunteered by the source (e.g., a remote client). |
 | **3** | `detected_lang` | Set by a [Transformer](transformer-plugins.md) plugin (e.g., a language classifier). |
 
 The message language itself is resolved by `get_message_lang()`, which checks `message.data["lang"]` first and then `message.context["lang"]`. If neither is present, it looks for a session on the message (`context["session_id"]` or `context["session"]`) and uses that session's `lang` — in a running system this is the usual source, since each client carries its own session. Only a message with no session at all falls back to the system `lang` from `mycroft.conf`.
