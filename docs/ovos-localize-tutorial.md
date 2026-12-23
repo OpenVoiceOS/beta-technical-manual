@@ -110,8 +110,8 @@ recognize (or speak) varied phrasings. Each line is a **variant**. (A *slot* is 
 else: a `{variable}` placeholder inside a line.)
 
 - Translate **at least one** variant per file.
-- If a line doesn't make sense in your language, enter `[UNUSED]`. That convention tells
-  us you reviewed it on purpose.
+- If a line doesn't make sense in your language, leave it out. Your file can have fewer lines
+  than the English one. Don't write a mark such as `[UNUSED]`: it ships as a phrase of the skill.
 - Need more room for natural variations? Add a new line and write another translation.
 
 ---
