@@ -176,7 +176,6 @@ each entry accepts:
   "hola_mycroft": {
     "module": "ovos-ww-plugin-precise-lite",
     "listen": true,
-    "stt_lang": "es-es",
     "active": true
   }
 }
