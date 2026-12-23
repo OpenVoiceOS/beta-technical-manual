@@ -1,5 +1,13 @@
 # Coming From Alexa or Google Assistant?
 
+<!-- agent-hint
+covers: comparison with Alexa and Google Assistant for new users
+source: OpenVoiceOS/ovos-installer:README.md, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/venv.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovos-installer.md
+-->
+
 !!! abstract "In a nutshell"
     OVOS is a voice assistant you run yourself, not a product you buy off a shelf. So the
     on-ramp looks different from Alexa or Google Assistant. Here is an honest

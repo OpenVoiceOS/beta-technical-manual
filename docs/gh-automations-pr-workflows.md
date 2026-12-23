@@ -1,6 +1,14 @@
 
 # Reusable Workflow Reference: PR Workflows
 
+<!-- agent-hint
+covers: index of the reusable PR workflows
+source: OpenVoiceOS/gh-automations:.github/workflows/build-tests.yml, OpenVoiceOS/gh-automations:.github/workflows/channel-compat.yml, OpenVoiceOS/gh-automations:.github/workflows/python-support.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-pr-workflows.md
+see: gh-automations-overview.md
+-->
+
 !!! abstract "In a nutshell"
     An index of the shared workflows that check a pull request: build/install/test matrices, plugin (OPM) detection, license and repo-health checks, ovoscope skill tests, and the language-specific skill, locale, spec, intent-case, and TTS-intelligibility checks. Most post a section to the shared OVOS PR Checks comment (see the [PR Checks Comment Pattern](gh-automations-pr-comment-scripts.md#pr-checks-comment-pattern)). For version-bump and release workflows, see [Release Workflows](gh-automations-release-workflows.md). For lint, coverage, security scans, and notifications, see [Quality Workflows](gh-automations-quality-workflows.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 

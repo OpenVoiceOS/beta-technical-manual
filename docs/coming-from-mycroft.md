@@ -1,5 +1,13 @@
 # Coming from Mycroft
 
+<!-- agent-hint
+covers: what stays the same and what changes for a Mycroft user
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: migrating-from-mycroft.md
+-->
+
 !!! abstract "In a nutshell"
     You had a Mycroft device or a `mycroft-core` install and you want to know what daily
     use looks like on OVOS. Short answer: the same habits work. The wake word is still
