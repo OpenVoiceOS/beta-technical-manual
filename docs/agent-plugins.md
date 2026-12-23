@@ -3,6 +3,23 @@
 !!! abstract "In a nutshell"
     Agent plugins are the swappable "brains" your assistant can use to do thinking work: holding a conversation, answering a factual question, summarizing a document, picking the best of several answers, remembering what was said earlier, or figuring out who "she" refers to. You don't run them yourself. You list the ones you want in a [persona](personas.md), and OVOS loads them. Think of it like choosing which browser extensions to install, except each "extension" is a different reasoning skill. See [Agents & Personas](personas.md) or the [Glossary](glossary.md) for related terms.
 
+!!! warning "Alpha channel only"
+    The agent engine classes and most of the `opm.agents.*` groups need the prerelease of the
+    plugin manager:
+
+    ```bash
+    pip install -U --pre ovos-plugin-manager
+    ```
+
+    The stable `ovos-plugin-manager` has two of these groups: `opm.agents.memory` and
+    `opm.agents.multimodal_adapter`. The import of a base class of any other group raises an
+    `ImportError` there. The stable release has the [deprecated solver
+    types](#deprecated-solver-types) instead.
+
+    Some agent plugins, for example `ovos-yes-no-plugin`, name a prerelease of the plugin manager
+    in their requirements. A plain `pip install` of such a plugin also installs that prerelease.
+    Read [Release Channels](release-channels.md) before you mix channels.
+
 **For beginners:** agent plugins are the installable building blocks that let a persona think,
 answer, rank, summarize, remember, or resolve pronouns. You don't call them directly. You list
 them in a [persona](personas.md) and the [PersonaService](personas.md#personaservice-pipeline-plugin)

@@ -1,5 +1,13 @@
 # Make OVOS Answer Only Your Voice
 
+<!-- agent-hint
+covers: speaker verification of the wake word
+source: OpenVoiceOS/ovos-ww-verifier-plugin-speaker:ovos_ww_verifier_plugin_speaker/__init__.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/answer-only-your-voice.md
+see: ww-verifier.md
+-->
+
 !!! abstract "In a nutshell"
     Anyone in the room can say the wake word. A speaker verifier checks *who* said it. You record a few clips of each person in your household once. After that, when someone else says the wake word, the assistant stays silent. The voice samples stay on your device as numbers, never as audio.
 

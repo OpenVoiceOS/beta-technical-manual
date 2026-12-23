@@ -65,8 +65,8 @@ interactions, may not work as expected.
 
 ## Adding a New Language
 
-Adding a new language to OVOS touches four separate repositories. Work through them in this
-order:
+Adding a new language to OVOS has four steps, in several repositories. Work through them in
+this order:
 
 !!! tip "Step 1 needs no Python — the rest do"
     Step 1 is translation: text files, through a web UI, no code and no git. Steps 2 to 4 are
@@ -81,14 +81,22 @@ order:
    [Contributing Translations](ovos-localize-tutorial.md) for the step-by-step guide.
    **Deliverable:** a translated set of skill resource files, submitted through OVOS Localize.
 
-2. **Add number and date parsing.** Open a pull request against
-   [ovos-number-parser](https://github.com/OpenVoiceOS/ovos-number-parser) and
-   [ovos-date-parser](https://github.com/OpenVoiceOS/ovos-date-parser). Each language gets its
-   own module, following the existing naming convention: `numbers_<code>.py` in
-   `ovos-number-parser` (for example `numbers_de.py`) and `dates_<code>.py` in
-   `ovos-date-parser` (for example `dates_pt.py`, `dates_de.py`). **Deliverable:** a
-   `numbers_<code>.py` and/or `dates_<code>.py` module, wired into that repo's dispatch table. A language with no number module, such as Portuguese,
-   gets its number words from `numtag.spell` ([language list](https://github.com/OpenVoiceOS/ovos-number-parser/blob/dev/docs/languages.md)).
+2. **Add number and date parsing.** Reading a language and speaking it are separate jobs.
+   Each parser has a guide for both jobs on its `dev` branch:
+   [ovos-number-parser](https://github.com/OpenVoiceOS/ovos-number-parser/blob/dev/docs/adding-a-language.md) and
+   [ovos-date-parser](https://github.com/OpenVoiceOS/ovos-date-parser/blob/dev/docs/adding-a-language.md).
+
+    - **Reading** turns words into values. Add the language to the library that reads it:
+      [numtag](https://github.com/TigreGotico/numtag/blob/dev/docs/adding-a-language.md) for numbers and
+      [chronologia](https://github.com/TigreGotico/chronologia/blob/dev/docs/adding-a-language.md) for dates.
+      When that library has a release with the language, add the language code to `NUMTAG_LANGS` in
+      `ovos-number-parser` or to `CHRONOLOGIA_LOCALES` in `ovos-date-parser`.
+    - **Speaking** turns values into words. A language can have a writer module in the parser
+      repository, for example `numbers_nl.py` or `dates_he.py`. A module file is not always
+      required. On `dev`, Portuguese has neither file, and both parsers speak it.
+
+    **Deliverable:** for reading, a pull request against `numtag` or `chronologia`, then one that
+    adds the language code to the parser. For speaking, a pull request that adds the writer.
 
 3. **Add STT/TTS coverage.** Configure a working STT and TTS plugin for the language (see
    [STT Plugins](stt-plugins.md) and [TTS Plugins](tts-plugins.md)), then open a pull request

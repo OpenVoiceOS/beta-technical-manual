@@ -1,5 +1,13 @@
 # Calling an external API safely: timeouts, spoken errors, and a cache
 
+<!-- agent-hint
+covers: timeouts, spoken errors and a cache around an external API
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-utils:ovos_utils/process_utils.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/recipe-safe-api-call.md
+see: skill-cookbook.md
+-->
+
 !!! abstract "In a nutshell"
     You build an `OVOSSkill` that calls a remote HTTP API without ever hanging the skill process, using a request timeout, a spoken-error fallback, and a `file_system` cache.
 

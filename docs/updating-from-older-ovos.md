@@ -1,5 +1,13 @@
 # Updating From Older OVOS
 
+<!-- agent-hint
+covers: how OVOS versions break and the main migrations
+source: OpenVoiceOS/ovos-core:CHANGELOG.md, OpenVoiceOS/ovos-workshop:CHANGELOG.md, OpenVoiceOS/ovos-config:CHANGELOG.md, OpenVoiceOS/ovos-plugin-manager:CHANGELOG.md, OpenVoiceOS/ovos-media:CHANGELOG.md, OpenVoiceOS/ovos-audio:CHANGELOG.md, OpenVoiceOS/ovos-bus-client:CHANGELOG.md, OpenVoiceOS/ovos-utils:CHANGELOG.md, OpenVoiceOS/ovos-dinkum-listener:CHANGELOG.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: updating-skills.md
+-->
+
 ## In a nutshell
 
 Use this guide when you already run OVOS and must move to a later version. It is not for people new to OVOS

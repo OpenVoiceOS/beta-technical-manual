@@ -1,5 +1,13 @@
 # A skill with a settings UI: declare, edit, read, react
 
+<!-- agent-hint
+covers: declare, edit, read and react to skill settings
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/settings.py, OscillateLabsLLC/ovos-skill-config-tool:README.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/recipe-settings-ui.md
+see: skill-settings-meta.md
+-->
+
 !!! abstract "In a nutshell"
     You wire a `settingsmeta.yaml` field to a browser-based settings editor and an `OVOSSkill`'s own `settings_change_callback`, so a user can change a value with no terminal and no hand-edited JSON.
 

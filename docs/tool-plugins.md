@@ -3,6 +3,19 @@
 !!! abstract "In a nutshell"
     These plugins give an AI assistant real *abilities*, like fetching information or performing an action, instead of only talking. Each "tool" is described in a standard way. The AI can read this description to learn what the tool does and what information it needs. See [Agentic Loops](agentic-loop.md) for how an assistant decides to use them, and the [Glossary](glossary.md) for unfamiliar terms.
 
+!!! warning "Alpha channel only"
+    `ToolBox` and the `opm.agents.toolbox` group need the prerelease of the plugin manager:
+
+    ```bash
+    pip install -U --pre ovos-plugin-manager
+    ```
+
+    The stable `ovos-plugin-manager` has no module `ovos_plugin_manager.templates.agent_tools`.
+
+    Install the plugins on this page with `--pre` too. The stable `ovos-wordnet-plugin` registers
+    its toolbox as `ovos-wordnet-tool`, and that toolbox does not accept the `bus` argument.
+    Read [Release Channels](release-channels.md) before you mix channels.
+
 The OPM `ToolBox` framework provides a standardized mechanism for exposing discoverable, schema-validated functions to OVOS agents (persona solvers, agentic loops, MCP/UTCP clients). For full authoring documentation see the [Plugin Manager reference](plugin-manager.md).
 
 ---
@@ -325,7 +338,7 @@ The [agentic loop](agentic-loop.md) bundles its own toolboxes (`ovos-filesystem-
 The OpenVoiceOS-org `opm.agents.chat` registrants are `ovos-openai-plugin` and
 `ovos-gguf-plugin` (see the [Agent Plugins catalog](agent-plugins.md#plugin-catalog)),
 `ovos-messagebus-chat-plugin`, the `ovos-agentic-loop` reasoning loops, and
-`ovos-a2a-agent-plugin` (`ovos-a2a-solver`, documented on
+`ovos-a2a-solver-plugin` (`ovos-a2a-solver`, documented on
 [Answer through a remote A2A agent](ai-agent-a2a-solver.md)). This manual only documents plugins backed by
 an OpenVoiceOS-org repo.
 

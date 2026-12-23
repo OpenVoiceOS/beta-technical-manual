@@ -14,8 +14,9 @@
     link to the authoritative reference for each harness.
 
 **ovoscope** provides a lightweight, in-process environment for running **End-to-End (E2E) tests**
-without a full system installation. Every official OVOS skill is required to pass `ovoscope` E2E
-tests.
+without a full system installation. Most `ovos-skill-*` repositories in the OpenVoiceOS organization
+run their `ovoscope` E2E tests on every pull request through the shared
+[`ovoscope.yml`](gh-automations-skill-test-workflows.md#ovoscopeyml) workflow.
 
 ---
 

@@ -1,5 +1,13 @@
 # Control an external device: publish to an MQTT broker
 
+<!-- agent-hint
+covers: a skill that publishes to an MQTT broker
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/recipe-mqtt-device-control.md
+see: skill-cookbook.md
+-->
+
 !!! abstract "In a nutshell"
     You build an `OVOSSkill` that controls a networked device over MQTT, publishing commands with `paho.mqtt.client.Client` behind the same timeout-plus-spoken-error safety pattern as an HTTP call.
 

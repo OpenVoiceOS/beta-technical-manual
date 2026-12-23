@@ -1,5 +1,13 @@
 # Choosing Plugins — Comparison & Recommendations
 
+<!-- agent-hint
+covers: plugin recommendations per plugin type and per scenario
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-config:ovos_config/recommends/
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/choosing-plugins.md
+see: plugins-index.md
+-->
+
 !!! abstract "In a nutshell"
     OVOS ships **dozens** of interchangeable plugins for each job. That's useful, but
     it's easy to feel lost picking one. For every plugin type, the sections below name a **recommended default**, then a small **comparison table** so you can see at

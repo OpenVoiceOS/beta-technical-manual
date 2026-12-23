@@ -135,6 +135,10 @@ A pipeline plugin is a matcher exposing `match(utterances, lang, session) → Ma
 
 ### Agent Plugins
 
+!!! warning "Alpha channel only"
+    The stable `ovos-plugin-manager` has only the memory and the multimodal adapter types of this
+    table. The other types need `pip install -U --pre ovos-plugin-manager`.
+
 Every base class below is in `ovos_plugin_manager.templates.agents`, except `ToolBox`, which
 the table marks.
 

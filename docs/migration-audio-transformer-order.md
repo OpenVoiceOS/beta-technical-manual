@@ -1,5 +1,13 @@
 # Migrating Audio-Transformer Priority Values
 
+<!-- agent-hint
+covers: the ascending priority order of audio transformers
+source: OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/transformers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/migration-audio-transformer-order.md
+see: audio-transformers.md
+-->
+
 !!! abstract "In a nutshell"
     Deployers running more than one audio-transformer plugin are affected.
     `ovos-dinkum-listener` fixed its transformer chain to run in ascending

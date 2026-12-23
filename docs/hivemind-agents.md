@@ -2,7 +2,7 @@
 
 !!! abstract "In a nutshell"
     OpenVoiceOS runs **local-first**. Sometimes you want one capable machine to do the
-    thinking while several small devices ("[satellites](https://jarbashivemind.github.io/HiveMind-community-docs/02_terminology/)")
+    thinking while several small devices ("[satellites](https://jarbashivemind.github.io/HiveMind-community-docs/satellites/)")
     listen and speak. Or you want to reach your assistant securely from off-device.
     **HiveMind** is the companion project that makes this possible. It exposes an OVOS
     install, or a single persona, over an authenticated, encrypted protocol that satellites
@@ -193,6 +193,14 @@ surface stays minimal. It answers straight from the configured persona.
 Pointing the persona at an OpenAI-compatible endpoint, as in the example below, is a working
 LLM-fallback deployment: the remote node just forwards chat to that endpoint.
 
+!!! warning "Alpha channel only"
+    The `ovos-chat-openai-plugin` engine in this example is in the prerelease of
+    `ovos-openai-plugin`. Install it and the persona agent on the server:
+
+    ```bash
+    pip install --pre hivemind-persona-agent-plugin ovos-openai-plugin
+    ```
+
 ```json
 {
   "agent_protocol": {
@@ -245,7 +253,7 @@ This split is how a voice satellite deployment works: cheap devices listen and s
 HiveMind also ships bridges into existing chat and telephony surfaces.
 Matrix, Mattermost, Telegram, HackChat, and Twitch each have one, and so does VOIP through [HiveMind-baresip-bridge](https://github.com/JarbasHiveMind/HiveMind-baresip-bridge).
 Each bridge is a client like any other, addressing a different end-user surface.
-The community docs list the [integrations](https://jarbashivemind.github.io/HiveMind-community-docs/gpt_bridges/).
+The community docs list the [integrations](https://github.com/JarbasHiveMind/HiveMind-community-docs/blob/master/docs/integrations/index.md).
 
 ---
 
@@ -283,7 +291,7 @@ bridged peer that omits a field keeps its own last value, never the orchestrator
 
 HiveMind is **deny-by-default**: a client may only do what it has been explicitly granted,
 enforced per message type. The
-[Security & Permissions community docs](https://jarbashivemind.github.io/HiveMind-community-docs/16_permissions/)
+[Security & Permissions community docs](https://github.com/JarbasHiveMind/HiveMind-community-docs/blob/master/docs/concepts/security.md)
 cover the model and the admin CLI. One OVOS-side caveat: the skill/intent blacklist verbs
 (`blacklist-skill`, `blacklist-intent`, and their allow counterparts) only write client
 metadata. The `OVOSAgentPolicy` plugin (from `hivemind-ovos-agent-plugin`) enforces them.

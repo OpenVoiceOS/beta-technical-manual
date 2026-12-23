@@ -132,6 +132,10 @@ class IceCreamSkill(OVOSSkill):
 
 - Returns `None` if no valid response is detected.
 
+!!! warning "Alpha channel only"
+    The `ask_yesno_plugin` setting needs the prerelease of `ovos-workshop`. The stable
+    `ovos-workshop` always uses `ovos-solver-yes-no-plugin`.
+
 > Yes/No detection is a pluggable OPM agent plugin (group `opm.agents.yesno`). Override
 > it per skill via the `ask_yesno_plugin` setting, or for all skills via
 > `skills.ask_yesno_plugin` in `mycroft.conf`. The default is `ovos-yes-no-plugin`. When the

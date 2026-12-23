@@ -1,5 +1,13 @@
 # ovos-media Legacy Compatibility
 
+<!-- agent-hint
+covers: ovos-media bridges for the legacy audio service and CommonPlay
+source: OpenVoiceOS/ovos-media:ovos_media/skill.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/ocp.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/legacy.py, OpenVoiceOS/ovos-media-plugin-mass:ovos_media_plugin_mass/audio.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovos-media.md
+-->
+
 !!! abstract "In a nutshell"
     How `ovos-media` and its OCP pipeline plugin stay compatible with the legacy audio backend and with old-style pre-OCP skills, plus the known architectural coupling issues carried over from that history. For the core `ovos-media` service this extends, see [ovos-media](ovos-media.md). For the legacy audio backend itself, see [Audio Service](audio-service.md).
 
@@ -46,8 +54,9 @@ registers `@ocp_search()` to expose liked songs as a search result. There is no
 ### Music Assistant next/prev delegate to the queue API
 
 The Music Assistant audio backend's `next()`/`previous()` on the legacy `AudioBackend`
-interface work: they delegate internally to Music Assistant's own queue API
-(`next_track()`/`previous_track()`) rather than implementing track skipping themselves.
+interface work. They delegate to Music Assistant's own queue API through the
+`py-music-assistant` client: `next()` calls `queue_command_next()` and `previous()` calls
+`queue_command_previous()`. The backend does not implement track skipping itself.
 
 ---
 **Read next:** [ovos-media HiveMind: multi-session gating](ovos-media.md#hivemind-multi-session-gating)
