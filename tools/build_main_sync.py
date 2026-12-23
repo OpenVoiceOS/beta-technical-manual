@@ -4,9 +4,10 @@
     python3 tools/build_main_sync.py <empty directory> [--allow-unmapped]
 
 Run it from the repository root. The tree is a copy of the tracked files with
-the prerelease-only content stripped, mkdocs.yml pointed at the main manual, and
-a redirect for each page name of the main manual. Exit status 1 means that the
-tree has problems, one line each. Needs PyYAML.
+the prerelease-only content stripped, mkdocs.yml and the text that names this
+manual pointed at the main manual, and a redirect for each page name of the main
+manual. Exit status 1 means that the tree has problems, one line each. Needs
+PyYAML.
 """
 from __future__ import annotations
 
@@ -31,6 +32,33 @@ SITE_SETTINGS = {
     "repo_url": "https://github.com/OpenVoiceOS/ovos-technical-manual",
     "edit_uri": "edit/master/docs/",
 }
+BETA_NAME = "beta-technical-manual"
+# (file, old text, new text). Each old text must be in its file exactly once.
+REPLACEMENTS = [
+    ("mkdocs.yml", "      repo: beta-technical-manual\n", "      repo: ovos-technical-manual\n"),
+    ("README.md",
+     "[open issues and pull requests](https://github.com/OpenVoiceOS/beta-technical-manual)",
+     "[open issues and pull requests](https://github.com/OpenVoiceOS/ovos-technical-manual)"),
+    ("README.md",
+     "This is the beta technical manual: the working copy where documentation is kept in step\n"
+     "with the code with AI assistance and validated against source. Maintainers sync its\n"
+     "content into the main manual, [OpenVoiceOS/ovos-technical-manual]"
+     "(https://github.com/OpenVoiceOS/ovos-technical-manual), by hand.\n",
+     "This is the OpenVoiceOS technical manual for the stable release channel. Maintainers\n"
+     "sync its content from the beta technical manual by hand.\n"),
+    ("README.md",
+     "[openvoiceos.github.io/beta-technical-manual](https://openvoiceos.github.io/beta-technical-manual)",
+     "[openvoiceos.github.io/ovos-technical-manual](https://openvoiceos.github.io/ovos-technical-manual)"),
+    ("docs/index.md",
+     "[open a pull request or issue](https://github.com/OpenVoiceOS/beta-technical-manual)",
+     "[open a pull request or issue](https://github.com/OpenVoiceOS/ovos-technical-manual)"),
+]
+# (file, text): a mention of the beta repository that stays true in the main manual.
+KEPT_MENTIONS = [
+    # The repository index has an entry for each repository.
+    ("docs/ecosystem-index.md",
+     "[beta-technical-manual](https://github.com/OpenVoiceOS/beta-technical-manual)"),
+]
 REDIRECTS_RE = re.compile(
     r"^  - redirects:\n      redirect_maps:\n(?P<entries>(?:        .*\n)+)", re.MULTILINE)
 
@@ -53,6 +81,33 @@ def redirect_entries(text: str) -> list[tuple[str, str]]:
     lines = REDIRECTS_RE.search(text)["entries"].splitlines()
     return [tuple(part.strip() for part in line.split(":", 1))
             for line in lines if not line.lstrip().startswith("#")]
+
+
+def replace_text(out: Path, replacements: list[tuple[str, str, str]]) -> None:
+    for name, old, new in replacements:
+        path = out / name
+        text = path.read_text()
+        found = text.count(old)
+        if found != 1:
+            raise SystemExit(f"{name}: expected {old!r} once, found it {found} times")
+        path.write_text(text.replace(old, new))
+
+
+def beta_mentions(out: Path) -> list[str]:
+    """Lines of the copy that still name the beta repository."""
+    paths = [out / "mkdocs.yml", out / "README.md",
+             *sorted(p for p in (out / "docs").rglob("*") if p.is_file())]
+    problems = []
+    for path in paths:
+        name = path.relative_to(out).as_posix()
+        kept = [text for file, text in KEPT_MENTIONS if file == name]
+        for number, line in enumerate(path.read_text(errors="replace").split("\n"), 1):
+            rest = line
+            for text in kept:
+                rest = rest.replace(text, "")
+            if BETA_NAME in rest:
+                problems.append(f"{name}:{number}: names {BETA_NAME}: {line.strip()}")
+    return problems
 
 
 def copy_tracked(source: Path, out: Path) -> None:
@@ -115,12 +170,14 @@ def verify(out: Path, redirects: dict[str, str], unmapped: dict[str, str],
         elif page not in redirects:
             problems.append(f"old page {page}: no entry in {MAP_PATH}")
     problems += alpha_survivors(out)
+    problems += beta_mentions(out)
     with contextlib.chdir(out):
         problems += check_docs.check_links()[2]
     return problems
 
 
-def build(source: Path, out: Path, allow_unmapped: bool) -> int:
+def build(source: Path, out: Path, allow_unmapped: bool,
+          replacements: list[tuple[str, str, str]] = REPLACEMENTS) -> int:
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f"{out}: the directory is not empty")
     data = yaml.safe_load((source / MAP_PATH).read_text())
@@ -135,6 +192,7 @@ def build(source: Path, out: Path, allow_unmapped: bool) -> int:
     moved = {old: new for old, new in redirects.items() if old != new}
     mkdocs = out / "mkdocs.yml"
     mkdocs.write_text(edit_mkdocs(mkdocs.read_text(), moved))
+    replace_text(out, replacements)
     problems += verify(out, redirects, unmapped, old_pages, allow_unmapped)
 
     for problem in problems:

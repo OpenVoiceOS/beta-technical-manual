@@ -74,6 +74,9 @@ pip install ovos-example
 ```
 """
 
+README = "# Manual\n\nThis is the beta manual.\n"
+REPLACEMENTS = [("README.md", "the beta manual", "the stable manual")]
+
 MAP = """\
 redirects:
   001-page.md: page.md
@@ -101,6 +104,7 @@ class Build(unittest.TestCase):
             "mkdocs.yml": MKDOCS,
             "docs/index.md": "# Home\n\n[Page](page.md)\n",
             "docs/page.md": PAGE,
+            "README.md": README,
             "tools/main_manual_redirects.yaml": MAP,
             "tools/main_manual_pages.txt": "001-page.md\n990-old.md\nindex.md\n",
             **files,
@@ -110,7 +114,7 @@ class Build(unittest.TestCase):
         fixture(source, {"untracked.txt": "not part of the manual\n"})
         report = io.StringIO()
         with contextlib.redirect_stdout(report):
-            code = build_main_sync.build(source, out, allow_unmapped)
+            code = build_main_sync.build(source, out, allow_unmapped, REPLACEMENTS)
         return code, report.getvalue(), source, out
 
     def test_the_tree_is_stripped_and_points_at_the_main_manual(self):
@@ -120,6 +124,7 @@ class Build(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual((out / "docs/page.md").read_text(), PAGE_STRIPPED)
         self.assertEqual((out / "mkdocs.yml").read_text(), MKDOCS_MAIN)
+        self.assertEqual((out / "README.md").read_text(), "# Manual\n\nThis is the stable manual.\n")
         self.assertFalse((out / "untracked.txt").exists())
         self.assertEqual((source / "docs/page.md").read_text(), PAGE)
 
@@ -167,7 +172,8 @@ class Verify(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         out = Path(tmp.name)
-        fixture(out, {"mkdocs.yml": MKDOCS_MAIN, "docs/page.md": "# Page\n", **files})
+        fixture(out, {"mkdocs.yml": MKDOCS_MAIN, "README.md": "# Manual\n",
+                      "docs/page.md": "# Page\n", **files})
         return build_main_sync.verify(out, redirects or {}, unmapped or {},
                                       list(old_pages), False)
 
@@ -206,6 +212,44 @@ class Verify(unittest.TestCase):
             ["docs/a.md:1: alpha marker survives",
              "docs/b.md:1: alpha snippet include survives",
              'docs/snippets/install.md:1: asks for a prerelease: pip install "ovos-core>=2.0.0a1"'])
+
+
+    def test_a_line_that_names_the_beta_manual(self):
+        entry = "[beta-technical-manual](https://github.com/OpenVoiceOS/beta-technical-manual)"
+        self.assertEqual(
+            self.verify({
+                "README.md": "# Manual\n\nSee beta-technical-manual.\n",
+                "mkdocs.yml": MKDOCS_MAIN + "repo: beta-technical-manual\n",
+                "docs/ecosystem-index.md": f"{entry}\n{entry} and beta-technical-manual\n",
+                "docs/other.md": f"{entry}\n",
+            }),
+            [f"mkdocs.yml:{len(MKDOCS_MAIN.splitlines()) + 1}: names beta-technical-manual: "
+             "repo: beta-technical-manual",
+             "README.md:3: names beta-technical-manual: See beta-technical-manual.",
+             f"docs/ecosystem-index.md:2: names beta-technical-manual: "
+             f"{entry} and beta-technical-manual",
+             f"docs/other.md:1: names beta-technical-manual: {entry}"])
+
+
+class ReplaceText(unittest.TestCase):
+    def replace(self, text: str) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture(Path(tmp), {"README.md": text})
+            build_main_sync.replace_text(Path(tmp), [("README.md", "old", "new")])
+            return Path(tmp, "README.md").read_text()
+
+    def test_one_match_is_replaced(self):
+        self.assertEqual(self.replace("an old line\n"), "an new line\n")
+
+    def test_no_match_stops_the_build(self):
+        with self.assertRaises(SystemExit) as stop:
+            self.replace("a line\n")
+        self.assertEqual(str(stop.exception), "README.md: expected 'old' once, found it 0 times")
+
+    def test_two_matches_stop_the_build(self):
+        with self.assertRaises(SystemExit) as stop:
+            self.replace("old old\n")
+        self.assertEqual(str(stop.exception), "README.md: expected 'old' once, found it 2 times")
 
 
 class EditMkdocs(unittest.TestCase):

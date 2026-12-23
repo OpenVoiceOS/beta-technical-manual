@@ -97,6 +97,8 @@ manual for the stable channel. The `main-sync` branch of this repository holds t
 
 * the prerelease-only content is not in it
 * `mkdocs.yml` names the main manual
+* the text that sends a reader to this manual names the main manual, from the `REPLACEMENTS` list
+  in the tool
 * each page name of the main manual redirects to a page of this manual
 
 `tools/main_manual_redirects.yaml` holds the redirects. A page under `unmapped:` in that file has no
