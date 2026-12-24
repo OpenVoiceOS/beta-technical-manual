@@ -19,7 +19,7 @@ see: wyoming-bridges.md
 There is no single "OVOS + Home Assistant" switch. This page covers three different setups.
 To show an OVOS device in Home Assistant as a media player, and to use it as a Music Assistant
 player, see
-[OVOS & Music Assistant](music-assistant.md#direction-3-music-assistant-streams-to-an-ovos-device).
+[OVOS & Music Assistant](music-assistant.md#direction-2-music-assistant-streams-to-an-ovos-device).
 The three setups on this page are different, and it's easy to conflate them. Pick the ones that
 match what you're trying to do:
 
