@@ -1,16 +1,23 @@
 # OVOS & Music Assistant
+<!-- agent-hint
+covers: the two directions between OVOS and Music Assistant, with their install steps and permissions
+source: OpenVoiceOS/ovos-media-provider-mass:ovos_media_provider_mass/__init__.py, OpenVoiceOS/ovos-media-plugin-mass:ovos_media_plugin_mass/autoconfigure.py, OpenVoiceOS/ovos-media-plugin-mass:ovos_media_plugin_mass/media.py, OpenVoiceOS/ovos-media-plugin-mass:ovos_media_plugin_mass/audio.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-media:ovos_media/player/handlers.py, JarbasHiveMind/hivemind-homeassistant:docs/permissions.md, JarbasHiveMind/hivemind-homeassistant:tests/entities.json, JarbasHiveMind/HiveMind-core:hivemind_core/scripts.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovos-media.md
+-->
 
 !!! abstract "In a nutshell"
     OVOS and [Music Assistant](https://music-assistant.io/) (MA) are two different
-    open-source projects. OVOS can use an MA server as a media backend, and a HiveMind
-    satellite can expose itself as a playback endpoint MA can stream to. There is no
+    open-source projects. OVOS can use an MA server as a media backend. An OVOS device that
+    runs [`hivemind-core`](https://github.com/JarbasHiveMind/HiveMind-core) can also be a
+    playback endpoint that MA streams to, through Home Assistant. There is no
     single combined install; pick the direction that matches what you want.
 
 | Direction | What it does | Status |
 |---|---|---|
 | **OVOS plays media through MA** | An OVOS assistant searches and plays music/radio/podcasts via a running Music Assistant server | Both pieces public and on PyPI as alpha releases (see below) |
-| **MA loads out-of-tree providers** | A Music Assistant server loads community-maintained providers not shipped with MA itself | [`music-assistant-plugin-manager`](https://github.com/TigreGotico/music-assistant-plugin-manager), public and on PyPI |
-| **MA streams to an OVOS device** | Music Assistant sees an OVOS-powered device as a playback endpoint, browses its library, and streams to it | Via `hivemind-media-player` + Home Assistant's Music Assistant integration; see below |
+| **MA streams to an OVOS device** | Music Assistant sees an OVOS-powered device as a playback endpoint, and streams music from the Music Assistant library to it | Via `hivemind-core` on the device, the [`hivemind-homeassistant`](https://github.com/JarbasHiveMind/hivemind-homeassistant) integration, and MA's [Home Assistant player support](https://music-assistant.io/player-support/home-assistant/); see below |
 
 ---
 
@@ -27,70 +34,129 @@ Two pieces work together, all named after the [OCP media stack](ovos-media.md):
   delegate to the Music Assistant queue API (see
   [Legacy Compatibility](ovos-media-compat.md)).
 
-`ovos-skill-music-assistant`, the OCP skill both of the above replace, is **archived**.
+[`ovos-skill-music-assistant`](https://github.com/OpenVoiceOS/ovos-skill-music-assistant),
+the OCP skill that `ovos-media-provider-mass` replaces, is **archived**.
 Install `ovos-media-provider-mass` and `ovos-media-plugin-mass` instead. See
 [MediaProvider plugins](ovos-media.md#mediaprovider-plugins-replace-ocp-skills) for the
 full replacement table.
 
-## Direction 2: Music Assistant loads out-of-tree providers
+### Install and configure
 
-[`music-assistant-plugin-manager`](https://github.com/TigreGotico/music-assistant-plugin-manager)
-(`pip install --pre music-assistant-plugin-manager`, since every release is a
-prerelease) is independent of OVOS: it loads
-community-maintained providers into a Music Assistant server via its
-`music-assistant-community` wrapper command. Use it to run MA providers that aren't
-shipped with MA itself, regardless of whether you also use OVOS.
+!!! warning "Alpha channel only"
+    Run these packages on an OVOS stack from the alpha channel.
+    `ovos-media-plugin-mass` needs `ovos-plugin-manager` 3.2.4a1 or later. The stable
+    `ovos-core` and `ovos-audio` accept only releases below 3.
 
-## Direction 3: Music Assistant streams to an OVOS device
+    Both Music Assistant packages need Python 3.12 or later. Install them into the environment
+    that runs `ovos-core` and the media service (`ovos-audio` or `ovos-media`). The OCP pipeline
+    must be release 1.5.8a1 or later, which loads MediaProvider plugins and accepts
+    `ovos-plugin-manager` 3.
+
+    ```bash
+    pip install --pre "ovos-ocp-pipeline-plugin>=1.5.8a1" ovos-media-provider-mass ovos-media-plugin-mass
+    ovos-mass-autoconfigure --url http://<ma-host>:8095 --token <token>
+    ```
+
+`ovos-mass-autoconfigure` writes the playback settings to `mycroft.conf`:
+
+- `ovos-media` gets one backend for each MA player, except the `builtin_player` players.
+  Only the default player is active.
+- The legacy `ovos-audio` service gets a backend for the default player only.
+
+If the server has more than one player, the command asks for the default. You can also give
+it with `--default`.
+
+The command does not configure the search half. Add the server to the OCP pipeline
+configuration:
+
+```json
+{
+  "intents": {
+    "ovos-ocp-pipeline-plugin": {
+      "media_providers": {
+        "music_assistant": {
+          "url": "http://<ma-host>:8095",
+          "token": "<token>"
+        }
+      }
+    }
+  }
+}
+```
+
+`url` is required. Without it, the search returns no results. Music Assistant 2.7 and later
+also needs the token.
+
+## Direction 2: Music Assistant streams to an OVOS device
 
 !!! info "Via Home Assistant, not a direct OVOS↔MA link"
     This path goes through Home Assistant: **Home Assistant is the HiveMind client**,
     not the OVOS device. It connects to whatever runs `hivemind-core` on the OVOS side
     and drives it as an admin, so it can trigger playback on the device's real
     `"default"` session rather than an isolated one. Music Assistant then sees the
-    resulting HA entity as a playback endpoint. There is no direct
-    HiveMind↔Music-Assistant protocol.
+    resulting HA entity as a playback endpoint. On this path, HiveMind and
+    Music Assistant do not connect to each other directly.
 
 The OVOS side runs `hivemind-core` plus whatever agent answers `ovos.common_play.*`,
 since it's the same bus messages regardless of what runs behind it. Two options:
 
-- A full **[`hivemind-ovos-agent-plugin`](hivemind-agents.md)** node: a complete
+- A full **[`hivemind-ovos-agent-plugin`](https://github.com/JarbasHiveMind/hivemind-ovos-agent-plugin)**
+  node ([Remote agents](hivemind-agents.md)): a complete
   `ovos-core` install exposed over HiveMind. Heavier, but you get the whole assistant,
   not just playback.
 - **[`hivemind-player-protocol`](https://github.com/JarbasHiveMind/hivemind-media-player)**:
   a lighter HiveMind agent plugin for when you only want playback and don't want to run
-  full `ovos-core`. It embeds [`ovos-media`](ovos-media.md) for playback and uses `ovos-audio` only for TTS, and its status query does not report real player state.
+  full `ovos-core`. It embeds [`ovos-media`](ovos-media.md) for playback and uses `ovos-audio` only for TTS.
+
+For the full assistant, follow
+[Expose an OVOS install](hivemind-agents.md#quickstart-expose-an-ovos-install). For the
+playback-only device, install the server and the player. You need Python 3.11 or later.
+
+!!! warning "Alpha channel only"
+    Install with `--pre`. `hivemind-player-protocol` has only prereleases, and its
+    requirements conflict with those of the stable `hivemind-core`.
+
+    ```bash
+    pip install --pre hivemind-core "hivemind-player-protocol[extras]" "ovos-phal-plugin-alsa>=0.1.9a1"
+    ```
+
+The `extras` set installs the VLC playback plugin and `ovos-PHAL`.
+`ovos-phal-plugin-alsa` is the PHAL plugin that handles the volume messages. Then do these
+steps:
+
+1. Select the player as the agent, as
+   [A remote media renderer](hivemind-agents.md#a-remote-media-renderer-hivemind-player-agent-plugin)
+   shows.
+2. Configure TTS and the playback backend, as the
+   [`hivemind-media-player` README](https://github.com/JarbasHiveMind/hivemind-media-player)
+   shows.
+3. Start the server with `hivemind-core listen`.
 
 Home Assistant needs an **admin** client to reach the device's real `"default"` session
 instead of an isolated one translated away from it (see
-[Session isolation between clients](hivemind-agents.md#session-isolation-between-clients)):
+[Session isolation between clients](hivemind-agents.md#session-isolation-between-clients)).
+The server also refuses each message type that you do not allow, from an admin too.
 
-```bash
-hivemind-core add-client --name home-assistant --admin true
-hivemind-core allow-msg "ovos.common_play.play" <NODE_ID>
-hivemind-core allow-msg "ovos.common_play.pause" <NODE_ID>
-hivemind-core allow-msg "ovos.common_play.resume" <NODE_ID>
-hivemind-core allow-msg "ovos.common_play.stop" <NODE_ID>
-hivemind-core allow-msg "ovos.common_play.next" <NODE_ID>
-hivemind-core allow-msg "ovos.common_play.previous" <NODE_ID>
-hivemind-core allow-msg "speak" <NODE_ID>
-hivemind-core allow-msg "ovos.common_play.status" <NODE_ID>
-hivemind-core allow-msg "ovos.common_play.player.status" <NODE_ID>
-hivemind-core allow-msg "ovos.common_play.track_info" <NODE_ID>
-hivemind-core allow-msg "ovos.common_play.get_track_length" <NODE_ID>
-hivemind-core allow-msg "ovos.common_play.get_track_position" <NODE_ID>
-hivemind-core allow-msg "ovos.common_play.playlist.queue" <NODE_ID>
-for t in set get increase decrease mute unmute; do
-  hivemind-core allow-msg "mycroft.volume.$t" <NODE_ID>
-done
-```
+On the server, create the client with one `--allow` option for each message type. Copy the
+command from
+[Permissions](https://github.com/JarbasHiveMind/hivemind-homeassistant/blob/dev/docs/permissions.md#add-the-client).
+That command covers each device type of the integration. The Media Player type sends no
+skills status, listener or GUI messages, so you can remove those `--allow` lines. To remove
+a control, such as reboot or SSH, do not allow its type.
+
+In Home Assistant 2024.6.0 or later, add
+`https://github.com/JarbasHiveMind/hivemind-homeassistant` to HACS as a custom repository of
+category *Integration*. Install **HiveMind**, and restart Home Assistant.
 
 [`hivemind-homeassistant`](https://github.com/JarbasHiveMind/hivemind-homeassistant)
-connects to `hivemind-core` with those credentials and, once you pick "Media Player" as
-the device type in the HA config flow, exposes it as a `media_player` entity plus a
-`notify` entity for TTS. Once that entity exists, Music Assistant (running as its own
-Home Assistant integration) treats it like any other media player: it can browse your
-library and stream to the device without further OVOS-side configuration.
+connects to `hivemind-core` with the access key and password of that client. Once you pick
+"Media Player" as the device type in the HA config flow, it exposes the device as a
+`media_player` entity plus a `notify` entity for TTS.
+
+Once that entity exists, set up the Music Assistant side. See
+[Home Assistant players](https://music-assistant.io/player-support/home-assistant/) in the
+Music Assistant documentation. Music Assistant can then browse your library and stream to the
+device. No more configuration is necessary on the OVOS side.
 
 ---
-**Related:** [ovos-media](ovos-media.md) · [HiveMind](hivemind-agents.md) · [Home Assistant](home-assistant.md)
+**Related:** [ovos-media](ovos-media.md) · [Media plugins](media-plugins.md#ovos-media-plugin-mass) · [HiveMind](hivemind-agents.md) · [HiveMind documentation](https://jarbashivemind.github.io/HiveMind-community-docs/) · [Home Assistant](home-assistant.md)

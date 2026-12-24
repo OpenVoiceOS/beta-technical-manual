@@ -1,4 +1,11 @@
 # OpenVoiceOS [STT](stt-plugins.md) HTTP Server
+<!-- agent-hint
+covers: The ovos-stt-server command, its HTTP API and server transformers, the ovos-stt-plugin-server client, the listener fallback STT engine and Docker deployment.
+source: OpenVoiceOS/ovos-stt-http-server:ovos_stt_http_server/__init__.py, OpenVoiceOS/ovos-stt-http-server:ovos_stt_http_server/__main__.py, OpenVoiceOS/ovos-stt-http-server:ovos_stt_http_server/audio_utils.py, OpenVoiceOS/ovos-stt-server-plugin:ovos_stt_plugin_server/__init__.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: stt-plugins.md
+-->
 
 !!! abstract "In a nutshell"
     This is a small standalone program that turns any OVOS speech-to-text engine into a web
@@ -11,18 +18,24 @@
 
 **Lightweight HTTP microservice for any OVOS speech‑to‑text plugin.**
 
-The OpenVoiceOS STT HTTP Server wraps your chosen OVOS STT plugin inside a FastAPI service, complete with automatic language detection. This makes it easy to deploy on your local machine, in Docker, or behind a load balancer.
+The OpenVoiceOS STT HTTP Server wraps your chosen OVOS STT plugin inside a FastAPI service, with optional audio language detection. This makes it easy to deploy on your local machine, in Docker, or behind a load balancer.
 
 ---
 
 ## Usage Guide
 
-**Install the server** 
+**Install the server**
 
-```bash
-pip install --pre ovos-stt-http-server
+!!! warning "Alpha channel only"
+    This page describes the prerelease server. Of the endpoints on this page, the stable
+    `ovos-stt-http-server` has only `/status`, `/stt`, `/lang_detect` and `/docs`, and its `/stt`
+    endpoint reads an audio file, not raw PCM. It has no compatibility routers, no transformers,
+    no `/stt/json`, no `/utcp`, no `--mcp` flag and no `audio` or `mcp` extra. Install the server
+    from the prerelease channel:
 
-```
+    ```bash
+    pip install --pre ovos-stt-http-server
+    ```
 
 **Choose your STT plugin**
 
@@ -107,15 +120,15 @@ The short help text leaves out the defaults: the port defaults to `8080` and the
 - **Compatibility routers**  
   Beyond the native endpoints, the app mounts drop-in compatible routers so existing cloud-STT clients work unchanged. Examples are Wit.ai (`POST /wit/speech`, override the SDK host with the `WIT_URL` env var) and Chromium speech-api (`POST /speech-api/v2/recognize`). The app also routes for OpenAI Whisper, Whisper.cpp server, Deepgram, Google, AssemblyAI, Azure, IBM Watson, AWS Transcribe, Vosk, Speechmatics, Gladia, ElevenLabs Scribe, Groq, and Kaldi GStreamer. See `/docs` for the authoritative set. A `GET /utcp` manual advertises the endpoints to UTCP agents. An MCP endpoint mounts at `/mcp` on the same port when the server is started with `--mcp` (requires `pip install --pre 'ovos-stt-http-server[mcp]'`). The extra alone does not mount it.
 
-    !!! note "The `mcp` extra installs `fastmcp`, not the `mcp` SDK"
-        The extra is called `mcp`. It resolves the third-party `fastmcp>=4.1.1` package, not the
-        official `mcp` SDK. MCP SDK 2.0 has no `mcp.server.fastmcp.FastMCP`, so a server that
-        imports that symbol fails to start on the 2.x SDK. This server *serves* MCP with
+    !!! note "The `mcp` extra depends on `fastmcp`"
+        The extra is called `mcp` and it requires `fastmcp>=4.1.1`. `fastmcp` installs the
+        official `mcp` SDK 2.x as a dependency. MCP SDK 2.0 has no `mcp.server.fastmcp.FastMCP`,
+        so a server that imports that symbol fails to start on the 2.x SDK. This server *serves* MCP with
         `fastmcp`; a client consuming a different MCP server (like `ovos-mcp-toolbox`, see
         [Agent Tool Plugins](tool-plugins.md)) uses the official `mcp` SDK instead.
 
 - **Scalability**  
-  Stateless design lets you run multiple instances behind a load balancer or in Kubernetes.
+  The `/stt`, `/stt/json` and `/lang_detect` endpoints keep no state between requests, so you can run several instances behind a load balancer or in Kubernetes. The AssemblyAI, Gladia, Speechmatics and AWS Transcribe routers keep uploads or jobs in memory. For those routers, send all requests of one client to the same instance.
 
 ---
 
@@ -132,23 +145,44 @@ Native endpoints:
 | `/utcp`        | GET    | UTCP tool-discovery manual (JSON).                        |
 | `/docs`        | GET    | Interactive FastAPI OpenAPI docs.                         |
 
+If a request to `/stt` or `/stt/json` has no `lang`, the server uses the `lang` value of its
+`mycroft.conf` (default `en-US`). Send `lang=auto` to detect the language. If detection is not
+available, the server uses the configured language. The server answers HTTP 400 in these cases:
+
+- It cannot resolve a language.
+- The engine refuses a language that is not in the list of languages that it advertises.
+- The audio ends inside a sample.
+
 Compatibility routers (selection): `POST /wit/speech` (Wit.ai), `POST /speech-api/v2/recognize` (Chromium), plus OpenAI/Deepgram/Google/etc. See `/docs` for the full list.
 
 ### OpenAI-Compatible Translation Endpoint
 
 `POST /openai/v1/audio/translations` mirrors OpenAI's Whisper translations endpoint. OpenAI's
 contract for this endpoint always returns **English**, regardless of the spoken language. So
-after transcribing, the request runs an extra translate step using the configured OVOS
-translate plugin. If no translate plugin is configured, the endpoint falls back to returning
-the untranslated transcript instead of failing.
+after transcribing, the request runs an extra translate step with an OVOS translate plugin.
+`language.translation_module` names the plugin, and the default configuration selects
+`ovos-translate-plugin-server`. Install it on the server host:
 
-```jsonc
+```bash
+pip install --pre ovos-translate-server-plugin
+```
+
+If this plugin does not load, the default configuration tries `ovos-google-translate-plugin`.
+If no translate plugin loads, or the translation fails, the endpoint returns the untranslated
+transcript.
+
+`ovos-translate-plugin-server` sends the transcript to public translation servers unless you
+set its `host`. This example points it at your own [Translate Server](translate-server.md):
+
+```json
 {
   "language": {
-    "translation_module": "ovos-translate-plugin-server"
+    "translation_module": "ovos-translate-plugin-server",
+    "ovos-translate-plugin-server": {
+      "host": "http://localhost:9686"
+    }
   }
 }
-
 ```
 
 ---
@@ -159,13 +193,26 @@ The server can run OVOS transformer plugins around transcription. Both hooks liv
 model containers, so **every** surface gets them: the native `/stt` endpoint, all
 vendor-compat routers, the websocket streaming routes, MCP, and even UTCP.
 
-- **Audio transformers** run *before* the STT stage. When the chain includes an
+- **[Audio transformers](audio-transformers.md)** run *before* the STT stage. When the chain includes an
   `AudioLanguageDetector` (like the `--lang-engine` mentioned above), its detected language
   resolves `lang=auto` (an explicitly requested language always wins).
 - **Utterance transformers** rewrite the *transcript* after ASR, before it is returned.
 
-Loading is config-gated and opt-in via the standard `mycroft.conf` sections. With no config,
-the server runs no transformers:
+Each chain loads the plugins that its `mycroft.conf` section names. The default
+configuration of `ovos-config` names no audio transformer. It names three utterance
+transformers: `ovos-utterance-normalizer`, `ovos-utterance-cancel-plugin` and
+`ovos-utterance-corrections-plugin`. The server runs each of these that is installed. To stop
+one, set `"active": false` in its entry:
+
+```json
+{
+  "utterance_transformers": {
+    "ovos-utterance-normalizer": {"active": false}
+  }
+}
+```
+
+To add a plugin, name it in the section:
 
 ```json
 {
@@ -221,6 +268,7 @@ pip install --pre ovos-stt-plugin-server
 Point it at your own server (localhost, or wherever you run the container above):
 
 ```jsonc
+{
   "stt": {
     "module": "ovos-stt-plugin-server",
     "ovos-stt-plugin-server": {
@@ -228,8 +276,9 @@ Point it at your own server (localhost, or wherever you run the container above)
       "verify_ssl": true,
       "user_agent": "my-ovos-client",
       "timeout": 5
-    },
- }
+    }
+  }
+}
 
 ```
 
@@ -246,37 +295,68 @@ ovos-restart
 systemctl --user restart ovos.service
 ```
 
-Say a command and check the voice/audio logs, or watch live traffic with
-[`ovos-busmon`](bus-service.md), to confirm the configured `urls` server is the one
-receiving the request, not a public fallback.
+Set `"log_level": "DEBUG"` in `mycroft.conf`, restart the client, and say a command. Then read
+the voice log:
 
-for audio language detection
+- `chosen url http://localhost:8080/stt` shows the server that the plugin tries. If
+  `STT request to http://localhost:8080/stt failed` follows, that server gave no transcript.
+- `Using public servers` shows that the plugin did not read your `urls`.
+
+The access log of your STT server also shows each request.
+
+**Audio language detection**
+
+The `/lang_detect` endpoint needs a language detector on the server. Install one on the server
+host and name it with `--lang-engine`:
+
+```bash
+pip install --pre ovos-audio-transformer-plugin-speechbrain-langdetect
+ovos-stt-server --engine ovos-stt-plugin-xxx \
+ --lang-engine ovos-audio-transformer-plugin-speechbrain-langdetect
+```
+
+Without `--lang-engine`, `/lang_detect` answers HTTP 501 in `--multi` mode, or when the STT
+plugin cannot detect language. A request with exactly one language in `valid_langs` gets that
+language back, and the server runs no detection.
+
+On the client, configure the detector plugin:
 
 ```jsonc
+{
   "audio_transformers": {
-      "ovos-audio-lang-server-plugin": {
-        "urls": ["http://localhost:8080/lang_detect"],
-        "verify_ssl": true
-      }
+    "ovos-audio-lang-server-plugin": {
+      "urls": ["http://localhost:8080/lang_detect"],
+      "verify_ssl": true
+    }
   }
+}
 
 ```
 
 !!! danger "`audio_transformers` goes at the top level, not under `listener`"
-    The plugin is constructed with no config, so it falls back to
-    `AudioTransformer._read_mycroft_conf()`, which reads the **top-level** `audio_transformers`
-    block only. A `listener.audio_transformers` block is read by the transformer *service*,
-    which logs it as deprecated, but never reaches this plugin.
+    A stable `ovos-dinkum-listener` constructs the plugin with no config, so the plugin falls
+    back to `AudioTransformer._read_mycroft_conf()`, which reads the **top-level**
+    `audio_transformers` block only. A `listener.audio_transformers` block never reaches this
+    plugin.
 
-    Put the block in the wrong place and `urls` is silently empty. The plugin then falls back to
-    its built-in default and posts your audio to a public server on the internet. There is no
-    error to notice.
+    With a stable `ovos-dinkum-listener`, put the block only under `listener` and `urls` is
+    silently empty. The plugin then falls back to its built-in default. If you configure more
+    than one language, it posts your audio to a public server on the internet. There is no error
+    to notice.
+
+!!! warning "Alpha channel only"
+    A prerelease `ovos-dinkum-listener` reads only the top-level block to select the
+    detectors that it loads, and it passes each detector its entry from that block. It ignores a
+    `listener.audio_transformers` block and logs no warning. With the block only under
+    `listener`, the prerelease listener does not load the plugin, so the plugin detects no
+    language. A stable `ovos-dinkum-listener` selects its detectors from
+    `listener.audio_transformers`, so a stable install needs the plugin name there too.
 
 The STT client also accepts the singular `url` key (a single string or a list) as an alias
 for `urls`. It takes precedence over `urls` when both are set. The lang-detect classifier
 reads `urls` only. The optional `user_agent` (STT client and
-lang-detect classifier alike) overrides the request `User-Agent` sent to servers. It defaults
-to the standard OVOS client UA.
+lang-detect classifier alike) overrides the request `User-Agent` sent to servers. The default
+is the `requests` library string, `python-requests/<version>`.
 
 !!! warning "No `urls` configured → public servers, not local failure"
     If you omit `urls` entirely, the plugin does **not** fail. It silently falls back to a
@@ -300,15 +380,18 @@ See [STT plugins](stt-plugins.md) for fully offline engines if you'd rather not 
 
 ### Listener-side fallback: a second STT engine, separate from the URL retry
 
-Independent of this plugin's own multi-URL retry, `ovos-dinkum-listener` supports a completely
-separate **fallback STT engine**. This is a different plugin entirely, used only if the primary
-engine returns no utterance. Configure it under the `stt` section:
+Independent of this plugin's own multi-URL retry,
+[`ovos-dinkum-listener`](https://github.com/OpenVoiceOS/ovos-dinkum-listener) (see
+[Speech service](speech-service.md)) supports a completely separate **fallback STT engine**.
+This is a second plugin. Configure it under the `stt` section:
 
 ```jsonc
 {
   "stt": {
-    "module": "ovos-stt-plugin-fasterwhisper",  // primary, offline
-    "fallback_module": "ovos-stt-plugin-server", // used only if the primary returns nothing
+    // primary engine, offline
+    "module": "ovos-stt-plugin-fasterwhisper",
+    // fallback engine
+    "fallback_module": "ovos-stt-plugin-server",
     "ovos-stt-plugin-server": {
       "urls": ["http://localhost:8080/stt"]
     }
@@ -317,8 +400,13 @@ engine returns no utterance. Configure it under the `stt` section:
 
 ```
 
-This is also useful the other way around: a fast, light primary engine locally, with a heavier
-server-backed engine as the fallback for when the light one comes back empty.
+The listener calls the fallback engine only when the primary engine raises an error or returns
+an empty list. The base `STT` class returns a one-item list even when the transcript is empty.
+With a plugin that keeps this behavior, such as `ovos-stt-plugin-fasterwhisper` or
+`ovos-stt-plugin-server`, an empty transcript does not start the fallback engine. If every server
+URL of `ovos-stt-plugin-server` fails, the fallback engine also does not run. A plugin with its
+own `transcribe` method, such as `ovos-stt-plugin-chromium`, can return an empty list, and then
+the fallback engine runs.
 
 ---
 
@@ -350,14 +438,23 @@ Pre-built containers are also available via the [ovos-docker-stt](https://github
 
 ## Tips & Caveats
 
-- **`/stt` takes raw audio bytes, not a multipart upload.** Send the PCM/WAV bytes as the request body (`curl --data-binary @audio.wav`). Pass `sample_rate`/`sample_width` as query params if they differ from the 16000/2 defaults. Those defaults are assumed when reading the raw body.
+- **`/stt` takes raw audio bytes, not a multipart upload.** Send the PCM bytes as the request body (`curl --data-binary @audio.raw http://localhost:8080/stt`). Pass `sample_rate`/`sample_width` as query params if they differ from the 16000/2 defaults. Those defaults are assumed when reading the raw body.
 
-- **Audio Formats**: the native `/stt` endpoint takes raw PCM/WAV bytes. The
-  vendor-compatible multipart routers (OpenAI, ElevenLabs, Groq, and the rest) accept
-  other container formats only when `pydub` is installed, which the base install omits:
-  `pip install --pre 'ovos-stt-http-server[audio]'`. Without that extra, uploading anything
-  other than WAV through those routers returns HTTP **501** naming the missing format
-  support.
+- **Audio Formats**: the native `/stt` endpoint reads the body as raw PCM. It does not read a
+  WAV header, so set `sample_rate` and `sample_width` to match the audio, and send mono audio.
+  The other routes differ:
+    - `/stt/json` reads a WAV header.
+    - The OpenAI, ElevenLabs and Groq routers read WAV. They also read FLAC, MP3, OGG, M4A and
+      WebM when the server has the `audio` extra
+      (`pip install --pre 'ovos-stt-http-server[audio]'`) and the `ffmpeg` program. Without the
+      extra or `ffmpeg`, they answer HTTP **501**.
+    - The Whisper.cpp routes need the same extra and program for formats other than WAV.
+    - The Deepgram `POST /deepgram/v1/listen` route and the Gladia and Speechmatics upload routes
+      read the bytes as 16 kHz 16-bit mono PCM.
+    - The Azure REST route (`POST /azure-stt/cognitiveservices/v1`) accepts only WAV.
+    - The Chromium `POST /speech-api/v2/recognize` route reads FLAC unless the `Content-Type`
+      names another format. For FLAC it needs the `audio` extra and `ffmpeg`. Without `pydub`, it
+      reads FLAC and other containers as raw 16 kHz 16-bit PCM.
 
 
 - **Securing Endpoints**: Consider putting a reverse proxy (NGINX, Traefik) in front for SSL or API keys. Minimal NGINX server block, proxying plain HTTP to the server on port 8080:
