@@ -42,6 +42,30 @@ python_imports:
       install set resolves an older version, because some of its packages
       require ovos-plugin-manager<3.0.0. Remove this entry when the CI set
       resolves 3.3.0a1 or later.
+  - module: ovos_plugin_manager.templates.media
+    reason: >
+      docs/media-plugin-development.md imports PlaybackEvent.
+      ovos-plugin-manager 3.0.0a1 is the first release that has it. The CI
+      install set resolves an older version, because some of its packages
+      require ovos-plugin-manager<3.0.0. Remove this entry when the CI set
+      resolves 3.0.0a1 or later.
+  - module: llama_cpp
+    reason: >
+      docs/gguf-plugin.md loads a model with llama-cpp-python, a third-party
+      library that is not part of the CI install set.
+  - module: ovos_gguf_plugin
+    reason: >
+      docs/gguf-plugin.md documents ovos-gguf-plugin. It requires
+      llama-cpp-python, which is not part of the CI install set.
+  - module: ovoscope.tts_intelligibility
+    reason: >
+      docs/gh-automations-skill-test-workflows.md shows a test for the tts
+      extra of ovoscope. The module imports jiwer, a third-party library of
+      that extra, which is not part of the CI install set.
+  - module: ovos_tts_plugin_espeakng
+    reason: >
+      The same test loads the eSpeak NG plugin. The workflow of the page
+      installs it, and it is not part of the CI install set.
 
 # Modules the reader is being walked through writing. They are the *output* of
 # a tutorial page, so they cannot exist on PyPI and must never be "fixed" by
@@ -58,6 +82,8 @@ placeholder_modules:
       ovos_PHAL_plugin_mysensor, ovos_ocp_myservice_plugin.
   - pattern: "ovos_g2p_plugin_example"
     reason: "the example G2P plugin built in docs/g2p-plugins.md; no such package is published."
+  - pattern: "ovos_demo_pipeline_plugin"
+    reason: "the example pipeline plugin written in docs/pipeline-plugin-authoring.md; no such package is published."
   - pattern: "ovos_media_plugin_noop"
     reason: "the no-op media backend written in docs/media-plugin-development.md; no such package is published."
   - pattern: "ovos_notes_retrieval"

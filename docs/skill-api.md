@@ -1,7 +1,15 @@
 # Skill API: Inter-Skill RPC
 
+<!-- agent-hint
+covers: SkillApi, the skill_api_method decorator, the public_api bus protocol and its limits
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/api.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-core:ovos_core/__main__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: decorators.md
+-->
+
 !!! abstract "In a nutshell"
-    Skills usually work alone, but sometimes one skill needs to ask another for something, like a client asking a server. `SkillApi` is the bus-based remote procedure call (RPC) mechanism that makes this possible: a skill exposes chosen methods with `@skill_api_method`, and any other skill can call them through a `SkillApi` proxy object. For the base-class reference this material was split from, see [OVOSSkill](ovos-skill.md).
+    Skills usually work alone, but sometimes one skill needs to ask another for something, like a client asking a server. `SkillApi` is the bus-based remote procedure call (RPC) mechanism that makes this possible: a skill exposes chosen methods with `@skill_api_method`, and any other skill can call them through a `SkillApi` proxy object. For the base-class reference, see [OVOSSkill](ovos-skill.md).
 
 `SkillApi` provides a [messagebus](bus-service.md)-based remote procedure call (RPC) mechanism. Methods decorated with `@skill_api_method` are exposed on the bus. Any other skill (or application) can call them by fetching a `SkillApi` proxy object.
 
@@ -18,7 +26,7 @@ The bus message protocol for `SkillApi` has two phases:
 
 2. **Call**: the caller emits a `Message` of the method's registered type with `{"args": [...], "kwargs": {...}}`. The target skill responds with `{"result": <return value>}`.
 
-Return values must be JSON-serializable. Standard Python builtins (`str`, `int`, `list`, `dict`, `None`, `bool`) work. Custom classes are not supported.
+Arguments and return values must be JSON-serializable. Standard Python builtins (`str`, `int`, `list`, `dict`, `None`, `bool`) work. Custom classes are not supported.
 
 ---
 
@@ -28,10 +36,11 @@ Return values must be JSON-serializable. Standard Python builtins (`str`, `int`,
 
 Tag a skill method as part of the public API. The decorator sets `func.api_method = True`.
 
-The skill method `bind()` finds all methods with this attribute. It registers a bus listener for each one at `<skill_id>.<method_name>`. The skill loader calls `bind()` before `initialize()`, so the methods are on the bus before the setup code of the skill runs. The discovery listener at `<skill_id>.public_api` registers only when the skill has one or more API methods.
+The skill method `bind()` finds all methods with this attribute. It registers a bus listener for each one at `<skill_id>.<method_name>`. `OVOSSkill.__init__()` calls `bind()` before `initialize()` when it receives `bus` and `skill_id`, as it does under the skill loader. The methods are thus on the bus before `super().__init__()` returns. A call can arrive before the setup code that follows `super().__init__()` is complete. The discovery listener at `<skill_id>.public_api` registers only when the skill has one or more API methods.
 
 ```python
 from ovos_workshop.decorators import skill_api_method
+from ovos_workshop.skills.ovos import OVOSSkill
 
 class MySkill(OVOSSkill):
 
@@ -50,7 +59,9 @@ class MySkill(OVOSSkill):
 
 ### Setup
 
-`SkillApi.get()` needs a bus client in `SkillApi.bus`. Under `ovos-core`, the `SkillManager` calls `SkillApi.connect_bus` when `enable_skill_api` is set. This is the default for the `ovos-core` command, and `--disable-skill-api` turns it off. A skill that runs under `ovos-core` does not call `connect_bus`.
+`SkillApi.get()` needs a bus client in `SkillApi.bus`. Under [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core), the [`SkillManager`](skill-manager.md) calls `SkillApi.connect_bus` when `enable_skill_api` is set (see [the enable flags](core.md#subsystem-enable-flags)). This is the default for the `ovos-core` command. A skill that runs under this default does not need to call `connect_bus`.
+
+With `--disable-skill-api`, `ovos-core` does not call `connect_bus`. Then `SkillApi.get()` in that process raises `RuntimeError`, unless the code calls `connect_bus` itself. The flag does not remove the listeners. Each skill with API methods still answers `<skill_id>.public_api` and its method messages.
 
 A standalone host, for example a script or a skill that runs outside `ovos-core`, must register the bus client once before it calls `SkillApi.get()`:
 
@@ -88,7 +99,7 @@ The proxy object has one attribute per exposed method. Calling `proxy.method_nam
 {
   "get_temperature": {
     "help": "Return the current temperature for the given city.",
-    "type": "my-weather-skill.get_temperature"
+    "type": "my-weather-skill.author.get_temperature"
   }
 }
 
@@ -96,14 +107,16 @@ The proxy object has one attribute per exposed method. Calling `proxy.method_nam
 
 ### Method Call
 
-**Request:** `my-weather-skill.get_temperature` with data:
+**Request:** `my-weather-skill.author.get_temperature` with data:
 
 ```json
 {"args": ["London"], "kwargs": {}}
 
 ```
 
-**Response:** `my-weather-skill.get_temperature.response` (`message.response()`) with data:
+Send both `args` and `kwargs`, even when one is empty. The server sends no reply to a request that does not have both keys.
+
+**Response:** `my-weather-skill.author.get_temperature.response` (`message.response()`) with data:
 
 ```json
 {"result": 18.5}
@@ -164,13 +177,22 @@ class MyClientSkill(OVOSSkill):
 
 ## Limitations
 
-- Return values must be JSON-serializable.
+- Arguments and return values must be JSON-serializable. A tuple arrives as a list.
+
+
+- An argument that is not serializable raises an exception in the caller.
+
+
+- A return value that is not serializable stops the reply. The caller receives `None` after `api_timeout` seconds.
+
+
+- A reply is matched to a call only by its message type, `<skill_id>.<method_name>.response`. There is no request id. When two callers call the same method at the same time, a caller can receive the result of the other call.
 
 
 - The target skill must be running when `SkillApi.get()` is called. It emits a live bus message.
 
 
-- Discovery in `SkillApi.get()` always waits the bus default of 3 seconds. `api_timeout` does not change it.
+- Discovery in `SkillApi.get()` waits up to 3 seconds (the bus default) for a reply. `api_timeout` does not change this limit.
 
 
 - Method calls time out after `api_timeout` seconds (default `3`). The caller receives `None` on timeout.
@@ -184,7 +206,10 @@ class MyClientSkill(OVOSSkill):
 
 - `SkillApi.get()` returns `None` (not an exception) if the target skill is absent or unresponsive.
 
-To know when a skill is available, listen for `ovos.skill.loaded`. The skill loader emits it next to `mycroft.skills.loaded`, with the data `{"skill_id": ..., "capabilities": ...}`. The skill emits it again when it is ready.
+To know when a skill is available, listen for `mycroft.skills.loaded`. The skill loader emits it after it loads a skill. The data holds `path`, `id` (the `skill_id`), and `name`.
+
+!!! warning "Alpha channel only"
+    A prerelease `ovos-workshop` also sends `ovos.skill.loaded`, with the data `{"skill_id": ..., "capabilities": ...}`. A load sends it two times. The skill emits it when it is ready. Then the skill loader emits it again, after `mycroft.skills.loaded`. The handler must accept the repeat.
 
 ---
 
@@ -192,4 +217,4 @@ To know when a skill is available, listen for `ovos.skill.loaded`. The skill loa
 
 ---
 **Read next:** [Skill Classes](skill-classes.md)
-**Related:** [OVOSSkill](ovos-skill.md) · [Decorators](decorators.md) · [ovos-workshop Documentation](workshop-overview.md) · [Session Aware Skills](session.md)
+**Related:** [OVOSSkill](ovos-skill.md) · [Decorators](decorators.md) · [ovos-workshop Documentation](workshop-overview.md) · [Session Aware Skills](session.md) · [Bus events](bus-events.md)

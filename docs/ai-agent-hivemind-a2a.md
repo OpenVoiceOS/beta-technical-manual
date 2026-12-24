@@ -21,7 +21,7 @@ The HiveMind agent protocol [`hivemind-a2a-agent-plugin`](https://github.com/Jar
 1. Install the plugin and `hivemind-core`:
 
     ```bash
-    pip install --pre -U hivemind-core hivemind-a2a-agent-plugin
+    pip install -U --pre hivemind-core hivemind-a2a-agent-plugin
     ```
 
     !!! warning "Alpha channel only"

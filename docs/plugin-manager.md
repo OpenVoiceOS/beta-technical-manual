@@ -1,5 +1,13 @@
 # OVOS Plugin Manager (OPM)
 
+<!-- agent-hint
+covers: how OPM discovers and loads plugins, how to write STT, TTS and wake word plugins, config entry points and config priority
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/config.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/stt.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/hotwords.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/pipeline.py, OpenVoiceOS/ovos-utils:ovos_utils/process_utils.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: plugin-types-reference.md
+-->
+
 !!! success "Maturity — Mature ⬤⬤⬤⬤⬤"
     Long-lived and actively maintained. Depend on it freely. Rated by [repository health](maturity.md), not version.
 
@@ -15,7 +23,7 @@
     wider system.
 
 ??? info "Formal specification"
-    OPM is the *discovery and loading* mechanism. It is not itself a spec, but several plugin **roles** it loads are defined by the architecture specs and carry conformance obligations independent of OPM. In particular, **pipeline plugins** (entry point `opm.pipeline`) implement the `match(utterances, lang, session) → Match` contract and **first-match-wins** ordering of **[OVOS-PIPELINE-1](https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md)**, and the seven **transformer** plugin types (`opm.transformer.*`: text, metadata, audio, dialog, tts, intent, typed_slots) implement the ordered chains of **[OVOS-TRANSFORM-1](https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md)** (priority **ascending**, lower runs earlier). See the [spec index](architecture-specs.md) for the full set of plugin-role specs.
+    OPM is the *discovery and loading* mechanism. It is not itself a spec, but several plugin **roles** it loads are defined by the architecture specs and carry conformance obligations independent of OPM. In particular, **pipeline plugins** (entry point `opm.pipeline`) implement the match operation and the **first-match-wins** ordering of **[OVOS-PIPELINE-1](https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md)**. The Python method is `match(utterances, lang, message) -> Optional[IntentHandlerMatch]`, and the plugin reads the session from the message (see [Pipeline Plugin Authoring](pipeline-plugin-authoring.md)). Six **transformer** plugin types (`opm.transformer.*`: text, metadata, audio, dialog, tts, intent) implement the ordered chains of **[OVOS-TRANSFORM-1](https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md)** (priority **ascending**, lower runs earlier). A seventh type, `opm.transformer.typed_slots`, implements the typed-slots stage of the same specification. That stage runs one plugin only: the first loaded plugin in a configured `order` list, or, without such a list, the loaded plugin with the lowest `priority` number. See the [spec index](architecture-specs.md) for the full set of plugin-role specs.
 
 ![OPM's plugin categories grouped by role: listener plugins (microphone, wake word, VAD, audio transformer, STT), audio plugins (dialog transformer, G2P, TTS, TTS transformer), core plugins (utterance transformer, metadata transformer, translation/language detection, skills), PHAL plugins, GUI plugins, and media plugins (video/music playback)](https://github.com/OpenVoiceOS/ovos-plugin-manager/assets/33701864/8c939267-42fc-4377-bcdb-f7df65e73252)
 
@@ -23,6 +31,15 @@ The OVOS Plugin Manager (OPM) is the plugin discovery and loading infrastructure
 OVOS ecosystem. It standardizes the interface for plugins via Python package entry points,
 making plugins portable, independently installable, and reusable across OVOS services and
 other projects.
+
+The source is in [OpenVoiceOS/ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager).
+
+```bash
+pip install -U --pre ovos-plugin-manager
+```
+
+!!! warning "Alpha channel only"
+    No stable release of `ovos-plugin-manager` has the `opm.transformer.typed_slots` plugin type, and no stable release of `ovos-core` runs the typed-slots stage.
 
 ---
 
@@ -36,7 +53,7 @@ all installed plugins of a given type at runtime. No manual registration is requ
 flowchart LR
     A["Entry point<br/>e.g. opm.stt"] --> B["find_*_plugins()<br/>via entry_points()"]
     B --> C["load_*_plugin(name)"]
-    C --> D["Factory<br/>e.g. STTFactory.create()"]
+    C --> D["Factory<br/>e.g. OVOSSTTFactory.create()"]
     D --> E["Configured<br/>plugin instance"]
 ```
 
@@ -62,7 +79,7 @@ from ovos_plugin_manager.stt import OVOSSTTFactory
 
 stt = OVOSSTTFactory.create({
     "module": "ovos-stt-plugin-whisper",
-    "ovos-stt-plugin-whisper": {"model": "base"}
+    "ovos-stt-plugin-whisper": {"model": "openai/whisper-base"}
 })
 transcript = stt.execute(audio_data)
 
@@ -77,11 +94,18 @@ grouped into core voice-pipeline, system/hardware, transformer, language-process
 intent-pipeline, media, agent, embeddings/knowledge, and skill/persona plugins, plus a
 table of deprecated entry-point groups. The full, exhaustive table of every plugin type,
 its entry point group, and its template base class is on its own page:
-**[Plugin Types Reference](plugin-types-reference.md)**.
+**[Plugin Types Reference](plugin-types-reference.md)**. The
+[Plugins Index](plugins-index.md) maps the plugin types and links to the catalog page of each type
+that has one.
 
 ---
 
 ## Writing a Plugin
+
+For one plugin type in detail, see [STT](stt-plugin-development.md),
+[TTS](tts-plugin-development.md), [wake word](wake-word-plugin-development.md),
+[transformer](transformer-plugin-development.md) or
+[pipeline](pipeline-plugin-authoring.md) plugin development.
 
 ### 1. Implement the base class
 
@@ -95,8 +119,8 @@ from typing import Optional, Set
 class MySTTPlugin(STT):
     """My custom speech-to-text engine."""
 
-    # classproperty, not @property: OPM reads this off the class, before any
-    # instance exists. See the note below.
+    # classproperty, not @property: the base class declares it on the class, so
+    # a caller can read it before an instance exists. See the note below.
     @classproperty
     def available_languages(cls) -> Set[str]:
         return {"en-US", "en-GB", "de-DE"}
@@ -119,7 +143,8 @@ class MyTTSPlugin(TTS):
     """My custom text-to-speech engine."""
 
     def __init__(self, config=None):
-        super().__init__(config=config, audio_ext="wav")
+        super().__init__(config=config, audio_ext="wav",
+                         validator=MyTTSValidator(self))
 
     @classproperty
     def available_languages(cls) -> Set[str]:
@@ -162,21 +187,32 @@ class MyWakeWord(HotWordEngine):
 ### 2. Register the entry point
 
 Use `pyproject.toml` (a legacy `setup.py` `entry_points` dict registers the same groups,
-but do not use it in a plugin you write):
+but do not use it in a plugin you write). Each plugin package declares the group of its plugin
+type:
 
 ```toml
+# STT plugin package
 [project.entry-points."opm.stt"]
 my-engine-stt = "my_stt_plugin:MySTTPlugin"
 
 [project.entry-points."opm.stt.config"]
 "my-engine-stt.config" = "my_stt_plugin:MY_STT_CONFIGS"
 
+# TTS plugin package
+[project.entry-points."opm.tts"]
+my-engine-tts = "my_tts_plugin:MyTTSPlugin"
+
+# wake word plugin package
+[project.entry-points."opm.wake_word"]
+my-engine-ww = "my_ww_plugin:MyWakeWord"
+
 ```
 
 !!! warning "`available_languages` is a `classproperty`"
     On both the `STT` and `TTS` base classes, `available_languages` is declared with
-    `ovos_utils.classproperty`, because OVOS reads it off the class before instantiating
-    the plugin — `get_plugin_supported_languages()` and `STT.detect_language()` both do.
+    `ovos_utils.classproperty`, so that code can read it from the class, before an instance
+    exists. `get_plugin_supported_languages()` does not read it: that function reads the
+    `.config` entry points (see step 4).
 
     Override it with a plain `@property` and the class-level read returns the `property`
     object itself, not your set. The validator above shows the symptom:
@@ -219,29 +255,32 @@ MY_STT_CONFIGS = {
     `opm.stt.config` group is never found. The group alone is not enough.
 
     **The target must be the dict itself, not a class or a function that returns one.**
-    `load_plugin_configs()` returns whatever the entry point loads, and every caller then
-    treats it as a dict — `get_valid_plugin_configs()` iterates `.items()` on it. A class
-    object survives loading and fails later, in code far from your plugin.
+    `load_plugin_configs()` returns the object that the entry point loads, and the discovery
+    helpers call `.items()` on it.
 
-    Both mistakes fail silently: language and voice discovery just returns nothing, with no
-    error to trace back.
+    The two mistakes show in different ways. With a wrong name, OPM logs the warning
+    `Could not find the plugin ...`, and
+    `get_plugin_supported_languages()` lists nothing for your plugin. In the stable
+    `ovos-plugin-manager` 2.2.0, `get_plugin_language_configs()` then raises `AttributeError`.
+    In the prerelease channel, it lists nothing for your plugin. With a class or a
+    function as the target, these two functions raise `AttributeError`, and they return no
+    result for any plugin of that type.
 
 | Config key | Type | Description |
 |---|---|---|
 | `lang` | `str` | BCP-47 language code |
-| `priority` | `int` | Lower = higher priority (default 60) |
+| `priority` | `int` | Sort key for configuration lists: lower number first (default 60) |
 | `gender` | `str` | `"male"` or `"female"` |
 | `offline` | `bool` | Whether this variant works without internet |
 | `display_name` | `str` | Human-readable name for the voice/model |
 
 ### 5. Declare `RuntimeRequirements`
 
-!!! note
-    `RuntimeRequirements` is a deprecated mechanism. See [Runtime Requirements](skill-runtime-requirements.md) for current behavior.
-
-Override `runtime_requirements` to declare connectivity needs. See
-[Runtime Requirements](skill-runtime-requirements.md) for what OVOS actually does with this
-declaration.
+Override the `runtime_requirements` classproperty to declare connectivity needs. The
+`ovos-core` skill manager reads `RuntimeRequirements` for skills only (see
+[Runtime Requirements](skill-runtime-requirements.md)). No OVOS service reads the value of an
+STT, TTS or wake word plugin. The declaration does not delay or block the load of such a
+plugin.
 
 ```python
 from ovos_utils.process_utils import RuntimeRequirements
@@ -277,16 +316,20 @@ page.
 
 ## Configuration Priority
 
-Within a config list, entries are sorted **ascending** by their `"priority"` key (default
-`60`). `sort_plugin_configs()` puts the highest-numbered priority at the end of the list.
-See `sort_plugin_configs` / `get_valid_plugin_configs` in `ovos_plugin_manager.utils.config`
-for the exact ordering used when selecting a config.
+The `"priority"` key (default `60`, lower number first) only orders the configuration lists
+that OPM returns to a caller. `get_stt_lang_configs()`, `get_stt_module_configs()`,
+`get_tts_module_configs()` and `sort_plugin_configs()` sort the lists in **ascending** order.
+`get_tts_lang_configs()` does not sort them.
+
+The STT and TTS factories do not read `priority`. They load the plugin that `module` names,
+with the settings in the block of that name.
 
 ---
 
 ## Voice Satellites ([HiveMind](hivemind-agents.md))
 
-HiveMind setups allow distributing which plugins run server-side or satellite-side:
+HiveMind setups allow distributing which plugins run server-side or satellite-side (see the
+[HiveMind documentation](https://jarbashivemind.github.io/HiveMind-community-docs/)):
 
 **Skills Server**: HiveMind server runs core services and skills. Satellites handle their
 own STT/TTS locally:
@@ -297,6 +340,26 @@ own STT/TTS locally:
 satellites:
 
 ![Diagram of the audio-server profile: the HiveMind server box runs the full OVOS core plus the STT and TTS plugins for everyone, while each satellite box keeps only its microphone, VAD, and wake-word plugins and streams audio to the server](https://github.com/OpenVoiceOS/ovos-technical-manual/assets/33701864/1455a488-af0f-44b4-a5e6-0418a7cd1f96)
+
+The satellite software for each profile is:
+
+- Skills server: [HiveMind-voice-sat](https://github.com/JarbasHiveMind/HiveMind-voice-sat).
+- Audio server with a local wake word:
+  [HiveMind-voice-relay](https://github.com/JarbasHiveMind/HiveMind-voice-relay).
+- Audio server with the wake word on the server:
+  [hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite). This
+  satellite needs only the microphone and VAD plugins.
+
+Plain `hivemind-core` does no audio processing. For an audio server, install
+[hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol)
+on the server with `pip install -U --pre hivemind-audio-binary-protocol`, and set
+`binary_protocol.module` to `hivemind-audio-binary-protocol-plugin` in
+`~/.config/hivemind-core/server.json`. A server for voice relays can run `ovos-dinkum-listener` and
+`ovos-audio` beside `hivemind-core` as an alternative. See
+[Remote Agents with HiveMind](hivemind-agents.md).
+
+!!! warning "Alpha channel only"
+    HiveMind requires prereleases on the server and on the satellites.
 
 ---
 
@@ -320,7 +383,9 @@ satellites:
 - [wyoming-ovos-stt / wyoming-ovos-tts / wyoming-ovos-wakeword](wyoming-bridges.md): Wyoming protocol bridges
 
 
-- [neon-core](https://github.com/NeonGeckoCom/NeonCore): compatible fork
+- [neon-core](https://github.com/NeonGeckoCom/NeonCore): a downstream assistant that uses OPM
+  0.x. That OPM version finds STT, TTS and wake word plugins only in the `mycroft.plugin.*`
+  entry point groups.
 
 
 - [HiveMind voice satellite](https://github.com/JarbasHiveMind/HiveMind-voice-sat): distributed voice pipeline

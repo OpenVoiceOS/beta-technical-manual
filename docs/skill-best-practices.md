@@ -1,5 +1,13 @@
 # Skill Design Best Practices
 
+<!-- agent-hint
+covers: code practices for skills (intents, dialogs, stop, follow-up questions, converse, startup cost, errors, logging, GUI)
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/converse_service.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/gui.py, OpenVoiceOS/ovos-utils:ovos_utils/dialog.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-design-guidelines.md
+-->
+
 !!! abstract "In a nutshell"
     A "skill" is an add-on that teaches OVOS to do something, like answering a question or setting a timer. This guide collects hard-won advice on making a skill that feels natural and reliable to talk to. It is written for skill makers. See [Skill Examples](skill-examples.md) and the [Glossary](glossary.md).
 
@@ -23,7 +31,7 @@ Instead of writing dozens of similar `.intent` lines, use entities to capture sp
 -   **Bad:** "What's the weather in London?", "What's the weather in New York?"
 
 
--   **Good:** "What's the weather in {location}" in `weather.intent`, with a `location.entity` file.
+-   **Good:** "What's the weather in {location}" in `weather.intent`, with a `location.entity` file. Call `self.register_entity_file("location.entity")` in the skill setup code to register the file (see [Padatious Intents](intents-padatious.md)).
 
 ```python
 from ovos_workshop.decorators import intent_handler
@@ -33,7 +41,7 @@ class WeatherSkill(OVOSSkill):
     @intent_handler("weather.intent")
     def handle_weather_intent(self, message):
         location = message.data.get("location")
-        self.speak_dialog("weather", {"location": location})
+        self.speak_dialog("weather", {"temperature": 21, "location": location})
 ```
 
 ---
@@ -41,7 +49,7 @@ class WeatherSkill(OVOSSkill):
 ## 2. Conversation Flow
 
 ### Use `self.speak_dialog()`
-Never hardcode strings in your Python code. Always use `.dialog` files. This ensures your skill is easily translatable and provides variety in responses.
+Never hardcode strings in your Python code. Always use [`.dialog` files](resource-files.md). This ensures your skill is easily translatable and provides variety in responses.
 
 ```python
 # locale/en-us/weather.dialog contains one line per variant, e.g.:
@@ -52,7 +60,12 @@ self.speak_dialog("weather", {"temperature": 21, "location": "Lisbon"})
 ### Respect the `stop()` Method
 A well-behaved skill must implement the `stop()` method to terminate any active processes (like music playback or timers) when the user says "Stop".
 
+A skill that implements `stop()` or `stop_session()` must also implement `can_stop()`. OVOS calls `can_stop()` to ask if the skill has something to stop. The base method raises `NotImplementedError` for a skill that implements `stop()` or `stop_session()`.
+
 ```python
+def can_stop(self, message):
+    return bool(self.timer_thread and self.timer_thread.is_alive())
+
 def stop(self):
     if self.timer_thread and self.timer_thread.is_alive():
         self.timer_active = False
@@ -61,29 +74,36 @@ def stop(self):
 ```
 
 ### Handle Context Correctly
-If your skill asks a follow-up question (using `expect_response=True`), make sure you are prepared to handle the user's answer in a `converse()` method or a specific intent.
+To ask a question and use the answer in the same handler, call `self.get_response()`, `self.ask_yesno()` or `self.ask_selection()` (see [Statements and Prompts](prompts.md)). These methods work in a plain `OVOSSkill`.
 
-!!! warning "Requires `ConversationalSkill`"
-    Plain `OVOSSkill` subclasses never have `converse()` called. OVOS silently ignores it. To
-    receive follow-up utterances, subclass `ConversationalSkill` instead, and implement
-    `can_converse()` so that it returns `True` for an answer the skill takes. Without
-    `can_converse()`, OVOS never calls `converse()` (see
+!!! warning "`converse()` requires `ConversationalSkill`"
+    OVOS never calls `converse()` on a plain `OVOSSkill` subclass. To take later utterances in
+    `converse()`, subclass `ConversationalSkill` and implement `can_converse()`. Return `True`
+    only for an utterance that the skill takes (see
     [Skill Classes Reference](skill-classes-reference.md#conversationalskill) and [Converse](converse.md)).
 
 ```python
+from ovos_bus_client.session import SessionManager
+from ovos_workshop.decorators import intent_handler
 from ovos_workshop.skills.converse import ConversationalSkill
 
 class MySkill(ConversationalSkill):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.waiting_for_name = set()
+
+    @intent_handler("ask_name.intent")
     def handle_ask_name_intent(self, message):
+        self.waiting_for_name.add(SessionManager.get(message).session_id)
         self.speak_dialog("ask_name", expect_response=True)
 
     def can_converse(self, message):
-        return bool(message.data.get("utterances"))
+        # claim an utterance only while our question waits for an answer
+        return SessionManager.get(message).session_id in self.waiting_for_name
 
-    def converse(self, message=None):
-        # can_converse returned True, so utterances is not empty
-        utterances = message.data["utterances"]
-        self.speak_dialog("hello", {"name": utterances[0]})
+    def converse(self, message):
+        self.waiting_for_name.discard(SessionManager.get(message).session_id)
+        self.speak_dialog("hello", {"name": message.data["utterances"][0]})
         return True
 ```
 
@@ -91,24 +111,29 @@ class MySkill(ConversationalSkill):
 
 ## 3. Performance and Efficiency
 
-### Keep `initialize()` Lightweight
-Avoid doing heavy processing (like downloading large datasets) inside the `initialize()` method. This can slow down the startup of the entire OVOS system. Use background threads or lazy-loading where possible.
+### Keep skill startup lightweight
+Avoid heavy processing (like downloading large datasets) while the skill loads. By default, OVOS loads one skill at a time, so this work delays your skill and the skills after it. Use background threads or lazy-loading where possible.
+
+Put setup code in `__init__`, after the `super().__init__()` call. `initialize()` still works, but [`ovos-workshop`](https://github.com/OpenVoiceOS/ovos-workshop) marks it as legacy.
 
 ```python
 from threading import Thread
 
-def initialize(self):
-    # register intents / events here, keep it fast
+def __init__(self, *args, **kwargs):
+    super().__init__(*args, **kwargs)
     Thread(target=self._load_large_dataset, daemon=True).start()
 ```
 
 ### Handle missing resources at runtime, not load time
-Do not rely only on `RuntimeRequirements` to gate loading. The declaration is
-[opt-in](skill-runtime-requirements.md): with default configuration all skills load
-unconditionally, and it only gates loading when `skills.use_deferred_loading` is enabled.
+Do not rely only on [`RuntimeRequirements`](skill-runtime-requirements.md) to gate loading.
 Declare it, but also check for the network, the GUI, or other resources inside your
-handlers and fail gracefully with a spoken error, so the skill behaves correctly whether
-or not deferred loading is on.
+handlers and fail gracefully with a spoken error. Stable `ovos-core` waits to load a skill
+until the network or internet that the skill asks for is available. A connection can drop
+after the skill loads.
+
+!!! warning "Alpha channel only"
+    The prerelease `ovos-core` loads all skills at startup by default. The declaration gates
+    loading only when `skills.use_deferred_loading` is `true`.
 
 ---
 
@@ -144,17 +169,20 @@ self.log.error("weather API request failed", exc_info=True)
 
 ## 5. GUI and Visuals
 
-### Design for Multiple Screens
-If your skill has a GUI, test it on both horizontal and vertical screens. Use [Kirigami](qt5-gui.md)'s responsive components to ensure it looks good on everything from a small smart speaker to a large TV.
+!!! warning "The skill GUI API is legacy"
+    Voice is the primary interface. Treat a screen as a bonus. See
+    [Screens on OVOS](gui-status.md).
+
+### Use the standard templates
+Show results with the `show_*` methods of `self.gui`, for example `show_text()` or `show_image()` (see [GUI Skills](skill-gui.md)). Do not write new QML pages. The custom `.qml` path is legacy, and the OVOS-GUI-1 specification does not support it.
 
 ### Sync Visuals with Speech
-When using `self.gui.show_page()`, try to synchronize the visual information with the spoken response. Don't overwhelm the user with too much text on the screen while the assistant is speaking.
+Show the information that the spoken response gives. Don't overwhelm the user with too much text on the screen while the assistant is speaking.
 
 ```python
 def handle_weather_intent(self, message):
-    self.gui["temperature"] = "21°C"
-    self.gui.show_page("weather.qml", override_idle=60)
-    self.speak_dialog("weather", {"temperature": 21})
+    self.gui.show_text("21°C in Lisbon", title="Weather", override_idle=60)
+    self.speak_dialog("weather", {"temperature": 21, "location": "Lisbon"})
 ```
 
 ---

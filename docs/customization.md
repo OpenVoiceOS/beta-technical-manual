@@ -1,5 +1,13 @@
 # Customization
 
+<!-- agent-hint
+covers: User override folder for skill resources, how to add a language to a skill, and the resource file types of a skill.
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-utils:ovos_utils/dialog.py, OpenVoiceOS/ovos-utils:ovos_utils/gui.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-skill-date-time:__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: lang-customization.md
+-->
+
 !!! abstract "In a nutshell"
     You don't have to be a programmer to make a skill behave the way you like. You can change what an existing skill says, give your assistant its own personality, or add a language the skill does not ship, all by dropping a few text files into a folder on your device. The original skill stays untouched. Your changes simply override it. The later sections are a reference for developers. For more on those text files, see [Resource Files](resource-files.md). For term definitions, see the [Glossary](glossary.md).
 
@@ -27,10 +35,17 @@ $XDG_DATA_HOME/mycroft/resources/<skill-id>/
 
 Inside it, put one folder for each language. For each resource type, the loader takes the
 first language folder that matches in each root, in this order (**first match wins**):
-`locale/<lang>/`, then the legacy `<subdir>/<lang>/` (`vocab`, `dialog`, `regex` or `gui`),
+`locale/<lang>/`, then the legacy `<subdir>/<lang>/` (`vocab`, `dialog` or `regex`),
 then `<lang>/`. Use `locale/<lang>/`. Create the directory with `mkdir -p` if it
 does not exist. You do not need to fork a skill to change what it says or what languages it
 speaks.
+
+!!! warning "Alpha channel only"
+    The user `.dialog` files and the per-language user folders need prereleases:
+    `pip install -U --pre ovos-core ovos-workshop ovos-skill-date-time`. A stable install does not
+    read a user `.dialog` file, so the skill speaks its own text. It reads the other user files
+    from any folder under `resources/<skill-id>/`, for every language. The stable date and time
+    skill names the dialog file of the example `time.current.dialog`, in `locale/en-us/dialog/`.
 
 ---
 
@@ -41,7 +56,8 @@ directory. The override only takes effect if that directory already exists when 
 loads; create it before starting/restarting the skill, not after.
 
 Replace one dialog file of an installed [skill](skill-design-guidelines.md) with your own
-wording. This example replaces `time_current.dialog` in `ovos-skill-date-time.openvoiceos`.
+wording. This example replaces `time_current.dialog` in
+[`ovos-skill-date-time.openvoiceos`](https://github.com/OpenVoiceOS/ovos-skill-date-time).
 
 An override matches a resource file by its base name in the installed skill, so check the
 skill's own `locale` folder for that name first: a rename inside the skill (for example a
@@ -54,17 +70,21 @@ warning.
 2. Copy the `.dialog` file into the `locale/<lang>/` folder of the user resources directory:
 
     ```bash
-    mkdir -p ~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/en-us
-    cp <skill>/locale/en-us/time_current.dialog \
-      ~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/en-us/
+    mkdir -p ~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/en-US
+    cp <skill>/locale/en-US/dialog/time_current.dialog \
+      ~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/en-US/
     ```
+
+    `<skill>` is the folder of the installed skill package, `ovos_skill_date_time`.
 
 3. Edit `time_current.dialog` in that folder. Change, add, or remove lines as you like.
 
 4. Restart OpenVoiceOS so the skill reloads its resources, then ask for the current time.
 
-You hear your own wording instead of the skill's built-in text. An override that has no effect usually means the path, the file name, the extension, or the language
-folder casing doesn't match exactly.
+You hear your own wording instead of the skill's built-in text. When an override has no effect,
+check the path, the file name and the extension. Check also that the override directory existed
+when the skill loaded. The case of the language folder name does not matter: `en-us` and `en-US`
+are the same.
 
 !!! warning "The override replaces the whole file"
     A user dialog replaces only the skill's dialog of the same name. The skill keeps its other
@@ -81,28 +101,50 @@ folder casing doesn't match exactly.
 ### Local Language support
 
 Add a language to a skill that does not ship it, without waiting for an upstream release.
-This example adds Spanish (`es-es`) to the same skill.
+This example adds Greek (`el-GR`), which the date and time skill does not ship. See
+[Language Support](lang-support.md) for the other parts of the assistant that need the language.
 
 1. Find the skill ID and the language code you want to add.
-2. Create the language folder under the user resources directory:
+2. Make sure that OVOS loads the language. A skill registers intents only for the languages in
+   `lang` and `secondary_langs` of [`mycroft.conf`](config.md). Set `lang` to the new language,
+   or add the language to `secondary_langs`:
 
-    ```bash
-    mkdir -p ~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/es-es
+    ```json
+    {
+      "secondary_langs": ["el-GR"]
+    }
     ```
 
-3. Copy the resource files from an existing language folder, such as `en-us`, into it. This
-   covers dialogs, vocabularies and regex files, depending on what the skill uses.
-   A user file applies only to the language of its folder. Your Spanish `hello.voc` does not
-   replace the English one.
-4. Translate the copied files.
-5. Restart OpenVoiceOS, then test the skill in the new language.
+    By default, an intent of a secondary language matches only when the utterance has that
+    language tag, for example from the speech-to-text step. To try the other languages when the
+    main one gives no match, see
+    [Multilingual Intent Matching](lang-selection.md#multilingual-intent-matching).
 
-If a resource is missing from your new language folder, the skill falls back to its own
-language handling. The Language Fallback section below covers the order it uses.
+3. Create the language folder under the user resources directory:
+
+    ```bash
+    mkdir -p ~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/el-GR
+    ```
+
+4. Copy the resource files from an existing language folder, such as `en-US`, into it, and keep
+   the file names. Copy every file that the skill has, with the files in its subfolders:
+   `.intent`, `.entity`, `.voc`, `.dialog`, `skill.json` and each other type of the
+   [Resource Types](#resource-types) table. Without an `.intent` file, the skill does not
+   register that intent for the new language.
+   A user file applies only to the language of its folder. Your Greek `hello.voc` does not
+   replace the English one.
+5. Translate the copied files.
+6. Restart OpenVoiceOS, then test the skill in the new language.
+
+The skill does not take a missing file from a different language. Without an `.intent` file,
+that intent does not work in the new language. Without a `.dialog` file, the assistant speaks
+the name of the dialog. See [Language Fallback](#language-fallback) for the rule between
+dialects of one language.
 
 !!! tip "Send it upstream"
-    A local language folder only helps you. Opening a pull request against the skill adds the
-    language for everyone, and means you stop re-applying it after each update.
+    A local language folder only helps you. Submit the translation through
+    [OVOS Localize](https://openvoiceos.github.io/ovos-localize/) to add the language for
+    everyone. When the skill ships the language, you do not need your local copy.
 
 ---
 
@@ -123,14 +165,15 @@ my-skill/
 │   │   ├── my.dialog        # spoken responses
 │   │   ├── my.intent        # padatious intent examples
 │   │   ├── my.voc           # adapt vocabulary keywords
-│   │   ├── my.entity        # adapt entity examples
+│   │   ├── my.entity        # example values for a {my} slot
 │   │   ├── my.rx            # regex patterns for adapt
 │   │   └── skill.json       # skill metadata (examples for homescreen)
 │   └── es-ES/
 │       ├── my.dialog
 │       └── my.intent
 └── gui/
-    └── my_page.qml
+    └── qt5/
+        └── my_page.qml
 
 ```
 
@@ -142,12 +185,21 @@ Legacy skills may use separate `dialog/`, `vocab/`, `regex/` subdirectories. The
 |---|---|---|
 | `.dialog` | Dialog | Mustache-templated spoken responses (one per line, random selection) |
 | `.intent` | Intent | [Padatious](padatious-pipeline.md) training examples |
-| `.voc` | Vocabulary | [Adapt](adapt-pipeline.md) keyword definitions (one keyword per line, first is canonical) |
-| `.entity` | Entity | Adapt entity examples |
+| `.voc` | Vocabulary | [Adapt](adapt-pipeline.md) keyword definitions, one keyword per line; in a line that expands to several forms, the first form is canonical |
+| `.entity` | Entity | Example values for a `{slot}` of an `.intent` template |
+| `.blacklist` | Blacklist | Phrases that suppress the `.intent` with the same base name, or values that must not fill a slot |
+| `.required` | Required | Keywords, one of which must occur for the `.intent` with the same base name to match |
 | `.rx` | Regex | Adapt regex patterns |
 | `.list` | List | A flat list resource |
 | `.word` | Word | A single word |
+| `.value` | Named values | One `name,value` pair on each line |
+| `.template` | Template | Lines of text that the loader fills from a data dict |
 | `skill.json` | Metadata | `{"examples": ["...", "..."]}` for homescreen example utterances |
+
+See [Resource Files](resource-files.md) for the full description of each type.
+
+!!! warning "Alpha channel only"
+    A stable install does not load `.blacklist` or `.required` files.
 
 ### Dialog Files
 
@@ -169,9 +221,9 @@ self.speak_dialog("my", data={"name": "Alice"})
 
 ```
 
-### Language [Fallback](fallback-pipeline.md)
+### Language Fallback
 
-When a resource is not found for the exact `lang`, the skill falls back to dialects of the same language. For example, if `en-AU` is requested but only `en-US` resources exist, `en-US` is used.
+For dialogs, intents and vocabularies, the skill selects one language folder of its own. It takes the folder of the exact `lang` if it exists, or else the nearest dialect of the same language. For example, if `en-US` is the only English folder, the skill uses it for `en-AU`. A file that is not in the selected folder is not taken from another dialect folder.
 
 ### Loading Resources Manually
 

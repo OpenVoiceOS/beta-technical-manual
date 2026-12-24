@@ -26,7 +26,7 @@ Use the OpenAI-compatible endpoints (`/openai/v1`) for this setup. The [A2A endp
 1. Install the packages:
 
     ```bash
-    pip install --pre ovos-persona-server ovos-openai-plugin
+    pip install -U --pre ovos-persona-server ovos-openai-plugin
     ```
 
 2. Save a persona as `~/personas/ada.json`:
@@ -87,7 +87,7 @@ With `scope: session`, these two memories rank the exchanges of all sessions fir
 This script needs no chat server. It shows the difference between the two values:
 
 ```bash
-pip install --pre ovos-memory-plugins
+pip install -U --pre ovos-memory-plugins
 ```
 
 ```python

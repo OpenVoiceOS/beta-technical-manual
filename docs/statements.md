@@ -1,5 +1,13 @@
 # Statements
 
+<!-- agent-hint
+covers: Dialog files, speak_dialog, dialog variables, waiting for speech and the SkillResources loaders.
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-utils:ovos_utils/dialog.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/opm.py, TigreGotico/linguatag:linguatag/_matching.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: resource-files.md
+-->
+
 !!! abstract "In a nutshell"
     A "statement" is simply something the assistant says out loud. Instead of writing the exact words inside the program, OVOS keeps them in plain-text "dialog" files — one phrase per line — so the same skill can speak any language and pick from several wordings to sound less robotic. The sections below show how to write those reply files, slotting in details like a name or a number, and waiting for speech to finish. For the broader file layout see [Resource Files](resource-files.md); for term definitions see the [Glossary](glossary.md).
 
@@ -17,7 +25,7 @@
 
 One of OVOS's most important core capabilities is converting text to speech: speaking a statement.
 
-Within a [Skill](skill-design-guidelines.md)'s Intent handler, you can pass a string of text to OVOS and OVOS speaks it. For example: `self.speak('this is my statement')`. This is useful for experimenting, but hard-coded strings of text do not make Mycroft a multilingual product. OVOS has a design pattern for multilingualism instead.
+Within a [Skill](skill-design-guidelines.md)'s Intent handler, you can pass a string of text to OVOS and OVOS speaks it. For example: `self.speak('this is my statement')`. This is useful for experiments, but a hard-coded string does not make a Skill multilingual. OVOS has a design pattern for multilingualism instead.
 
 ### Multilingualism
 
@@ -25,13 +33,15 @@ To support multilingualism, the text that OVOS speaks must come from a file. Tha
 
 The dialog filename ends with ".dialog". Its base name contains only lowercase ASCII letters, digits and underscores (OVOS-INTENT-2 §2). The dialog filename should describe the contents as a whole. Sometimes the filename describes the question being answered, and other times it describes the answer itself. For the example above, the dialog filename might be **how_are_you.dialog** or **i_am_fine.dialog**.
 
-Multilingualism is accomplished by translating the dialog files into other languages, and storing them in their own directory named for the country and language. The filenames remain the same. Using the same filenames in separate language-dependent directories keeps Skills language-agnostic, with no hard-coded text strings. Adjust the language setting for your device, and OVOS uses the corresponding set of dialog files. If no directory exists for that language, OVOS may use a close variant of the same language, for example `en-US` for `en-AU`. It does not fall back to another language.
+Multilingualism is accomplished by translating the dialog files into other languages, and storing them in their own directory named for the country and language. The filenames remain the same. Using the same filenames in separate language-dependent directories keeps Skills language-agnostic, with no hard-coded text strings. Adjust the language setting for your device, and OVOS uses the corresponding set of dialog files.
+
+If no directory exists for that language, OVOS may use the directory of a close language tag. For example, it can use `en-US` for `en-AU`, or `de-DE` for Swiss German (`gsw-CH`). The distance between the two language tags decides which tags are close. OVOS does not fall back to a default language. If OVOS finds no dialog file, `speak_dialog()` speaks the dialog name itself (for example `tomato_description`). See [Language Support](lang-support.md).
 
 As an example of the concept, the contents of **how_are_you.dialog** in the directory for the French language in France (fr-fr) might include the statement: "Je vais bien".
 
 ### The Tomato Skill Revisited
 
-To demonstrate the multilingualism design pattern, we examine the usage of the `speak_dialog()` method in the [Tomato Skill](padatious-pipeline.md).
+To demonstrate the multilingualism design pattern, we examine the usage of the `speak_dialog()` method in the [Tomato Skill](intents-padatious.md).
 
 The Tomato Skill has two Intents: one demonstrates simple, straightforward statements, and the other demonstrates the use of variables within a statement.
 
@@ -90,9 +100,10 @@ The [Skill Structure](skill-structure.md) section describes where to place the I
 dialog file. Put both in `locale/en-us`.
 
 You will also see an older split layout in existing skills: the dialog file in `dialog/en-us`
-and the intent file in `vocab/en-us`. `dialog` and `vocab` are **deprecated**. They still work,
-so a skill you are reading may use them, but do not start a new skill that way. If both layouts
-exist for the same resource, `locale` wins.
+and the intent file in `vocab/en-us`. `dialog` and `vocab` are **deprecated**. A skill that you
+read can use them, but do not start a new skill that way. When `locale/<lang>/` exists, OVOS does
+not read `dialog/<lang>/` or `vocab/<lang>/`. This applies also to a file that only the old
+directory has. When you move a skill to `locale`, move all the files of a language together.
 
 ### Statements with variables
 
@@ -149,11 +160,13 @@ The Tomato Skill code snippet:
 
 ```
 
-When the User says "Hey Mycroft, do you like RED tomatoes?", the second of the two Intent lines, "do you like {type} tomatoes", is recognized by Mycroft. The value 'RED' is returned in the message dictionary assigned to the 'type' entry when `handle_do_you_like()` is called.
+When the User says "Hey Mycroft, do you like red tomatoes?", the second of the two Intent lines, "do you like {type} tomatoes", is recognized by OVOS. The value 'red' is returned in the message dictionary assigned to the 'type' entry when `handle_do_you_like()` is called.
 
-The line `tomato_type = message.data.get('type')` extracts the value from the dictionary for the entry 'type'. In this case, the variable `tomato_type` receives the value 'RED'. `speak_dialog()` is called with the 'like_tomato_type' dialog file, and a dictionary with 'RED' assigned to 'type'. The statement "I do like {type} tomatoes" might be randomly selected. After inserting the value 'RED' for the placeholder variable {type}, OVOS would say: "I do like RED tomatoes".
+The line `tomato_type = message.data.get('type')` extracts the value from the dictionary for the entry 'type'. In this case, the variable `tomato_type` receives the value 'red'. `speak_dialog()` is called with the 'like_tomato_type' dialog file, and a dictionary with 'red' assigned to 'type'. The statement "I do like {type} tomatoes" might be randomly selected. After inserting the value 'red' for the placeholder variable {type}, OVOS would say: "I do like red tomatoes".
 
-Should the User say "Hey Mycroft, do you like tomatoes?", the first line in the Intent file, "do you like tomatoes", is recognized. There is no variable in this line. When `handle_do_you_like()` is called, the dictionary in the message is empty. This means `tomato_type` is `None`. `speak_dialog('like_tomato_generic')` is called, and OVOS might reply with "I do like tomatoes".
+Should the User say "Hey Mycroft, do you like tomatoes?", the first line in the Intent file, "do you like tomatoes", is recognized. There is no variable in this line.
+
+When `handle_do_you_like()` is called, `message.data` has no `type` entry. It still holds other keys, for example `utterance` and `lang`. This means `tomato_type` is `None`. `speak_dialog('like_tomato_generic')` is called, and OVOS might reply with "I do like tomatoes".
 
 ## Waiting for speech
 
@@ -161,7 +174,7 @@ By default, the `speak_dialog()` method is non-blocking. Any code following the 
 
 Rather than telling the User that we are fetching some data, then going out to fetch it, we can do both things at once for a better experience.
 
-However, there are times when we need to wait until the statement has been spoken before doing something else. We have two options for this.
+However, sometimes a Skill must wait until the statement has been spoken before it does something else. Use the `wait` parameter for this.
 
 ### Wait Parameter
 
@@ -199,7 +212,7 @@ mapping = self.resources.load_named_value_file("synonyms")
 templates = self.resources.load_template_file("greeting")
 ```
 
-> The legacy `self.translate()`, `self.translate_list()`, `self.translate_namedvalue()` and `self.translate_template()` helper methods have been **removed** from `OVOSSkill`. Use the `self.resources.*` loaders shown above instead.
+> The legacy `self.translate()`, `self.translate_list()`, `self.translate_namedvalues()` and `self.translate_template()` helper methods have been **removed** from `OVOSSkill`. Use the `self.resources.*` loaders shown above instead. [Migrating from Mycroft](migrating-from-mycroft.md) lists the replacement for each helper.
 
 ---
 
@@ -207,4 +220,4 @@ templates = self.resources.load_template_file("greeting")
 
 ---
 **Read next:** [Skill Settings](skill-settings.md)
-**Related:** [Session Aware Skills](session.md) · [Asking the User for Responses in OVOS Skills](prompts.md) · [Dialog Transformers](dialog-transformers.md) · [Resource Files](resource-files.md)
+**Related:** [Session Aware Skills](session.md) · [Asking the User for Responses in OVOS Skills](prompts.md) · [Dialog Transformers](dialog-transformers.md) · [Resource Files](resource-files.md) · [SSML](ssml.md)

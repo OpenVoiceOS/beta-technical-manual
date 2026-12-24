@@ -1,39 +1,98 @@
 # OCP Skills
 
+<!-- agent-hint
+covers: the MediaProvider plugins that replace OCP search skills, the OCP skill class for games, and the search-result and keyword reference for existing OCP skills
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/common_play.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/ocp.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/game_skill.py, OpenVoiceOS/ovos-utils:ovos_utils/ocp.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/ocp.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/media_provider.py, OpenVoiceOS/ovos-media-provider-somafm:ovos_media_provider_somafm/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ocp-pipeline.md
+-->
+
 !!! abstract "In a nutshell"
     OCP (OVOS Common Playback) is the part of OVOS that handles playing media, like music, podcasts, or radio. An OCP skill does not listen for "play X" itself. Instead it acts as a source of media.
 
     When someone asks to play something, OVOS asks every OCP skill "can you find this?" Each skill answers with whatever it can offer and how good a match it thinks it is. OVOS plays the best result. It works like asking several record shops for an album and going with whoever has the closest match. New terms are explained in the [Glossary](glossary.md).
 
-    Just want to play music or radio? Install a ready-made skill instead of writing one. See [What Can I Say? Music & Radio](skill-examples-media.md#music-radio). The rest is for developers who write an OCP media skill.
+    Just want to play music or radio? Install a MediaProvider plugin. See [What Can I Say? Music & Radio](skill-examples-media.md#music-radio). The rest of this page is for developers.
 
 --8<-- "snippets/what-ocp-means.md"
 
-!!! warning "OCP skills are giving way to MediaProvider plugins"
-    OCP **skills** (media-provider skills built on `OVOSCommonPlaybackSkill` /
-    [`@ocp_search`](#search-results)) work and remain fully supported. The
-    successor is a dedicated **MediaProvider** plugin type (`opm.media.provider`). The
-    entry-point group is defined in `ovos-plugin-manager`. The
+!!! warning "Write a MediaProvider plugin, not an OCP skill"
+    A catalog of external media (a station list, a podcast feed, a streaming service) is a
+    **MediaProvider** plugin (`opm.media.provider`). The entry-point group is defined in
+    [ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager). The
     [OCP pipeline](ocp-pipeline.md#mediaprovider-plugins) loads such plugins **in-process**, calls
-    `search()` on them directly, and merges their results with the bus `@ocp_search` results
-    from skills.
+    `search()` on them directly, and merges their results with the results of OCP skills.
 
-    The split also changes what OCP *skills* are for. Once MediaProvider plugins own
-    catalog search, an OCP skill is for the case where **the skill itself is the playable
-    media**: a voice game (see `ovos-skill-moon-game`, a VoiceGamez title that is not public),
-    an ebook reader, any experience the player can start, pause, and resume like a track.
-    If your skill is only a searchable catalog of external media (a station list, a
-    podcast feed), ship it as a MediaProvider plugin. If the
-    skill is the thing being played, it stays an OCP skill.
+    Use an OCP skill only for a game, where the skill itself is the media: see
+    [Games](#games-the-skill-is-the-media). Providers for eleven media sources, and the skills that they
+    replace, are listed in
+    [MediaProvider plugins replace OCP skills](ovos-media.md#mediaprovider-plugins-replace-ocp-skills).
+
+!!! warning "Alpha channel only"
+    MediaProvider plugins need `ovos-plugin-manager` 2.8.0a1 or later and
+    `ovos-ocp-pipeline-plugin` 1.3.0a1 or later. A stable install loads no MediaProvider plugin.
+    To install a provider, run:
+
+    ```bash
+    pip install -U --pre "ovos-ocp-pipeline-plugin>=1.3.0a1" ovos-media-provider-somafm
+    ```
 
 ??? info "📐 Formal specification"
-    OCP is specified by **[OVOS-OCP-1: OVOS Common Playback: the Virtual Media Player](https://github.com/OpenVoiceOS/architecture/blob/dev/ocp-1.md)** (a formal [architecture spec](architecture-specs.md)). The spec defines a single **per-session Virtual Media Player**. It is one arbitration point that owns the session's now-playing track, queue, and transport state. It is addressed over the `ovos.common_play.*` bus surface with an MPRIS-style control set (play / search / pause / resume / next / previous / seek / stop) and a three-axis state model (`PlayerState`, `MediaState`, loop/shuffle). It can even be bridged to host-OS MPRIS players so voice controls media OVOS did not start.
+    OCP is specified by **[OVOS-OCP-1: OVOS Common Playback: the Virtual Media Player](https://github.com/OpenVoiceOS/architecture/blob/dev/ocp-1.md)** (a formal [architecture spec](architecture-specs.md)). The spec defines a single **per-session Virtual Media Player**. It is one arbitration point that owns the current track of the session, the queue, and transport state. It is addressed over the `ovos.common_play.*` bus surface with an MPRIS-style control set (play / search / pause / resume / next / previous / seek / stop) and a five-axis state model (`PlayerState`, `MediaState`, loop/shuffle, track state, `PlaybackType`). It can even be bridged to host-OS MPRIS players so voice controls media OVOS did not start.
 
-    OCP skills are the **provider** side: the `@ocp_search` skills that feed candidate media *into* that player. The player and its control surface are the spec's subject. Both this provider model and OVOS-OCP-1's player are in use. `opm.media.provider` plugins (see the note above) are an alternative to skill-based providers.
+    OCP skills are on the **provider** side: their `@ocp_search` methods feed candidate media *into* that player. The player and its control surface are the spec's subject. `opm.media.provider` plugins replace skill-based search.
 
-OCP (OVOS Common Playback) skills are built from the `OVOSCommonPlaybackSkill` class.
+## A minimal MediaProvider plugin
 
-**What / why (beginners):** an OCP skill is a *media provider*. You do **not** write intents like "play X". OCP owns the "play music / play a podcast / play the radio" voice interaction. Your skill only answers the question *"given this search phrase, what can you play?"*. You decorate one or more search methods with `@ocp_search`. Each one returns a list (or yields a stream) of result dicts with a confidence score. OCP picks the best match across every installed OCP skill and handles the actual playback, queueing and GUI.
+A provider has one method, `search()`. It returns a list of
+[mediavocab](https://github.com/TigreGotico/mediavocab) `Release` objects, or an empty list.
+
+```python
+from mediavocab import MediaType, Release, Signals, Work
+from ovos_plugin_manager.templates.media_provider import MediaProvider
+
+
+class MyRadioProvider(MediaProvider):
+    name = "my-radio"
+    SERVED_MEDIA = {MediaType.RADIO, MediaType.MUSIC}
+
+    def search(self, signals: Signals, lang: str = "en-us", *,
+               supported_playback_types=None, blocked_genres=None,
+               region=None, session_id=None) -> list:
+        station = Work(title="My Station", media_type=MediaType.RADIO)
+        return [Release(work=station,
+                        uri="https://example.com/stream.mp3",
+                        match_confidence=0.6)]  # 0.0 to 1.0
+```
+
+`SERVED_MEDIA` names the media types that the provider serves. The pipeline maps most request types
+of `ovos_utils.ocp` to a `mediavocab` type. Some, such as `AUDIO` and `VIDEO`, map to none. It asks
+the provider only about the request types that map to a served type. One `mediavocab` type can cover
+more than one request type: a provider that declares `MediaType.RADIO` is also asked about news. A
+request with no specific type goes to every provider.
+
+!!! warning "Alpha channel only"
+    The `SERVED_MEDIA` filter needs `ovos-ocp-pipeline-plugin` 1.5.0a1 or later. An earlier
+    version asks every provider.
+
+Register the class in `pyproject.toml`:
+
+```toml
+[project.entry-points."opm.media.provider"]
+my-radio = "my_radio_provider:MyRadioProvider"
+```
+
+[ovos-media-provider-somafm](https://github.com/OpenVoiceOS/ovos-media-provider-somafm) is a
+complete provider.
+
+## The OCP skill class
+
+OCP (OVOS Common Playback) skills are built from the `OVOSCommonPlaybackSkill` class of
+[ovos-workshop](https://github.com/OpenVoiceOS/ovos-workshop). The
+[OCP pipeline plugin](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin) searches them.
+
+**What / why (beginners):** an OCP skill is a source of media. You do **not** write intents like "play X". OCP owns the "play music / play a podcast / play the radio" voice interaction. The skill only answers the question *"given this search phrase, what can you play?"*. It decorates one or more search methods with `@ocp_search`. Each one returns a list (or yields a stream) of result dicts with a confidence score. OCP picks the best match across all OCP skills and MediaProvider plugins and handles the actual playback, queueing and GUI.
 
 ```python
 from ovos_utils.ocp import MediaType, PlaybackType
@@ -42,6 +101,20 @@ from ovos_workshop.skills.common_play import OVOSCommonPlaybackSkill
 ```
 
 > `MediaType` and `PlaybackType` are imported from `ovos_utils.ocp`. The OCP decorators (`ocp_search`, `ocp_featured_media`, `ocp_play`, `ocp_pause`, `ocp_resume`, `ocp_next`, `ocp_previous`) live in `ovos_workshop.decorators.ocp`.
+
+## Games: the skill is the media
+
+For a game, subclass [`OVOSGameSkill`](skill-classes-reference.md#ovosgameskill). It declares
+`MediaType.GAME` and registers a search by the name of the game. It calls your `on_play_game`,
+`on_pause_game`, `on_resume_game` and `on_stop_game` methods.
+
+The base class `OVOSCommonPlaybackSkill` passes control requests for skill playback
+(`PlaybackType.SKILL`) to the methods that you decorate with `@ocp_play`, `@ocp_pause`,
+`@ocp_resume`, `@ocp_next` and `@ocp_previous`. A stop request calls the `stop()` method of the
+skill. A pause or resume handler must return `True`, so that the new player state is reported.
+This also applies to `on_pause_game` and `on_resume_game`.
+
+The sections that follow are the reference for existing OCP search skills and their results.
 
 ## Search Results
 
@@ -58,30 +131,36 @@ match_confidence: int  # 0-100
 
 ```
 
-Other optional metadata includes artists, album, length and images for the GUI:
+Other optional result fields:
 
 ```python
 artist: str
-album: str
 image: str # uri/file path
-bg_image: str # uri/file path
 skill_icon: str # uri/file path
-length: int # seconds, -1 for unknown/live streams (the MediaEntry search-result convention; the MediaBackend player-position API uses milliseconds instead)
+length: int # milliseconds, -1 for unknown or live streams
+javascript: str # for webview results, run after the page loads
 
 ```
 
-![Annotated OCP search results GUI showing a media entry's title, skill_id, duration, image, skill_icon, and background image fields mapped to the corresponding parts of the on-screen result card](https://github.com/OpenVoiceOS/ovos-technical-manual/assets/33701864/08e31d2d-90e8-45ea-ab2f-dbd235892cb3)
-*The OCP search results GUI, with each `MediaEntry` field labeled next to the part of the card it fills in.*
-The title and skill ID show as text. Duration shows as the elapsed-time readout. The image, skill icon, and background image show as the thumbnail, corner icon, and card background.
+The pipeline drops keys that it does not know, such as `album` and `bg_image`, from search results.
+
+!!! warning "Alpha channel only"
+    `length` in milliseconds is the unit of prerelease
+    [ovos-utils](https://github.com/OpenVoiceOS/ovos-utils), from 0.15.16a1. Stable `ovos-utils`
+    0.8 documents `length` in seconds.
+
+![Annotated OCP search results GUI showing the title, skill_id, duration, image, skill_icon, and background image parts of an on-screen result card](https://github.com/OpenVoiceOS/ovos-technical-manual/assets/33701864/08e31d2d-90e8-45ea-ab2f-dbd235892cb3)
+*An OCP search results GUI, with a label next to each part of the card.*
+The title and skill ID show as text. Duration shows as the elapsed-time readout. The image and skill icon show as the thumbnail and corner icon. The card background in the picture is not a result field.
 
 ### OCP [Skill](skill-design-guidelines.md)
 
-General steps to create a skill:
+The parts of an existing search skill:
 
 - subclass your skill from `OVOSCommonPlaybackSkill`
 
 
-- Pass `supported_media` to `super().__init__()` to indicate [the media types you want to handle](https://github.com/OpenVoiceOS/ovos-utils/blob/dev/ovos_utils/ocp.py) (`MediaType` / `PlaybackType` live in `ovos_utils.ocp`)
+- Pass `supported_media` to `super().__init__()` to indicate [the media types you want to handle](https://github.com/OpenVoiceOS/ovos-utils/blob/dev/ovos_utils/ocp.py) (`MediaType` / `PlaybackType` live in `ovos_utils.ocp`). OCP searches your skill only when the media type of the request is in `supported_media`. The default is `[MediaType.GENERIC]`. Add `MediaType.GENERIC` if the skill must also answer requests with no specific type. Unless the request names your skill, the pipeline then drops results of another media type and results that no installed plugin can play: see [Search and result filtering](ocp-pipeline.md#search-and-result-filtering)
 
 
 - `self.voc_match(phrase, "skill_name")` to handle specific requests for your skill
@@ -116,93 +195,39 @@ General steps to create a skill:
 
   - Results below the `min_score` threshold are filtered out before OCP picks a winner across
     all responding skills. The plugin reads `intents.ovos-ocp-pipeline-plugin.min_score`, and
-    the shipped `mycroft.conf` sets exactly that key to **40** — so `40` is the threshold in
-    force by default (the plugin's code default of 50 applies only if the key is absent, and
-    `intents.OCP` is a shadowed back-compat fallback; see
-    [OCP Pipeline](ocp-pipeline.md#configuration)). No confidence value short-circuits the
-    search or cancels other skills
-    early. A higher score only makes your result more likely to win the cross-skill comparison
+    the `mycroft.conf` of `ovos-config` 2.3.8a2 and later sets that key to **40**. The stable
+    `ovos-config` 2.1.1 does not set it, so the plugin's code default of 50 applies there (see
+    [OCP Pipeline](ocp-pipeline.md#configuration)). The `min_score` filter is not applied when
+    the request names your skill.
 
 
-- `ocp_featured_media`: return a playlist for the OCP menu if selected from GUI (optional)
+  - A result with a `match_confidence` of 85 or more ends the search of the OCP skills early. The
+    key is `intents.ovos-ocp-pipeline-plugin.early_stop_thresh` (default `85`). OCP waits
+    `early_stop_grace_period` (default 0.5 s) for other answers, then picks from the answers
+    that it has. Give 85 or more only to a certain match
 
 
-- Create a `requirements.txt` file with third-party package requirements
+  - The search also ends when every skill that started has answered, or after `max_timeout`
+    (default 15 s, and 18 s for a generic request). After `min_timeout` (default 5 s), the next
+    answer with results ends the search. `extend_timeout()` lengthens this window, never past
+    `max_timeout`
 
 
-```python
-from os.path import join, dirname
-
-import radiosoma
-
-from ovos_utils import classproperty
-from ovos_utils.ocp import MediaType, PlaybackType
-from ovos_utils.parse import fuzzy_match
-from ovos_workshop.decorators.ocp import ocp_search, ocp_featured_media
-from ovos_workshop.skills.common_play import OVOSCommonPlaybackSkill
+- `ocp_featured_media`: return a playlist for the OCP menu (optional). A GUI requests it with
+  `ovos.common_play.featured_tracks.play` and the skill answers with `ovos.common_play.skill.play`.
+  The [legacy OCP audio plugin](ocp-audio-plugin.md) handles that message.
+  [ovos-media](ovos-media.md) does not
 
 
-class SomaFMSkill(OVOSCommonPlaybackSkill):
+- Declare third-party dependencies and the `opm.skill` entry point in `pyproject.toml` (see
+  [Packaging and Distribution](skill-structure.md#packaging-and-distribution))
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(
-            supported_media=[MediaType.MUSIC, MediaType.RADIO],
-            skill_icon=join(dirname(__file__), "ui", "somafm.png"),
-            *args, **kwargs)
-
-    @ocp_featured_media()
-    def featured_media(self):
-        # playlist when selected from OCP skills menu
-        return [{
-            "match_confidence": 90,
-            "media_type": MediaType.RADIO,
-            "uri": ch.direct_stream,
-            "playback": PlaybackType.AUDIO,
-            "image": ch.image,
-            "bg_image": ch.image,
-            "skill_icon": self.skill_icon,
-            "title": ch.title,
-            "artist": "SomaFM",
-            "length": 0
-        } for ch in radiosoma.get_stations()]
-
-    @ocp_search()
-    def search_somafm(self, phrase, media_type):
-        # check if user asked for a known radio station
-        base_score = 0
-
-        if media_type == MediaType.RADIO:
-            base_score += 20
-        else:
-            base_score -= 30
-
-        if self.voc_match(phrase, "radio"):
-            base_score += 10
-            phrase = self.remove_voc(phrase, "radio")
-
-        if self.voc_match(phrase, "somafm"):
-            base_score += 30  # explicit request
-            phrase = self.remove_voc(phrase, "somafm")
-
-        for ch in radiosoma.get_stations():
-            score = round(base_score + fuzzy_match(ch.title.lower(),
-                                                   phrase.lower()) * 100)
-            if score < 50:
-                continue
-            yield {
-                "match_confidence": min(100, score),
-                "media_type": MediaType.RADIO,
-                "uri": ch.direct_stream,
-                "playback": PlaybackType.AUDIO,
-                "image": ch.image,
-                "bg_image": ch.image,
-                "skill_icon": self.skill_icon,
-                "title": ch.title,
-                "artist": "SomaFM",
-                "length": 0
-            }
-
-```
+!!! warning "Alpha channel only"
+    The `min_score` threshold of 40 and the `intents.OCP` fallback are those of prerelease
+    [ovos-config](https://github.com/OpenVoiceOS/ovos-config) and `ovos-ocp-pipeline-plugin`. The
+    `mycroft.conf` of stable `ovos-config` 2 sets `min_score` under `intents.OCP`, and stable
+    `ovos-ocp-pipeline-plugin` 1.1 does not read that key. There, the threshold is 50 until you set
+    `intents.ovos-ocp-pipeline-plugin.min_score`.
 
 
 ## OCP Keywords
@@ -254,7 +279,7 @@ OCP keywords are registered via `self.register_ocp_keyword`.
     `ocp_voc_match` is deprecated (removal in ovos-workshop 10.0.0); use `voc_match_span`.
     `ovos-core[plugins]` and the OCP pipeline already install `ahocorasick_ner`. On a bare
     `ovos-workshop`, install it to run keyword matching locally, inside the skill process
-    (e.g. to call `ocp_voc_match` directly, as in the example below). Without it, `ocp_voc_match`
+    (e.g. to call `ocp_voc_match` directly). Without it, `ocp_voc_match`
     runs but returns `{}` — the registered keywords go to OCP over the bus, so
     matching works end to end through the normal OCP pipeline, only the local call returns
     empty. This `ocp_voc_match` integration is legacy OCP-skill-side keyword matching. It gets no
@@ -262,70 +287,20 @@ OCP keywords are registered via `self.register_ocp_keyword`.
     note above). The `ahocorasick_ner` package itself is maintained: it also backs the
     unrelated [`ovos-ahocorasick-ner-plugin`](intent-transformers.md) intent transformer.
 
-`deregister_ocp_keyword` removes the label from the local matchers of each target language, and sends `ovos.common_play.deregister_keyword` on the bus. The OCP pipeline plugin subscribes to this message but does not act on it.
+`deregister_ocp_keyword` removes the label from the local matchers of each target language, and sends `ovos.common_play.deregister_keyword` on the bus. The OCP pipeline plugin subscribes to this message but does not act on it: the keyword stays an entity until a restart ([ovos-ocp-pipeline-plugin#200](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin/issues/200)).
 
 Wordlists can also be loaded from a .csv file. The loader skips the header line and splits each line on its first comma. The value keeps all other characters, quotes and commas included. A line with no comma is skipped with a warning that names the file and the line. The `lang` argument sets the language of the loaded keywords. See [the OCP dataset](https://github.com/OpenVoiceOS/ovos-classifiers/tree/dev/scripts/training/ocp/datasets) (an archived repository) for a list of keywords gathered from wikidata with SPARQL queries.
 
+Keywords loaded from a file stay in the skill process: `load_ocp_keyword_from_csv` does not send them to the OCP pipeline. To register keywords with the pipeline, call `register_ocp_keyword`.
 
-### OCP Database Skill
+!!! warning "Alpha channel only"
+    The keyword behavior in this section is that of prerelease
+    [ovos-workshop](https://github.com/OpenVoiceOS/ovos-workshop). Stable `ovos-workshop` 8 is different:
 
-```python
-import json
-
-from ovos_utils.fakebus import FakeBus
-from ovos_utils.ocp import MediaType
-from ovos_workshop.skills.common_play import OVOSCommonPlaybackSkill
-
-
-class HorrorBabbleSkill(OVOSCommonPlaybackSkill):
-
-    def initialize(self):
-        # get file from
-        # https://github.com/JarbasSkills/skill-horrorbabble/blob/dev/bootstrap.json
-        with open("hb.json") as f:
-            db = json.load(f)
-        book_names = []
-        book_authors = []
-        for url, data in db.items():
-            t = data["title"].split("/")[0].strip()
-            if " by " in t:
-                title, author = t.split(" by ")
-                title = title.replace('"', "").strip()
-                author = author.split("(")[0].strip()
-                book_names.append(title)
-                book_authors.append(author)
-                if " " in author:
-                    book_authors += author.split(" ")
-            elif t.startswith('"') and t.endswith('"'):
-                book_names.append(t[1:-1])
-            else:
-                book_names.append(t)
-        self.register_ocp_keyword(MediaType.AUDIOBOOK,
-                                  "book_author",
-                                  list(set(book_authors)))
-        self.register_ocp_keyword(MediaType.AUDIOBOOK,
-                                  "book_name",
-                                  list(set(book_names)))
-        self.register_ocp_keyword(MediaType.AUDIOBOOK,
-                                  "audiobook_streaming_provider",
-                                  ["HorrorBabble", "Horror Babble"])
-
-```
-
-```python
-s = HorrorBabbleSkill(bus=FakeBus(), skill_id="demo.fake")
-
-entities = s.ocp_voc_match("read The Call of Cthulhu by Lovecraft")
-
-# {'book_author': 'Lovecraft', 'book_name': 'The Call of Cthulhu'}
-print(entities)
-
-entities = s.ocp_voc_match("play HorrorBabble")
-
-# {'audiobook_streaming_provider': 'HorrorBabble'}
-print(entities)
-
-```
+    - `ocp_voc_match` is not deprecated, and `voc_match_span` does not exist.
+    - Without `ahocorasick_ner`, `register_ocp_keyword` raises `ImportError`.
+    - `deregister_ocp_keyword` only sends the bus message. The local matchers keep the label.
+    - `load_ocp_keyword_from_csv` ignores `lang`, and a line with no comma raises `ValueError`.
 
 
 ## Playlist Results
@@ -347,36 +322,7 @@ match_confidence: int  # 0-100
 
 > NOTE: nested playlists are a work in progress and not guaranteed to be functional. The `"playlist"` dict key should not include other playlists.
 
-### Playlist Skill
-
-```python
-class MyJamsSkill(OVOSCommonPlaybackSkill):
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(
-            supported_media=[MediaType.MUSIC],
-            skill_icon=join(dirname(__file__), "ui", "myjams.png"),
-            *args, **kwargs)
-
-    @ocp_search()
-    def search_my_jams(self, phrase, media_type):
-        if self.voc_match(...):
-            results = [...]  # regular result dicts, as in examples above
-            score = 70  # Match confidence
-
-            yield {
-                "match_confidence": min(100, score),
-                "media_type": MediaType.MUSIC,
-                "playlist": results, # replaces "uri"
-                "playback": PlaybackType.AUDIO,
-                "image": self.skill_icon,
-                "bg_image": self.skill_icon,
-                "skill_icon": self.skill_icon,
-                "title": "MyJams",
-                "length": sum([r["length"] for r in results])  # total playlist duration
-            }
-
-```
+Do not set `length` on a playlist. OCP computes it from the entries.
 
 ---
 **Read next:** [UniversalSkill](universal-skills.md)

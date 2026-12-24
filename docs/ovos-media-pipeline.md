@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: the OCP pipeline plugin that ovos-media uses
-source: OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/legacy.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/common_play.py
+source: OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/context_classify.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/legacy.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/media_provider.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/ocp.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/ovos-media-pipeline.md
 see: ocp-pipeline.md
@@ -10,8 +10,9 @@ see: ocp-pipeline.md
 
 !!! abstract "In a nutshell"
     The OCP pipeline plugin is the search/match layer of the media stack: it classifies a media
-    request, asks OCP skills for matches, and hands the winner to whichever playback layer is
-    running. It never plays audio itself. See [ovos-media](ovos-media.md) for the daemon that does.
+    request, asks media providers and OCP skills for matches, and hands the winner to whichever
+    playback layer is running. It never plays audio itself. See [ovos-media](ovos-media.md) for the
+    daemon that does.
 
 ## OCP Pipeline Plugin
 
@@ -19,44 +20,60 @@ see: ocp-pipeline.md
 **Entry point group:** `opm.pipeline`
 **Class:** `OCPPipelineMatcher` (entry point `ovos-ocp-pipeline-plugin`). The legacy bridge is `MycroftCPSLegacyPipeline` (`ovos-ocp-pipeline-plugin-legacy`)
 
+**Source:** [OpenVoiceOS/ovos-ocp-pipeline-plugin](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin).
+The OCP skill base class is in [OpenVoiceOS/ovos-workshop](https://github.com/OpenVoiceOS/ovos-workshop).
+
 The OCP pipeline plugin is the NLP brain of the media stack. It integrates with `ovos-core`'s
-intent pipeline, handles all media query classification, and dispatches search to OCP skills.
-It does NOT handle playback.
+[intent pipeline](pipelines-overview.md) and classifies media queries. It searches
+[MediaProvider plugins](ovos-media.md#mediaprovider-plugins-replace-ocp-skills) and the installed
+OCP skills. It does NOT handle playback.
+
+!!! warning "Alpha channel only"
+    The stable release of `ovos-ocp-pipeline-plugin` does not load MediaProvider plugins and does
+    not use `ovos-media-classifier`. It classifies with its own keyword files and searches OCP
+    skills only. It does not send `ovos.common_play.list_backends`.
 
 ### What It Does
 
 ```mermaid
 sequenceDiagram
+    participant Core as ovos-core
     participant Pipeline as OCPPipelineMatcher
-    participant Skills as OCP skills
-    participant Player as active player
+    participant Sources as MediaProviders and OCP skills
+    participant Player as player
 
-    Note over Pipeline: Classify media type<br/>(keyword classifier)
-    Pipeline->>Skills: ovos.common_play.query
-    Skills-->>Pipeline: ovos.common_play.query.response
-    Note over Pipeline: Sort by score,<br/>pick best result
-    Pipeline->>Player: ovos.common_play.play (via the skill handler)
+    Core->>Pipeline: match the utterance
+    Pipeline-->>Core: intent match ocp:play (query, media type)
+    Core->>Pipeline: ocp:play
+    Pipeline->>Sources: search() / ovos.common_play.query
+    Sources-->>Pipeline: results / ovos.common_play.query.response
+    Note over Pipeline: Filter the results,<br/>pick the highest score
+    Pipeline->>Player: ovos.common_play.play
 ```
 
-*Diagram: the pipeline classifies the media type, queries OCP skills, picks the best-scoring result, and hands it to the active player.*
+*Diagram: the pipeline matches a play request. Its `ocp:play` handler then searches the media sources and sends the best result to the player.*
 
 1. **Classification**: determines the media type (music, podcast, radio, video, audiobook, news, etc.)
-   using the `ovos-media-classifier` keyword backend (`ContextAwareClassifier`). `AhocorasickNER` extracts entities such as artist or show names.
+   with [`ovos-media-classifier`](https://github.com/OpenVoiceOS/ovos-media-classifier). The default
+   backend matches keywords (`KeywordMediaClassifier`). The `media_classifier` config block of the
+   plugin can select another backend. `AhocorasickNER` extracts entities such as artist or show names.
 
-2. **Search dispatch**: calls each installed in-process `MediaProvider` plugin, and emits
-   `ovos.common_play.query` on the bus. All registered OCP skills respond with
-   `ovos.common_play.query.response`, providing `MediaEntry`/`Playlist` objects scored 0–100.
+2. **Intent match**: returns an `ocp:play` match that carries the query and the media type. No search
+   runs during the match.
 
-3. **Result selection**: collects responses up to a timeout, sorts by score, picks the best result.
+3. **Search**: the `ocp:play` handler calls the installed `MediaProvider` plugins. When OCP skills
+   are registered, it also emits `ovos.common_play.query`. Skills answer with
+   `ovos.common_play.query.response`. A match from the high stage can name an OCP skill. Then the
+   handler searches skills only and does not filter the results.
 
-
-4. **Playback routing**: returns the selected result as the intent match. The OCP skill
-   handler then emits `ovos.common_play.play` to the active player.
+4. **Selection and playback**: the handler filters the results, takes the one with the highest score
+   and emits `ovos.common_play.play`. When the session has no OCP player, it sends the audio results
+   to the legacy audio service (`mycroft.audio.service.play` and `.queue`).
 
 ### Per-[Session](session.md) Player State
 
 The pipeline plugin tracks one `OCPPlayerProxy` per session. This matters for [HiveMind](hivemind-agents.md), where each
-satellite has its own player:
+satellite has its own player (see the [HiveMind documentation](https://jarbashivemind.github.io/HiveMind-community-docs/)):
 
 ```python
 @dataclass
@@ -90,35 +107,27 @@ The OCP matcher contributes several confidence-ranked pipeline stages: `ovos-ocp
 
 ```
 
-### OCP Skills
+### Media Providers
 
-OCP skills inherit `OVOSCommonPlaybackSkill` and register by emitting `ovos.common_play.announce`:
+!!! warning "Alpha channel only"
+    The `MediaProvider` base class is only in the prereleases of `ovos-plugin-manager`. Install the
+    prereleases: `pip install -U --pre ovos-plugin-manager ovos-ocp-pipeline-plugin`.
 
-```python
-from ovos_workshop.skills.common_play import (OVOSCommonPlaybackSkill, MediaType,
-                                               ocp_search, ocp_featured_media,
-                                               MediaEntry, Playlist)
+A media catalog is a **MediaProvider** plugin, not a skill. To write one:
 
-class MyMusicSkill(OVOSCommonPlaybackSkill):
-    @ocp_search()
-    def search_my_service(self, phrase, media_type):
-        # Return MediaEntry or Playlist objects scored 0-100
-        if media_type == MediaType.MUSIC:
-            yield MediaEntry(
-                title="My Song",
-                uri="https://example.com/song.mp3",
-                match_confidence=85,
-                media_type=MediaType.MUSIC,
-            )
+1. Subclass `MediaProvider` from `ovos_plugin_manager.templates.media_provider`.
+2. Implement `search(signals, lang="en-us", *, supported_playback_types=None, blocked_genres=None, region=None, session_id=None)`.
+3. Register the class in the `opm.media.provider` entry point group.
 
-    @ocp_featured_media()
-    def featured_media(self):
-        # Optional: return a playlist for the OCP browse UI
-        return Playlist(title="My Playlist", media=[...])
+`search()` returns a list of `mediavocab.Release` objects. It returns an empty list when the provider
+cannot serve the query. The pipeline loads each installed, enabled provider and calls it inside the
+`ovos-core` process.
 
-```
+See [MediaProvider plugins replace OCP skills](ovos-media.md#mediaprovider-plugins-replace-ocp-skills)
+for the published providers. See [MediaProvider plugins](ocp-pipeline.md#mediaprovider-plugins) for
+how the pipeline ranks and merges their results.
 
-Skills must NOT handle playback. They must NOT have intents for play/pause/stop/next.
+Write an [OCP skill](ocp-skills.md) (`OVOSCommonPlaybackSkill`) only for a game.
 
 ### Bus Messages
 
@@ -130,6 +139,15 @@ Skills must NOT handle playback. They must NOT have intents for play/pause/stop/
 | `ovos.common_play.announce` | OCP skill announcing presence |
 | `ovos.common_play.status.response` | Player and media state, in `player_state` / `media_state` |
 | `ovos.common_play.track.state` | Track state update |
+| `ovos.common_play.search` | Search request: `utterance`, optional `query`, `lang`, `number`. The pipeline answers on `ovos.common_play.search.response` with `results`, `best`, `media_type_conf` |
+| `ovos.common_play.play_search` | Search for `utterance` and play the best result |
+| `ovos.common_play.register_keyword` | A skill adds entity keywords: `skill_id`, `label`, `media_type`, and `samples` or `csv` |
+| `ovos.common_play.deregister_keyword` | Received, but the pipeline does not remove keywords |
+| `ovos.common_play.skill.search_start` / `.search_end` | An OCP skill starts and ends its search |
+| `ovos.common_play.SEI.get.response` | Stream extractors of the player, in `SEI` |
+| `ovos.common_play.list_backends.response` | Audio backends of the player |
+| `mycroft.audio.playing_track`, `mycroft.audio.queue_end`, `mycroft.audio.service.pause` / `.resume` / `.stop` | State of the legacy audio service, when the session has no OCP player |
+| `play:query.response` | A Mycroft CommonPlay skill answers the legacy stage |
 
 #### Outbound (from the pipeline)
 
@@ -138,9 +156,19 @@ Skills must NOT handle playback. They must NOT have intents for play/pause/stop/
 | `ovos.common_play.query` | Dispatch search to all OCP skills |
 | `ovos.common_play.query.<skill_id>` | Dispatch search to one named OCP skill |
 | `ovos.common_play.search.start` / `.end` / `.stop` | Search lifecycle |
+| `ovos.common_play.status`, `.SEI.get`, `.list_backends` | Ask the player for its state, stream extractors and audio backends |
+| `ovos.common_play.reset` | Sent after a search, before playback |
+| `ovos.common_play.play` | Play the selected result |
+| `ovos.common_play.search.populate` | The full result list |
+| `ovos.common_play.pause`, `.resume`, `.stop`, `.next`, `.previous` | Playback control intents |
+| `ovos.common_play.home` | The "open" intent |
+| `ovos.common_play.<skill_id>.save`, `.load` | Game save and load intents |
+| `mycroft.audio.service.*` | Playback and control when the session has no OCP player |
+| `play:query`, `play:start` | The legacy stage searches and starts Mycroft CommonPlay skills |
 
-The playback topics (`ovos.common_play.play`, `.pause`, `.resume`, `.stop`, `.next`,
-`.previous`) come from the OCP skill handlers in `ovos-workshop`, not from the pipeline.
+The pipeline emits the playback topics (`ovos.common_play.play`, `.pause`, `.resume`, `.stop`,
+`.next`, `.previous`) from its own intent handlers. When the session has no OCP player, it emits the
+`mycroft.audio.service.*` topics of the legacy audio service instead.
 
 ---
 **Read next:** [ovos-media](ovos-media.md)

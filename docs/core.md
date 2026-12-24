@@ -1,4 +1,11 @@
 # ovos-core
+<!-- agent-hint
+covers: the role of ovos-core, its subsystems, pipeline match limits, skill loading, console commands and subsystem enable flags
+source: OpenVoiceOS/ovos-core:ovos_core/__main__.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-manager.md
+-->
 
 !!! success "Maturity: Mature ⬤⬤⬤⬤⬤"
     Long-lived and actively maintained. Depend on it freely. Rated by [repository health](maturity.md), not version.
@@ -25,10 +32,12 @@ Every user utterance, whether captured from a microphone or received via a remot
 - **Routing utterances** through various NLP and intent-matching stages.
 
 
-- **Managing sessions** and their associated states.
+- **Managing [sessions](session.md)** and their associated states.
 
 
 - **Coordinating system-wide events** via the [messagebus](bus-service.md).
+
+For the full path of one request, see [The Life of an Utterance](life-of-an-utterance.md).
 
 ## Architecture
 
@@ -54,15 +63,24 @@ flowchart TD
 
 *Diagram: the messagebus connects ovos-core, with its Skill Manager, Intent Service (transformers and pipeline plugins), Skill Installer, and Event Scheduler, to the sibling services ovos-dinkum-listener, ovos-audio, ovos-gui, and ovos-phal.*
 
+!!! warning "Alpha channel only"
+    `ovos-dinkum-listener` 0.8.0a1 and later emit `ovos.utterance.handle`. The stable `ovos-dinkum-listener` 0.5.0 emits `recognizer_loop:utterance`, and the stable `ovos-core` 2.1.1 listens only for that message.
+
+The sibling services have their own pages: [Speech Service](speech-service.md) (`ovos-dinkum-listener`), [Audio Service](audio-service.md) (`ovos-audio`), [GUI Service](gui-service.md) (`ovos-gui`) and [PHAL](phal.md) (`ovos-phal`).
+
 ## Key Components
 
 For more detail on each subsystem:
 
-- **[Skill Manager](skill-manager.md)**: finds, loads, and manages skill lifecycles, including connectivity gating (skills only load once requirements like internet access are met).
+- **[Skill Manager](skill-manager.md)**: finds, loads, and manages skill lifecycles. Its connectivity gate can hold back a skill that requires a network or internet connection until that connection is available. A skill that does not declare its [runtime requirements](skill-runtime-requirements.md) requires both by default.
 - **[Intent Service](intent-service.md)**: the utterance handling flow, language disambiguation, and the query API.
-- **Intent Pipeline**: the ordered sequence of **pipeline plugins** that decide what the user wants. Each exposes a single `match(utterances, lang, session) → Match | None` contract (in `ovos-core` the third argument is the bus `Message`, which carries the session), and they run **first-match-wins**, with no cross-plugin confidence scoring (OVOS-PIPELINE-1 §4, §6.2). See [Adapt](adapt-pipeline.md), [Padatious](padatious-pipeline.md), and [Common Query](cq-pipeline.md).
-- **Transformer Plugins**: modify utterances, metadata, or intent matches as they move through the pipeline.
-- **[Skill Installer](skill-installer.md)**: installs and manages skills and Python packages dynamically at runtime.
+- **Intent Pipeline**: the ordered sequence of **pipeline plugins** that decide what the user wants. Each exposes a single `match(utterances, lang, session) → Match | None` contract (in `ovos-core` the third argument is the bus `Message`, which carries the session), and they run **first-match-wins**, with no cross-plugin confidence scoring (OVOS-PIPELINE-1 §4, §6.2). `ovos-core` ships three pipeline plugins itself: [Converse](converse-pipeline.md), [Fallback](fallback-pipeline.md) and [Stop](stop-pipeline.md). Other pipeline plugins are separate packages, for example [Adapt](adapt-pipeline.md), [Padatious](padatious-pipeline.md) and [Common Query](cq-pipeline.md). See [Pipelines Overview](pipelines-overview.md).
+- **[Transformer Plugins](transformer-plugins.md)**: modify utterances, metadata, or intent matches as they move through the pipeline.
+- **[Event Scheduler](scheduler-service.md)**: fires bus events at a set time.
+- **[Skill Installer](skill-installer.md)**: installs and uninstalls Python packages, skills included, on a bus request. It refuses each request until you set `skills.installer.allow_pip` to `true`.
+
+!!! warning "Alpha channel only"
+    In `ovos-core` 2.1.4a1 and later, the connectivity gate is off by default. Every skill loads at startup unless you set `skills.use_deferred_loading` to `true`. The stable `ovos-core` 2.1.1 always applies the gate.
 
 ### Intent pipeline limits
 
@@ -83,13 +101,16 @@ The intent service bounds each match call of a pipeline plugin:
 
 ### Skill loading events
 
-The skill manager loads plugin skills when these events occur:
+The skill manager scans for installed skills every 30 seconds and loads each skill that is not loaded. The scan skips each skill in `skills.blacklisted_skills`, each skill that the connectivity gate holds back, and each skill that `skillmanager.deactivate` or `skillmanager.keep` turned off. To load a deactivated skill again, send `skillmanager.activate`. The scan does not try again a skill that raised an error while it started. Correct the cause and restart `ovos-core`. See [Skill Manager](skill-manager.md).
 
-- `ovos.skills.install.complete` or `ovos.pip.install.complete`: it reloads each loaded skill that the installer upgraded, then loads each skill that the installer made available.
-- `ovos.skills.uninstall.complete` or `ovos.pip.uninstall.complete`: it unloads each skill whose package is no longer installed.
-- `skillmanager.rescan`: it scans for skills that are not loaded and loads them. It replies `skillmanager.rescan.response` with the data `{"loaded": [...]}`, the list of skill ids that the scan loaded.
+!!! warning "Alpha channel only"
+    The skill manager also loads and unloads plugin skills when these events occur. The stable `ovos-core` 2.1.1 handles none of them. It finds a new skill in the periodic scan, and an uninstalled skill stays loaded until you restart.
 
-A periodic scan every 30 seconds loads each skill that these events did not load.
+    - `ovos.skills.install.complete` or `ovos.pip.install.complete` (3.5.4a2 and later): it loads each skill that the installer made available. In 3.7.0a2 and later, it first reloads each loaded skill that the installer upgraded.
+    - `ovos.skills.uninstall.complete` or `ovos.pip.uninstall.complete` (3.5.5a1 and later): it unloads each skill whose package is not installed.
+    - `skillmanager.rescan` (3.5.4a2 and later): it scans for skills that are not loaded and loads them. It replies `skillmanager.rescan.response` with the data `{"loaded": [...]}`, the list of skill ids that the scan loaded.
+
+    The skill manager loads one skill after another by default. In 3.7.27a2 and later, set `skills.parallel_load_workers` to a number above 1 to load several skills at the same time.
 
 ---
 
@@ -99,9 +120,16 @@ If you are running OVOS manually, you can use these commands:
 
 | Command | Module |
 |---|---|
-| `ovos-core` | `ovos_core.__main__:cli` |
+| `ovos-core` | `ovos_core.__main__:main` |
 | `ovos-intent-service` | `ovos_core.intent_services.service:launch_standalone` |
 | `ovos-skill-installer` | `ovos_core.skill_installer:launch_standalone` |
+
+!!! warning "Alpha channel only"
+    In `ovos-core` 3.7.6a2 and later, the `ovos-core` command runs `ovos_core.__main__:cli`.
+
+`ovos-core` runs the intent service and the skill installer in its own process. To run `ovos-intent-service` as a separate process, start the core with `python -m ovos_core --disable-intent-service`. To run `ovos-skill-installer` as a separate process, start the core with `python -m ovos_core --disable-installer`. The `ovos-core` command of the stable 2.1.1 ignores these flags. See [Subsystem Enable Flags](#subsystem-enable-flags).
+
+Without the flag, two processes answer the same messages. Each utterance is matched and dispatched twice, and each install request runs twice. With `--disable-intent-service`, `ovos-core` waits for an intent service on the bus before it loads skills. See [Composable Deployments](composable-deployments.md).
 
 ## Subsystem Enable Flags
 
@@ -117,7 +145,12 @@ configuration-file equivalent:
 | `enable_skill_api` | `SkillApi.connect_bus` |
 | `enable_file_watcher` | Skill settings file watcher |
 
-CLI equivalents are the `--disable-*` forms: `--disable-intent-service`, `--disable-installer`, `--disable-file-watcher`, and so on.
+`main()` turns on all five subsystems by default. The `SkillManager` constructor does not. Its `enable_intent_service`, `enable_installer`, `enable_event_scheduler` and `enable_skill_api` arguments default to `False`. Its `enable_file_watcher` argument defaults to `True`.
+
+`python -m ovos_core` has one flag to turn off each subsystem: `--disable-intent-service`, `--disable-installer`, `--disable-event-scheduler`, `--disable-skill-api` and `--disable-file-watcher`.
+
+!!! warning "Alpha channel only"
+    In `ovos-core` 3.7.6a2 and later, the `ovos-core` command also reads these flags. The `ovos-core` command of the stable 2.1.1 ignores them and starts all five subsystems. With the stable release, use `python -m ovos_core` with the flag.
 
 ---
 

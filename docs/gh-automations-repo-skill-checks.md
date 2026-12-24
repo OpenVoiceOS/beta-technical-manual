@@ -3,16 +3,16 @@
 
 <!-- agent-hint
 covers: reusable skill, locale and spec-lint workflows
-source: OpenVoiceOS/gh-automations:.github/workflows/skill-check.yml, OpenVoiceOS/gh-automations:.github/workflows/locale-check.yml, OpenVoiceOS/gh-automations:.github/workflows/spec-lint.yml
+source: OpenVoiceOS/gh-automations:.github/workflows/skill-check.yml, OpenVoiceOS/gh-automations:.github/workflows/locale-check.yml, OpenVoiceOS/gh-automations:.github/workflows/spec-lint.yml, OpenVoiceOS/gh-automations:scripts/check_skill.py, OpenVoiceOS/gh-automations:scripts/check_locale_build.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/lint.py
 generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-repo-skill-checks.md
 see: gh-automations-pr-workflows.md
 -->
 
 !!! abstract "In a nutshell"
-    Three shared workflows check OVOS skill packaging: `skill-check.yml`, `locale-check.yml`, and `spec-lint.yml`. For build and OVOS-plugin (OPM) checks, see [Build Checks](gh-automations-build-checks.md) and [Plugin, License, and Repo Checks](gh-automations-plugin-repo-checks.md). For end-to-end skill test execution, see [Skill Test Workflows](gh-automations-skill-test-workflows.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
+    Three shared workflows check OVOS skill packaging: `skill-check.yml`, `locale-check.yml`, and `spec-lint.yml`. For build and OVOS-plugin (OPM) checks, see [Build Checks](gh-automations-build-checks.md) and [Plugin, License, and Repo Checks](gh-automations-plugin-repo-checks.md). For end-to-end skill test execution, see [Skill Test Workflows](gh-automations-skill-test-workflows.md). For a locale gate on the files that a pull request changes, see [`locale-lint.yml`](gh-automations-skill-test-workflows.md#locale-lintyml). For the linter, see [ovos-spec-lint](spec-tools-lib.md#ovos-spec-lint). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 
-All reusable workflows are in `.github/workflows/` and are called via:
+All reusable workflows are in `.github/workflows/` of [OpenVoiceOS/gh-automations](https://github.com/OpenVoiceOS/gh-automations) and are called via:
 
 ```yaml
 uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
@@ -31,7 +31,10 @@ uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
 
 ## `skill-check.yml`
 
-Analyses an OVOS skill repository for locale structure, language coverage, and `skill.json` validity. Silently passes for non-skill repos by default.
+Analyses an OVOS skill repository for [locale structure](resource-files.md), language coverage, and [`skill.json`](skill-json.md) validity. The skill checks pass for a repository that is not a skill.
+
+!!! warning "Skill detection reads one string"
+    The check treats a repository as a skill only when `setup.py`, `pyproject.toml` or `setup.cfg` at the repository root contains the text `ovos.plugin.skill`. A skill that declares only the [`opm.skill` entry point group](skill-json.md#packaging-the-opmskill-entry-point) gets the result `Not an OVOS skill repo`. For that skill, the `en-US` check and the `skill.json` check do not run, and the `skill_check` job passes. The `spec_lint` job still runs.
 
 **Source:** `.github/workflows/skill-check.yml`
 
@@ -63,21 +66,27 @@ Follows the canonical 3-phase pattern (`continue-on-error` → format → post �
 
 | Step | Description |
 |------|-------------|
-| Checkout + scripts checkout | Checks out the calling repo and (on PR events) the gh-automations scripts |
-| Setup Python | `actions/setup-python@v6` |
+| Checkout + scripts checkout | Checks out the calling repo and the gh-automations scripts |
+| Setup Python | `actions/setup-python@v7` |
 | Run skill check | `check_skill.py --repo-root . --locale-dir … --output-json /tmp/skill-report.json`. `continue-on-error: true`. |
 | Format skill section | Inline Python reads `skill-report.json` → `skill-section.md` |
-| Post skill section to PR comment | Calls `update_pr_comment.py` with `--section-id skill` |
-| Skip if not an OVOS skill repo | Exits 0 if `is_skill: false` and `skip_if_not_skill: true` |
+| Post skill section to PR comment | Calls [`update_pr_comment.py`](gh-automations-pr-comment-scripts.md) with `--section-id skill` |
+| Skip if not an OVOS skill repo | Prints a message when `is_skill: false` and `skip_if_not_skill: true`. |
 | Fail if en-US locale is missing | Exits 1 if `has_en_us: false` and `fail_on_missing_en_us: true` |
-| Fail if skill.json is invalid | Exits 1 if JSON malformed or required fields missing and `fail_on_invalid_skill_json: true` |
+| Fail if skill.json is invalid | With `fail_on_invalid_skill_json: true`, exits 1 if `en-US/skill.json` is absent, is not valid JSON, or lacks a required key. The keys are `skill_id`, `name`, `description`, `examples` and `tags`. |
 | Fail job if skill check failed | Re-raises error after comment is posted |
+
+`skip_if_not_skill: false` removes only that message from the job log. It does not change the job result. The `en-US` and `skill.json` fail steps exit 0 when `is_skill` is false. The `spec_lint` job does not read `is_skill`. It also lints a `locale/` folder in a repository that is not a skill, and it can fail.
+
+The source language folder must have the exact name `en-US`. The check does not find a folder named `en-us`. The coverage value of a language is the share of `en-US` files that exist at the same relative path in that language. `skill.json` does not count. The check does not read the file contents.
 
 With the `spec_lint` input (default `true`), the workflow also runs a **second job**. It calls [`spec-lint.yml`](#spec-lintyml) as a nested reusable workflow against the skill's locale folder (`spec_lint_locale_path`, default `locale`).
 
 Calling `skill-check.yml` therefore also runs spec-lint, with its own check, its own PR-comment section, and its own failure gate. Opt a repo out with `spec_lint: false`.
 
-This is deliberate. Every `ovos-skill-*` repo already calls `skill-check.yml`, so the nested call is how spec-lint reaches the whole fleet without a per-repo caller PR.
+The nested call passes only `locale_path`, `pr_comment` and `skip_if_no_locale: true`. The `spec-lint.yml` job uses its own defaults for all other inputs, such as `runner`, `python_version`, `gh_automations_ref`, `strict` and `spec_version`. To set one of these, set `spec_lint: false` and call `spec-lint.yml` from a job of your own.
+
+This is deliberate. By default, each skill repository that calls `skill-check.yml` also gets spec-lint, and does not need a separate caller file for it.
 
 ### PR comment content
 
@@ -97,7 +106,7 @@ This is deliberate. Every `ovos-skill-*` repo already calls `skill-check.yml`, s
 
 ```
 
-Coverage icons: yes for 95% or more, partial for 50 to 94%, no for less than 50%. The
+Coverage icons: ✅ for 95% or more, ⚠️ from 50% to less than 95%, ❌ for less than 50%. The
 summary line counts languages in each band. Non-skill repos:
 `ℹ️ Not an OVOS skill repo — check skipped.`
 
@@ -128,6 +137,9 @@ To enforce a valid `skill.json`, set `fail_on_invalid_skill_json: true` (it defa
 
 Verifies that locale folders are correctly included in the package build, by checking `pyproject.toml` configuration and the build manifest.
 
+!!! warning "This check does not fail the job"
+    `locale-check.yml` reports packaging problems but does not fail the job for them. A missing `package-data` entry shows as an error in the job log and in the PR comment, and the check stays green.
+
 **Source:** `.github/workflows/locale-check.yml`
 
 <!-- BEGIN GENERATED: workflow-io:locale-check.yml -->
@@ -144,11 +156,32 @@ Verifies that locale folders are correctly included in the package build, by che
 | `pr_comment` | boolean | `true` | Post sections in the shared 'OVOS PR Checks' comment. Only runs when triggered by a pull_request event. |
 <!-- END GENERATED -->
 
+### What the check reads
+
+- It finds each `locale/` folder that has sub-folders. If the `locale_path` folder exists, it checks only that folder. If it does not exist, the check records a warning and uses the folders that it found.
+- It reads `[tool.setuptools.package-data]` in `pyproject.toml`. A pattern must contain `locale`, or be `*` or `**/*`. A repository with a locale folder and no such pattern gets an error. The check does not read `setup.py` or `MANIFEST.in` for this.
+- It runs `uv build` and reads the `SOURCES.txt` file of the build. If the pattern check passes and the file lists no locale path, it records a warning.
+
+### Permissions
+
+`pull-requests: write`, `contents: read`
+
+### Typical usage
+
+```yaml
+jobs:
+  locale_check:
+    uses: OpenVoiceOS/gh-automations/.github/workflows/locale-check.yml@dev
+    secrets: inherit
+```
+
 ---
 
 ## `spec-lint.yml`
 
-Runs `ovos-spec-lint` against a skill's locale folder to validate it against OVOS-INTENT-1 (template syntax) and OVOS-INTENT-2 (file naming and layout).
+Runs `ovos-spec-lint` from [ovos-spec-tools](https://github.com/OpenVoiceOS/ovos-spec-tools) against a skill's locale folder to validate it against OVOS-INTENT-1 (template syntax) and OVOS-INTENT-2 (file naming and layout).
+
+If the `locale_path` folder does not exist, the job searches for a `locale/` folder one level down (`<package>/locale`). It does not search `test/`, `tests/`, `docs/`, `scripts/` or a dot folder. The job lints a single match. More than one match fails the job, so set `locale_path`. With no match, the job skips the lint when `skip_if_no_locale` is `true`, and fails when it is `false`. The job also fails when the linter reports an error, or, with `strict: true`, a warning.
 
 **Source:** `.github/workflows/spec-lint.yml`
 
@@ -169,6 +202,11 @@ Runs `ovos-spec-lint` against a skill's locale folder to validate it against OVO
 | `ovos_spec_tools_spec` | string | `ovos-spec-tools` | Pip requirement spec for the linter. Override to pin a version or install from a git URL during alpha. |
 | `pr_comment` | boolean | `true` | Post a '🧪 Spec Lint' section in the shared 'OVOS PR Checks' comment. Only runs when the workflow is triggered by a pull_request event. |
 <!-- END GENERATED -->
+
+`spec_version` accepts `0` to `4`. With an empty value, the linter uses `4`. A file role that is newer than the version gives a warning. With `0` or `1`, a `<name>` vocabulary reference gives an error. See [ovos-spec-lint](spec-tools-lib.md#ovos-spec-lint).
+
+!!! warning "Read the job log for the full list"
+    The PR comment leaves out the last finding. When there is only one finding, the comment shows a check mark before the error and warning counts. The log of the `Run ovos-spec-lint` step shows all findings, and the job status is correct.
 
 ---
 **Read next:** [Skill Test Workflows](gh-automations-skill-test-workflows.md)

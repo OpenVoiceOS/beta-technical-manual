@@ -1,17 +1,31 @@
 # GUI Protocol
 
+<!-- agent-hint
+covers: the legacy GUI bus messages, how ovos-gui handles them, the status events it forwards, and the enclosure protocol
+source: OpenVoiceOS/ovos-gui:ovos_gui/namespace.py, OpenVoiceOS/ovos-gui:ovos_gui/gui1.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/gui.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/phal.py, OpenVoiceOS/ovos-ui-enclosure-protocol:ovos_ui_enclosure_protocol/listener.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gui-protocol-messages.md
+-->
+
 !!! abstract "In a nutshell"
     A developer reference for the **legacy**, deprecated way OVOS puts things on a screen. It lists the behind-the-scenes messages that a skill, the screen service, and the on-device display use to stay in sync about what to show. Think of it as the agreed "language" two parts of the system speak so the right page and data appear. OVOS has no generally usable screen. The protocol stays mainly for **Mark 2** devices and reference. For the replacement, which only alpha releases contain, see [GUI Adapter Plugins](gui-adapters.md). For terms, see the [Glossary](glossary.md).
 
 !!! danger "The OVOS GUI is deprecated: see [Screens on OVOS](gui-status.md) for the full picture"
     The protocol below is legacy. OVOS has no generally usable GUI,
-    and no stable release contains the replacement. Building a remote client? Skip this legacy protocol
-    and see [Screens on OVOS](gui-status.md) for the supported approach.
+    and no stable release contains the replacement. Building a remote client for a stable release?
+    The protocol below is the only one that `ovos-gui` 1.3.x serves. Read
+    [Screens on OVOS](gui-status.md) before you start, because this protocol gets no new features.
 
 ??? info "Formal specification"
     The **forward** model for the display subsystem is **[OVOS-GUI-1: GUI Display Subsystem](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md)** (a formal [architecture spec](architecture-specs.md)). It replaces the legacy protocol below with a clean separation: an application declares *what* to show by naming a template from a **closed `SYSTEM_*` vocabulary** and pushing flat session-data. Interchangeable **render backends (adapters)** decide *how* to draw it, fanned out to every installed adapter. The wire messages stay `gui.value.set` / `gui.page.show` / `gui.clear.namespace`, but a `gui.page.show` whose first page is **not** a `SYSTEM_*` template is never dispatched to adapters as a template: the service may reject it or route it to a legacy path. A GUI message is routed **solely by its `session_id`**. The sections below document the legacy Qt-WebSocket protocol that the OVOS-GUI-1 adapter model supersedes. Where they differ, the spec is the canonical target (see [GUI Adapter Plugins](gui-adapters.md)).
 
-The `ovos-gui` service exposes two communication channels:
+    The spec also adds wire messages, for example `gui.value.replace` and `gui.page.focus`.
+
+    !!! warning "Alpha channel only"
+        `ovos-gui` 1.6.x handles `gui.page.focus`. It has no handler for `gui.value.replace`.
+
+In `ovos-gui` versions below 1.6, the service exposes two communication channels:
 
 1. **OVOS [messagebus](bus-service.md)**: used by skills and core components to set GUI state.
 
@@ -20,17 +34,27 @@ The `ovos-gui` service exposes two communication channels:
    GUI clients (`mycroft-gui-qt5`, `ovos-shell`) to receive display commands and send
    back user interaction events.
 
-The Qt WebSocket server runs inside `ovos-gui` (`ovos_gui/bus.py`, Tornado). The
-client-side transport is implemented in the
+In `ovos-gui` versions below 1.6, the Qt WebSocket server runs inside `ovos-gui`
+(`ovos_gui/bus.py`, Tornado). The client-side transport is implemented in the
 [mycroft-gui-qt5](https://github.com/OpenVoiceOS/mycroft-gui-qt5) library.
 
-![Diagram of ovos-gui sitting between the bus (messages from OVOS) and a GUI websocket, fanning out over the GUI protocol to five client implementations: ovos-gnome-shell (GTK), ovos-shell (Qt5), ovos-gui-app (Qt6), ovos-tui (CLI), and ovos-react (web)](https://github.com/OpenVoiceOS/ovos-technical-manual/assets/33701864/92e73af7-f7d2-4aa3-a294-77f87aa22390)
+Clients of this protocol:
+
+- [`mycroft-gui-qt5`](https://github.com/OpenVoiceOS/mycroft-gui-qt5) ([Qt5 GUI](qt5-gui.md)) with
+  [`ovos-shell`](ovos-shell.md): Qt5. Both repositories are archived.
+- [`mycroft-gui-qt6`](https://github.com/OpenVoiceOS/mycroft-gui-qt6): Qt6.
+- [`pyhtmx-gui-client`](https://github.com/OpenVoiceOS/pyhtmx-gui-client): web.
+- `ovos-gui-debug-tui`: a terminal client that is part of
+  [`ovos-gui`](https://github.com/OpenVoiceOS/ovos-gui).
 
 ---
 
 ## OVOS messagebus Messages
 
 ### Messages emitted by skills (via `GUIInterface`)
+
+Skills use `GUIInterface` from [`ovos-bus-client`](https://github.com/OpenVoiceOS/ovos-bus-client).
+See [GUI Skills](skill-gui.md) for the Python API.
 
 #### `gui.value.set`
 
@@ -53,9 +77,22 @@ the skill's namespace.
 | `__from` | [Skill](skill-design-guidelines.md) ID (namespace owner) |
 | All other keys | Skill-defined session variables |
 
-`NamespaceManager` drops the reserved keys (`RESERVED_KEYS = ['__from', '__idle']`) before
-it stores the other keys in `namespace.data`, and it mirrors the stored values to clients as
-`mycroft.session.set`.
+In `ovos-gui` versions below 1.6, `NamespaceManager` drops the reserved keys
+(`RESERVED_KEYS = ['__from', '__idle']`). It stores the other keys in `namespace.data` and sends
+the stored values to clients as `mycroft.session.set`.
+
+!!! warning "Alpha channel only"
+    `ovos-gui` 1.6.0a1 and later handle the GUI messages in a different way:
+
+    - The namespace of `gui.value.set`, `gui.page.show` and `gui.clear.namespace` is
+      `context.skill_id`. The service reads `data.__from` only when the context names no skill.
+      It ignores a message that has neither.
+    - The service routes each message by `context.session.session_id` (default `"default"`).
+    - In `gui.value.set`, a `null` value removes the key.
+    - `gui.page.show` gives the persistence in `data.persist`. The service reads `__idle` only
+      when `persist` is absent.
+    - `NamespaceManager` gives the data to the [adapters](gui-adapters.md), and the adapters send
+      it to clients.
 
 ---
 
@@ -75,6 +112,16 @@ Sent by `GUIInterface.show_page()` / `show_pages()` to request one or more pages
 }
 ```
 
+| Field | Description |
+|---|---|
+| `page_names` | List of page names, without a file extension. Required |
+| `index` | Position of the page to show. Default `0` |
+| `__from` | Skill ID (namespace owner). Required by `ovos-gui` versions below 1.6 |
+| `__idle` | How long the namespace stays. `true`: until removed. A number: that many seconds. `null`: 30 seconds. `ovos-gui` versions below 1.6 require the key |
+
+In `ovos-gui` versions below 1.6, the namespace of the `gui.idle_display_skill` skill stays until
+removed, whatever `__idle` says.
+
 `page_names` are page resource identifiers. The built-in pages use `SYSTEM_*` names (e.g.
 `SYSTEM_TextFrame`, `SYSTEM_ImageFrame`, `SYSTEM_Face`). Skills may also ship their own
 `.qml` pages and reference them by name. `NamespaceManager` records the page list against
@@ -82,6 +129,11 @@ the namespace and mirrors it to clients as `mycroft.gui.list.insert` with the re
 page URIs.
 
 ---
+
+!!! warning "Alpha channel only"
+    `ovos-gui` 1.6.0a1 and later have no handler for `gui.page.delete`, `gui.page.delete.all` or
+    `gui.event.send`. These messages have no effect on `ovos-gui` there. See
+    [Bus Events](bus-events.md).
 
 #### `gui.page.delete`
 
@@ -91,7 +143,7 @@ Removes a specific page from a skill's namespace page list.
 {
   "type": "gui.page.delete",
   "data": {
-    "page_names": ["Weather.qml"],
+    "page_names": ["Weather"],
     "__from": "ovos-skill-weather"
   }
 }
@@ -107,10 +159,13 @@ Clears all pages from a skill's namespace.
 {
   "type": "gui.page.delete.all",
   "data": {
+    "except": [],
     "__from": "ovos-skill-weather"
   }
 }
 ```
+
+`except` is an optional list of page names to keep.
 
 ---
 
@@ -136,8 +191,8 @@ clients as `mycroft.events.triggered` with `namespace = __from`.
 
 #### `gui.clear.namespace`
 
-Removes a skill's namespace from the active display stack and discards its
-[Session](session.md) data.
+Removes a skill's namespace from the active display stack and discards its session data (the
+values that `gui.value.set` wrote).
 
 ```json
 {
@@ -152,8 +207,8 @@ Removes a skill's namespace from the active display stack and discards its
 
 #### `mycroft.gui.screen.close`
 
-A global "back" request. `NamespaceManager.handle_namespace_global_back()` removes the
-namespace at the top of the active stack. It carries no payload.
+A "back" request. With no payload, it is a global "back". `GUIInterface.release()` sends it with
+`data.skill_id`.
 
 ```json
 {
@@ -162,13 +217,36 @@ namespace at the top of the active stack. It carries no payload.
 }
 ```
 
+In `ovos-gui` versions below 1.6, this request does not remove a namespace, and the service does
+not read the payload. If the top namespace shows a page with an index above 0,
+`NamespaceManager.handle_namespace_global_back()` removes that page and focuses the page before
+it. If not, it emits `homescreen.manager.show_active`.
+
+!!! warning "Alpha channel only"
+    With `ovos-gui` 1.6.0a1 and later, the service removes the namespace at the top of the stack
+    of the message's session. If `data.skill_id` is present, it removes that namespace instead.
+
+---
+
+#### `gui.status.request`
+
+Asks if a display client is connected. `ovos-gui` replies with `gui.status.request.response` and
+the payload `{"connected": true}` or `{"connected": false}`.
+
+!!! warning "Alpha channel only"
+    With `ovos-gui` 1.6.0a1 and later, the value is `true` when the `any_client_connected()`
+    method of at least one adapter returns `True`. The `ovos-legacy-mycroft-gui-plugin` adapter
+    has no such method
+    ([issue 11](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/11)). See
+    [Connection status](gui-adapters.md#connection-status).
+
 ---
 
 ### Messages emitted by `ovos-gui` service
 
 #### `gui.namespace.removed`
 
-Emitted by `NamespaceManager` after a namespace has been deactivated and cleared.
+Emitted by `NamespaceManager` when it removes a namespace from the active display stack.
 
 ```json
 {
@@ -196,9 +274,9 @@ Emitted when a namespace moves to the top of the active display stack.
 
 ### Status events forwarded to GUI clients
 
-`NamespaceManager` subscribes to the following core bus messages and re-emits each to
-connected Qt clients (via `forward_to_gui` → `mycroft.events.triggered` in the `system`
-namespace), so the UI can react to listening/speaking state:
+In `ovos-gui` 1.3.x, `NamespaceManager` subscribes to the following core bus messages. It
+re-emits each one to connected Qt clients (via `forward_to_gui` → `mycroft.events.triggered` in
+the `system` namespace), so the UI can react to listening/speaking state:
 
 | Bus message type | Meaning |
 |---|---|
@@ -216,28 +294,63 @@ namespace), so the UI can react to listening/speaking state:
 | `mycroft.skill.handler.start` | A skill handler started |
 | `mycroft.skill.handler.complete` | A skill handler completed |
 | `complete_intent_failure` | No intent/fallback matched the utterance |
-| `ovos.utterance.handled` | Intent matched and handled |
+| `ovos.utterance.handled` | End of the utterance. Sent after a handler, after no match and after a cancel |
 | `ovos.utterance.cancelled` | Utterance canceled |
 
 `NamespaceManager` also forwards a set of legacy `enclosure.eyes.*` / `enclosure.mouth.*` /
 `enclosure.weather.display` messages, kept for [Mark 1](mark1.md)-style enclosure animations.
 
+!!! warning "Alpha channel only"
+    The list is different in the alpha releases:
+
+    - `ovos-gui` 1.4.0a1 to 1.5.x forward the record, sleep and awoken events as
+      `ovos.listener.record.started`, `ovos.listener.record.ended`, `ovos.listener.sleep` and
+      `ovos.listener.awoken`.
+    - `ovos-gui` 1.6.0a1 and later give status events to the `on_status_event` method of each
+      adapter. They also forward the `ovos.*` status topics of OVOS-GUI-1 and the
+      `gui.ambient.*` topics.
+    - `ovos-gui` 1.6.0a1 and later do not forward `recognizer_loop:sleep`, `mycroft.awoken` or
+      `recognizer_loop:recognition_unknown`. They forward
+      `recognizer_loop:speech.recognition.unknown`.
+    - `ovos-gui` 1.6.0a2 and later also forward `ovos.notification.set` and
+      `ovos.notification.clear`.
+
+    The full list is in
+    [`gui1.py`](https://github.com/OpenVoiceOS/ovos-gui/blob/dev/ovos_gui/gui1.py) and
+    [`namespace.py`](https://github.com/OpenVoiceOS/ovos-gui/blob/dev/ovos_gui/namespace.py).
+
 !!! note "Producer/consumer split for `enclosure.*`"
     The `enclosure.*` protocol has two independent halves in separate packages: `EnclosureAPI`
-    (the skill-facing producer that emits `enclosure.*`, in `ovos-gui-api-client` alongside
+    (the skill-facing producer that emits `enclosure.*`, in
+    [`ovos-bus-client`](https://github.com/OpenVoiceOS/ovos-bus-client) alongside
     `GUIInterface`) and `EnclosureProtocolListener` (the consumer mix-in that wires those
     messages to overridable no-op handlers, in
     [`ovos-ui-enclosure-protocol`](https://github.com/OpenVoiceOS/ovos-ui-enclosure-protocol)).
     A hardware enclosure plugin can inherit `EnclosureProtocolListener` to receive the commands.
-    [`ovos-PHAL-plugin-mk1`](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1) does not use it:
-    it subscribes to the `enclosure.*` topics itself.
+    [`ovos-PHAL-plugin-mk1`](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1) does not use it.
+    It is a `PHALPlugin`, and the `PHALPlugin` base class of
+    [`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager) subscribes to the
+    `enclosure.*` topics. The plugin overrides the handler methods.
+
+!!! warning "Alpha channel only"
+    In `ovos-ui-enclosure-protocol` 1.0.0a1 and later, `EnclosureProtocolListener` is not a
+    mix-in. A plugin creates an instance and passes it the bus and one callback for each event
+    that it needs.
+
+    `ovos-workshop` 9.2.6a2 and later take `EnclosureAPI` from
+    [`ovos-gui-api-client`](https://github.com/OpenVoiceOS/ovos-gui-api-client). In
+    `ovos-bus-client` 2.1.2a2 and later, the `EnclosureAPI` class is deprecated.
 
 ---
 
 ## Qt WebSocket Protocol (Legacy Adapter)
 
-> In `ovos-gui` 1.3.x, `ovos-gui` itself serves this protocol on port 18181. In the GUI-1
-> rework, the `ovos-legacy-mycroft-gui-plugin` adapter serves it.
+> In `ovos-gui` versions below 1.6, `ovos-gui` itself serves this protocol on port 18181.
+
+!!! warning "Alpha channel only"
+    `ovos-gui` 1.6.0a1 and later do not serve this protocol. The
+    `ovos-legacy-mycroft-gui-plugin` adapter serves it. See
+    [Built-in adapters](gui-adapters.md#built-in-adapters) for how to install the adapter.
 
 The messagebus messages above are mirrored to Qt clients as a separate set of
 `mycroft.session.*` / `mycroft.gui.list.*` / `mycroft.events.triggered` wire messages over a
@@ -247,4 +360,4 @@ in **[GUI Protocol Messages](gui-protocol-messages.md)**.
 
 ---
 **Read next:** [GUI Protocol Messages](gui-protocol-messages.md)
-**Related:** [GUI Service (legacy)](gui-service.md) · [Screens on OVOS](gui-status.md) · [GUI Adapters](gui-adapters.md)
+**Related:** [GUI Service (legacy)](gui-service.md) · [Screens on OVOS](gui-status.md) · [GUI Adapters](gui-adapters.md) · [GUI Skills](skill-gui.md) · [Bus Events](bus-events.md)

@@ -2,58 +2,76 @@
 
 <!-- agent-hint
 covers: the ovos-workshop 4.0.0 to 7.0.0 skill API breaks
-source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/fallback.py
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/fallback.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/migration-workshop-7.md
 see: updating-skills.md
 -->
 
 !!! abstract "In a nutshell"
-    Skill maintainers are affected. Four `ovos-workshop` major versions
-    landed in about a day (4.0.0 → 7.0.0), each breaking a different part
-    of the `OVOSSkill` family, and the later-removed `CommonQuerySkill`
-    belongs to the same train. Fix it by applying all four `OVOSSkill`
-    changes at once and dropping `CommonQuerySkill` in favor of the
-    pipeline-plugin approach.
+    Skill maintainers are affected. Four
+    [`ovos-workshop`](https://github.com/OpenVoiceOS/ovos-workshop) major versions
+    came out within eight hours (4.0.0 → 7.0.0). Each one breaks a different part
+    of the `OVOSSkill` family. Apply all four `OVOSSkill` changes at once. Replace
+    `CommonQuerySkill`, which a later release removes, with the `@common_query`
+    decorator on a plain `OVOSSkill`.
 
 ### The ovos-workshop 2025-06 release train (4.0.0 → 7.0.0)
 
 `ovos-workshop` went through four major-version breaks on the `OVOSSkill`
-family in the space of about a day, each one landing on top of the last
-before the previous change had even settled. A skill author jumping the
-gap felt it as a moving target: `can_answer` went abstract, converse moved
-out to its own base class, `can_stop` briefly went hard-abstract then was
-loosened hours later, and that new base class's own method name turned out to
-be wrong for about a day before being renamed. Anyone upgrading past a pre-2025-06
-workshop version in one hop needs to treat all four changes as landing at
-once, not as separable steps.
+family within eight hours, each one landing on top of the last. A skill
+author jumping the gap meets a moving target: `can_answer` is marked
+abstract, converse moves out to its own base class, `can_stop` is required
+for every skill in one release only, and the method name on that new base
+class is wrong until `7.0.0`. If you upgrade from a release before `4.0.0`
+in one hop, treat all four changes as one step, not as separate steps.
 
-Four major versions of `ovos-workshop` shipped on the same day
-(2025-06-07/08). Each is a separate breaking change to the `OVOSSkill`
-family. If you are jumping from a pre-2025-06 workshop version to anything
-after `7.0.0`, expect all four of these to apply at once.
+Each of the four major versions is a separate breaking change to the
+`OVOSSkill` family. If you are jumping from a release before `4.0.0` to
+`7.0.0` or later, expect all four of these to apply at once.
 
-**v4.0.0: `FallbackSkill.can_answer` becomes mandatory.** (At 4.0.0 the method was marked
-abstract but not enforced, and the base returned `True` when a fallback handler was registered; true `abc.ABCMeta` enforcement —
-the skill refusing to load without an implementation — arrived later, in 9.3.9a1. See
-[Fallback Skills](fallbacks.md).)
+**v4.0.0: `FallbackSkill.can_answer` is marked abstract.** At `4.0.0` nothing
+enforces the mark. The base method returns `True` when the skill has a fallback
+handler. From `5.0.0` the base method raises `NotImplementedError`. A skill
+without `can_answer` then loads, but it does not answer the fallback ping and
+never gets a turn. No error is spoken. See [Fallback Skills](fallbacks.md).
+
+!!! warning "Alpha channel only"
+    From `9.3.9a1`, `FallbackSkill` uses `abc.ABCMeta`. A skill without
+    `can_answer` fails to load with a `TypeError`. A stable install loads the
+    skill.
 
 ```python
-# old: default True if any handler registered, no override needed
+from ovos_workshop.decorators import fallback_handler
+from ovos_workshop.skills.fallback import FallbackSkill
+
+
+# old (before 4.0.0): can_answer is optional
 class MySkill(FallbackSkill):
+    @fallback_handler(priority=50)
     def handle_fallback(self, message):
         ...
 
-# new: must implement can_answer explicitly
+
+# implement can_answer; it receives the Message
 class MySkill(FallbackSkill):
-    def can_answer(self, utterances: list[str], lang: str) -> bool:
-        return True  # or real logic
+    def can_answer(self, message) -> bool:
+        utterances = message.data.get("utterances", [])
+        return bool(utterances)  # or real logic
+
+    @fallback_handler(priority=50)
     def handle_fallback(self, message):
         ...
 ```
 
+`5.0.0` also changes the signature, from `can_answer(self, utterances, lang)`
+to `can_answer(self, message)`. Read `message.data["utterances"]`, and use
+`SessionManager.get(message)` for the language. Releases `5.0.0` to `7.0.1`
+declare the new signature but still call the method with `(utterances, lang)`.
+Use `7.0.2` or later.
+
 `FallbackSkill.make_intent_failure_handler(cls, bus)` (the old mycroft-style
-bus-driven fallback dispatcher) is removed with it (ovos-workshop `c066bc3`, #336).
+bus-driven fallback dispatcher) is removed at `4.0.0` (ovos-workshop `c066bc3`).
 
 **v5.0.0: converse moves out of `OVOSSkill` into its own base class.**
 
@@ -73,63 +91,94 @@ class MySkill(ConversationalSkill):
         ...
 ```
 
-An `OVOSSkill` subclass that overrides `converse()` without also inheriting
-`ConversationalSkill` compiles fine but is silently never called by the
-pipeline (ovos-workshop `f725f5e`, #339).
+An `OVOSSkill` subclass that overrides `converse()` but does not subclass
+`ConversationalSkill` loads, but the pipeline never calls the method
+(ovos-workshop `f725f5e`). See [Converse](converse.md).
+
+The same release moves these members from `OVOSSkill` to `ConversationalSkill`:
+`activate()`, `deactivate()`, `handle_activate()`, `handle_deactivate()` and
+`register_converse_intent()`. A plain `OVOSSkill` that calls `self.activate()`
+raises `AttributeError`. Only a `ConversationalSkill` reads the
+`@conversational_intent` decorator. In the stable `8.0.0`, a
+`ConversationalSkill` that uses this decorator fails to load with an
+`AttributeError`: match the utterance in `converse()` in its place. The module
+`ovos_workshop.decorators.converse` is removed: import the decorators from
+`ovos_workshop.decorators`.
+
+The `@converse_handler` decorator has no effect from `5.0.0` to `8.0.0`.
+Override `converse()` in its place.
+
+!!! warning "Alpha channel only"
+    From `9.10.7a1`, a `ConversationalSkill` uses the method that
+    `@converse_handler` marks as its `converse()`. The prereleases between
+    `8.0.0` and `9.10.7a1` ignore `@converse_handler`.
+
+    From `9.8.14a1`, a `ConversationalSkill` that uses `@conversational_intent`
+    loads, and all its converse intents work.
 
 **v6.0.0 / v6.0.1: `can_stop` conditional abstract method.**
-`can_stop(self, message)` briefly became a hard `@abc.abstractmethod`
-(`10f9781`, #344) then was loosened the same day to only require
-overriding if the skill also overrides `stop`/`stop_session`
-(`813f7b5`, #346, released as `6.0.1`). If you implement `stop()` or
-`stop_session()`, also implement `can_stop()`.
+`6.0.0` removes the `stop_is_implemented` property and adds
+`can_stop(self, message)`, marked `@abc.abstractmethod` for every skill
+(`10f9781`). `6.0.1` loosens this: only a skill that overrides `stop` or
+`stop_session` must override `can_stop` (`813f7b5`). If you implement `stop()`
+or `stop_session()`, also implement `can_stop()`. Without it, the base method
+raises `NotImplementedError` on a stop ping.
 
 **v7.0.0: `can_answer` on `ConversationalSkill` renamed to `can_converse`.**
-The v5.0.0 base class shipped with the wrong method name for about a day. Rename
-`can_answer` → `can_converse` in any `ConversationalSkill` subclass
-(ovos-workshop `1fdd532`, #348).
+The `5.0.0` base class has the wrong method name, and `7.0.0` corrects it less
+than six hours later. Rename `can_answer` → `can_converse` in any
+`ConversationalSkill` subclass (ovos-workshop `1fdd532`). At `7.0.0` the
+converse ping still calls `can_answer`, so a skill with only `can_converse`
+does not answer it. Use `7.0.1` or later.
 
 Lifecycle:
 
 | Change | Active | Deprecated but functional | Dropped |
 |---|---|---|---|
-| `FallbackSkill.can_answer` concrete/optional | before `4.0.0` (2025-06-07) | unverified | `4.0.0` |
-| `converse()` on `OVOSSkill` directly | before `5.0.0` (2025-06-07) | unverified | `5.0.0` |
-| `stop_is_implemented` property / concrete `can_stop` | before `6.0.0` | `6.0.1` (conditional requirement) | `6.0.0` (briefly hard), loosened in `6.0.1` |
-| `ConversationalSkill.can_answer` | `5.0.0` to `6.0.1` (about one day) | none | `7.0.0` |
+| `FallbackSkill.can_answer` concrete default | before `4.0.0` (2025-06-07) | `4.0.0` (marked abstract, default kept) | `5.0.0` |
+| `converse()` on `OVOSSkill` directly | before `5.0.0` (2025-06-07) | none | `5.0.0` |
+| `OVOSSkill.stop_is_implemented` property | before `6.0.0` | none | `6.0.0` |
+| `can_stop` required on every `OVOSSkill` | `6.0.0` | none | `6.0.1` |
+| `ConversationalSkill.can_answer` | `5.0.0` to `6.0.1` (less than six hours) | none | `7.0.0` |
 
 ### CommonQuerySkill removal
 
-`CommonQuerySkill` sat deprecation-flagged for the better part of two
-years before it was finally cut in one commit. There is no successor
-*class*, but `ovos-workshop` still ships the replacement: the
-`@common_query` decorator on a plain `OVOSSkill`. The removal only
-completed a migration that had already happened underneath it: the
-matching hardcoded common-query wiring inside `ovos-core` itself had been
-pulled out earlier, when the whole intent-service module turned into a
-config-driven OPM pipeline factory, so by the time the skill class was
-deleted, common-query matching already lived in whichever pipeline plugin
-happened to own it.
+!!! warning "Alpha channel only"
+    Only prereleases remove `CommonQuerySkill`. The stable `ovos-workshop`
+    `8.0.0` has the class and its deprecation warning. Move to `@common_query`
+    on either channel.
 
-`CommonQuerySkill` had been deprecation-flagged since ovos-workshop
-`4.0.0` and was deleted entirely (259 lines, including the `CQSMatchLevel`
-enum and `CQS_match_query_phrase`/`CQS_action` abstract methods) in
-`6382d0a` (#400, 2026-04-08), months after the `8.0.0` release, first shipping in
-`8.0.4a3`. There is no successor *class*: a plain
-`OVOSSkill` joins common-query by decorating a method with `@common_query()`
-(the removed class's own deprecation warning said exactly this). The matching
-and ranking are dispatched by the common-query pipeline plugin. On `ovos-core` itself, the equivalent
-hardcoded common-query wiring was removed from `ovos_core.intent_services`
-in `62024dbf98` (#690, 2025-06-10, first stable release `2.1.0`) when the
-whole intent-service module became a config-driven OPM pipeline factory.
+`CommonQuerySkill` carries a deprecation warning from `3.3.0` until one commit
+removes it. There is no successor *class*, but `ovos-workshop` still ships the
+replacement: the `@common_query` decorator on a plain `OVOSSkill`. The matching
+hardcoded common-query wiring inside
+[`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) is removed earlier, when
+the whole intent-service module turns into a config-driven OPM (OVOS Plugin
+Manager) pipeline factory. So when the skill class is deleted, common-query
+matching already lives in
+[`ovos-common-query-pipeline-plugin`](https://github.com/OpenVoiceOS/ovos-common-query-pipeline-plugin).
+
+The deprecation warning names `4.0.0` as the removal target. The class is
+deleted entirely in `6382d0a` (2026-04-08), months after the `8.0.0` release.
+The deleted file has 259 lines, including the `CQSMatchLevel` enum, the
+abstract method `CQS_match_query_phrase` and the optional method `CQS_action`.
+The same commit removes `UniversalCommonQuerySkill` from
+`ovos_workshop.skills.auto_translatable`. The first tag with the removal is
+`8.0.4a3`, and the first PyPI release with it is `8.0.4a4`. A plain `OVOSSkill`
+joins common query by decorating a method with `@common_query()` (the removed
+class's own deprecation warning says exactly this). The common-query pipeline
+plugin dispatches the matching and ranking. On `ovos-core` itself, the
+equivalent hardcoded common-query wiring is removed from
+`ovos_core.intent_services` in `62024dbf98` (2025-06-10, first stable release
+`2.1.0`).
 
 Lifecycle:
 
 | Change | Active | Deprecated but functional | Dropped |
 |---|---|---|---|
-| `ovos_workshop.skills.common_query_skill.CommonQuerySkill` | before `4.0.0` | `4.0.0` until removal | `6382d0a` (2026-04-08, post-`8.0.0`, `8.0.4a3`) |
-| `ovos-core` hardcoded common-query wiring | before `62024dbf98` | unverified | `62024dbf98` (`2.1.0`, 2025-06-10) |
+| `ovos_workshop.skills.common_query_skill.CommonQuerySkill` | before `3.3.0` | `3.3.0` until removal | `6382d0a` (2026-04-08, post-`8.0.0`, `8.0.4a3`) |
+| `ovos-core` hardcoded common-query wiring | before `62024dbf98` | none | `62024dbf98` (2025-06-10, first stable release `2.1.0`) |
 
 ---
 **Read next:** [Updating From Older OVOS](updating-from-older-ovos.md)
-**Related:** [For Skill Maintainers](updating-skills.md) · [Version-Compatible Skills & Plugins](version-compat-guide.md)
+**Related:** [For Skill Maintainers](updating-skills.md) · [Version-Compatible Skills & Plugins](version-compat-guide.md) · [Common Query Framework](common-query.md) · [Common Query Pipeline](cq-pipeline.md)

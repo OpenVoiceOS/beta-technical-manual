@@ -25,7 +25,7 @@ This page gives each device its own persona on one OVOS install. You have more t
 1. Install the packages:
 
     ```bash
-    pip install --pre ovos-persona ovos-openai-plugin
+    pip install -U --pre ovos-persona ovos-openai-plugin
     ```
 
 2. Save two personas, `personas/ada.json` and `personas/bo.json`. This is `ada.json`:

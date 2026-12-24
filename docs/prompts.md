@@ -1,5 +1,13 @@
 # Asking the User for Responses in OVOS Skills
 
+<!-- agent-hint
+covers: speak(expect_response=True), get_response, ask_yesno, ask_selection, retries, timeouts, and a stop during a question
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-YesNo-plugin:ovos_yes_no/__init__.py, OpenVoiceOS/ovos-option-matcher-fuzzy-plugin:ovos_option_matcher_fuzzy/__init__.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/converse_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: converse.md
+-->
+
 !!! abstract "In a nutshell"
     Sometimes a skill needs to ask the user something back: "which flavor?", "are you sure?",
     "pick one of these". An OVOS skill has four built-in ways to do that: an
@@ -31,6 +39,8 @@ the [Skill Design Guidelines](skill-design-guidelines.md).
 
 Here's how to ask the user for different kinds of input in your OVOS skills:
 
+`get_response`, `ask_yesno` and `ask_selection` are methods of `OVOSSkill` in [`ovos-workshop`](https://github.com/OpenVoiceOS/ovos-workshop).
+
 ### 1. Open-Ended Questions
 
 Let the user respond freely, either to trigger another skill or to handle the response with a custom intent.
@@ -38,13 +48,11 @@ Let the user respond freely, either to trigger another skill or to handle the re
 ```python
 from ovos_workshop.skills import OVOSSkill
 from ovos_workshop.decorators import intent_handler
-import random
 
 class AskMeSkill(OVOSSkill):
     @intent_handler('ask_me_something.intent')
-    def handle_set_favorite(self, message):
-        question = random.choice(self.question_list)
-        self.speak(question, expect_response=True)
+    def handle_ask_me(self, message):
+        self.speak_dialog('what.would.you.like', expect_response=True)
 
 ```
 
@@ -64,6 +72,8 @@ class IceCreamSkill(OVOSSkill):
     @intent_handler('set.favorite.intent')
     def handle_set_favorite(self, message):
         favorite_flavor = self.get_response('what.is.your.favorite.flavor')
+        if favorite_flavor is None:
+            return
         self.speak_dialog('confirm.favorite.flavor', {'flavor': favorite_flavor})
 
 ```
@@ -79,25 +89,52 @@ class IceCreamSkill(OVOSSkill):
 - `on_fail`: A fallback string to say if validation fails, or a callable that receives the list of transcriptions and returns that string
 
 
-- `num_retries`: How many consecutive silent answers stop the question (default `-1`, which means that silence never stops the question). An answer that fails validation causes a reprompt and sets the count to zero. A time limit of `(skills.get_response_timeout + 15)` seconds × (`num_retries + 1`, or `2` for `-1`) stops the question, and `get_response()` then returns `None`.
+- `num_retries`: How many silent answers in a row stop the question (default `-1`). With `0` or `1`, the first silent answer stops it. A silent answer opens the microphone again and does not repeat the question. An answer that fails validation causes a reprompt and sets the count to zero.
 
-Each prompt of one call opens a fresh response window. A reprompt after a rejected or missing answer sets a new expiry for the skill, so a late answer in the same call still reaches `get_response()` (OVOS-CONVERSE-1 §5.2).
+!!! warning "Alpha channel only"
+    With `num_retries=-1`, the prerelease of `ovos-workshop` stops the question after two silent
+    answers. In the stable `ovos-workshop`, silence never stops the question with `-1`.
 
-`get_response()` returns the matched utterance as a `str`, or `None` if no valid response
-was captured. The first argument is the dialog to speak.
+Each prompt waits `skills.get_response_timeout` seconds (default `20`) for an answer. The wait
+starts again when the listener starts or ends a recording. An answer that fails validation has no
+limit. The skill asks again until the answer is valid, the user says a cancel phrase, the silent
+answers reach the `num_retries` limit, or a stop or a `mycroft.skills.abort_question` message
+arrives.
+
+!!! warning "Alpha channel only"
+    In the prerelease of `ovos-workshop`, each prompt of one call opens a fresh response window. A
+    reprompt after a rejected or missing answer sets a new expiry for the skill, so a late answer
+    in the same call still reaches `get_response()` (OVOS-CONVERSE-1 §5.2).
+
+`get_response()` returns the matched utterance as a `str`. If the `validator` returns a true
+value other than `True`, for example a parsed number, `get_response()` returns that value. It
+returns `None` when it captures no valid answer. It also returns `None` when the user says a
+cancel phrase from `cancel.voc`. In English, the phrases are "cancel", "nevermind" and "forget
+it".
+
+The first argument is the dialog to speak. If you give no dialog, the skill starts to listen at
+once.
 
 `get_response()` suspends the converse channel for this skill until the user responds or a
-timeout is hit. Raise `AbortQuestion` to cancel gracefully.
+timeout is hit. To end a pending question from outside the handler, emit
+`mycroft.skills.abort_question` in the same session. The data key `skill_id` is optional.
+`get_response()` then returns `None`. Do not raise
+[`AbortQuestion`](decorators-advanced.md#killable-abortable-decorators) in a `validator` or
+`on_fail` function, because `get_response()` then does not return `None` to the handler.
 
 !!! warning "A stop cancels a pending `get_response()`"
-    Calling `get_response()` sets `session.response_mode` for this skill, the same field
-    [Stop](stop-pipeline.md) checks. If the user says "stop" while a question is pending and the
-    skill's `stop()` (or `stop_session()`) reports it handled the stop, `get_response()` returns
-    `None` right away instead of waiting out its timeout or retry count. Treat a `None` return as
-    "no answer", whether it came from a stop, a timeout, or the user asking to cancel — the three
-    are not distinguishable from the return value alone, and a handler that only expects a
-    timeout will otherwise treat a stop as an empty reply and keep going with a flavor, a
-    confirmation, or a slot it was never given.
+    Calling `get_response()` puts this skill in response mode for the session, the same state
+    [Stop](stop-pipeline.md) checks. When a stop for this skill arrives in the same session,
+    `get_response()` returns `None` at once. The return value of `stop()` and `stop_session()`
+    has no effect on this. Treat a `None` return as "no answer", whether it came from a stop,
+    silence, or a cancel phrase. The return value alone does not show which one it was.
+
+!!! warning "Alpha channel only"
+    In the prerelease of `ovos-workshop`, a global stop (`ovos.stop`) in the same session also ends
+    a pending `get_response()`.
+
+For a full example with a `validator`, see
+[Validated slot collection](recipe-validated-get-response.md).
 
 ---
 
@@ -133,14 +170,13 @@ class IceCreamSkill(OVOSSkill):
 - Returns `None` if no valid response is detected.
 
 !!! warning "Alpha channel only"
-    The `ask_yesno_plugin` setting needs the prerelease of `ovos-workshop`. The stable
-    `ovos-workshop` always uses `ovos-solver-yes-no-plugin`.
-
-> Yes/No detection is a pluggable OPM agent plugin (group `opm.agents.yesno`). Override
-> it per skill via the `ask_yesno_plugin` setting, or for all skills via
-> `skills.ask_yesno_plugin` in `mycroft.conf`. The default is `ovos-yes-no-plugin`. When the
-> plugin does not load, the skill uses the bundled `HeuristicYesNoEngine`, a heuristic
-> engine that understands complex affirmations and denials, even double negations.
+    The stable `ovos-workshop` always uses `ovos-solver-yes-no-plugin`. In the prerelease of
+    `ovos-workshop`, yes/no detection is a pluggable OPM [agent plugin](agent-plugins.md)
+    (group `opm.agents.yesno`). Set the `ask_yesno_plugin` setting for one skill, or
+    `skills.ask_yesno_plugin` in `mycroft.conf` for all skills. The default is
+    [`ovos-yes-no-plugin`](https://github.com/OpenVoiceOS/ovos-YesNo-plugin). When the plugin
+    does not load, the skill uses the bundled `HeuristicYesNoEngine`, a heuristic engine that
+    understands complex affirmations and denials, even double negations.
 
 Example mappings:
 
@@ -153,9 +189,9 @@ Example mappings:
 | "no, but actually, yes"          | yes          |
 | "yes, but actually, no"          | no           |
 | "correct, he is lying"            | yes          |
-| "beans"                           | None            |
+| "beans"                           | no match: `ask_yesno()` returns "beans" |
 
-??? example "More mappings: the plugin handles double negatives, sarcasm cues, and indirection"
+??? example "More mappings: the plugin handles double negatives and indirect answers"
     | User Says                        | Detected As |
     |----------------------------------|--------------|
     | "yes, yes, yes, but actually, no" | no            |
@@ -199,6 +235,8 @@ class IceCreamSkill(OVOSSkill):
     def handle_request_icecream(self, message):
         self.speak_dialog('welcome')
         selection = self.ask_selection(self.flavors, 'what.flavor')
+        if selection is None:
+            return
         self.speak_dialog('coming_right_up', {'flavor': selection})
 
 ```
@@ -211,10 +249,25 @@ class IceCreamSkill(OVOSSkill):
 - `numeric` (bool): If `True`, speak the list with numbered options (default `False`)
 
 
-- `num_retries` (int): How many times to re-ask on no match (default `-1`)
+- `num_retries` (int): How many silent answers in a row stop the question, as in `get_response()` (default `-1`). If a reply matches no option, `ask_selection()` does not ask again. It returns `None`.
 
-Returns the selected list element, or `None` if nothing matched. User responses like
-"chocolate", "the second one", or "option three" are all supported.
+
+- `data` (dict): Fills the dialog, as in `get_response()` (default `None`)
+
+The skill speaks the options first and the dialog after them. `ask_selection()` returns the
+selected list element, or `None` if nothing matched. User responses like "chocolate", "the second
+one", or "option three" are all supported.
+
+A list with one item returns that item with no question. An empty list returns `None`. A value
+that is not a `list` raises `ValueError`.
+
+!!! warning "Alpha channel only"
+    The prerelease of `ovos-workshop` matches the reply with a pluggable OPM
+    [agent plugin](agent-plugins.md) (group `opm.agents.option_matcher`). Set the
+    `ask_selection_plugin` setting for one skill, or `skills.ask_selection_plugin` in
+    `mycroft.conf` for all skills. The default is
+    [`ovos-option-matcher-fuzzy-plugin`](https://github.com/OpenVoiceOS/ovos-option-matcher-fuzzy-plugin).
+    The stable `ovos-workshop` loads no plugin for this.
 
 ---
 
@@ -242,5 +295,5 @@ Returns the selected list element, or `None` if nothing matched. User responses 
 
 ---
 **Read next:** [Continuous Conversation](converse.md)
-**Related:** [Intent Design](intents.md) · [Converse](converse.md) · [Session Aware Skills](session.md) · [Statements](statements.md)
+**Related:** [Intent Design](intents.md) · [Converse](converse.md) · [Session Aware Skills](session.md) · [Statements](statements.md) · [Continuous conversation recipe](recipe-multi-turn-conversation.md)
 

@@ -70,7 +70,7 @@ To select a plugin, set `memory_module` in the persona file to its entry point. 
 
 - [`ovos-persona`](https://github.com/OpenVoiceOS/ovos-persona) provides the short-term memory.
 - [`ovos-openai-plugin`](https://github.com/OpenVoiceOS/ovos-openai-plugin) provides `ovos-openai-rag-memory-plugin`.
-- [`ovos-memory-plugins`](https://github.com/OpenVoiceOS/ovos-memory-plugins) provides the others: `pip install --pre ovos-memory-plugins`. The `local-rag` memory needs `pip install --pre 'ovos-memory-plugins[local-rag]'`.
+- [`ovos-memory-plugins`](https://github.com/OpenVoiceOS/ovos-memory-plugins) provides the others: `pip install -U --pre ovos-memory-plugins`. The `local-rag` memory needs `pip install -U --pre 'ovos-memory-plugins[local-rag]'`.
 
 ## A setting for facts, summaries and recalled passages
 

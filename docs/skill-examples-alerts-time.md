@@ -1,4 +1,11 @@
 # Alerts & Time Skills
+<!-- agent-hint
+covers: the alerts, date and time, and naptime skills, with usage phrases and install lines
+source: OpenVoiceOS/ovos-skill-alerts:__init__.py, OpenVoiceOS/ovos-skill-alerts:docs/bus-api.md, OpenVoiceOS/ovos-skill-date-time:__init__.py, OpenVoiceOS/ovos-skill-naptime:__init__.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-examples.md
+-->
 
 !!! abstract "In a nutshell"
     These skills cover alarms, timers, reminders, the current date and time, and putting the
@@ -29,7 +36,10 @@ external calendar.
 
 Remove the Mycroft alarm, reminder and timer skills before you install this skill, because their intents collide with it.
 
-Other skills can create, cancel and list alerts over the bus with `ovos.alerts.create`, `ovos.alerts.cancel` and `ovos.alerts.get_alerts`. Each message gets its answer on `<message>.response`. The skill refuses an alert whose time is in the past, unless the alert repeats. The fields and answers are in the skill's [bus API page](https://github.com/OpenVoiceOS/ovos-skill-alerts/blob/dev/docs/bus-api.md).
+Other skills can list alerts over the bus with `ovos.alerts.get_alerts`. The answer arrives on `ovos.alerts.get_alerts.response`. The fields and answers are in the skill's [bus API page](https://github.com/OpenVoiceOS/ovos-skill-alerts/blob/dev/docs/bus-api.md).
+
+!!! warning "Alpha channel only"
+    Other skills can also create and cancel alerts with `ovos.alerts.create` and `ovos.alerts.cancel`. Each message gets its answer on `<message>.response`. The skill refuses to create an alert whose time is in the past, unless the alert repeats. Install a prerelease for these two messages: `pip install -U --pre "ovos-skill-alerts>=0.13.5a1"`.
 
 ??? note "Install"
     [:material-github: OpenVoiceOS/ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts) · `pip install ovos-skill-alerts` · Maturity: Mature
@@ -62,13 +72,16 @@ Get the current time, date, or information about specific calendar days.
 
 **Installer default** (not on the `server` profile)
 
-Put the assistant to sleep when you don't want to be disturbed. While asleep, the wake word stops
-triggering listening. Say "Wake up" to bring it back. Set `mute` to `true` in the skill settings to also mute the audio while the assistant sleeps.
+Put the assistant to sleep when you don't want to be disturbed. While it sleeps, the wake word does
+not start a command. To wake it by voice, say the wake word, then say "wake up" within 10 seconds. The
+[Speech Service](speech-service.md#listening-state-machine) page describes sleep mode.
+
+Set `mute` to `true` in the skill settings to also mute the audio while the assistant sleeps.
 
 **Usage examples:**
 
 - Nap time
-- Wake up
+- Hey Mycroft, wake up
 - Go to sleep
 
 ??? note "Install"

@@ -10,9 +10,19 @@ see: lang-parser.md
 -->
 
 !!! abstract "In a nutshell"
-    This is a small library that turns everyday color descriptions into exact color values a computer can use. Say "make the lamp a bright, slightly warm muted blue" and it figures out the actual red/green/blue numbers. This is handy for voice-controlled smart lights. It knows nearly 15,000 English color names plus words like "bright", "warm", and "muted". See the [Glossary](glossary.md) for related terms.
+    This is a small library that turns everyday color descriptions into exact color values a computer can use. Say "make the lamp a bright, slightly warm muted blue" and it figures out the actual red/green/blue numbers. This is handy for voice-controlled smart lights. It has nearly 15,000 English color-name entries (about 6,500 different names), plus words like "bright", "warm", and "muted". See the [Glossary](glossary.md) for related terms.
 
-OpenVoiceOS's multilingual color parsing and color-space conversion library. It turns natural-language color descriptions ("bright, slightly warm muted blue") into concrete RGB/HLS/HSV values, and provides color-space utilities needed for smart-light control and similar voice-driven color applications.
+[`ovos-color-parser`](https://github.com/OpenVoiceOS/ovos-color-parser) is OpenVoiceOS's multilingual color parsing and color-space conversion library. It turns natural-language color descriptions ("bright, slightly warm muted blue") into concrete RGB/HLS/HSV values, and provides color-space utilities needed for smart-light control and similar voice-driven color applications.
+
+```bash
+pip install -U --pre ovos-color-parser
+```
+
+!!! warning "Alpha channel only"
+    The `--pre` flag selects the prerelease, which this page describes. The stable release of
+    `ovos-color-parser` has no `extract_color_spans` or `ColorSpan`. Its `closest_color` has no
+    `name` parameter, so `cast_to_palette=True` does not prefer a color by name. Its `HLSColor`
+    and `HSVColor` hue is a whole number.
 
 **What you get in 30 seconds:**
 
@@ -23,7 +33,7 @@ color = color_from_description("bright vibrant green")
 print(color.hex_str, color.r, color.g, color.b)   # an sRGBAColor, or None if nothing matched
 ```
 
-> **Import note:** the top-level `ovos_color_parser` package re-exports most of the API, including `palette_from_description`, `lookup_name`, `rgb_to_cmyk`, `cmyk_to_rgb`, and `is_hex_code_valid`. Import them directly from `ovos_color_parser` (see [API reference](#api-reference)). Only the less common pre-built spectral/language palette constants still need a submodule import from `ovos_color_parser.models`.
+> **Import note:** the top-level `ovos_color_parser` package re-exports most of the API, including `palette_from_description`, `lookup_name`, `rgb_to_cmyk`, `cmyk_to_rgb`, and `is_hex_code_valid`. Import them directly from `ovos_color_parser` (see [API reference](#api-reference)). The less common pre-built spectral/language palette constants and the type aliases `Color` and `ColorPalette` need an import from `ovos_color_parser.models`. `LinearRGB` needs an import from `ovos_color_parser.core`.
 
 ## Why it exists
 
@@ -45,7 +55,7 @@ A secondary use case is scientific. The library supports the full electromagneti
 | `ovos_color_parser/vocab/` | Vocabulary loading helpers for the per-language resource files |
 | `ovos_color_parser/res/<lang>/` | Per-language JSON word-lists (`*.json`) and object-color mappings (`object_colors.json`) and adjective descriptors (`color_descriptors.json`) |
 
-Dependencies: `ovos-utils` (fuzzy matching via `MatchStrategy`). Color-name matching and CIEDE2000 distance are implemented in-house, with no third-party `ahocorasick` or `colorspacious` dependency.
+Dependencies: `ovos-utils` (`fuzzy_match` and `MatchStrategy`) and `rapidfuzz` (the similarity scores). Color-name matching and CIEDE2000 distance are implemented in-house, with no third-party `ahocorasick` or `colorspacious` dependency.
 
 ---
 
@@ -53,7 +63,7 @@ Dependencies: `ovos-utils` (fuzzy matching via `MatchStrategy`). Color-name matc
 
 ### Color space model (`models.py`)
 
-All color representations are Python `@dataclass` objects. Internal operations are performed in HLS space. Conversions between spaces are implemented as properties.
+All color representations are Python `@dataclass` objects. Saturation and brightness modifiers apply in HLS space. Blending uses linear-light sRGB, and color distance uses CIELAB. Opacity and temperature modifiers change the alpha and RGB values. Conversions between spaces are implemented as properties.
 
 ```text
 sRGBAColor  ──as_hls──►  HLSColor  ──as_hsv──►  HSVColor
@@ -72,7 +82,7 @@ The `HueRange` dataclass bridges the hue angle (0-360°) to the physical wavelen
 1. **Exact / substring lookup**: loads a language-specific `SubstringMatcher` automaton (`ovos_color_parser.match.automaton`) built from the per-language JSON word lists. The automaton is built once per language and cached thread-safely in `ColorMatcher._color_automatons`.
 
 
-2. **Fuzzy fallback**: when `fuzzy=True`, iterates all color names with `fuzzy_match()` using `TOKEN_SET_RATIO` pre-screening and the requested `MatchStrategy`.
+2. **Fuzzy pass**: when `fuzzy=True` (the default of `color_from_description`), it also scores the color names with `fuzzy_match()`. A fixed `TOKEN_SET_RATIO` pre-screen comes first, then the requested `MatchStrategy`. These matches join the exact matches.
 
 
 3. **Object-color lookup**: checks `object_colors.json` for object-to-color mappings (e.g. "sky" → #87CEEB).
@@ -86,18 +96,18 @@ Weighted linear-light blending (`average_colors()`) avoids the darkening/desatur
 
 ## API reference
 
-**Importable from the top-level `ovos_color_parser`:** `color_from_description`, `color_distance`, `closest_color`, `average_colors`, `convert_K_to_RGB`, `get_contrasting_black_or_white`, `ColorMatcher`, `palette_from_description`, `lookup_name`, `rgb_to_cmyk`, `cmyk_to_rgb`, `is_hex_code_valid`, `srgb8_distance`, `load_palettes`, `load_locale_palettes`, `load_shared_palettes`, `palette_names`, the gamut
+**Importable from the top-level `ovos_color_parser`:** `color_from_description`, `color_distance`, `closest_color`, `average_colors`, `convert_K_to_RGB`, `get_contrasting_black_or_white`, `ColorMatcher`, `palette_from_description`, `lookup_name`, `rgb_to_cmyk`, `cmyk_to_rgb`, `is_hex_code_valid`, `srgb8_distance`, `load_palettes`, `load_locale_palettes`, `load_shared_palettes`, `palette_names`, `extract_color_spans`, `ColorSpan`, `VISIBLE_MIN_NM`, `VISIBLE_MAX_NM`, the gamut
 helpers `GamutPolicy`, `in_gamut`, `fit_to_gamut`, and the model classes `sRGBAColor`, `HLSColor`, `HSVColor`, `SpectralColor`, `HueRange`, `ColorTerm`, `LanguageColorVocabulary`, `sRGBAColorPalette`, `HSVColorPalette`, `HLSColorPalette`, `SpectralColorPalette`, `NewtonSpectralColorTerms`, `ISCCNBSSpectralColorTerms`, `EnglishColorTerms`.
 
-Only the pre-built spectral/language palette **constants** below (e.g. `MalacaraSpectralColorTerms`, `CRCHandbookSpectralColorTerms`, `IRSpectralColors`, `UVSpectralColors`, `ElectroMagneticSpectrum`, `OtjihereroColorTerms`) are **not** re-exported and must be imported from their submodule (`ovos_color_parser.models`).
+The names that follow are **not** re-exported. Import the palette constants `MalacaraSpectralColorTerms`, `CRCHandbookSpectralColorTerms`, `IRSpectralColors`, `UVSpectralColors`, `ElectroMagneticSpectrum` and `OtjihereroColorTerms`, and the type aliases `Color` and `ColorPalette`, from `ovos_color_parser.models`. Import `LinearRGB` from `ovos_color_parser.core`.
 
 ### Color model classes (`ovos_color_parser/models.py`)
 
 | Class | Key fields | Notable properties / methods |
 |-------|-----------|------------------------------|
 | `sRGBAColor` | `r`, `g`, `b` (0-255 int), `a` (0-255, default 255), `name`, `description` | `.as_hls`, `.as_hsv`, `.as_spectral_color`, `.hex_str`, `from_hex_str(hex_str)` |
-| `HLSColor` | `h` (0-360 int), `l` (0-1 float), `s` (0-1 float), `name`, `description` | `.as_rgb`, `.as_hsv`, `.as_spectral_color`, `.hex_str`, `from_hex_str(hex_str)` |
-| `HSVColor` | `h` (0-360 int), `s` (0-1 float), `v` (0-1 float), `name`, `description` | `.as_rgb`, `.as_hls`, `.as_spectral_color`, `.hex_str`, `from_hex_str(hex_str)` |
+| `HLSColor` | `h` (0-360 float), `l` (0-1 float), `s` (0-1 float), `name`, `description` | `.as_rgb`, `.as_hsv`, `.as_spectral_color`, `.hex_str`, `from_hex_str(hex_str)` |
+| `HSVColor` | `h` (0-360 float), `s` (0-1 float), `v` (0-1 float), `name`, `description` | `.as_rgb`, `.as_hls`, `.as_spectral_color`, `.hex_str`, `from_hex_str(hex_str)` |
 | `SpectralColor` | `wavelen_nm_min`, `wavelen_nm_max`, `hex_approximation`, `hue_approximation`, `name` | `.wavelen` (midpoint), `.as_rgb`, `.as_hls`, `.as_hsv`, `from_rgb()`, `from_hsv()`, `from_hls()`, `from_hex_str()` |
 | `HueRange` | `min_hue_approximation`, `max_hue_approximation`, `name`, `hex_approximation` | `.hue` (midpoint), `.as_spectral_color` |
 | `ColorTerm` | `name`, `hue: HueRange`, `hex_approximation` | `.as_rgb` |
@@ -132,9 +142,9 @@ Type aliases exported from `models.py`:
 
 | Function | Signature | Returns | Description |
 |----------|-----------|---------|-------------|
-| `color_from_description` | `(description: str, lang: str = "en", strategy: MatchStrategy = DAMERAU_LEVENSHTEIN_SIMILARITY, cast_to_palette: bool = False, fuzzy: bool = True, gamut: GamutPolicy = GamutPolicy.CLAMP) -> Optional[sRGBAColor]` | `sRGBAColor` or `None` | Main entry point. Resolves a natural-language description to an RGB color. Returns `None` if no color candidates are found. When `cast_to_palette=True`, snaps the result to the nearest matched candidate instead of returning an averaged value. `gamut` picks how out-of-sRGB results (extreme color temperatures, pure spectral wavelengths) are resolved: `CLAMP` clips per channel, `MAP` fits perceptually, `REJECT` refuses (`ovos_color_parser/core/gamut.py`). |
+| `color_from_description` | `(description: str, lang: str = "en", strategy: MatchStrategy = DAMERAU_LEVENSHTEIN_SIMILARITY, cast_to_palette: bool = False, fuzzy: bool = True, gamut: GamutPolicy = GamutPolicy.CLAMP) -> Optional[sRGBAColor]` | `sRGBAColor` or `None` | Main entry point. Resolves a natural-language description to an RGB color. Returns `None` if no color candidates are found. When `cast_to_palette=True`, returns one of the matched catalog colors instead of the average. A color that has the whole description as its name wins. If no matched color has that name, the color nearest to the adjusted average wins. `gamut` takes a `GamutPolicy` (`CLAMP`, `MAP` or `REJECT`). It has no effect in this function: each value that reaches the gamut step is inside sRGB, so `REJECT` does not raise. To apply a policy to your own out-of-range values, call `fit_to_gamut()` on a `LinearRGB` from `ovos_color_parser.core`. |
 | `color_distance` | `(color_a: Color, color_b: Color) -> float` | `float` | CIEDE2000 perceptual distance between two colors in sRGB-255 space. Lower is more similar. Computed by the in-house `srgb8_distance`/`delta_e_cie2000` implementation in `ovos_color_parser/core/distance.py`, with no `colorspacious` dependency. |
-| `closest_color` | `(color: Color, color_opts: List[Color]) -> Color` | `Color` | Returns the element of `color_opts` with the smallest `color_distance` to `color`. |
+| `closest_color` | `(color: Color, color_opts: List[Color], name: Optional[str] = None) -> Color` | `sRGBAColor` | Returns the color of `color_opts` with the smallest `color_distance` to `color`, converted to `sRGBAColor`. With `name`, the first option that has that whole name wins before any distance comparison. |
 | `average_colors` | `(colors: List[Color], weights: Optional[List[float]] = None) -> HLSColor` | `HLSColor` | Weighted average of a list of colors, blended in linear-light sRGB space (converted to/from linear light) rather than in gamma-encoded HLS, avoiding the darkening/desaturation artefact of a naive HLS average. Returns an `HLSColor`. |
 | `convert_K_to_RGB` | `(colour_temperature: int) -> sRGBAColor` | `sRGBAColor` | Converts a color temperature in Kelvin (1 000-40 000 K) to an sRGB color. Algorithm by Tanner Helland. Raises `ValueError` for temperatures outside the 1 000-40 000 K range, so callers should guard input. |
 | `get_contrasting_black_or_white` | `(hex_code: str) -> sRGBAColor` | `sRGBAColor` | Returns black or white, whichever provides the best contrast against the input hex color, using the YIQ luma formula. |
@@ -151,7 +161,7 @@ Thread-safe class that owns the `SubstringMatcher` automata. It can be used stat
 | Method | Signature | Description |
 |--------|-----------|-------------|
 | `__init__` | `(lang: str = "en", color_palettes: Optional[Iterable[Dict[str, str]]] = None, object_colors: Optional[Dict[str, str]] = None)` | Construct an instance bound to `lang`. Pass `color_palettes`/`object_colors` to inject custom vocabularies (defaults load the bundled JSON word lists for `lang`). |
-| `match_colors` | `(description: str, strategy: MatchStrategy = DAMERAU_LEVENSHTEIN_SIMILARITY, fuzzy: bool = False) -> List[Tuple[HLSColor, float]]` | Instance method: match `description` against this instance's color vocabulary. Tries an exact match first. The fuzzy scan runs only when `fuzzy=True` and exact spotting finds nothing. |
+| `match_colors` | `(description: str, strategy: MatchStrategy = DAMERAU_LEVENSHTEIN_SIMILARITY, fuzzy: bool = False) -> List[Tuple[HLSColor, float]]` | Instance method: match `description` against this instance's color vocabulary. With `fuzzy=False`, returns exact whole-word matches only. With `fuzzy=True`, also runs the fuzzy scan and merges the two result sets, even when the exact pass found a name. |
 | `match_objects` | `(description: str, strategy: MatchStrategy = DAMERAU_LEVENSHTEIN_SIMILARITY) -> List[Tuple[HLSColor, float]]` | Instance method: match `description` against this instance's object-color vocabulary. |
 | `load_color_automaton` | `(cls, lang: str) -> SubstringMatcher` | Build (or return cached) substring-matching automaton from all non-descriptor JSON word lists for `lang`. |
 | `load_object_automaton` | `(cls, lang: str) -> SubstringMatcher` | Build (or return cached) automaton from `object_colors.json` for `lang`. |
@@ -182,9 +192,9 @@ from ovos_color_parser import color_from_description
 averaged = color_from_description("Red")
 print(averaged.hex_str)   # e.g. "#B84D54" — averaged over the catalogs, drifts as they grow
 
-# Snapped to the nearest exact palette entry
+# Snapped to one catalog color: a color named "Red" wins
 snapped = color_from_description("Red", cast_to_palette=True)
-print(snapped.hex_str)    # e.g. "#B9484E" — snapped to the nearest palette entry
+print(snapped.hex_str)    # "#FF0000", the "Red" entry
 ```
 
 ### Perceptual distance
@@ -244,8 +254,8 @@ hls = rgb.as_hls
 hsv = rgb.as_hsv
 spectral = rgb.as_spectral_color
 
-print(hls.h, hls.l, hls.s)     # 0 0.5 1
-print(hsv.h, hsv.s, hsv.v)     # 0 1.0 1.0
+print(hls.h, hls.l, hls.s)     # 0.0 0.5 1
+print(hsv.h, hsv.s, hsv.v)     # 0.0 1.0 1.0
 print(spectral.wavelen)        # 610 (approximate wavelength in nm)
 ```
 
@@ -253,11 +263,28 @@ print(spectral.wavelen)        # 610 (approximate wavelength in nm)
 `ISCCNBSSpectralColorTerms`, covering the full hue circle so every RGB
 color resolves to a spectral color term.
 
+### Find color names in a text
+
+!!! warning "Alpha channel only"
+    `extract_color_spans(text: str, lang: str = "en") -> List[ColorSpan]` returns the color
+    names in `text`, in text order. The names include the object names in `object_colors.json`.
+    A `ColorSpan` has `start`, `end`, `surface`, `hex` (lowercase `#rrggbb`) and `name`, and
+    `text[start:end] == surface`. The function matches exact names only. It has no fuzzy pass
+    and applies no modifier words. In a language that puts spaces between words, a name can have
+    one to three words.
+
+    ```python
+    from ovos_color_parser import extract_color_spans
+
+    for span in extract_color_spans("paint the wall light blue"):
+        print(span.start, span.end, span.surface, span.hex)
+    ```
+
 ---
 
 ## Language support
 
-Language-keyed resources live in `ovos_color_parser/res/<locale>/`, named with full locale codes (`en-US`, `de-DE`, `es-ES`, `pt-BR`, ...). The loader resolves either a bare primary subtag (`"es"`) or a full locale tag (`"es-ES"`) to the matching resource directory. Both forms work when calling `color_from_description`, `lookup_name`, and related functions.
+Language-keyed resources live in `ovos_color_parser/res/<locale>/`, named with locale codes (`en-US`, `de-DE`, `es-ES`, `pt-BR`, ...). Kabyle uses the bare code `kab`. The loader resolves either a bare primary subtag (`"es"`) or a full locale tag (`"es-ES"`) to the matching resource directory. Both forms work when calling `color_from_description`, `lookup_name`, and related functions.
 
 Each language directory may contain:
 
@@ -269,17 +296,20 @@ Each language directory may contain:
 
 English (`en`) ships nearly 15 000 hex-to-name entries across its bundled catalogs. The primary word list alone (`colors.json`) has about 6 200 entries, joined by X11/web colors, Crayola, XKCD, Wikipedia's color list, Pantone, RAL, and other named color standards.
 
+Modifier words work only for a language that has a `color_descriptors.json` file. For a language without this file, `color_from_description` does not apply modifier words. For a language with no resource directory, it returns `None`. See the [resource directories](https://github.com/OpenVoiceOS/ovos-color-parser/tree/dev/ovos_color_parser/res).
+
+### Palettes
+
+Each JSON file of names is a palette, named after the file. `color_descriptors.json` is not a palette. `palette_names(lang)` lists the palettes of a language, and `load_palettes(lang)` returns them. Both include the shared palette `webcolors`, from `res/webcolors.json`. `lookup_name` searches all of these palettes, or only one with `namespace="webcolors"`. `color_from_description` matches only the palettes of the language directory.
+
 ---
 
 ## Configuration
 
-No runtime configuration object is used. Language selection is passed explicitly to every function via the `lang` parameter. `MatchStrategy` (imported from `ovos_utils.parse`) controls the fuzzy matching algorithm:
+No runtime configuration object is used. `color_from_description`, `palette_from_description`, `lookup_name`, `extract_color_spans` and `ColorMatcher` take a `lang` parameter, with the default `"en"`.
 
-| Strategy | Description |
-|----------|-------------|
-| `MatchStrategy.DAMERAU_LEVENSHTEIN_SIMILARITY` | Default. Edit-distance similarity. |
-| `MatchStrategy.TOKEN_SET_RATIO` | Pre-screening pass for fuzzy matching. |
+The `strategy` parameter takes a `MatchStrategy` from `ovos_utils.parse`. The default is `MatchStrategy.DAMERAU_LEVENSHTEIN_SIMILARITY`. It scores the names in the fuzzy pass, after a fixed `TOKEN_SET_RATIO` pre-screen (minimum 0.8). The fuzzy pass includes the names in `object_colors.json`. The separate object-color lookup (`ColorMatcher.match_objects`, `ColorMatcher.match_object_automaton`) finds exact names only and does not use `strategy`.
 
 ---
 **Read next:** [Quebra Frases](quebra-frases.md)
-**Related:** [Numbers](number-parser.md) · [Dates & Time](date-parser.md) · [Language Names](lang-parser.md) · [Skill Design Guidelines](skill-design-guidelines.md)
+**Related:** [Numbers](number-parser.md) · [Dates & Time](date-parser.md) · [Language Names](lang-parser.md) · [Skill Design Guidelines](skill-design-guidelines.md) · [Hardware Integrators](hardware-integrators.md)

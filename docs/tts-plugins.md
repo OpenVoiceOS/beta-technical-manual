@@ -1,5 +1,13 @@
 # TTS Plugins
 
+<!-- agent-hint
+covers: the TTS plugin catalog, voice selection, the audio format contract of get_tts, and the TTS engine families
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-config:ovos_config/__main__.py, OpenVoiceOS/ovos-tts-server-plugin:ovos_tts_plugin_server/__init__.py, TigreGotico/phoonnx:phoonnx/opm.py, TigreGotico/phoonnx:pyproject.toml, TigreGotico/phoonnx:docs/choose_voice.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: tts-plugins-reference.md
+-->
+
 !!! abstract "In a nutshell"
     TTS stands for *Text-to-Speech*: this is the part that gives your assistant its voice, turning written replies into spoken audio you can hear. It is the opposite of dictation. Instead of listening to you, it talks back. Different TTS plugins offer different voices and qualities, and some run on your own device while others use a cloud service. See the [Glossary](glossary.md) for related terms.
 
@@ -28,12 +36,17 @@ flowchart TD
     receiving one. `get_tts()` writes a complete, self-describing audio file to the path it is
     handed and returns that path. The container format must match the plugin's `audio_ext`
     (default `"wav"`, set via the `TTS.__init__` argument), because `audio_ext` is what names
-    the cache file and what playback dispatches on.
+    the cache file and what playback dispatches on. The base class is `TTS` in
+    [ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager).
 
     Sample rate, bit depth and channel count
-    are the plugin's own choice and travel inside the file's header. Nothing between
-    `get_tts()` and the speakers resamples, remixes or re-encodes the audio, so whatever the
-    engine emits is what is played. The one constraint is that the deployment must have a
+    are the plugin's own choice and travel inside the file's header.
+    [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio) ([Audio Service](audio-service.md))
+    does not change the audio on its own. A [TTS transformer](tts-transformers.md) that you
+    configure can change the file after `get_tts()` and before playback. With no TTS
+    transformer, the player gets the file that the engine wrote.
+
+    The one constraint is that the deployment must have a
     player for the extension: playback shells out to the command configured as
     `play_wav_cmdline`, `play_ogg_cmdline` or `play_mp3_cmdline` (falling back to a detected
     system player), so `wav`, `ogg` and `mp3` are the extensions a stock deployment can play.
@@ -49,26 +62,46 @@ flowchart TD
 
 !!! tip "Recommended: phoonnx"
     For fully offline, on-device synthesis, `ovos-tts-plugin-phoonnx` is the recommended
-    starting point: it's OVOS's own ONNX-based multilingual neural TTS engine, installed with
-    a single `pip install phoonnx`, and it fetches its model automatically the first time a
-    voice is used. No separate download step. Cloud plugins like `ovos-tts-plugin-polly`,
+    starting point. It is OVOS's own ONNX-based multilingual neural TTS engine. Install it with
+    `pip install -U --pre "phoonnx[espeak]"`. The `espeak` extra is necessary for eSpeak voices.
+    The offline English voices that `ovos-config autoconfigure` selects are eSpeak voices. The plugin
+    downloads a voice model the first time it uses the voice, so there is no separate download
+    step. Cloud plugins like `ovos-tts-plugin-polly`,
     `ovos-tts-plugin-azure`, `ovos-tts-plugin-edge-tts` or `ovos-tts-plugin-google-tx` are a
     fair choice when you need a specific commercial voice or don't want to spend local compute
     on synthesis.
 
-    **Footprint:** phoonnx voices are small, single-purpose ONNX models. The class of model
-    ONNX Runtime is built to run efficiently on-device, unlike the heavier general-purpose
-    engines further down (Coqui, Whisper-class transformers, etc.). Exact size varies
-    per voice, since each one is a separate model fetched on first use.
+    **Footprint:** the download size depends on the voice. In the
+    [phoonnx voice guide](https://github.com/TigreGotico/phoonnx/blob/dev/docs/choose_voice.md#3-check-the-download-size),
+    the example Piper voice is 64 MB. The OmniVoice example is about 3 GB, and the Orpheus
+    example is about 13 GB. On a small device, check the size before you select a voice.
 
-    **Licensing:** the phoonnx code is **Apache-2.0**, but individual voices carry their
-    own model-card terms — for a commercial or redistributed product, check the model card of
+    **Licensing:** the phoonnx code is **Apache-2.0**. The `espeak` extra installs
+    `scriptconv-copyleft` and `espyak`, which contain GPL-3.0 code. Individual voices carry their
+    own model-card terms. For a commercial or redistributed product, check the model card of
     every voice you ship, not just the code license. See [Licensing](license.md).
+
+!!! warning "Alpha channel only"
+    The phoonnx voice selection that this page describes is in the phoonnx prereleases, not in
+    the stable release `1.3.3`. Keep the `--pre` flag in the install command. If
+    `pip show phoonnx` reports `1.3.3`, add `-U` to the command.
+
+    The `ovos-config` prereleases select phoonnx voices for offline use in
+    `ovos-config autoconfigure`. The stable releases `1.2.2` and `2.1.1` of `ovos-config` select
+    the archived `ovos-tts-plugin-piper` for offline English.
 
 ## Change your voice
 
-1. Browse [voices_demo](https://github.com/OpenVoiceOS/voices_demo) for audio samples of the
-    available TTS voices, or check a plugin's own catalog entry below for what it offers.
+The default configuration sets `tts.module` to `ovos-tts-plugin-server`. With no `host` setting,
+this plugin sends the text to
+[public community servers](tts-plugins-reference.md#ovos-tts-server-plugin). To keep the text on
+your device, select an offline plugin such as `ovos-tts-plugin-phoonnx`.
+
+1. To list the phoonnx voices for your language, run `phoonnx-voices update-cache` once. Then run
+    `phoonnx-voices list-voices --lang <lang>`.
+    [voices_demo](https://github.com/OpenVoiceOS/voices_demo) has audio samples of some
+    Portuguese Piper voices. For other plugins, see the plugin's entry in the
+    [TTS Plugins Reference](tts-plugins-reference.md).
 2. Open `~/.config/mycroft/mycroft.conf` (create it if it doesn't exist) and set the `tts`
     section's `module` to the plugin you want, plus any plugin-specific settings (voice name,
     speaker id, etc.):
@@ -79,15 +112,16 @@ flowchart TD
      }
     }
     ```
-    Leaving out a `"voice"` key like this is a valid, minimal config. The plugin then
-    uses the `lang2voice` entry for the language, then the `PHOONNX_DEFAULT_VOICE_<LANG>`
+    Leaving out a `"voice"` key like this is a valid, minimal config. The stable release of
+    `phoonnx` then loads the first voice-index entry for the language when the plugin starts.
+    A prerelease (`pip install -U --pre phoonnx`) uses the `lang2voice` entry for the language, then the `PHOONNX_DEFAULT_VOICE_<LANG>`
     environment variable, then the bundled `default_voices.json` entry for the language, then the first voice-index entry for the language. It downloads
-    that voice on the first synthesis. If no voice matches the language, it raises
+    that voice on the first synthesis. If no voice matches the language, both raise
     `ValueError`. See the
     [ovos-tts-plugin-phoonnx](tts-plugins-reference.md#ovos-tts-plugin-phoonnx) entry for how to pin a
     specific voice.
 
-    Installing a plugin's package (like `pip install phoonnx`) only makes it available to
+    Installing a plugin's package (like `pip install -U --pre "phoonnx[espeak]"`) only makes it available to
     OVOS if it lands in the same Python environment OVOS itself runs in. Activate that venv
     or container first, the same way [Your First Skill](first-skill.md) does before installing
     a skill.
@@ -97,10 +131,22 @@ flowchart TD
     neither plugin has a settings block, needs a restart. See
     [Make It Yours](personalize.md#change-your-voice).
 
+**Fallback voice.** Set `tts.fallback_module` to a second TTS plugin. If the main plugin raises
+an error during synthesis, `ovos-audio` speaks the sentence with the fallback plugin. The default
+is empty, which means no fallback. `ovos-audio` loads the fallback plugin at startup. With
+`"preload_fallback": false` in the `tts` section, it loads the fallback at the first failure.
+On the stable and testing channels, `ovos-audio` does not use a preloaded fallback when neither
+plugin has a settings block. On those channels, give the fallback plugin a settings block, for
+example with a `voice` value.
+
 !!! tip
-    Don't want to hand-pick a plugin and voice yourself? `ovos-config autoconfigure -l <lang> ...`
-    picks a recommended offline/online voice for your language automatically. See
-    [Language Support](lang-support.md#auto-configuration).
+    To get a recommended configuration for your language, run
+    `ovos-config autoconfigure -l <lang> --offline --female`. Use `--male` for a male voice and
+    `--online` for online services. These are public community servers for most languages. For
+    some voices, such as the female voices for `pt-PT` and `es-MX`, the speech comes from a
+    Microsoft or Google service. Without `--male` or `--female`, the command does not set a voice. The command also
+    sets the speech-to-text plugin. It replaces the `tts` and `stt` sections of your user
+    configuration. It does not install plugins, so install each plugin that it reports as missing. See [Language Support](lang-support.md#auto-configuration).
 
 ## Train your own voice
 
@@ -120,20 +166,20 @@ separately-licensed model or a paid cloud service, that is called out under "mod
 | [ovos-tts-plugin-polly](tts-plugins-reference.md#ovos-tts-plugin-polly) | Amazon Polly cloud text-to-speech. | Apache-2.0 (cloud service, separate Amazon terms) | Mature |
 | [ovos-tts-plugin-google-tx](tts-plugins-reference.md#ovos-tts-plugin-google-tx) | OVOS TTS plugin for [gTTS](https://github.com/pndurette/gTTS) | Apache-2.0 (cloud service, unofficial Google endpoint, separate Google terms) | Mature |
 | [ovos-tts-plugin-edge-tts](tts-plugins-reference.md#ovos-tts-plugin-edge-tts) | TTS plugin for [OVOS](https://openvoiceos.org) based on [Edge-TTS](https://github.com/rany2/edge-tts) | Apache-2.0 | Stable |
-| [ovos-tts-plugin-matxa-multispeaker-cat](tts-plugins-reference.md#ovos-tts-plugin-matxa-multispeaker-cat) | [Matxa-TTS](https://huggingface.co/projecte-aina/matxa-tts-cat-multiaccent), the multispeaker, multidialectal neural TTS model. It works together with the vocoder model [alVoCat](https://huggingface.co/projecte-aina/alvocat-vocos-22khz) to generate speech in four Catalan dialects. Warning: archived, deprecated. | Apache-2.0 (model: see model card) | Deprecated |
+| [ovos-tts-plugin-matxa-multispeaker-cat](tts-plugins-reference.md#ovos-tts-plugin-matxa-multispeaker-cat) | [Matxa-TTS](https://huggingface.co/projecte-aina/matxa-tts-cat-multiaccent), the multispeaker, multidialectal neural TTS model. It works together with the vocoder model [alVoCat](https://huggingface.co/projecte-aina/alvocat-vocos-22khz) to generate speech in four Catalan dialects. Warning: archived, deprecated. Use the [phoonnx](tts-plugins-reference.md#ovos-tts-plugin-phoonnx) voice `OpenVoiceOS/matxa-cat-multiaccent-wavenext` with `speaker_id` 0 to 7 (it needs `phoonnx[espeak]`). | Apache-2.0 (model: see model card) | Deprecated |
 | [ovos-tts-plugin-marytts](tts-plugins-reference.md#ovos-tts-plugin-marytts) | TTS Plugin for [MaryTTS](https://github.com/marytts/marytts) | Apache-2.0 | Stable |
-| [ovos-tts-plugin-piper](tts-plugins-reference.md#ovos-tts-plugin-piper) | Offline neural TTS with the [Piper](https://github.com/rhasspy/piper) engine. Default TTS on the raspOVOS hybrid/offline images. Warning: archived, deprecated — [phoonnx](https://github.com/TigreGotico/phoonnx) is the maintained successor. | Apache-2.0 | Deprecated |
-| [ovos-tts-plugin-espeakNG](tts-plugins-reference.md#ovos-tts-plugin-espeakng) | eSpeak NG offline text-to-speech (robotic, supports many languages). Set `module` to `ovos-tts-plugin-espeakng`, in lower case. | GPL-3.0 | Mature |
+| [ovos-tts-plugin-piper](tts-plugins-reference.md#ovos-tts-plugin-piper) | Offline neural TTS with the [Piper](https://github.com/rhasspy/piper) engine. Warning: archived, deprecated — [phoonnx](https://github.com/TigreGotico/phoonnx) is the maintained successor. | Apache-2.0 | Deprecated |
+| [ovos-tts-plugin-espeakNG](tts-plugins-reference.md#ovos-tts-plugin-espeakng) | eSpeak NG offline text-to-speech (robotic, supports many languages). Install the prerelease: `pip install -U --pre ovos-tts-plugin-espeakng`. Then set `module` to `ovos-tts-plugin-espeakng`, in lower case. The stable `0.0.2` has a different plugin id. | GPL-3.0 | Mature |
 | [ovos-tts-plugin-beepspeak](tts-plugins-reference.md#ovos-tts-plugin-beepspeak) | Novelty R2-D2-style beep text-to-speech. | see repo (no license file) | Stable |
-| [ovos-tts-plugin-cotovia](tts-plugins-reference.md#ovos-tts-plugin-cotovia) | OVOS TTS plugin for [Cotovia TTS](https://web.archive.org/web/2023/http://gtm.uvigo.es/cotovia) | Apache-2.0 | Mature |
+| [ovos-tts-plugin-cotovia](tts-plugins-reference.md#ovos-tts-plugin-cotovia) | OVOS TTS plugin for [Cotovia TTS](https://web.archive.org/web/2023/http://gtm.uvigo.es/cotovia) | Apache-2.0 (plugin); GPL-3.0+ (Cotovia program) | Mature |
 | [ovos-tts-plugin-mimic](tts-plugins-reference.md#ovos-tts-plugin-mimic) | OVOS TTS plugin for [Mimic](https://github.com/MycroftAI/mimic1) | Apache-2.0 | Mature |
 | [ovos-tts-plugin-SAM](tts-plugins-reference.md#ovos-tts-plugin-sam) | S.A.M., Software Automatic Mouth, the classic retro speech synthesizer. | see repo (no license file) | Mature |
 | [ovos-tts-plugin-azure](tts-plugins-reference.md#ovos-tts-plugin-azure) | This TTS service for OpenVoiceOS requires a subscription to Microsoft Azure and the creation of a Speech resource (https://docs.microsoft.com/en-us/azure/cognitive-services/speech-service/overview#create-the-azure-resource) | Apache-2.0 (cloud service, separate Microsoft terms) | Stable |
-| [ovos-tts-plugin-ahotts](tts-plugins-reference.md#ovos-tts-plugin-ahotts) | OVOS TTS plugin for [AhoTTS](https://github.com/aholab/AhoTTS) | Apache-2.0 | Stable |
+| [ovos-tts-plugin-ahotts](tts-plugins-reference.md#ovos-tts-plugin-ahotts) | OVOS TTS plugin for [AhoTTS](https://github.com/aholab/AhoTTS) | Apache-2.0 (plugin); GPL-3.0+ (engine) | Stable |
 | [ovos-tts-plugin-server](tts-plugins-reference.md#ovos-tts-server-plugin) | Companion plugin for an [OVOS TTS Server](https://github.com/OpenVoiceOS/ovos-tts-server). Install name is `ovos-tts-plugin-server`; the repo is `ovos-tts-server-plugin` (words swapped). **Uses public community servers unless you set `host`** | Apache-2.0 | Mature |
 | [ovos-tts-plugin-coqui](tts-plugins-reference.md#ovos-tts-plugin-coqui) | OVOS TTS plugin for [Coqui TTS](https://coqui-tts.readthedocs.io/en/latest) | Apache-2.0 | Stable |
 | [ovos-tts-plugin-pico](tts-plugins-reference.md#ovos-tts-plugin-pico) | SVOX Pico lightweight offline text-to-speech. | Apache-2.0 | Mature |
-| [ovos-tts-plugin-lux](https://github.com/OpenVoiceOS/ovos-tts-plugin-lux) | LuxTTS: zipvoice-based voice-cloning TTS (48 kHz, en-US). Warning: archived, deprecated. *(not on PyPI, no dedicated section, see repo)* | Apache-2.0 | Deprecated |
+| [ovos-tts-plugin-lux](https://github.com/OpenVoiceOS/ovos-tts-plugin-lux) | LuxTTS: zipvoice-based voice-cloning TTS (48 kHz, en-US). Warning: archived, deprecated. *(not on PyPI, no dedicated section, see repo)* | see repo (no license file) | Deprecated |
 | [ovos-tts-plugin-phoonnx](tts-plugins-reference.md#ovos-tts-plugin-phoonnx) | Built into [phoonnx](https://pypi.org/project/phoonnx), OVOS's own ONNX-based multilingual neural TTS engine. It is the default choice for fully offline synthesis, with automatic model fetching. | Apache-2.0 (code); models: see model card | Stable |
 | [ovos-tts-plugin-omnivoice](https://github.com/OpenVoiceOS/ovos-tts-plugin-omnivoice) | Wraps [OmniVoice](https://github.com/k2-fsa/OmniVoice), a massively multilingual (600+ languages) zero-shot TTS model with `auto`, voice-design (`instruct`), and voice-cloning (`ref_audio`) modes. *(alpha on PyPI, no dedicated section, see repo)* | Apache-2.0 (model: see model card) | Alpha |
 
@@ -188,8 +234,8 @@ without notice.
 
 ## Learn more
 
-Full technical detail per plugin (repository link, license notes, default configuration) lives on the [TTS Plugins Reference](tts-plugins-reference.md) page linked from the table above. Writing a plugin instead of choosing one? See [Writing a TTS Plugin](tts-plugin-development.md).
+The [TTS Plugins Reference](tts-plugins-reference.md) page gives the repository link and a description of each plugin in it. It gives a configuration example for some of them. For license rules and exceptions, see [Licensing](license.md). Writing a plugin instead of choosing one? See [Writing a TTS Plugin](tts-plugin-development.md).
 
 ---
 **Read next:** [G2P Plugins](g2p-plugins.md)
-**Related:** [TTS Plugins Reference](tts-plugins-reference.md) · [Writing a TTS Plugin](tts-plugin-development.md) · [STT Plugins](stt-plugins.md) · [TTS Server](tts-server.md) · [TTS Transformers](tts-transformers.md) · [Introducing phoonnx: OVOS's next-gen TTS engine](https://blog.openvoiceos.org/posts/2025-10-06-phoonnx)
+**Related:** [TTS Plugins Reference](tts-plugins-reference.md) · [Writing a TTS Plugin](tts-plugin-development.md) · [STT Plugins](stt-plugins.md) · [TTS Server](tts-server.md) · [TTS Transformers](tts-transformers.md) · [Audio Service](audio-service.md) · [SSML](ssml.md) · [Introducing phoonnx: OVOS's next-gen TTS engine](https://blog.openvoiceos.org/posts/2025-10-06-phoonnx)

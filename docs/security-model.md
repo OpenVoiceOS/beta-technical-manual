@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: the trust boundary, bus access, skill isolation and AdminPHAL
-source: OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/admin.py, JarbasHiveMind/hivemind-core:README.md, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+source: OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-utils:ovos_utils/skill_installer.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/admin.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/service.py, OpenVoiceOS/ovos-PHAL-plugin-system:ovos_PHAL_plugin_system/__init__.py, JarbasHiveMind/HiveMind-core:hivemind_core/config.py, JarbasHiveMind/HiveMind-core:hivemind_core/policy.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: privacy-security.md
@@ -21,9 +21,15 @@ see: privacy-security.md
 
 ## The trust boundary is the device, not the process
 
-OVOS is built from several separate processes (`ovos-core`, `ovos-audio`, `ovos-gui`,
-`ovos-dinkum-listener`, `ovos-PHAL`) that all talk to each other over one shared
-[messagebus](bus-service.md). Inside a single device, none of these processes distrust each
+OVOS is built from several separate processes
+([`ovos-core`](https://github.com/OpenVoiceOS/ovos-core),
+[`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio),
+[`ovos-gui`](https://github.com/OpenVoiceOS/ovos-gui),
+[`ovos-dinkum-listener`](https://github.com/OpenVoiceOS/ovos-dinkum-listener),
+[`ovos-PHAL`](https://github.com/OpenVoiceOS/ovos-PHAL)) that all talk to each other over one
+shared [messagebus](bus-service.md)
+([`ovos-messagebus`](https://github.com/OpenVoiceOS/ovos-messagebus)).
+Inside a single device, none of these processes distrust each
 other, and none of them distrust the skills and plugins running inside `ovos-core`. That is a
 deliberate simplification: a local assistant does not need internal authentication any more
 than a shell script needs to authenticate itself to the next shell script in a pipeline. The
@@ -36,7 +42,7 @@ That simplification has three consequences worth naming plainly.
 ```mermaid
 flowchart TD
     subgraph Device["Device (trusted, localhost)"]
-        Bus["messagebus\n127.0.0.1:8181\nno login, no encryption"]
+        Bus["messagebus\n127.0.0.1:8181\nno login, no encryption by default"]
         Core[ovos-core / skills]
         Audio[ovos-audio]
         GUI[ovos-gui]
@@ -58,15 +64,24 @@ flowchart TD
 
 The [messagebus](bus-service.md) is a pure fan-out WebSocket broker. Any client that opens a
 connection to it, by default `127.0.0.1:8181`, can emit and receive every message on the bus,
-with no login and no encryption. There is no per-client identity and no permission check.
+with no login. There is no per-client identity and no permission check. The connection is not
+encrypted by default.
+
+!!! warning "Alpha channel only"
+    With `websocket.ssl: true`, the prerelease
+    [messagebus](bus-service.md#configuration) serves `wss://`. TLS encrypts the connection,
+    but it adds no login. The stable `ovos-messagebus` ignores this key.
 
 A client that can reach the bus can trigger any skill, read everything crossing the bus, and
 drive any plugin that exposes subprocess or file access. This is documented in full on
 [Bus Service: Security](bus-service.md#configuration) and
 [Privacy & Security: the messagebus is a trust boundary, not a security boundary](privacy-security.md#the-messagebus-is-a-trust-boundary-not-a-security-boundary).
 
-Because of this, keeping the bus bound to `127.0.0.1` (the shipped default) is not one hardening
-tip among many. It is the thing that makes every other assumption below hold.
+Because of this, keeping the bus bound to `127.0.0.1` (the default in `ovos-config`) is not one
+hardening tip among many. It is the thing that makes every other assumption below hold. A
+`containers` install by [`ovos-installer`](ovos-installer.md) binds the bus to `0.0.0.0`, which is
+every interface. Set `OVOS_INSTALLER_MESSAGEBUS_HOST=127.0.0.1` for that install to keep the bus
+local.
 
 ## Skills are not sandboxed
 
@@ -76,14 +91,29 @@ access as the rest of the assistant. This is exactly the same trust decision as
 `pip install`ing a package from PyPI or GitHub, because that is literally the installation
 mechanism (see [Skill Installer](skill-installer.md)). A skill is not a plugin sandboxed
 behind a permission prompt the way a phone app is. It is code that runs with the same rights
-as OVOS itself.
+as OVOS itself. The converse and fallback controls in [Permissions](permissions.md) select which
+skills take a turn. They are not a sandbox.
 
 The [Skill Installer](skill-installer.md) can even do this at runtime, over the bus
 (`ovos.skills.install`), but only when `skills.installer.allow_pip` is explicitly turned on.
 Combining `allow_pip: true` with a bus reachable by anyone untrusted is a remote-code-execution
 chain: whoever can speak to the bus can ask OVOS to `pip install` and load code they control.
-See [Skill Installer: Configuration](skill-installer.md#configuration) for the guard and why it
-defaults off.
+See [Skill Installer: Configuration](skill-installer.md#configuration) for the guard.
+
+The code default is off. [`ovos-installer`](ovos-installer.md) (on x86_64, aarch64 and arm64, for
+every profile except `server`) and the RaspOVOS images turn it on with `allow_pip: true` and
+`allow_alphas: true`. Set `allow_pip` to `false` if you do not want installs over the bus.
+
+The flag opens more than skill installs. `ovos-core` also accepts `ovos.pip.install` with a
+list of pip requirements. See
+[Skill Installer: General pip management](skill-installer.md#general-pip-management).
+
+!!! warning "Alpha channel only"
+    `ovos-audio`, `ovos-dinkum-listener`, `ovos-gui` and `ovos-PHAL` (AdminPHAL included) also
+    run an installer that accepts `ovos.pip.install`. Each installer runs pip or uv from its
+    own service process. A request without `data.service_name` reaches all of them. The root
+    AdminPHAL process runs pip or uv as root when `allow_pip` is true in the configuration
+    that it reads.
 
 ## AdminPHAL runs as root
 
@@ -92,7 +122,17 @@ OVOS user. A separate class, **AdminPHAL** plugins, exists for hardware that gen
 elevated privilege: I²C, SPI, GPIO, system power management, thermal control. AdminPHAL
 plugins are disabled unless explicitly turned on with `"enabled": true` in
 `PHAL.admin` config, which stops an installed-but-unconfigured admin plugin from running by
-accident.
+accident. [`ovos-installer`](ovos-installer.md) and the RaspOVOS images write that setting for
+`ovos-PHAL-plugin-system`. On the RaspOVOS images, and on a Linux `virtualenv` install with the
+`ovos` or `listener` profile, the plugin runs as an AdminPHAL plugin without a change by the
+user.
+
+[`ovos-PHAL-plugin-system`](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-system) is also an
+ordinary PHAL plugin. The `ovos-PHAL` service loads it as the OVOS user by default. It does not
+load it when `PHAL.admin` names the plugin, or when
+`PHAL.ovos-PHAL-plugin-system.enabled` is `false`. As an ordinary plugin it also handles
+`system.reboot`, `system.shutdown` and `system.factory.reset`. A factory reset does not need
+root to delete user data, logs and configuration.
 
 !!! warning "Opt-in, but once enabled, bus access is root access"
     AdminPHAL is opt-in (`"enabled": true`), but once enabled, an AdminPHAL plugin receives
@@ -112,14 +152,23 @@ nothing untrusted can reach the bus. That assumption breaks the moment you want 
 assistant from somewhere else: a phone, another room, a satellite device, a remote client. The
 supported way to do that is [HiveMind](hivemind-agents.md), not widening the bus itself.
 
-A HiveMind satellite (for example `hivemind-mic-satellite`) talks to `hivemind-core` over
-HiveMind's own authenticated, encrypted protocol, not the raw messagebus. `hivemind-core` is
+A [HiveMind satellite](satellites.md) (for example
+[`hivemind-mic-satellite`](https://github.com/JarbasHiveMind/hivemind-mic-satellite)) talks to
+[`hivemind-core`](https://github.com/JarbasHiveMind/HiveMind-core) over HiveMind's own
+authenticated, encrypted protocol, not the raw messagebus. `hivemind-core` is
 the only thing that needs to sit on a network boundary; the bus behind it stays local. This is
 what makes it safe to run a satellite from a network you don't otherwise fully control, and
 it is why binding the bus itself to `0.0.0.0`, or port-forwarding it, is never the right way
 to add remote access. See [Composable Deployments](composable-deployments.md) for how a
 satellite fits into a wider OVOS topology, and [Remote Agents with HiveMind](hivemind-agents.md)
-for the protocol itself.
+for the protocol itself. The
+[HiveMind community docs](https://jarbashivemind.github.io/HiveMind-community-docs/) describe
+the protocol, the satellites and the server.
+
+By default, `hivemind-core` listens on all interfaces, port 5678. Each client has its own
+access key and password. The server accepts a bus message from a client only when the message
+type is on the whitelist of that client. `hivemind-core allow-msg` adds a type to that
+whitelist.
 
 ---
 

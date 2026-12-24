@@ -3,7 +3,7 @@
 
 <!-- agent-hint
 covers: reusable coverage, audit, downstream and redistribution workflows
-source: OpenVoiceOS/gh-automations:.github/workflows/coverage.yml, OpenVoiceOS/gh-automations:.github/workflows/coverage-pages.yml, OpenVoiceOS/gh-automations:.github/workflows/pip-audit.yml, OpenVoiceOS/gh-automations:.github/workflows/downstream-check.yml, OpenVoiceOS/gh-automations:.github/workflows/redistribution-guard.yml
+source: OpenVoiceOS/gh-automations:.github/workflows/coverage.yml, OpenVoiceOS/gh-automations:scripts/docs_only.py, OpenVoiceOS/gh-automations:.github/workflows/coverage-pages.yml, OpenVoiceOS/gh-automations:.github/workflows/pip-audit.yml, OpenVoiceOS/gh-automations:.github/workflows/downstream-check.yml, OpenVoiceOS/gh-automations:.github/workflows/redistribution-guard.yml
 generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-coverage-security.md
 see: gh-automations-quality-workflows.md
@@ -12,7 +12,7 @@ see: gh-automations-quality-workflows.md
 !!! abstract "In a nutshell"
     These are the shared workflows for test coverage and dependency security: `coverage.yml`, the deprecated `coverage-pages.yml`, `pip-audit.yml`, `downstream-check.yml`, and `redistribution-guard.yml`. For lint, type-checking, docs presence, and Matrix notifications, see [Lint and Docs Workflows](gh-automations-lint-docs.md). For the PR-comment aggregation pattern and the shared Python scripts, see [PR Comment Pattern and Scripts](gh-automations-pr-comment-scripts.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 
-All reusable workflows are in `.github/workflows/` and are called via:
+All reusable workflows are in `.github/workflows/` of [OpenVoiceOS/gh-automations](https://github.com/OpenVoiceOS/gh-automations) and are called via:
 
 ```yaml
 uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
@@ -32,7 +32,7 @@ uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
 ---
 ## `coverage.yml`
 
-Runs `pytest --cov`, generates a coverage report, and posts it to the job summary. Uploads the XML as an artifact, and (on pull requests) posts a `Coverage` section in the shared OVOS PR Checks comment. Set `deploy_pages: true` to also push the HTML report to a `gh-pages` branch. This **replaces** the deprecated [`coverage-pages.yml`](#coverage-pagesyml-deprecated).
+Runs `pytest --cov`, generates a coverage report, and posts it to the job summary. Uploads the XML as an artifact, and (on pull requests) posts a `Coverage` section in the shared OVOS PR Checks comment. `deploy_pages: true` also runs a deploy step for a `gh-pages` branch. Read the `deploy_pages` note in [Behavior notes](#behavior-notes) before you set it, because the step removes the files of the branch and does not commit the report files. This workflow **replaces** the deprecated [`coverage-pages.yml`](#coverage-pagesyml-deprecated).
 
 **Source:** `.github/workflows/coverage.yml`
 
@@ -75,8 +75,8 @@ Runs `pytest --cov`, generates a coverage report, and posts it to the job summar
 
 | Job step | Description |
 |----------|-------------|
-| Checkout + scripts checkout | Checks out the calling repo and (on PR events) the gh-automations scripts |
-| Setup Python + Install Dependencies | Installs `pytest`, `pytest-cov`, `coverage[toml]`, `ovoscope`, and the package itself |
+| Checkout + scripts checkout | Checks out the calling repo and the gh-automations scripts, on every event |
+| Setup Python + Install Dependencies | Installs `pytest`, `pytest-cov`, `coverage[toml]`, and the package with its test extra: `test_extras`, then `test_extras_fallback`, then the bare package. It installs `install_extras` after that. It does not install `ovoscope`, so declare `ovoscope` in the test extra if your tests import it. |
 | Run Tests with Coverage | `pytest --cov --cov-report=xml --cov-report=json --cov-report=html --cov-report=term-missing`. `continue-on-error: true` so the PR comment posts even when tests fail. |
 | Extract Coverage Percentage | Reads `coverage.json` for `totals.percent_covered` |
 
@@ -103,7 +103,7 @@ on:
 
 permissions:
   pull-requests: write
-  contents: read
+  contents: write   # the coverage job requests it, also when deploy_pages is false
 
 jobs:
   coverage:
@@ -118,17 +118,17 @@ jobs:
 ### Behavior notes
 
 - `pr_comment` only fires on `pull_request` events, job summary is written for all events.
-
-
-- If all tests are skipped and `coverage.xml` is never generated, the PR comment will note that coverage data is unavailable rather than failing.
+- On a pull request that changes only documentation, the `coverage` job is skipped. No tests run, and there is no artifact and no PR comment section. Documentation means Markdown, reStructuredText and image files under `docs/`, plus the README and `*.md` files in the root. `CHANGELOG`, `LICENSE`, `COPYING` and `NOTICE` files in the root are not documentation.
+- With `deploy_pages: true`, the deploy step runs on every event that runs the job, pull requests included, when `htmlcov/index.html` exists. It removes the files of `gh_pages_branch` and copies `htmlcov/` onto the branch. `coverage` writes a `.gitignore` file with the pattern `*` in a fresh `htmlcov/`. The step copies that file too, so `git add -A` skips the report files. On a branch with files, the step commits and pushes only the removals. On a branch that does not exist, it pushes nothing. Do not point `gh_pages_branch` at a branch with files that you want to keep. To run the deploy step only on pushes, set `deploy_pages: ${{ github.event_name == 'push' }}` and add a `push` trigger.
+- If `coverage.json` is not generated, the PR comment says that coverage data is unavailable. The job still fails if pytest fails. It also fails if `min_coverage` is above 0, because the total then counts as 0.
 
 ---
 
 ## `coverage-pages.yml` *(deprecated)*
 
-> **Deprecated, use [`coverage.yml`](#coverageyml) with `deploy_pages: true` instead.** Kept for backward compatibility with existing callers. Scheduled for removal after 2027-01-01. New repos should not adopt it.
+> **Deprecated, use [`coverage.yml`](#coverageyml) with `deploy_pages: true` instead.** Kept for backward compatibility with existing callers. The header comment of the workflow file gives the removal date. Do not add a caller.
 
-Runs `pytest --cov` and deploys the HTML coverage report to GitHub Pages.
+Runs `pytest --cov` with an HTML report, then runs a deploy step for the `gh_pages_branch`. The deploy step does not commit the report files: see the `Publish report` row below.
 
 **Source:** `.github/workflows/coverage-pages.yml`
 
@@ -155,7 +155,8 @@ Runs `pytest --cov` and deploys the HTML coverage report to GitHub Pages.
 | Checkout | Checks out the calling repo |
 | Setup Python + Install Dependencies | Installs `pytest`, `pytest-cov`, `coverage[toml]`, `ovoscope`, and the package itself |
 | Run Tests with Coverage | `pytest --cov --cov-report=html:htmlcov`. `continue-on-error: true` so deployment proceeds even with test failures. |
-| Publish report | Checks out (or orphans) the `gh_pages_branch`, copies the generated `htmlcov/` onto it, and `git push`es the branch. |
+| Publish report | Checks out (or orphans) the `gh_pages_branch`, removes its files, copies the generated `htmlcov/` onto it, and `git push`es the branch when there is a staged change. The `.gitignore` file that `coverage` writes in a fresh `htmlcov/` makes `git add -A` skip the report files. See the `deploy_pages` note in [Behavior notes](#behavior-notes). |
+| Fail the job when the tests failed | Runs after the deployment and fails the job if the test suite did not pass. |
 
 ### Typical usage
 
@@ -183,14 +184,14 @@ jobs:
 1. Grant `contents: write` in the calling workflow (to push the branch).
 
 
-2. In repo settings, set GitHub Pages → Source to the **`gh-pages` branch** (the report is
-   pushed there, not deployed via the Pages-Actions pipeline).
+2. In repo settings, set GitHub Pages → Source to the **`gh-pages` branch** (the workflow uses
+   `git push` to that branch, not the Pages-Actions pipeline).
 
 ---
 
 ## `pip-audit.yml`
 
-Scans installed dependencies for known CVEs using [`pypa/gh-action-pip-audit`](https://github.com/pypa/gh-action-pip-audit). Optionally uploads a SARIF report to GitHub's Security tab.
+Installs the package, then scans the job's Python environment for known vulnerabilities with the [`pip-audit`](https://github.com/pypa/pip-audit) command line tool. A finding never fails the job. It gives a warning annotation, a row in a job summary table and, on pull requests, a PR comment section. Optionally uploads a SARIF report to GitHub's Security tab.
 
 **Source:** `.github/workflows/pip-audit.yml`
 
@@ -215,12 +216,19 @@ Scans installed dependencies for known CVEs using [`pypa/gh-action-pip-audit`](h
 
 ### Typical usage
 
+A called workflow cannot get more permissions than the caller grants. Grant each permission that the job requests.
+
 ```yaml
 name: Pip Audit
 on:
   push:
     branches: [dev, master]
   workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  security-events: write
 
 jobs:
   pip_audit:
@@ -234,7 +242,7 @@ jobs:
 
 ## `downstream-check.yml`
 
-Reports which packages in the ovos-releases alpha constraints depend on a given package. Uses `pipdeptree` and uploads the sorted report as a workflow artifact. The workflow does not commit the report to the repo (the `commit_branch` input below is deprecated and ignored).
+Reports which packages in the [ovos-releases](https://github.com/OpenVoiceOS/ovos-releases) alpha constraints ([release channels](release-channels.md)) depend on a given package. Uses `pipdeptree` and uploads the sorted report as a workflow artifact. The workflow does not commit the report to the repo (the `commit_branch` input below is deprecated and ignored).
 
 **Source:** `.github/workflows/downstream-check.yml`
 
@@ -267,6 +275,10 @@ on:
     - cron: "0 0 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   check_downstream:
     uses: OpenVoiceOS/gh-automations/.github/workflows/downstream-check.yml@dev
@@ -280,7 +292,7 @@ jobs:
 
 ## `redistribution-guard.yml`
 
-Fails a build when a built artifact carries a library whose licence exception holds only without redistribution. The default guard covers `libsoxr` and the `soxr` package. The job unpacks every wheel in the scanned paths and searches for the guarded shared libraries and package directories. It fails when it finds one, and when none of the scan paths exists. The failure text names the row in `docs/license-whitelist.md` of `OpenVoiceOS/gh-automations` that the guard protects.
+Fails a build when a built artifact carries a library whose license exception holds only without redistribution. The default guard covers `libsoxr` and the `soxr` package. The job unpacks every wheel in the scanned paths and searches for the guarded shared libraries and package directories. It fails when it finds one, and when none of the scan paths exists. The header comment of the workflow file gives the reason for the guard. LGPL-2.1 places conditions on a program that is distributed while it links the library. The license exception for `soxr` therefore holds only while no built artifact contains it. `docs/license-whitelist.md` in `OpenVoiceOS/gh-automations` has no row for `libsoxr`, although the `guarded_libraries` description and the failure text refer to one.
 
 **Source:** `.github/workflows/redistribution-guard.yml`
 
@@ -299,13 +311,29 @@ Fails a build when a built artifact carries a library whose licence exception ho
 
 ### Usage
 
+The guard runs as its own job on a fresh checkout. A build from another job reaches it only as an artifact, which `artifact_name` downloads into `dist/`. Build the wheel in one job, upload it, and pass the artifact name to the guard:
+
 ```yaml
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install uv && uv build --wheel
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
   redistribution-guard:
+    needs: build
     uses: OpenVoiceOS/gh-automations/.github/workflows/redistribution-guard.yml@dev
     with:
+      artifact_name: dist
       scan_paths: dist
-
 ```
 
 ---
