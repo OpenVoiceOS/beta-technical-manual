@@ -161,13 +161,13 @@ pip install ovos-utterance-plugin-cancel
 
 ### **OVOS Bidirectional Translation Plugin**
 
-* **Purpose**: Detects the language of the user's input and translates it to the assistant's primary language if necessary, enabling multilingual interactions.
+* **Purpose**: Translates the user's input to the assistant's primary language when the system does not handle the user's language. It reads the session language, and detects the language of the text only with `verify_lang`.
 
 
 * **Features**:
 
 
-    * Language detection and translation to primary language
+    * Translation to the primary language, with optional language detection
 
 
     * Optional translation of responses back to the user's language
@@ -185,7 +185,7 @@ pip install ovos-utterance-plugin-cancel
 * **Installation**:
 
 ```bash
-pip install ovos-bidirectional-translation-plugin
+pip install --pre -U ovos-bidirectional-translation-plugin
 
 ```
 
@@ -194,12 +194,13 @@ pip install ovos-bidirectional-translation-plugin
 ```jsonc
 "utterance_transformers": {
     "ovos-utterance-translation-plugin": {
-      "verify_lang": true,
-      "ignore_invalid_langs": true
+      "verify_lang": true
     }
 }
 
 ```
+
+This block alone does not make an English-only skill answer. [Bidirectional Translation](bidirectional-translation.md#set-it-up) has the full configuration.
 
 * **Source**: [GitHub Repository](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin)
 

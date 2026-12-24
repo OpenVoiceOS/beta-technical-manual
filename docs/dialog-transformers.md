@@ -139,7 +139,7 @@ pip install ovos-openai-plugin
 * **Installation**:
 
 ```bash
-pip install ovos-bidirectional-translation-plugin
+pip install --pre -U ovos-bidirectional-translation-plugin
 
 ```
 

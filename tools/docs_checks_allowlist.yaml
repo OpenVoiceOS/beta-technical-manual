@@ -20,8 +20,11 @@ python_imports:
   # Third-party SDKs. The pages use them as the client side of an example.
   # Adding them to the CI install set is a new third-party dependency, which
   # needs a maintainer's yes. The OVOS packages that the checked fences import
-  # come from tools/ci-requirements.txt, directly or as dependencies. The check
-  # does not read indented fences (#45).
+  # come from tools/ci-requirements.txt, directly or as dependencies.
+  - module: mycroft
+    reason: >
+      docs/migrating-from-mycroft.md shows mycroft-core skill code next to its
+      OVOS equivalent. mycroft-core is not part of the CI install set.
   - module: openai
     reason: >
       Provider SDK for the OpenAI-compatible client examples in

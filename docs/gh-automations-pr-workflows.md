@@ -10,7 +10,7 @@ see: gh-automations-overview.md
 -->
 
 !!! abstract "In a nutshell"
-    An index of the shared workflows that gate a pull request: build/install/test matrices, plugin (OPM) detection, license and repo-health checks, ovoscope skill tests, and the language-specific skill, locale, spec, intent-case, and TTS-intelligibility checks. Most post a section to the shared OVOS PR Checks comment (see the [PR Checks Comment Pattern](gh-automations-pr-comment-scripts.md#pr-checks-comment-pattern)). For version-bump and release workflows, see [Release Workflows](gh-automations-release-workflows.md). For lint, coverage, security scans, and notifications, see [Quality Workflows](gh-automations-quality-workflows.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
+    An index of the shared workflows that check a pull request: build/install/test matrices, plugin (OPM) detection, license and repo-health checks, ovoscope skill tests, and the language-specific skill, locale, spec, intent-case, and TTS-intelligibility checks. Most post a section to the shared OVOS PR Checks comment (see the [PR Checks Comment Pattern](gh-automations-pr-comment-scripts.md#pr-checks-comment-pattern)). For version-bump and release workflows, see [Release Workflows](gh-automations-release-workflows.md). For lint, coverage, security scans, and notifications, see [Quality Workflows](gh-automations-quality-workflows.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 
 All reusable workflows are in `.github/workflows/` and are called via:
 
@@ -22,7 +22,7 @@ uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
 > **Ref:** Always use `@dev`.
 
 The individual workflows are listed once, in the
-[Workflow Reference index](gh-automations-workflows.md). The PR-gate ones are
+[Workflow Reference index](gh-automations-workflows.md). The pull request ones are
 specified in detail on four topic pages:
 
 - [Build Checks](gh-automations-build-checks.md): `build-tests.yml`, `channel-compat.yml`, and the deprecated `python-support.yml`.
