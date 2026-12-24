@@ -1,5 +1,13 @@
 # Customizing Language Resources
 
+<!-- agent-hint
+covers: skill locale resource overrides, resolution precedence, language fallback, file formats, sound overrides, parser libraries
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/intents.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/language.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/resources.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/expansion.py, TigreGotico/linguatag:linguatag/_matching.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-utils:ovos_utils/file_utils.py, OpenVoiceOS/ovos-number-parser:ovos_number_parser/__init__.py, OpenVoiceOS/ovos-date-parser:ovos_date_parser/__init__.py, OpenVoiceOS/ovos-lang-parser:ovos_lang_parser/__init__.py, TigreGotico/numtag:docs/adding-a-language.md, TigreGotico/chronologia:docs/adding-a-language.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: resource-files.md
+-->
+
 !!! abstract "In a nutshell"
     Every skill ships small text files that say what phrases to listen for and what to say
     back. You can swap in your own versions of those files, to reword a
@@ -12,7 +20,8 @@
 OpenVoiceOS lets you override or extend a skill's **locale resources**, the plain-text files
 that tell the assistant what to listen for and what to say, without touching the skill's
 source code. This is how you localize responses, fix intent matching for your accent, reword
-a reply, or add a language a skill doesn't ship.
+a reply, or add a language a skill doesn't ship. To share a translation with all users, send it
+through OVOS Localize: see [the OVOS Localize tutorial](ovos-localize-tutorial.md).
 
 **New here?** A skill ships small text files grouped by language. You can drop your own copy
 of any one of those files into a user folder, and OVOS loads yours instead of the skill's.
@@ -25,7 +34,7 @@ You only override the files you care about. Everything else falls back to the sk
 
 ## Resource Roles
 
-Per OVOS-INTENT-2, every resource is identified by a **(role, base name)** pair, where the role is the file **extension**. There are five roles:
+Per OVOS-INTENT-2, every resource is identified by a **(role, base name)** pair, where the role is the file **extension**. There are seven roles:
 
 | Role | Extension | Slots? | Purpose |
 |------|-----------|--------|---------|
@@ -33,7 +42,9 @@ Per OVOS-INTENT-2, every resource is identified by a **(role, base name)** pair,
 | Dialog | `.dialog` | yes (slot-bearing) | Phrases the assistant speaks back (TTS output). Slots are filled by the skill before speaking. |
 | Entity | `.entity` | no (slot-free) | Example values that can fill a named slot. |
 | Vocabulary | `.voc` | no (slot-free) | A named set of localized phrasings. |
-| Blacklist | `.blacklist` | no (slot-free) | Words that suppress an intent. |
+| Blacklist | `.blacklist` | no (slot-free) | Phrases that suppress an intent, or values that must not fill a slot. |
+| Required keywords | `.required` | no (slot-free) | Keywords of which at least one must occur for the paired intent to match. |
+| Prompt | `.prompt` | no (whole file) | A language-model prompt with `{{name}}` substitution. It is not a template file. |
 
 Two files may share a base name only if their roles differ (`confirm.intent` and `confirm.dialog` are distinct resources). Two files with the **same** extension must not share a base name anywhere in one language's directory tree.
 
@@ -71,16 +82,26 @@ resolves it in this order (**first match wins**):
 
 1. **User overrides**: `<xdg_data>/resources/<skill_id>/` (see [Where the user override folder lives](#where-the-user-override-folder-lives))
 2. **Skill resources**: the skill's own bundled `locale/<lang>/`
-3. **Core resources**: fallback files shipped by the framework (e.g. `ovos-workshop`)
+3. **Core resources**: fallback files shipped by the framework (for example [`ovos-workshop`](https://github.com/OpenVoiceOS/ovos-workshop)). `speak_dialog` does not read this tier. It renders `.dialog` files from the user folders and the skill folders only.
 
 Overrides apply at **whole-file granularity**: an override file replaces the corresponding
 lower-precedence file entirely. You do **not** merge line-by-line. A user `.dialog` file
-replaces only the skill's dialog of the same name. Each override applies only to the language
-of the folder that holds it.
+replaces only the skill's dialog of the same name.
 
-The user-override tier honors `.dialog` files,
-the same as `.intent`, `.voc`, `.entity`, `.rx` (regex), and the other resource roles. The
-override only takes effect if the user directory already exists when the skill loads.
+An override folder also serves close regional variants. A folder `en-US` applies to `en-GB`
+when you have no `en-GB` override folder. It then takes precedence over the skill's own `en-GB`
+file. To keep a variant unchanged, put its own copy of the file in the folder for that variant.
+
+The user-override tier applies to `.dialog`, `.intent`, `.voc`, `.entity`, `.blacklist`,
+`.required` and `.rx` (regex) files. `.entity` files have one limit, described in
+[How to Override](#how-to-override). The override only takes effect if the user directory
+already exists when the skill loads.
+
+!!! warning "Alpha channel only"
+    The override behavior on this page needs `ovos-workshop` 9.10.6a1 or later
+    (`pip install --pre ovos-workshop`). The stable `ovos-workshop` 8.0.0 searches the whole
+    `<skill_id>` override folder for a file name, in every language. Its `speak_dialog` does not
+    read `.dialog` files from that folder.
 
 ### Where the user override folder lives
 
@@ -90,7 +111,7 @@ type, the loader takes the first language folder that matches in each of these r
 order (**first match wins**):
 
 1. `<skill_id>/locale/<lang>/` (the OVOS-INTENT-2 §2.1 layout)
-2. `<skill_id>/<subdir>/<lang>/`, where `<subdir>` is the legacy folder of the resource type (`vocab`, `dialog`, `regex` or `gui`)
+2. `<skill_id>/<subdir>/<lang>/`, where `<subdir>` is the legacy folder of the resource type (`vocab`, `dialog` or `regex`)
 3. `<skill_id>/<lang>/`
 
 A typical override file path is:
@@ -103,27 +124,53 @@ A typical override file path is:
 
 1. **Find the skill ID**, e.g. `ovos-skill-weather.openvoiceos`.
 2. **Create the folder**: `~/.local/share/mycroft/resources/<skill_id>/locale/<lang>/`. The loader also reads `~/.local/share/mycroft/resources/<skill_id>/<lang>/`, at a lower precedence.
-3. **Copy and edit**: copy the `.dialog`, `.intent`, `.voc`, `.entity`, or `.blacklist` file you want to change from the skill's source into that folder and edit it.
+3. **Copy and edit**: copy the `.dialog`, `.intent`, `.voc`, `.entity`, `.blacklist`, or `.required` file you want to change from the skill's source into that folder and edit it.
 4. **Restart** `ovos-core` to pick up the change.
 
+!!! warning "Entity files"
+    A user copy of a `.entity` file that the skill ships has no effect by default. OVOS registers
+    the `.entity` files from the skill's own language folder. OVOS registers your copy when the
+    skill calls `register_entity_file()` for that file, or when the skill ships no folder that
+    matches the language.
+
+!!! note "A language that you add"
+    Make sure that the language is the `lang` of your `mycroft.conf`, or is in `secondary_langs`.
+    A skill registers intents and vocabulary only for these languages.
+
+    ```json
+    {
+      "secondary_langs": ["eu-ES"]
+    }
+    ```
+
 !!! tip "Partial overrides"
-    Only place the specific files you want to change. The loader falls back to the skill (and then core) resources for everything you didn't override.
+    Only place the specific files you want to change. The loader uses the skill's own files for everything you didn't override.
 
 ### Language fallback
 
-If the requested language has no directory, the loader prefers an exact match but **may** fall
-back to the nearest available language. OVOS resolves this through `ovos-spec-tools`' language-matching helpers (`lang_matches`/`lang_distance`, built on `langcodes`) and
-treats a distance of `10` or less as a usable regional match (the bound is inclusive —
-`10` is exactly the distance of a language against its macrolanguage tag), e.g. `en-au`
-resolving to `en-us`.
+The loader prefers an exact language directory. If there is none, it **may** fall back to the
+nearest available language. OVOS resolves this through the language-matching
+helpers of [`ovos-spec-tools`](https://github.com/OpenVoiceOS/ovos-spec-tools)
+(`lang_matches`/`lang_distance`, which come from
+[`linguatag`](https://github.com/TigreGotico/linguatag)) and treats a distance of `10` or less
+as a usable regional match (the bound is inclusive), e.g. `en-au` resolving to `en-us`.
 Per the spec this fallback is an implementation choice, not a guarantee. Ship the exact
 language directory you need.
+
+The selection applies to the whole folder, not to each file. If the language is `en-AU` and
+the skill has `locale/en-AU/`, the loader does not use a skill file that exists only in
+`locale/en-US/`.
+
+!!! warning "Alpha channel only"
+    The `linguatag` distance rule needs the alpha `ovos-workshop` (`pip install --pre ovos-workshop`). The stable
+    `ovos-workshop` 8.0.0 measures the distance with `langcodes` and accepts only a distance
+    below `10`.
 
 ---
 
 ## File Format Basics
 
-All five roles are line-oriented UTF-8 text (OVOS-INTENT-2 §3):
+Six roles (all except `.prompt`) are line-oriented UTF-8 text (OVOS-INTENT-2 §3):
 
 - one template per line;
 - blank lines and lines beginning with `#` (comments) are skipped;
@@ -131,7 +178,7 @@ All five roles are line-oriented UTF-8 text (OVOS-INTENT-2 §3):
 
 Slot-bearing files (`.intent`, `.dialog`) use the OVOS-INTENT-1 sentence-template grammar:
 expansion `(a|b)`, optional `[x]`, and named slots `{name}`. Slot-free files (`.entity`,
-`.voc`, `.blacklist`) use expansion only, with no `{slots}`.
+`.voc`, `.blacklist`, `.required`) use expansion only, with no `{slots}`.
 
 ```text
 # turn_on.intent  (slot-bearing)
@@ -139,10 +186,17 @@ turn on (the|) {device}
 (switch|power) on {device}
 ```
 
-Two slots must never sit next to each other with nothing between them: `{r} {g} {b}` raises
-`MalformedTemplate` at registration because there is no way to tell where one slot's match
-ends and the next begins. Put a literal word between them instead, for example
-`{r} and {g} and {b}`.
+In an `.intent` file, two slots must not be next to each other with nothing between them.
+There is no way to tell where the first value ends. OVOS skips such a line (for example
+`{r} {g} {b}`) and logs `Skipping malformed template line`. If no line is left for a language,
+the intent is not registered for that language. Put a literal word between the slots, for
+example `{r} and {g} and {b}`. A `.dialog` file may have adjacent slots.
+
+!!! warning "Alpha channel only"
+    The check of `.intent` lines and the `.blacklist` and `.required` files need the alpha
+    `ovos-workshop` (`pip install --pre ovos-workshop`). The stable `ovos-workshop` 8.0.0 sends
+    the lines of an `.intent` file to the intent engine without this check, and it does not read
+    `.blacklist` or `.required` files.
 
 ```text
 # thing.voc  (slot-free)
@@ -154,11 +208,24 @@ lamp
 
 ## System-wide Resource Overrides
 
-Some core, non-skill resources (sounds, common error/boot dialogs) are resolved by the
-framework outside the per-skill scheme above. Custom `.wav` sounds and core `.dialog` files
-placed in the framework's resource locations let you change the assistant's "personality".
-These paths are framework-defined. Only the `locale/<lang>/` layout beneath a resource root
-is normative.
+Sounds are not skill resources. Set them in the `sounds` section of `mycroft.conf`, with the
+full path of your file:
+
+```json
+{
+  "sounds": {
+    "start_listening": "/home/ovos/sounds/listen.wav"
+  }
+}
+```
+
+A replacement file in a resource folder such as `~/.mycroft/snd/` does not replace a sound that
+[`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio) ships, because `ovos-audio` uses its
+own file first for a `snd/...` value. See [Audio Service](audio-service.md#audio-feedback-cues-earcons)
+for the keys.
+
+The dialogs that `ovos-workshop` ships (for example `skill_error.dialog`) are overridden per
+skill, in `<xdg_data>/resources/<skill_id>/locale/<lang>/`.
 
 ---
 
@@ -166,16 +233,24 @@ is normative.
 
 The technical parsers for numbers, dates, and spoken language names are separate libraries, not skill resources:
 
-- **Language names**: `ovos-lang-parser` maps BCP-47 codes to spoken names.
-- **Numbers**: [`ovos-number-parser`](https://github.com/OpenVoiceOS/ovos-number-parser) (e.g. if "22nd" doesn't parse in your language).
-- **Dates**: [`ovos-date-parser`](https://github.com/OpenVoiceOS/ovos-date-parser).
+- **Numbers**: [`numtag`](https://github.com/TigreGotico/numtag), for example if "22nd" is not read in your language. See [adding a language to numtag](https://github.com/TigreGotico/numtag/blob/dev/docs/adding-a-language.md).
+- **Dates**: [`chronologia`](https://github.com/TigreGotico/chronologia). See [adding a language to chronologia](https://github.com/TigreGotico/chronologia/blob/dev/docs/adding-a-language.md).
+- **Language names**: [`ovos-lang-parser`](https://github.com/OpenVoiceOS/ovos-lang-parser) maps spoken names to BCP-47 codes and codes to names. See [Language Parser](lang-parser.md).
 
 These are rule-driven per language. Contribute fixes upstream to the respective repository so
 every install benefits. Local edits to an installed package do not persist across upgrades.
-On the `dev` branches, `extract_number` reads through `numtag`, and `extract_datetime` reads
-through `chronologia` for each language in `CHRONOLOGIA_LOCALES`. To add or correct how such a
-language is read, change that library. Spoken output can come from the same two libraries or
-from a writer module in the parser repository, for example `numbers_nl.py` or `dates_he.py`.
+
+!!! warning "Alpha channel only"
+    [`ovos-number-parser`](number-parser.md) reads numbers through `numtag` for each language
+    that `numtag` reads. [`ovos-date-parser`](date-parser.md) reads dates through `chronologia`
+    for each language in `CHRONOLOGIA_LOCALES`. The stable releases of the two parsers do not
+    use these libraries. Install with `pip install --pre ovos-number-parser ovos-date-parser`.
+
+    In these alpha releases, spoken output can come from `numtag`, from `chronologia`, or from a
+    writer module in a parser repository, for example `numbers_nl.py` or `dates_he.py`. For a
+    language with no module and no `numtag` writer, `pronounce_number` and `pronounce_ordinal`
+    fall back to `unicode-rbnf`.
+
 See [Adding a New Language](lang-support.md#adding-a-new-language) for the full path from a
 missing language to a released one.
 
