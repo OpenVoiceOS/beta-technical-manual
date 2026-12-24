@@ -754,6 +754,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#update-or-uninstall" class="md-nav__link">
+    <span class="md-ellipsis">
+      Update or uninstall
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#non-interactive-scenario-install" class="md-nav__link">
     <span class="md-ellipsis">
       Non-interactive (scenario) install
@@ -1642,6 +1651,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#update-or-uninstall" class="md-nav__link">
+    <span class="md-ellipsis">
+      Update or uninstall
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#non-interactive-scenario-install" class="md-nav__link">
     <span class="md-ellipsis">
       Non-interactive (scenario) install
@@ -1678,7 +1696,15 @@
 
 
 <h1 id="how-to-install-open-voice-os-with-the-ovos-installer">How to Install Open Voice OS with the <code>ovos-installer</code><a class="headerlink" href="#how-to-install-open-voice-os-with-the-ovos-installer" title="Permanent link">&para;</a></h1>
-<p>This is the quick-start guide for installing Open Voice OS (OVOS) using the official <code>ovos-installer</code>. This guide covers <strong>Raspberry Pi</strong> and <strong>desktop/server</strong> Linux environments. The steps are mostly the same on a headless Raspberry Pi and on a laptop. Only the way you connect to the device differs.</p>
+<!-- agent-hint
+covers: The web wizard, the ovos-installer TUI and scenario installs, updates and uninstalls, post-install tuning and installer troubleshooting.
+source: OpenVoiceOS/ovos-installer:installer.sh, OpenVoiceOS/ovos-installer:setup.sh, OpenVoiceOS/ovos-installer:utils/scenario.sh, OpenVoiceOS/ovos-installer:utils/common.sh, OpenVoiceOS/ovos-installer:ansible/roles/ovos_config/tasks/install.yml, OpenVoiceOS/ovos-config:ovos_config/__main__.py, JarbasHiveMind/hivemind-core:hivemind_core/scripts.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovos-installer-scenarios.md
+-->
+
+<p>This is the quick-start guide for installing Open Voice OS (OVOS) using the official <a href="https://github.com/OpenVoiceOS/ovos-installer"><code>ovos-installer</code></a>. This guide covers <strong>Raspberry Pi</strong> and <strong>desktop/server</strong> Linux environments. The steps are mostly the same on a headless Raspberry Pi and on a laptop. Only the way you connect to the device differs.</p>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>This is the guided way to get OVOS onto your machine. You run a single command. Then a
@@ -1709,11 +1735,12 @@ you're unsure about either prompt, declining is always safe. Nothing else about 
 depends on them.</p>
 <p><strong>Looking for a no-terminal option?</strong> The <strong><a href="../install-raspovos/">raspOVOS</a></strong> image is the
 flash-and-boot alternative: no terminal, no SSH. Its <strong>stable</strong> images get
-no updates (the DEV builds on its
-<a href="https://github.com/OpenVoiceOS/raspOVOS/releases">releases page</a> are untested
-work-in-progress toward a refreshed image), so check status before choosing it. This
-installer is the supported route, and the recommended path on the Pi and
-everywhere else.</p>
+no updates, so check status before choosing it. The DEV builds on its
+<a href="https://github.com/OpenVoiceOS/raspOVOS/releases">releases page</a> are work in
+progress toward a refreshed image. The build workflow publishes a DEV build only after
+automated smoke tests, but the older DEV builds on that page did not have these tests. No
+DEV build gets the hardware checklist. This installer is the supported route, and the
+recommended path on the Pi and everywhere else.</p>
 <p><strong>This runs in a terminal, not an app.</strong> There's no phone app. You type commands into a
 terminal, usually over SSH into a headless device. The <a href="#set-up-from-the-web-wizard">web setup wizard</a>
 prepares the command for you, but you still paste it into the device's terminal. If you've
@@ -1726,7 +1753,8 @@ setups might need some manual intervention.</p>
 </div>
 <hr />
 <h2 id="set-up-from-the-web-wizard">Set up from the web wizard<a class="headerlink" href="#set-up-from-the-web-wizard" title="Permanent link">&para;</a></h2>
-<p><a href="https://start.openvoiceos.org/">start.openvoiceos.org</a> is a web page that prepares the
+<p><a href="https://start.openvoiceos.org/">start.openvoiceos.org</a> is a web page
+(<a href="https://github.com/OpenVoiceOS/ovos-start">source</a>) that prepares the
 installer for you. Use it from any browser, for example on your laptop.</p>
 <ol>
 <li>Open <a href="https://start.openvoiceos.org/">start.openvoiceos.org</a>.</li>
@@ -1772,6 +1800,19 @@ instead and work at its own terminal.</p>
 <p>Install <code>git</code> and <code>curl</code>. These are required to run the installer:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>git<span class="w"> </span>curl
 </span></code></pre></div>
+<p>The installer needs <code>git</code>, <code>curl</code>, <code>sudo</code>, and Bash 4 or later. The <code>apt</code> commands above are
+for Debian, Ubuntu, Raspberry Pi OS and their derivatives. On Fedora, the Enterprise Linux
+family, openSUSE or Arch, use your package manager. See
+<a href="https://github.com/OpenVoiceOS/ovos-installer/blob/main/docs/supported-systems.md">supported systems</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>On macOS, the installer supports only the <code>virtualenv</code> method and the <code>alpha</code> channel.
+macOS needs Apple Silicon and macOS 15 or later. It also needs
+<a href="https://brew.sh/">Homebrew</a>, Bash from Homebrew (<code>brew install bash</code>), the Xcode Command
+Line Tools (<code>xcode-select --install</code>), and microphone permission for your terminal. In a
+scenario file, set <code>raspberry_pi_tuning: false</code>. See
+<a href="https://github.com/OpenVoiceOS/ovos-installer/blob/main/docs/macos.md">the installer on macOS</a>.</p>
+</div>
 <hr />
 <h3 id="4-run-the-ovos-installer">4. Run the OVOS Installer<a class="headerlink" href="#4-run-the-ovos-installer" title="Permanent link">&para;</a></h3>
 <p>Start the installation:</p>
@@ -1780,17 +1821,20 @@ can read it yourself first at
 <a href="https://raw.githubusercontent.com/OpenVoiceOS/ovos-installer/main/installer.sh">raw.githubusercontent.com/OpenVoiceOS/ovos-installer/main/installer.sh</a>
 before running it. Two ways to run it are shown below. <strong>Do one or the other, not both.
 They install the same thing.</strong></p>
-<p>To read the script before it runs, download it first and execute the copy you reviewed:</p>
+<p><code>installer.sh</code> is a small bootstrap script. It deletes any <code>~/ovos-installer</code> folder that is
+there, and clones the <code>main</code> branch of <code>ovos-installer</code> into that folder. Then it runs
+<code>setup.sh</code> from the clone as root. To review the code that runs, read the
+<a href="https://github.com/OpenVoiceOS/ovos-installer">repository</a> too, not only <code>installer.sh</code>.
+To read the bootstrap script before it runs, download it first:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-installer/main/installer.sh<span class="w"> </span>-o<span class="w"> </span>installer.sh
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>less<span class="w"> </span>installer.sh
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>sudo<span class="w"> </span>sh<span class="w"> </span>installer.sh
 </span></code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Piping straight to root, without reading it first</p>
-<p>The one-liner below runs as <strong>root</strong> and executes whatever the <code>main</code> branch of
-<code>ovos-installer</code> holds. It is not pinned to a release, and you never see the
-script before it runs with root privileges. Prefer the download-then-inspect version above
-unless you're already comfortable with that trade-off.</p>
+<p>The one-liner below runs as <strong>root</strong>. Both methods run whatever the <code>main</code> branch of
+<code>ovos-installer</code> holds at that moment: it is not pinned to a release. Only the download
+method lets you read the bootstrap script first.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>sudo<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-installer/main/installer.sh<span class="k">)</span><span class="s2">&quot;</span>
 </span></code></pre></div>
 </div>
@@ -1812,16 +1856,19 @@ unless you're already comfortable with that trade-off.</p>
 <p>This can take anywhere from <strong>5 to 20 minutes</strong>, depending on your hardware, internet speed, and storage performance. The installer screens follow.</p>
 <hr />
 <h2 id="the-installer-wizard">The Installer Wizard<a class="headerlink" href="#the-installer-wizard" title="Permanent link">&para;</a></h2>
-<p>The wizard walks you through language, installation method,
-<a href="../release-channels/">release channel</a>, profile,
-feature selection, Raspberry Pi tuning, a summary, and two telemetry prompts, before it
-starts installing. For a screen-by-screen walkthrough of each of those prompts, with
+<p>The wizard asks for your language, then shows a welcome screen and a summary of your system.
+It then asks for the installation method, the <a href="../release-channels/">release channel</a> and the
+profile. Then come feature selection (or HiveMind connection settings for a satellite),
+speech engine, Raspberry Pi tuning, a summary, and two telemetry prompts, before it starts
+installing. Some screens appear only when they apply to your device and choices. When OVOS is
+already installed, the wizard first asks whether to uninstall or update it. For a
+screen-by-screen walkthrough of each of those prompts, with
 screenshots, see <a href="../ovos-installer-scenarios/">The <code>ovos-installer</code> Wizard, Screen by Screen</a>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Scripting this instead?</p>
-<p>Everything the wizard asks can be answered up front in a
-<a href="#non-interactive-scenario-install">scenario file</a>, so the installer runs
-with no prompts at all. Useful for fleets or CI.</p>
+<p>A <a href="#non-interactive-scenario-install">scenario file</a> gives the main wizard answers up
+front, so the installer shows no wizard screen. It has no key for the language, for
+overclocking, or for the Home Assistant address and token. Useful for fleets or CI.</p>
 </div>
 <hr />
 <h2 id="installation-complete">Installation Complete!<a class="headerlink" href="#installation-complete" title="Permanent link">&para;</a></h2>
@@ -1831,12 +1878,14 @@ with no prompts at all. Useful for fleets or CI.</p>
 <p>"What's the weather?"</p>
 </li>
 <li>
-<p>"Tell me a joke."</p>
+<p>"What time is it?"</p>
 </li>
 <li>
 <p>"Set a timer for 5 minutes."</p>
 </li>
 </ul>
+<p>The joke skill is one of the extra skills. To use "Tell me a joke", turn on <code>extra-skills</code> in
+the installer.</p>
 <p><img alt="Final &quot;installation has been successfully completed&quot; screen with example wake-word commands to try and the path to the installed mycroft.conf" src="https://gist.github.com/user-attachments/assets/acbc71ed-46aa-4084-8f4c-82c6a2a19d49" /></p>
 <div class="admonition tip">
 <p class="admonition-title">Say the wake word first</p>
@@ -1864,26 +1913,72 @@ line.</p>
 <hr />
 <h2 id="post-install-tuning">Post-install tuning<a class="headerlink" href="#post-install-tuning" title="Permanent link">&para;</a></h2>
 <p>The installer picks sensible defaults, but the best speech plugins vary by language and hardware. After the initial install, review the selected plugins and run <code>ovos-config autoconfigure --help</code> to see the language-aware reconfiguration options. Note that the default STT/TTS plugins talk to public community-run servers rather than running locally, unless you chose <code>local</code> on the <a href="../ovos-installer-scenarios/#speech-if-applicable">Speech</a> screen. See <a href="../privacy-security/#network-surface-of-a-default-install">Privacy &amp; Security</a> for exactly what that means and how to switch to an offline or self-hosted plugin.</p>
-<p>The recording below shows this post-install tuning step in action: the operator runs
-<code>ovos-config autoconfigure</code> in a terminal, the tool prints the recommended STT/TTS plugins
-for the configured language, and the operator confirms to write them into <code>mycroft.conf</code>.</p>
+<p>The recording below shows this step: the operator runs <code>ovos-config autoconfigure</code> in a
+terminal. The command needs a language, for example
+<code>ovos-config autoconfigure -l en-us --online --female</code>. It does not ask for confirmation. It
+writes the speech settings into <code>~/.config/mycroft/mycroft.conf</code> at once and prints the
+result. It does not install plugins. If it reports a missing plugin, install it in the OVOS
+virtualenv, then restart OVOS. See <a href="../config/#autoconfigure"><code>ovos-config</code></a> for all options.</p>
 <p><a href="https://asciinema.org/a/710295"><img alt="Terminal recording of the ovos-config autoconfigure run described above" src="https://asciinema.org/a/710295.svg" /></a></p>
+<div class="admonition warning">
+<p class="admonition-title">A second run of the installer rewrites mycroft.conf</p>
+<p>When you run the installer again, for example to update, it generates <code>mycroft.conf</code>
+again. Most of your own changes are lost, including the result of
+<code>ovos-config autoconfigure</code>. The installer keeps a few values, such as the <code>logs</code> section
+of a <code>virtualenv</code> install. On a <code>local</code> speech install, it selects the speech plugins and
+models again, and it can replace or remove your <code>stt</code> and <code>tts</code> sections. An update also
+removes the <code>open_data</code> entry of usage telemetry. The installer saves a timestamped backup
+copy next to the file. Before you update, back up <code>~/.config/mycroft/mycroft.conf</code>
+(<code>~/ovos/config/mycroft.conf</code> for a <code>containers</code> install). Then copy your settings back.</p>
+</div>
+<hr />
+<h2 id="update-or-uninstall">Update or uninstall<a class="headerlink" href="#update-or-uninstall" title="Permanent link">&para;</a></h2>
+<p>Run the installer again on the same device. It detects the install and first asks whether to
+uninstall. To update, answer <strong>No</strong>, then answer <strong>Yes</strong> to the update question. To uninstall a
+<code>virtualenv</code> install, answer <strong>Yes</strong> to the first question. To uninstall a <code>containers</code> install,
+use a <a href="#non-interactive-scenario-install">scenario file</a> with <code>uninstall: true</code> and
+<code>method: containers</code>, such as
+<a href="https://github.com/OpenVoiceOS/ovos-installer/blob/main/scenarios/scenario-uninstall.yml"><code>scenario-uninstall.yml</code></a>.
+The <strong>Yes</strong> answer on the uninstall screen does not remove the containers.</p>
+<p>You can also pass the uninstall option to the downloaded script:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>sudo<span class="w"> </span>sh<span class="w"> </span>installer.sh<span class="w"> </span>--uninstall
+</span></code></pre></div>
+<p>The installer then preselects <strong>Yes</strong> on the uninstall screen. With this option, the installer
+cannot update. If you answer <strong>No</strong> to the uninstall question and <strong>Yes</strong> to the update question,
+it shows the other screens and then removes OVOS. To keep the install, answer <strong>No</strong> to both
+questions, or leave the installer from the language screen.</p>
+<p>The uninstall deletes your configuration. Do not rely on the installer to keep a copy. Before
+you uninstall, copy the folders that you want to keep to a safe place:</p>
+<ul>
+<li><code>virtualenv</code> install: <code>~/.config/mycroft</code>, <code>~/.config/ovos_persona</code> and
+  <code>~/.local/share/mycroft</code>. With the <code>listener</code> or <code>server</code> profile, also copy
+  <code>~/.config/hivemind-core</code> (the <code>hivemind-core</code> configuration), <code>~/.local/share/hivemind-core</code>
+  (its client database) and <code>~/.config/hivemind</code> (its identity keys, which the satellites
+  trust). With the <code>satellite</code> profile, also copy <code>~/.config/hivemind</code>, which holds the identity,
+  the access key and the password of the satellite.</li>
+<li><code>containers</code> install: <code>~/ovos</code>, and <code>~/hivemind</code> if it exists.</li>
+</ul>
+<p>See <a href="../backup-restore/">Backup and Restore</a>.</p>
+<p>An update rewrites <code>mycroft.conf</code>, so back up your own settings first. If
+<code>~/.config/ovos-installer/scenario.yaml</code> exists, the installer follows that file and does not
+ask whether to uninstall or update. With <code>--uninstall</code>, it uninstalls even when the file says
+<code>uninstall: false</code>.</p>
 <hr />
 <h2 id="non-interactive-scenario-install">Non-interactive (scenario) install<a class="headerlink" href="#non-interactive-scenario-install" title="Permanent link">&para;</a></h2>
 <p>For scripting or fleet deployment, the installer can run without the TUI by reading a
 scenario file from <code>~/.config/ovos-installer/scenario.yaml</code>. Example (Docker
 containers on a Raspberry Pi with default skills):</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nn">---</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nt">uninstall</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">containers</span><span class="w">       </span><span class="c1"># or &quot;virtualenv&quot;</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="nt">channel</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">testing</span><span class="w">         </span><span class="c1"># or &quot;alpha&quot;</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="nt">profile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ovos</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nt">features</span><span class="p">:</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span><span class="nt">skills</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span><span class="nt">extra_skills</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="nt">raspberry_pi_tuning</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="nt">share_telemetry</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">        </span><span class="c1"># one-time install report, see Privacy &amp; Security</span>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="nt">share_usage_telemetry</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">  </span><span class="c1"># ongoing intent-matching reports, kept separate on purpose</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nn">---</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nt">uninstall</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">containers</span><span class="w">       </span><span class="c1"># or &quot;virtualenv&quot;</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="nt">channel</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">testing</span><span class="w">         </span><span class="c1"># or &quot;alpha&quot;</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="nt">profile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ovos</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="nt">features</span><span class="p">:</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">  </span><span class="nt">skills</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">  </span><span class="nt">extra_skills</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="nt">raspberry_pi_tuning</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="nt">share_telemetry</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">        </span><span class="c1"># one-time install report, see Privacy &amp; Security</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="nt">share_usage_telemetry</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">  </span><span class="c1"># ongoing intent-matching reports, kept separate on purpose</span>
 </span></code></pre></div>
 <p>Key options:</p>
 <table>
@@ -1908,15 +2003,19 @@ containers on a Raspberry Pi with default skills):</p>
 </tr>
 <tr>
 <td><code>profile</code></td>
-<td>Installation profile (e.g. <code>ovos</code>)</td>
+<td><code>ovos</code>, <code>satellite</code>, <code>listener</code>, or <code>server</code></td>
 </tr>
 <tr>
 <td><code>features.*</code></td>
-<td>Per-feature toggles (e.g. <code>skills</code>, <code>extra_skills</code>, <code>llm</code>)</td>
+<td><code>skills</code>, <code>extra_skills</code>, <code>llm</code>, <code>homeassistant</code>, or <code>gui</code>. <code>gui</code> applies only to a <code>virtualenv</code> install on a Mark II or DevKit with Debian Trixie</td>
+</tr>
+<tr>
+<td><code>hardware</code></td>
+<td>Optional. <code>generic</code>, <code>mark2</code>, or <code>devkit</code>. A scenario install does not use the automatic Mark II or DevKit detection. It sets up that hardware when this key, or a choice that an earlier interactive run saved, names it. <code>mark2</code> and <code>devkit</code> apply only on a Raspberry Pi 4. See <a href="../mark2/">Mark 2 Hardware</a></td>
 </tr>
 <tr>
 <td><code>raspberry_pi_tuning</code></td>
-<td>Enable Raspberry Pi performance tuning (includes an overclock prompt)</td>
+<td>Enable Raspberry Pi performance tuning. A scenario install shows no overclock prompt and, by default, does not overclock. On a Pi, a <code>virtualenv</code> install with tuning uses system units</td>
 </tr>
 <tr>
 <td><code>share_telemetry</code></td>
@@ -1934,56 +2033,94 @@ containers on a Raspberry Pi with default skills):</p>
 </table>
 <p>All of <code>uninstall</code>, <code>method</code>, <code>channel</code>, <code>profile</code>, <code>features</code>, <code>raspberry_pi_tuning</code>,
 <code>share_telemetry</code>, and <code>share_usage_telemetry</code> are <strong>required</strong>. The installer
-refuses an incomplete scenario file.</p>
+refuses an incomplete scenario file. It also stops on a key that it does not know.</p>
 <p>Ready-made example scenarios live in the
 <a href="https://github.com/OpenVoiceOS/ovos-installer/tree/main/scenarios"><code>scenarios/</code></a>
 directory of the repository.</p>
 <blockquote>
 <p>💡 <strong>LLM and Home Assistant features.</strong> Setting <code>features.llm: true</code> enables the OVOS
-Persona LLM fallback and requires the <code>llm.api_url</code>, <code>llm.key</code>, <code>llm.model</code>, and
-<code>llm.persona</code> keys (an OpenAI-compatible endpoint). Three optional tuning keys,
-<code>llm.max_tokens</code>, <code>llm.temperature</code>, and <code>llm.top_p</code>, are also accepted. A Home Assistant
-feature also exists, but has no <code>homeassistant.*</code> scenario keys: set
-<code>features.homeassistant: true</code> AND export the environment variables
-<code>HOMEASSISTANT_URL</code> and <code>HOMEASSISTANT_API_KEY</code> before running the installer.
-If either variable is empty, the installer silently skips the Home Assistant
-skill entirely, even with <code>features.homeassistant: true</code> set. <strong>macOS</strong> is supported with <code>launchd</code> service management, but only with the
-<code>virtualenv</code> method and the <code>alpha</code> channel.</p>
-<p>💡 <strong>Satellite profile.</strong> Deploying <code>profile: satellite</code> non-interactively requires a
-<code>hivemind:</code> block giving the connection details to the OVOS core it pairs with:
-<code>hivemind.host</code>, <code>hivemind.port</code>, <code>hivemind.key</code>, and <code>hivemind.password</code>:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">profile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">satellite</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nt">hivemind</span><span class="p">:</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">192.168.100.50</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5678</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">  </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">95b774f1e85c2ea8e8a80ac2c5d09c6b</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">  </span><span class="nt">password</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">255203b3c8a7e59de1d60441a55d4f48</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="nt">features</span><span class="p">:</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">  </span><span class="nt">skills</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">  </span><span class="nt">extra_skills</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+Persona LLM fallback and requires the <code>llm.api_url</code>, <code>llm.key</code>, and <code>llm.model</code> keys
+(an OpenAI-compatible endpoint). <code>llm.persona</code> (the system prompt) is optional: the
+installer has a default prompt for spoken answers. The keys <code>llm.max_tokens</code>,
+<code>llm.temperature</code>, and <code>llm.top_p</code> are also optional. The LLM feature works only with the
+<code>ovos</code> and <code>listener</code> profiles.</p>
+<p>A Home Assistant feature also exists, but it has no <code>homeassistant.*</code> scenario keys. Set
+<code>features.homeassistant: true</code> and export <code>HOMEASSISTANT_URL</code> and
+<code>HOMEASSISTANT_API_KEY</code>. Then tell <code>sudo</code> to keep them, because <code>sudo</code> drops exported
+variables by default:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HOMEASSISTANT_URL</span><span class="o">=</span>http://homeassistant.local:8123
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nb">read</span><span class="w"> </span>-rs<span class="w"> </span>HOMEASSISTANT_API_KEY<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">export</span><span class="w"> </span>HOMEASSISTANT_API_KEY
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>sudo<span class="w"> </span>--preserve-env<span class="o">=</span>HOMEASSISTANT_URL,HOMEASSISTANT_API_KEY<span class="w"> </span>sh<span class="w"> </span>installer.sh
 </span></code></pre></div>
+<p>The Home Assistant feature applies to the <code>ovos</code> and <code>listener</code> profiles. If either
+variable is empty, the installer skips the Home Assistant skill and shows no error.</p>
+<p>💡 <strong>Satellite profile.</strong> Deploying <code>profile: satellite</code> non-interactively requires a
+<code>hivemind:</code> block giving the connection details of the
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> server it pairs with:
+<code>hivemind.host</code>, <code>hivemind.port</code>, <code>hivemind.key</code>, and <code>hivemind.password</code>:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nt">profile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">satellite</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nt">hivemind</span><span class="p">:</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">192.168.100.50</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">  </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5678</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">  </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">95b774f1e85c2ea8e8a80ac2c5d09c6b</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">  </span><span class="nt">password</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">255203b3c8a7e59de1d60441a55d4f48</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="nt">features</span><span class="p">:</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">  </span><span class="nt">skills</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">  </span><span class="nt">extra_skills</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span></code></pre></div>
+<p><code>hivemind.host</code> is the address of the machine that runs the HiveMind server
+(<code>hivemind-core</code>). Before you install the satellite, run <code>hivemind-core add-client</code> on that
+machine. Use the printed Access Key as <code>hivemind.key</code> and the Password as
+<code>hivemind.password</code>. Then allow the satellite to send speech, with the printed Node ID:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span>recognizer_loop:utterance<span class="w"> </span>&lt;node-id&gt;
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span>ovos.utterance.handle<span class="w"> </span>&lt;node-id&gt;
+</span></code></pre></div>
+<p>If the server does not allow the topic that the satellite sends, the satellite connects and
+the server refuses all that it says. See <a href="../hivemind-agents/">HiveMind agents</a> and
+<a href="../composable-deployments/">Composable Deployments</a>.</p>
 </blockquote>
 <hr />
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <blockquote>
 <p>Something went wrong?</p>
 </blockquote>
-<p>If the installer fails, it generates a log file and offers to upload it to <a href="https://paste.uoi.io">paste.uoi.io</a> (it asks before uploading). Share that link on <strong><a href="https://matrix.to/#/!XFpdtmgyCoPDxOMPpH:matrix.org?via=matrix.org">OVOS Chat on Matrix</a></strong> so the community can help you.</p>
-<p>OVOS is a community-driven project, maintained by volunteers. Feedback, bug reports, and patience are welcome.</p>
+<p>The installer writes its log to <code>/var/log/ovos-installer.log</code>, and the Ansible stage writes
+<code>/var/log/ovos-ansible.log</code>. If an install or an update fails, the logs stay on the device.
+A failed uninstall can leave no log, because the uninstall deletes both files.
+When you start the installer yourself, it asks before it uploads the log to
+<a href="https://paste.uoi.io">paste.uoi.io</a>. When you start it with the command from the
+<a href="#set-up-from-the-web-wizard">web wizard</a>, it uploads the log without a question. Before that
+automatic upload, it removes known keys and passwords, but paths and device details can stay in
+the log. A log that is too large for the automatic upload stays on the device. Share the link
+on <strong><a href="https://matrix.to/#/!XFpdtmgyCoPDxOMPpH:matrix.org?via=matrix.org">OVOS Chat on Matrix</a></strong>
+so the community can help you.</p>
+<p>OVOS is a community-driven project, maintained by volunteers. Feedback, bug reports, and patience are welcome. Report installer bugs in the <a href="https://github.com/OpenVoiceOS/ovos-installer/issues">ovos-installer issue tracker</a>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Check the install without reading logs</p>
-<p>Run <code>systemctl --user list-units 'ovos*'</code> to see whether each unit came up cleanly. Check
-that before digging through logs. <code>ovos.service</code> itself is a oneshot meta unit: it reads
-<code>active (exited)</code> even when a child service failed. It passes stop and restart to the
-child units (<code>PartOf=ovos.service</code>), but not their health.</p>
-<p>A healthy service unit reads <code>active running</code>. A <code>failed</code> or <code>activating</code> unit means
-something is wrong. See
+<p>Check the services before you read the logs. The command depends on your install:</p>
+<ul>
+<li><code>virtualenv</code> install on Linux: <code>systemctl --user list-units 'ovos*' 'hivemind*'</code></li>
+<li><code>virtualenv</code> install on a Raspberry Pi with Raspberry Pi tuning:
+  <code>sudo systemctl list-units 'ovos*' 'hivemind*'</code>. These installs use system units, and
+  the <code>--user</code> command does not list them.</li>
+<li><code>containers</code> install: <code>docker ps -a</code> (or <code>podman ps -a</code>)</li>
+<li>macOS: <code>ovos list</code>, in a terminal that you open after the install</li>
+</ul>
+<p>On a Linux <code>virtualenv</code> install with the <code>ovos</code> or <code>listener</code> profile,
+<code>ovos-phal-admin.service</code> is always a system unit. Check it with
+<code>systemctl status ovos-phal-admin.service</code>.</p>
+<p><code>ovos.service</code> is a oneshot meta unit: it reads <code>active (exited)</code> even when a child
+service failed. It passes stop and restart to the child units (<code>PartOf=ovos.service</code>), but
+not their health. A healthy service unit reads <code>active running</code>. A <code>failed</code> or
+<code>activating</code> unit means something is wrong. See
+<a href="https://github.com/OpenVoiceOS/ovos-installer/blob/main/docs/services.md">Managing OVOS</a>
+for the commands and
 <a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">Production Operations</a>
-for the readiness pattern and the full unit list.</p>
+for the readiness pattern.</p>
 </div>
 <hr />
 <p><strong>Read next:</strong> <a href="../personalize/">Make it yours</a> · <a href="../install-raspovos/">RaspOVOS image</a>
-<strong>Related:</strong> <a href="../release-channels/">Manual &amp; Advanced Install</a> · <a href="../everyday-help/">It's not behaving</a> · <a href="../troubleshooting/">Troubleshooting &amp; Debugging</a> · <a href="https://blog.openvoiceos.org/posts/2026-03-05-ovos-installer-macos-intel-apple-silicon">Boring installs, now on macOS</a></p>
+<strong>Related:</strong> <a href="../release-channels/">Manual &amp; Advanced Install</a> · <a href="../everyday-help/">It's not behaving</a> · <a href="../troubleshooting/">Troubleshooting &amp; Debugging</a> · <a href="https://github.com/OpenVoiceOS/ovos-installer/blob/main/docs/macos.md">Installer on macOS</a></p>
 
 
 

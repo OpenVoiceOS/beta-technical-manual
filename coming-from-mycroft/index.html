@@ -1458,7 +1458,7 @@
 <h1 id="coming-from-mycroft">Coming from Mycroft<a class="headerlink" href="#coming-from-mycroft" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: what stays the same and what changes for a Mycroft user
-source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-installer:ansible/roles/ovos_hardware_mark2/README.md, OpenVoiceOS/raspOVOS:overlays/base_ovos/usr/libexec/ovos-i2csound, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: migrating-from-mycroft.md
@@ -1470,7 +1470,7 @@ see: migrating-from-mycroft.md
 use looks like on OVOS. Short answer: the same habits work. The wake word is still
 "Hey Mycroft" by default, skills still answer the same phrases, and dialog files and
 intents behave the way you remember. What changed is everything behind the scenes:
-there is no cloud account anymore. New to the words here? See the
+there is no cloud account. New to the words here? See the
 <a href="../glossary/">Glossary</a>.</p>
 </div>
 <p>This guide is for people who <em>use</em> a voice assistant. If you wrote Mycroft skills and want
@@ -1478,10 +1478,23 @@ to port them, read <a href="../migrating-from-mycroft/">Migrating from Mycroft</
 <h2 id="what-stays-the-same">What stays the same<a class="headerlink" href="#what-stays-the-same" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The default wake word is still "Hey Mycroft". You can change it, but you do not have to.</li>
-<li>Skills, intents, and dialog files use the same model. Community skills you remember
-  (weather, timers, music) exist as OVOS skills.</li>
-<li>The configuration file is still called <code>mycroft.conf</code>.</li>
+<li>Skills, intents, and dialog files use the same model. Community skills you remember, such as
+  <a href="https://github.com/OpenVoiceOS/ovos-skill-weather">weather</a> and
+  <a href="https://github.com/OpenVoiceOS/ovos-skill-alerts">timers</a>, exist as OVOS skills. Music and
+  radio come from <a href="../ocp-pipeline/#mediaprovider-plugins">media provider plugins</a>, not from
+  skills. See <a href="../skill-examples-media/">Music &amp; Radio</a>.</li>
+<li>The configuration file is still called <code>mycroft.conf</code>. See
+  <a href="../config/">Configuration Management</a> for its location. See the
+  <a href="../config-reference/#1-core-settings">Configuration Reference</a> for units, time format and
+  date format.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Media provider plugins need a prerelease of the OCP pipeline, the part of OVOS that
+handles "play" requests. A default install does not include a provider: install each one
+that you want. On a stable or testing install, music and radio need the older skills that
+these plugins replace.</p>
+</div>
 <h2 id="what-is-different-for-you">What is different for you<a class="headerlink" href="#what-is-different-for-you" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>No account, no pairing.</strong> There is no <code>home.mycroft.ai</code> and no pairing code on first
@@ -1489,11 +1502,18 @@ to port them, read <a href="../migrating-from-mycroft/">Migrating from Mycroft</
 <li><strong>Settings live on the device.</strong> Anything you changed on the Mycroft web
   dashboard is a local setting. Most everyday changes work by voice or through a
   small config edit. Start with <a href="../personalize/">Make it yours</a>.</li>
-<li><strong>Speech services are yours to pick.</strong> STT and TTS come from swappable plugins. You can
-  run them on-device, on your own server, or use public servers. See
-  <a href="../choosing-plugins/">Choosing Plugins</a>.</li>
-<li><strong>Old Mycroft hardware keeps working.</strong> The Mark II and Raspberry Pi setups (Picroft)
-  have a direct successor in the <a href="../install-raspovos/">RaspOVOS image</a>.</li>
+<li><strong>Speech services are yours to pick.</strong> Speech-to-Text (STT) and Text-to-Speech (TTS) come
+  from swappable plugins. The default configuration uses public servers that the community
+  runs. With this default, your voice audio and the text to speak leave the device. You can
+  run speech on the device or on your own server instead. See
+  <a href="../choosing-plugins/">Choosing Plugins</a> and <a href="../privacy-security/">Privacy &amp; Security</a>.</li>
+<li><strong>Old Mycroft hardware can keep working.</strong> This applies to a Raspberry Pi that ran Picroft,
+  to a <a href="../mark1/">Mark 1</a> and to a <a href="../mark2/">Mark II</a>. Install 64-bit Raspberry Pi OS, then
+  run <a href="../ovos-installer/">ovos-installer</a>. A Mark II needs Debian Trixie (13), so use the
+  Raspberry Pi OS release that is based on it: on a Mark II with a different release, the
+  installer stops. On a Mark II, select the <code>virtualenv</code> method. The installer installs the
+  Mark II audio driver. The <a href="../install-raspovos/">RaspOVOS image</a> does not include this
+  driver, and its stable images receive no updates. Mark II support is best-effort.</li>
 <li><strong>Skill installation changed.</strong> There is no Mycroft Marketplace. Skills install like
   Python packages. See <a href="../skill-installer/">Skill Installer</a>.</li>
 </ul>

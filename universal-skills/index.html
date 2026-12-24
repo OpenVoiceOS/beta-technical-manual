@@ -1627,179 +1627,266 @@
 
 
 <h1 id="universalskill">UniversalSkill<a class="headerlink" href="#universalskill" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: UniversalSkill, UniversalFallback and the translation of incoming messages and replies
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/auto_translatable.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/fallback.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/language.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-classes-reference.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>A "Universal" skill is one you write in a single language but that works in many. It automatically translates what the user said into your chosen working language before your code runs. It translates your replies back into the user's language afterward. This lets you handle everything in, say, English while users speak whatever they like. Think of it as a built-in interpreter sitting on either side of your skill. It needs translation plugins set up to work. For the family of skill templates see <a href="../skill-classes/">Skill Classes</a>. For term definitions see the <a href="../glossary/">Glossary</a>.</p>
+<p>A "Universal" skill has handler code that works in one language, while the intent files stay per language. It translates what the user said into your chosen working language before your handler runs. It is designed to translate your replies back into the user's language, but a <a href="#overview">known fault</a> stops this. Think of it as a built-in interpreter between the user and your handler. It needs translation plugins to work. For the family of skill templates see <a href="../skill-classes/">Skill Classes</a>. For term definitions see the <a href="../glossary/">Glossary</a>.</p>
 </div>
-<p>The <code>UniversalSkill</code> class automatically translates input and output messages between different languages.</p>
+<p>The <code>UniversalSkill</code> class, from <a href="https://github.com/OpenVoiceOS/ovos-workshop">ovos-workshop</a>, translates the messages that a skill receives into one internal language. See the <a href="../skill-classes-reference/#universalskill">class reference</a>.</p>
 <p>Use it when native language support is not feasible. It gives you a simple way to handle multilingual interactions.</p>
 <blockquote>
-<p>A <code>UniversalFallback</code> class (<code>ovos_workshop.skills.auto_translatable.UniversalFallback</code>) combines <code>UniversalSkill</code> with <code>FallbackSkill</code> for auto-translating <a href="../fallbacks/">fallback</a> handlers. There is no <code>UniversalCommonQuerySkill</code> — for translated question answering, combine the <code>@common_query</code> decorator with the translation helpers yourself.</p>
+<p>A <code>UniversalFallback</code> class (<code>ovos_workshop.skills.auto_translatable.UniversalFallback</code>) combines <code>UniversalSkill</code> with <code>FallbackSkill</code> for auto-translating <a href="../fallbacks/">fallback</a> handlers. Do not use the <code>UniversalCommonQuerySkill</code> class that stable <code>ovos-workshop</code> 8 has. The answer of a <code>@common_query</code> handler is spoken with <code>self.speak</code>, which has a <a href="#overview">known fault</a>. For translated question answering, use <code>@common_query</code> on a plain <code>OVOSSkill</code>, and translate the question and the answer with <code>self.translator</code>.</p>
 </blockquote>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-workshop</code> 8.0.4a3 and later do not have the <code>UniversalCommonQuerySkill</code> class. See
+<a href="../migration-workshop-7/#commonqueryskill-removal">CommonQuerySkill removal</a>. To install a
+prerelease, run <code>pip install -U --pre ovos-workshop</code>.</p>
+</div>
+<div class="admonition bug">
+<p class="admonition-title">Known fault in <code>UniversalFallback</code></p>
+<p><code>UniversalFallback</code> calls the handler as <code>handler(self, message)</code>. A bound method, such as
+a <code>@fallback_handler</code> method, then gets <code>self</code> twice. A handler declared as
+<code>(self, message)</code> raises <code>TypeError</code>, and the fallback does not handle the utterance.
+Declare the handler as <code>(self, *args)</code> and read <code>message = args[-1]</code>, as the
+<a href="../skill-classes-reference/#universalfallback">class reference</a> shows.</p>
+</div>
+<p>A <code>UniversalFallback</code> subclass must also implement <code>can_answer</code>. That method receives the utterances without translation.</p>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
-<p>This skill ensures that intent handlers receive utterances in the skill's internal language. Handlers must also produce responses in the same internal language.</p>
-<p>The <code>speak</code> method, used for generating spoken responses, automatically translates utterances from the internal language to the original query language.</p>
+<p>This skill ensures that intent handlers receive utterances in the skill's internal language. The class is designed for handlers that reply in the same internal language, but a <a href="#overview">known fault</a> stops the translation of the reply. Give the base <code>speak</code> method a reply in the session language, as shown below.</p>
+<p>Write <code>internal_language</code> in canonical BCP-47 form, for example <code>en-US</code>. The skill compares it with the session language as text.</p>
+<p><code>speak_dialog</code> and the other resource methods read the files of the session language (<code>self.lang</code>), not of <code>internal_language</code>. When the locale folder of that language has no file for a dialog, the skill speaks the dialog name. When the skill has no locale folder for that language, <code>speak_dialog</code> raises <code>TypeError</code> if the language is not <code>internal_language</code> or <code>autodetect</code> is <code>True</code>. To get the text of a dialog file in the internal language, use <code>self.load_lang(lang=self.internal_language).dialog_renderer.render("key", {})</code>.</p>
+<div class="admonition bug">
+<p class="admonition-title">Known fault: replies are not translated into the user's language</p>
+<p><code>UniversalSkill.speak</code> gives the translator the two languages in the wrong order. It asks
+for a translation from the user's language into <code>internal_language</code>, so the user does not
+hear the reply in their language. <code>speak_dialog</code> uses <code>speak</code>, so it has the same fault.
+To reply in the user's language, translate the reply in the skill and call the base method:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.ovos</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># inside a handler</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">reply</span> <span class="o">=</span> <span class="s2">&quot;Hello, how are you?&quot;</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">lang</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">internal_language</span><span class="p">:</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">reply</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">translate_utterance</span><span class="p">(</span><span class="n">reply</span><span class="p">,</span> <span class="n">target_lang</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">lang</span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>                                     <span class="n">sauce_lang</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">internal_language</span><span class="p">)</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">OVOSSkill</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">reply</span><span class="p">)</span>
+</span></code></pre></div>
+<p>A dialog file of the user's language needs no translation:
+<code>OVOSSkill.speak(self, self.dialog_renderer.render("key", {}))</code>.</p>
+</div>
 <blockquote>
 <p><strong>NOTE:</strong> The <code>self.lang</code> attribute reflects the original query language, while received utterances are always in <code>self.internal_language</code>.</p>
 </blockquote>
+<div class="admonition warning">
+<p class="admonition-title">Intent matching happens before translation</p>
+<p>The skill translates the message inside the handler, after the intent is already matched.
+Intent and vocabulary files are registered for the device <code>lang</code> and <code>secondary_langs</code>, not
+for <code>internal_language</code>. The skill must ship <code>locale/&lt;lang&gt;/</code> intent files for each of those
+languages. To translate the utterance before intent matching, use
+<a href="../bidirectional-translation/">Bidirectional Translation</a>.</p>
+</div>
+<p>The translation step changes only the keys in <code>translate_keys</code>, and the Adapt <code>__tags__</code> value. A slot value that the intent engine extracted stays in the user's language, unless you name its key in <code>translate_keys</code>. Your list replaces the default list, <code>["utterance", "utterances"]</code>.</p>
 <h2 id="language-plugins">Language Plugins<a class="headerlink" href="#language-plugins" title="Permanent link">&para;</a></h2>
-<p>To run <code>UniversalSkills</code> you need to configure <a href="../translation-plugins/">Translation plugins</a> in <code>mycroft.conf</code>:</p>
-<div class="language-javascript highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="w">  </span><span class="c1">// Translation plugins</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="s2">&quot;language&quot;</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="c1">// by default uses public servers</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="c1">// https://github.com/OpenVoiceOS/ovos-translate-server    </span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="s2">&quot;detection_module&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;ovos-lang-detector-plugin-server&quot;</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="s2">&quot;translation_module&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;ovos-translate-plugin-server&quot;</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="p">},</span>
+<p><code>UniversalSkill</code> uses the <a href="../translation-plugins/">Translation plugins</a> that <code>mycroft.conf</code> names. The default configuration selects the two server plugins below. They come from <a href="https://github.com/OpenVoiceOS/ovos-translate-server-plugin">ovos-translate-server-plugin</a>, which <code>ovos-workshop</code> does not install:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-translate-server-plugin
+</span></code></pre></div>
+<p>The plugins are clients of <a href="../translate-server/"><code>ovos-translate-server</code></a>. The default configuration selects them with these two keys (the <code>fallback_module</code> entries of the section are not shown):</p>
+<div class="language-javascript highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="w">  </span><span class="c1">// Translation plugins</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="s2">&quot;language&quot;</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="c1">// by default uses public servers</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="c1">// https://github.com/OpenVoiceOS/ovos-translate-server    </span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="s2">&quot;detection_module&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;ovos-lang-detector-plugin-server&quot;</span><span class="p">,</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="s2">&quot;translation_module&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;ovos-translate-plugin-server&quot;</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="p">},</span>
 </span></code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Latency and missing-plugin behavior</p>
 <p>Every incoming utterance and every spoken reply that needs translating adds a round trip
 to the configured translation plugin. This can be a remote server call for
 <code>ovos-translate-plugin-server</code>, or local model inference for an offline plugin. Plan for
-this extra delay before speech starts. If no <code>translation_module</code> (or <code>detection_module</code>)
-is configured, or the configured plugin fails to load, <code>self.translator</code> /
-<code>self.lang_detector</code> raise the underlying exception the first time they are accessed.
-There is no silent fallback to "no translation". The <code>OVOSLangTranslationFactory.create()</code>
-call is deliberately left unguarded (<code>ovos_workshop/skills/ovos.py</code>, <code>translator</code> property),
-so a missing plugin surfaces loudly instead of silently mistranslating. If you want your
-skill to degrade gracefully instead of crashing, wrap the access yourself:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">try</span><span class="p">:</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="n">translated</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">translator</span><span class="o">.</span><span class="n">translate</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Translation unavailable, using original text: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">translated</span> <span class="o">=</span> <span class="n">text</span>
+this extra delay before speech starts.</p>
+<p>If a configured plugin fails to load, the plugin factory can try the <code>fallback_module</code> of
+that plugin. The default configuration sets one for both server plugins. Stable
+<code>ovos-plugin-manager</code> 2 tries a fallback only when the <code>language</code> section also has a key
+with the name of the fallback plugin. The default configuration has no
+<code>ovos-google-translate-plugin</code> key. To enable the translation fallback, install
+<code>ovos-google-translate-plugin</code> and add <code>"ovos-google-translate-plugin": {}</code> to the
+<code>language</code> section.</p>
+<p>When the chain ends with no plugin, <code>self.translator</code> raises the error, and the handler
+that needed the translation fails. A failure of the language detector does not stop the skill:
+<code>detect_language</code> logs the error and returns the language of the session.</p>
+<p>To keep the original text when a translation fails, wrap your own calls. This <code>try</code> block
+does not protect the automatic translation of messages:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">try</span><span class="p">:</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="n">translated</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">translator</span><span class="o">.</span><span class="n">translate</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Translation unavailable, using original text: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">translated</span> <span class="o">=</span> <span class="n">text</span>
 </span></code></pre></div>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-plugin-manager&gt;=3.3.4a1</code> tries each named <code>fallback_module</code> and needs no such key:
+<code>pip install -U --pre ovos-plugin-manager</code>.</p>
 </div>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h2>
 <h3 id="initialization">Initialization<a class="headerlink" href="#initialization" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Example initialization</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.auto_translatable</span> <span class="kn">import</span> <span class="n">UniversalSkill</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">class</span> <span class="nc">MyMultilingualSkill</span><span class="p">(</span><span class="n">UniversalSkill</span><span class="p">):</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="sd">    Skill that auto translates input/output from any language</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="sd">    This skill is designed to automatically translate input and output messages</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="sd">    between different languages. The intent handlers are ensured to receive</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="sd">    utterances in the skill&#39;s internal language, and they are expected to produce</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="sd">    utterances in the same internal language.</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="sd">    The `speak` method will always translate utterances from the internal language</span>
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="sd">    to the original query language (`self.lang`).</span>
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>
-</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="sd">    NOTE: `self.lang` reflects the original query language, but received utterances</span>
-</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="sd">          are always in `self.internal_language`.</span>
-</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="sd">    &quot;&quot;&quot;</span>
-</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="sd">        Initialize the UniversalSkill.</span>
-</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>
-</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="sd">        Parameters for super():</span>
-</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>
-</span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="sd">        - internal_language (str): The language in which the skill internally operates.</span>
-</span><span id="__span-2-26"><a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>
-</span><span id="__span-2-27"><a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>
-</span><span id="__span-2-28"><a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a><span class="sd">        - translate_tags (bool): Whether to translate the private __tags__ value (adapt entities).</span>
-</span><span id="__span-2-29"><a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="sd">                                 Default True; set False to skip translating that internal</span>
-</span><span id="__span-2-30"><a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="sd">                                 bookkeeping value if your skill doesn&#39;t rely on it.</span>
-</span><span id="__span-2-31"><a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>
-</span><span id="__span-2-32"><a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>
-</span><span id="__span-2-33"><a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a><span class="sd">        - autodetect (bool): If True, the skill will detect the language of the utterance</span>
-</span><span id="__span-2-34"><a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a><span class="sd">                            and ignore self.lang / Session.lang.</span>
-</span><span id="__span-2-35"><a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a>
-</span><span id="__span-2-36"><a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a><span class="sd">        - translate_keys (list): default [&quot;utterance&quot;, &quot;utterances&quot;] </span>
-</span><span id="__span-2-37"><a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a><span class="sd">                                 Keys added here will have values translated in message.data.</span>
-</span><span id="__span-2-38"><a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="__span-2-39"><a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a>        <span class="c1"># skill hardcoded in portuguese</span>
-</span><span id="__span-2-40"><a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">internal_language</span><span class="o">=</span><span class="s2">&quot;pt-pt&quot;</span><span class="p">,</span> <span class="n">translate_tags</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="__span-2-41"><a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a>                         <span class="n">autodetect</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">translate_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;utterance&quot;</span><span class="p">,</span> <span class="s2">&quot;utterances&quot;</span><span class="p">],</span>
-</span><span id="__span-2-42"><a id="__codelineno-2-42" name="__codelineno-2-42" href="#__codelineno-2-42"></a>                         <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Example initialization</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.auto_translatable</span> <span class="kn">import</span> <span class="n">UniversalSkill</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="k">class</span> <span class="nc">MyMultilingualSkill</span><span class="p">(</span><span class="n">UniversalSkill</span><span class="p">):</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="sd">    Skill that auto translates input/output from any language</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="sd">    This skill is designed to automatically translate input and output messages</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="sd">    between different languages. The intent handlers are ensured to receive</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="sd">    utterances in the skill&#39;s internal language, and they are expected to produce</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="sd">    utterances in the same internal language.</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="sd">    The `speak` method has a known fault: it does not translate a reply into the</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="sd">    original query language (`self.lang`).</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="sd">    NOTE: `self.lang` reflects the original query language, but received utterances</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="sd">          are always in `self.internal_language`.</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="sd">    &quot;&quot;&quot;</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="sd">        Initialize the UniversalSkill.</span>
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="sd">        Parameters for super():</span>
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>
+</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="sd">        - internal_language (str): The language in which the skill internally operates.</span>
+</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>
+</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>
+</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="sd">        - translate_tags (bool): Whether to translate the private __tags__ value (adapt entities).</span>
+</span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a><span class="sd">                                 Default True; set False to skip translating that internal</span>
+</span><span id="__span-4-30"><a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a><span class="sd">                                 bookkeeping value if your skill doesn&#39;t rely on it.</span>
+</span><span id="__span-4-31"><a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>
+</span><span id="__span-4-32"><a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>
+</span><span id="__span-4-33"><a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a><span class="sd">        - autodetect (bool): If True, the skill will detect the language of the utterance</span>
+</span><span id="__span-4-34"><a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a><span class="sd">                            and ignore self.lang / Session.lang.</span>
+</span><span id="__span-4-35"><a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a>
+</span><span id="__span-4-36"><a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a><span class="sd">        - translate_keys (list): default [&quot;utterance&quot;, &quot;utterances&quot;] </span>
+</span><span id="__span-4-37"><a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a><span class="sd">                                 Keys in this list have their values translated in message.data.</span>
+</span><span id="__span-4-38"><a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a><span class="sd">                                 Your list replaces the default list.</span>
+</span><span id="__span-4-39"><a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="__span-4-40"><a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a>        <span class="c1"># skill hardcoded in portuguese</span>
+</span><span id="__span-4-41"><a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">internal_language</span><span class="o">=</span><span class="s2">&quot;pt-PT&quot;</span><span class="p">,</span> <span class="n">translate_tags</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-4-42"><a id="__codelineno-4-42" name="__codelineno-4-42" href="#__codelineno-4-42"></a>                         <span class="n">autodetect</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">translate_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;utterance&quot;</span><span class="p">,</span> <span class="s2">&quot;utterances&quot;</span><span class="p">],</span>
+</span><span id="__span-4-43"><a id="__codelineno-4-43" name="__codelineno-4-43" href="#__codelineno-4-43"></a>                         <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="intents-and-utterances">Intents and Utterances<a class="headerlink" href="#intents-and-utterances" title="Permanent link">&para;</a></h3>
-<p>Use the <code>register_intent</code> and <code>register_intent_file</code> methods to register intents with universal intent handlers.</p>
-<div class="admonition bug">
-<p class="admonition-title">Known faults</p>
-<p>A <code>UniversalSkill</code> that uses <code>@intent_handler</code> fails at load with a <code>TypeError</code>, because
-its <code>register_intent</code> override does not accept the keywords that the decorator passes.
-With <code>translate_tags=True</code>, a message that has no <code>__tags__</code> key raises <code>KeyError</code>. Until
-<a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/745">ovos-workshop#745</a> is fixed, register intents with <code>register_intent</code> and <code>register_intent_file</code>, and
-pass <code>translate_tags=False</code> unless every message comes from Adapt.</p>
+<p>Register intents with the <code>@intent_handler</code> decorator, or with <code>register_intent</code> and <code>register_intent_file</code>. All of them wrap the handler with the translation step. The handler must accept the <code>message</code> argument.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>@intent_handler</code> works on a <code>UniversalSkill</code> with <code>ovos-workshop&gt;=9.10.6a1</code>:
+<code>pip install -U --pre ovos-workshop</code>. Stable <code>ovos-workshop</code> 8 has these faults
+(<a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/745">ovos-workshop#745</a>):</p>
+<ul>
+<li><code>@intent_handler</code> raises <code>TypeError</code> when the skill loads. <code>register_intent</code> with an
+  <code>.intent</code> file name raises the same error. Use <code>register_intent_file</code> for <code>.intent</code>
+  files, and <code>register_intent</code> for Adapt intents.</li>
+<li>With <code>translate_tags=True</code> (the default), a message that needs translation and has no
+  <code>__tags__</code> key raises <code>KeyError</code>. Pass <code>translate_tags=False</code> unless every message comes
+  from Adapt.</li>
+</ul>
 </div>
 <p>The <code>speak</code> method is used to generate spoken responses.
-It automatically translates utterances if the output language is different from the skill's internal language or autodetection is enabled.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Example speaking utterance, hardcoded to self.internal_language</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Hello, how are you?&quot;</span><span class="p">)</span>
-</span></code></pre></div>
+It calls the translator when the session language differs from the skill's internal language, or autodetection is enabled. It passes the two languages in the wrong order: see the <a href="#overview">known fault</a> and its workaround.</p>
 <h3 id="universal-intent-handler">Universal Intent Handler<a class="headerlink" href="#universal-intent-handler" title="Permanent link">&para;</a></h3>
 <div class="admonition info">
 <p class="admonition-title">Info</p>
 <p>Users should NOT use the <code>create_universal_handler</code> method manually in skill intents. <code>self.register_intent</code> already calls it for you.</p>
 </div>
 <p>The following example demonstrates its usage with <code>self.add_event</code>.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Example universal handler creation</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">def</span> <span class="nf">my_event_handler</span><span class="p">(</span><span class="n">message</span><span class="p">):</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="c1"># Your event handling logic here</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="k">pass</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="c1"># Manual usage with self.add_event</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">my_handler</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">create_universal_handler</span><span class="p">(</span><span class="n">my_event_handler</span><span class="p">)</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="bp">self</span><span class="o">.</span><span class="n">add_event</span><span class="p">(</span><span class="s2">&quot;my_event&quot;</span><span class="p">,</span> <span class="n">my_handler</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Example universal handler creation</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">def</span> <span class="nf">my_event_handler</span><span class="p">(</span><span class="n">message</span><span class="p">):</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="c1"># Your event handling logic here</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="k">pass</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="c1"># Manual usage with self.add_event</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">my_handler</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">create_universal_handler</span><span class="p">(</span><span class="n">my_event_handler</span><span class="p">)</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="bp">self</span><span class="o">.</span><span class="n">add_event</span><span class="p">(</span><span class="s2">&quot;my_event&quot;</span><span class="p">,</span> <span class="n">my_handler</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="englishcatfacts-skill-example">EnglishCatFacts <a href="../skill-design-guidelines/">Skill</a> Example<a class="headerlink" href="#englishcatfacts-skill-example" title="Permanent link">&para;</a></h2>
 <p>This tutorial skill interacts with an API to fetch cat facts in English.</p>
 <p>It uses the <code>UniversalSkill</code> class to support translations for other languages.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.auto_translatable</span> <span class="kn">import</span> <span class="n">UniversalSkill</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">class</span> <span class="nc">EnglishCatFactsSkill</span><span class="p">(</span><span class="n">UniversalSkill</span><span class="p">):</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="sd">        This skill is hardcoded in english, indicated by internal_language</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">internal_language</span><span class="o">=</span><span class="s2">&quot;en-us&quot;</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    <span class="k">def</span> <span class="nf">fetch_cat_fact</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>        <span class="c1"># Your logic to fetch a cat fact from an API</span>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>        <span class="n">cat_fact</span> <span class="o">=</span> <span class="s2">&quot;Cats have five toes on their front paws but only four on their back paws.&quot;</span>
-</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>        <span class="k">return</span> <span class="n">cat_fact</span>
-</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>
-</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;cat_fact.intent&quot;</span><span class="p">)</span>
-</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>    <span class="k">def</span> <span class="nf">handle_cat_fact_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>        <span class="c1"># Fetch a cat fact in self.internal_language</span>
-</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>        <span class="n">cat_fact</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fetch_cat_fact</span><span class="p">()</span>
-</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>        <span class="c1"># Speak the cat fact, it will be translated to self.lang if needed</span>
-</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="n">cat_fact</span><span class="p">)</span>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>@intent_handler</code> form in this example needs <code>ovos-workshop&gt;=9.10.6a1</code>:
+<code>pip install -U --pre ovos-workshop</code>. On stable <code>ovos-workshop</code> 8, remove the decorator, call
+<code>self.register_intent_file("cat_fact.intent", self.handle_cat_fact_request)</code> in
+<code>initialize</code>, and pass <code>translate_tags=False</code> to <code>super().__init__()</code>.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.auto_translatable</span> <span class="kn">import</span> <span class="n">UniversalSkill</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.ovos</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="k">class</span> <span class="nc">EnglishCatFactsSkill</span><span class="p">(</span><span class="n">UniversalSkill</span><span class="p">):</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="sd">        This skill is hardcoded in english, indicated by internal_language</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">internal_language</span><span class="o">=</span><span class="s2">&quot;en-US&quot;</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>    <span class="k">def</span> <span class="nf">fetch_cat_fact</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>        <span class="c1"># Your logic to fetch a cat fact from an API</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>        <span class="n">cat_fact</span> <span class="o">=</span> <span class="s2">&quot;Cats have five toes on their front paws but only four on their back paws.&quot;</span>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>        <span class="k">return</span> <span class="n">cat_fact</span>
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;cat_fact.intent&quot;</span><span class="p">)</span>
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>    <span class="k">def</span> <span class="nf">handle_cat_fact_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>        <span class="c1"># Fetch a cat fact in self.internal_language</span>
+</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>        <span class="n">cat_fact</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fetch_cat_fact</span><span class="p">()</span>
+</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>        <span class="c1"># Translate to self.lang and call the base method (known fault in speak)</span>
+</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">lang</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">internal_language</span><span class="p">:</span>
+</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>            <span class="n">cat_fact</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">translate_utterance</span><span class="p">(</span><span class="n">cat_fact</span><span class="p">,</span> <span class="n">target_lang</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">lang</span><span class="p">,</span>
+</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>                                                <span class="n">sauce_lang</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">internal_language</span><span class="p">)</span>
+</span><span id="__span-6-26"><a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>        <span class="n">OVOSSkill</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cat_fact</span><span class="p">)</span>
 </span></code></pre></div>
-<p>In this example, the <code>EnglishCatFactsSkill</code> class extends <code>UniversalSkill</code>. This lets it translate cat facts into the user's preferred language.</p>
+<p>In this example, the <code>EnglishCatFactsSkill</code> class extends <code>UniversalSkill</code>. The handler translates each cat fact into the user's language and calls the base <code>speak</code> method, because of the <a href="#overview">known fault</a>.</p>
 <h2 id="spanishdatabase-skill-example">SpanishDatabase Skill Example<a class="headerlink" href="#spanishdatabase-skill-example" title="Permanent link">&para;</a></h2>
 <p>This more advanced example is a skill that listens to bus messages.</p>
-<p>The skill listens for messages containing a <code>"phrase"</code> payload in message.data. This payload can be in any language. The skill saves this phrase <em>in spanish</em> to a database. Then it speaks a hardcoded spanish utterance. That utterance gets translated into the language of the bus message <a href="../session/">Session</a>.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.auto_translatable</span> <span class="kn">import</span> <span class="n">UniversalSkill</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="k">class</span> <span class="nc">SpanishDatabaseSkill</span><span class="p">(</span><span class="n">UniversalSkill</span><span class="p">):</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="sd">        This skill is hardcoded in spanish, indicated by internal_language</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>        <span class="n">translate_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;phrase&quot;</span><span class="p">]</span> <span class="c1"># translate &quot;phrase&quot; in message.data</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">internal_language</span><span class="o">=</span><span class="s2">&quot;es-es&quot;</span><span class="p">,</span>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>                         <span class="n">translate_keys</span><span class="o">=</span><span class="n">translate_keys</span><span class="p">,</span>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>                         <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>        <span class="c1"># wrap the event into a auto translation layer</span>
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>        <span class="n">handler</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">create_universal_handler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">handle_entry</span><span class="p">)</span>
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">add_event</span><span class="p">(</span><span class="s2">&quot;skill.database.add&quot;</span><span class="p">,</span> <span class="n">handler</span><span class="p">)</span>
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>
-</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>    <span class="k">def</span> <span class="nf">handle_entry</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">):</span>
-</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>        <span class="n">phrase</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;phrase&quot;</span><span class="p">]</span>  <span class="c1"># assured to be in self.internal_language</span>
-</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>
-</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>        <span class="c1"># Your logic to save phrase to a database</span>
-</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>
-</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;agregado a la base de datos&quot;</span><span class="p">)</span> <span class="c1"># will be spoken in self.lang</span>
+<p>The skill listens for messages containing a <code>"phrase"</code> payload in message.data. This payload is in the language of the bus message <a href="../session/">Session</a>. For a payload in any language, pass <code>autodetect=True</code>. The skill saves this phrase <em>in spanish</em> to a database. Then it translates a hardcoded spanish utterance into the Session language and speaks it.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.auto_translatable</span> <span class="kn">import</span> <span class="n">UniversalSkill</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.ovos</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="k">class</span> <span class="nc">SpanishDatabaseSkill</span><span class="p">(</span><span class="n">UniversalSkill</span><span class="p">):</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="sd">        This skill is hardcoded in spanish, indicated by internal_language</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>        <span class="n">translate_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;phrase&quot;</span><span class="p">]</span> <span class="c1"># translate &quot;phrase&quot; in message.data</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">internal_language</span><span class="o">=</span><span class="s2">&quot;es-ES&quot;</span><span class="p">,</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>                         <span class="n">translate_keys</span><span class="o">=</span><span class="n">translate_keys</span><span class="p">,</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>                         <span class="n">translate_tags</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>  <span class="c1"># the message has no Adapt __tags__</span>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>                         <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>        <span class="c1"># wrap the event into a auto translation layer</span>
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>        <span class="n">handler</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">create_universal_handler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">handle_entry</span><span class="p">)</span>
+</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">add_event</span><span class="p">(</span><span class="s2">&quot;skill.database.add&quot;</span><span class="p">,</span> <span class="n">handler</span><span class="p">)</span>
+</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>
+</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>    <span class="k">def</span> <span class="nf">handle_entry</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">):</span>
+</span><span id="__span-7-22"><a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>        <span class="n">phrase</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;phrase&quot;</span><span class="p">]</span>  <span class="c1"># assured to be in self.internal_language</span>
+</span><span id="__span-7-23"><a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a>
+</span><span id="__span-7-24"><a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a>        <span class="c1"># Your logic to save phrase to a database</span>
+</span><span id="__span-7-25"><a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a>
+</span><span id="__span-7-26"><a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a>        <span class="n">reply</span> <span class="o">=</span> <span class="s2">&quot;agregado a la base de datos&quot;</span>
+</span><span id="__span-7-27"><a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a>        <span class="c1"># Translate to self.lang and call the base method (known fault in speak)</span>
+</span><span id="__span-7-28"><a id="__codelineno-7-28" name="__codelineno-7-28" href="#__codelineno-7-28"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">lang</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">internal_language</span><span class="p">:</span>
+</span><span id="__span-7-29"><a id="__codelineno-7-29" name="__codelineno-7-29" href="#__codelineno-7-29"></a>            <span class="n">reply</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">translate_utterance</span><span class="p">(</span><span class="n">reply</span><span class="p">,</span> <span class="n">target_lang</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">lang</span><span class="p">,</span>
+</span><span id="__span-7-30"><a id="__codelineno-7-30" name="__codelineno-7-30" href="#__codelineno-7-30"></a>                                             <span class="n">sauce_lang</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">internal_language</span><span class="p">)</span>
+</span><span id="__span-7-31"><a id="__codelineno-7-31" name="__codelineno-7-31" href="#__codelineno-7-31"></a>        <span class="n">OVOSSkill</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">reply</span><span class="p">)</span>
 </span></code></pre></div>
 <hr />
 <p><strong>Read next:</strong> <a href="../ovoscope-overview/">Testing Skills with <code>ovoscope</code></a>

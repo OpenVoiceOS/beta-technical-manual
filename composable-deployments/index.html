@@ -1789,6 +1789,14 @@
 
 
 <h1 id="composable-deployments-ovos-as-a-library">Composable Deployments: OVOS as a Library<a class="headerlink" href="#composable-deployments-ovos-as-a-library" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: split deployment with one console script per service, bus address configuration, the standalone skill launcher, library reuse of OVOS packages and deployment caveats
+source: OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-core:ovos_core/__main__.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-PHAL:ovos_PHAL/admin.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/vad.py, OpenVoiceOS/ovos-stt-server:pyproject.toml, JarbasHiveMind/hivemind-mic-satellite:hivemind_mic_sat/__init__.py, JarbasHiveMind/HiveMind-core:hivemind_core/config.py, JarbasHiveMind/hivemind-ovos-agent-plugin:hivemind_ovos_agent_plugin/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: satellites.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>OVOS ships as a "batteries-included" assistant you can install with one command. Under
@@ -1805,8 +1813,11 @@ layer, and the GUI, is an ordinary long-running Python process. They do not call
 functions or share memory. They exchange JSON <a href="../bus-service/"><code>Message</code></a> objects over a
 WebSocket.</p>
 <p>Anything that can open that WebSocket and speak the same message types is a full
-participant, whether it is <code>ovos-core</code> itself, a HiveMind satellite, a shell script, or a Node.js
-prototype. This makes the two deployment styles below equally valid:</p>
+participant, whether it is <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> itself,
+<a href="https://github.com/JarbasHiveMind/HiveMind-core"><code>hivemind-core</code></a>, a shell script, or a Node.js
+prototype. A <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellite does
+not open this socket. It talks to <code>hivemind-core</code> over the HiveMind protocol. This makes the two
+deployment styles below equally valid:</p>
 <table>
 <thead>
 <tr>
@@ -1818,7 +1829,7 @@ prototype. This makes the two deployment styles below equally valid:</p>
 <tbody>
 <tr>
 <td><strong>Batteries-included install</strong></td>
-<td><code>ovos-core</code> metapackage pulls in the bus, listener, audio, PHAL and GUI services and a process manager starts them all on one host</td>
+<td>The <a href="../ovos-installer/">installer</a> or <a href="../install-raspovos/">raspOVOS</a> sets up the bus, core, listener, audio, PHAL and (optional) GUI services, and the service manager of the system starts them on one host</td>
 <td>A voice appliance, <a href="../install-raspovos/">raspOVOS</a>, a desktop assistant</td>
 </tr>
 <tr>
@@ -1828,8 +1839,10 @@ prototype. This makes the two deployment styles below equally valid:</p>
 </tr>
 </tbody>
 </table>
-<p>Nothing in the code enforces the first style. It is a packaging convenience (<code>ovos-core</code> is a
-metapackage), not an architectural requirement. The <a href="../architecture-overview/">Architecture Overview</a>
+<p>Nothing in the code enforces the first style. It is a packaging convenience, not an architectural
+requirement. <code>pip install ovos-core</code> installs only the core service and its libraries. The
+<code>mycroft</code> extra (<code>ovos-core[mycroft]</code>) adds the bus, listener, audio, PHAL and GUI packages, and
+starts none of them. The <a href="../architecture-overview/">Architecture Overview</a>
 covers how these services cooperate at runtime. The sections below show how to run them apart.</p>
 <h2 id="the-standard-split-one-console-script-per-service">The standard split: one console script per service<a class="headerlink" href="#the-standard-split-one-console-script-per-service" title="Permanent link">&para;</a></h2>
 <p>Each core service is its own PyPI package with its own console-script entry point. Installing a
@@ -1845,32 +1858,32 @@ package makes the script available on <code>PATH</code>. Running it starts that 
 </thead>
 <tbody>
 <tr>
-<td>messagebus</td>
-<td><code>ovos-messagebus</code></td>
+<td><a href="../bus-service/">messagebus</a></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-messagebus"><code>ovos-messagebus</code></a></td>
 <td><code>ovos-messagebus</code></td>
 <td>The WebSocket hub every other process connects to</td>
 </tr>
 <tr>
-<td>Core / orchestrator</td>
+<td><a href="../core/">Core / orchestrator</a></td>
 <td><code>ovos-core</code></td>
 <td><code>ovos-core</code></td>
 <td>Pipeline matching, skill loading, intent dispatch</td>
 </tr>
 <tr>
-<td>Voice pipeline</td>
-<td><code>ovos-dinkum-listener</code></td>
+<td><a href="../speech-service/">Voice pipeline</a></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a></td>
 <td><code>ovos-dinkum-listener</code></td>
 <td>Wake word, VAD, STT, produces <code>recognizer_loop:utterance</code></td>
 </tr>
 <tr>
-<td>Audio playback</td>
-<td><code>ovos-audio</code></td>
+<td><a href="../audio-service/">Audio playback</a></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a></td>
 <td><code>ovos-audio</code></td>
 <td>TTS synthesis and playback, <code>speak</code> handling</td>
 </tr>
 <tr>
-<td>Hardware abstraction</td>
-<td><code>ovos-PHAL</code></td>
+<td><a href="../phal/">Hardware abstraction</a></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-PHAL"><code>ovos-PHAL</code></a></td>
 <td><code>ovos_PHAL</code> (underscore)</td>
 <td>Battery, network, LEDs, and other device-specific integrations</td>
 </tr>
@@ -1893,13 +1906,30 @@ package makes the script available on <code>PATH</code>. Running it starts that 
 <td>Pipeline matching without the rest of core's skill orchestration</td>
 </tr>
 <tr>
-<td>Standalone skill installer</td>
+<td>Standalone <a href="../skill-installer/">skill installer</a></td>
 <td><code>ovos-core</code></td>
 <td><code>ovos-skill-installer</code></td>
 <td>Installs skills without a running <code>ovos-core</code></td>
 </tr>
 </tbody>
 </table>
+<p><code>ovos-core</code> already runs the intent service and the skill installer in its own process. When you
+run <code>ovos-intent-service</code> on the same bus, start the core with
+<code>python -m ovos_core --disable-intent-service</code>. When you run <code>ovos-skill-installer</code> on the same
+bus, start the core with <code>python -m ovos_core --disable-installer</code>. The installer refuses each
+install and uninstall request unless <code>skills.installer.allow_pip</code> is <code>true</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>ovos-core</code> console script reads the <code>--disable-*</code> flags. On a stable install the console
+script ignores them, so use <code>python -m ovos_core</code>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-media"><code>ovos-media</code></a> is a separate, opt-in media
+playback service with its own console script, <code>ovos-media</code>. Install it with
+<code>pip install -U --pre ovos-media</code>. See <a href="../ovos-media/">ovos-media</a> for how to enable it. A stable
+install plays media through <code>ovos-audio</code>.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">Names are exact</p>
 <p>The console scripts are not all named consistently with their package. Notably, <code>ovos-PHAL</code>
@@ -1919,9 +1949,12 @@ installs <code>ovos_PHAL</code> and <code>ovos_PHAL_admin</code> with underscore
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>}
 </span></code></pre></div>
 <p>The default is <code>127.0.0.1</code>. <strong>Every service assumes the bus is local unless you say otherwise</strong>.
-To split services across hosts or containers, run <code>ovos-messagebus</code> on one host. Then set
-<code>websocket.host</code> to that host's address in the configuration of every other service. No other
-wiring is needed. A listener on one machine, <code>ovos-core</code> on a second, and <code>ovos-audio</code> on a third
+To split services across hosts or containers, run <code>ovos-messagebus</code> on one host.
+<code>websocket.host</code> has two meanings. On the bus host, it is the address that the bus binds to. Set
+it to the LAN address of that host, or to <code>0.0.0.0</code>. On every other host, it is the address to
+connect to. Set it to the LAN address of the bus host. The bus has no authentication, so do this
+only on a trusted network (see <a href="../bus-service/">Bus Service</a>). No other wiring is needed.
+A listener on one machine, <code>ovos-core</code> on a second, and <code>ovos-audio</code> on a third
 cooperate exactly as if they were on the same box, as long as each can reach the bus's
 <code>host:port</code>. The <a href="../gui-service/">GUI service</a> has its own analogous <code>gui_websocket</code> block, since
 display clients connect over a second WebSocket.</p>
@@ -1930,21 +1963,34 @@ display clients connect over a second WebSocket.</p>
 <p><code>websocket.host</code> (bus) and most PHAL plugin bindings default to loopback or same-host
 assumptions. Distributing those services is a deliberate config change, not the
 out-of-the-box behavior. See <a href="#caveats">Caveats</a> below.</p>
-<p><code>gui_websocket.host</code> is <code>0.0.0.0</code> (all interfaces) in the stable <code>ovos-config</code> 2.1.1, and
-<code>127.0.0.1</code> from 2.3.8a2. The value <code>0.0.0.0</code> exposes the unauthenticated GUI protocol
-socket to the LAN. Use it only when a display client runs on another machine.</p>
+<p>A stable install ships <code>gui_websocket.host</code> as <code>0.0.0.0</code>, so the unauthenticated GUI protocol
+socket listens on every interface. Set it to <code>127.0.0.1</code> unless a display client runs on
+another machine.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>gui_websocket.host</code> ships as <code>127.0.0.1</code>, like the bus. Widen it to <code>0.0.0.0</code> only when
+a display client runs on another machine. That exposes the unauthenticated GUI protocol
+socket to the LAN.</p>
+</div>
 </div>
 <h2 id="running-one-skill-in-its-own-process">Running one skill in its own process<a class="headerlink" href="#running-one-skill-in-its-own-process" title="Permanent link">&para;</a></h2>
 <p>A skill can run outside <code>ovos-core</code>'s own process, in its own process on the same
 machine or a different one — but it still needs a reachable, running <code>ovos-core</code>,
 since it waits for that core's skill manager to answer <code>mycroft.skills.is_ready</code>
-before it loads. <code>ovos-workshop</code> ships a launcher for this:</p>
+before it loads. <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> ships a launcher for this:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ovos-skill-launcher<span class="w"> </span><span class="o">{</span>skill_id<span class="o">}</span><span class="w"> </span><span class="o">[</span>path/to/skill/directory<span class="o">]</span>
 </span></code></pre></div>
 <p>This is the <code>ovos-skill-launcher</code> console script, backed by <code>ovos_workshop.skill_launcher.SkillContainer</code>.
 If you omit the directory, it searches the standard skill directories for a folder matching
-<code>skill_id</code>. If you pass one explicitly, it loads from there. This is convenient for developing a
-skill straight out of a git checkout.</p>
+<code>skill_id</code>. When it finds none, it loads the installed skill plugin with that <code>skill_id</code>. This is
+the normal case for a skill installed with <code>pip</code>. An unknown <code>skill_id</code> raises <code>ValueError</code>. If
+you pass a directory, it loads from there. This is convenient for developing a skill straight out
+of a git checkout.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With no arguments, the launcher reads the <code>skill_id</code> from the <code>SKILL_ID</code> environment
+variable. A stable install needs the <code>skill_id</code> on the command line.</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skill_launcher</span> <span class="kn">import</span> <span class="n">SkillContainer</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">skill</span> <span class="o">=</span> <span class="n">SkillContainer</span><span class="p">(</span><span class="n">skill_id</span><span class="o">=</span><span class="s2">&quot;my-skill.openvoiceos&quot;</span><span class="p">,</span> <span class="n">skill_directory</span><span class="o">=</span><span class="s2">&quot;./my-skill&quot;</span><span class="p">)</span>
@@ -1963,39 +2009,52 @@ skill straight out of a git checkout.</p>
   container image, alongside (not instead of) a running <code>ovos-core</code>, so a skill can be deployed,
   scaled, or restarted independently of the rest of the assistant.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Keep the skill out of <code>ovos-core</code></p>
+<p><code>ovos-core</code> loads every skill plugin installed in its environment. Install the isolated skill
+only in the environment (virtualenv or container) that runs <code>ovos-skill-launcher</code>. If the
+skill must also stay installed next to <code>ovos-core</code>, add its <code>skill_id</code> to
+<code>skills.blacklisted_skills</code> in the configuration of <code>ovos-core</code> only. The launcher reads the
+same key, so it must not share that configuration file.</p>
+</div>
 <h2 id="library-reuse-outside-ovos">Library reuse outside OVOS<a class="headerlink" href="#library-reuse-outside-ovos" title="Permanent link">&para;</a></h2>
 <p>The pattern goes further than "one service, one process". The packages underneath each service
 are ordinary importable libraries with no hard dependency on a bus being present.</p>
-<p><strong>HiveMind satellites import audio/listener internals directly.</strong> <code>hivemind-mic-satellite</code> (a
+<p><strong>HiveMind satellites import audio/listener internals directly.</strong>
+<a href="https://github.com/JarbasHiveMind/hivemind-mic-satellite"><code>hivemind-mic-satellite</code></a> (a
 <a href="../hivemind-agents/">HiveMind</a> client, not an OVOS-org package) depends on <code>ovos-audio</code> and
-<code>ovos-plugin-manager</code> and imports their classes directly instead of talking to a running
-<code>ovos-audio</code> process:</p>
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a> and imports their
+classes directly instead of talking to a running <code>ovos-audio</code> process:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">ovos_audio.audio</span> <span class="kn">import</span> <span class="n">AudioService</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span> <span class="nn">ovos_audio.playback</span> <span class="kn">import</span> <span class="n">PlaybackThread</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.microphone</span> <span class="kn">import</span> <span class="n">OVOSMicrophoneFactory</span><span class="p">,</span> <span class="n">Microphone</span>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.vad</span> <span class="kn">import</span> <span class="n">OVOSVADFactory</span><span class="p">,</span> <span class="n">VADEngine</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kn">from</span> <span class="nn">ovos_PHAL.service</span> <span class="kn">import</span> <span class="n">PHAL</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kn">from</span> <span class="nn">ovos_PHAL.service</span> <span class="kn">import</span> <span class="n">PHAL</span>  <span class="c1"># optional: used only when ovos-PHAL is installed</span>
 </span></code></pre></div>
 <p>It reuses the audio-playback and microphone/VAD machinery as plain Python classes inside its own
-process, then relays results to the hive over its own protocol. No <code>ovos-audio</code> process is ever
-started.</p>
-<p><strong>OPM plugins run as plain libraries, with no bus at all.</strong> The OpenVoiceOS Plugin Manager
-(<code>ovos-plugin-manager</code>, "OPM") factories construct STT/TTS/VAD engines from configuration. Nothing
-about the returned object requires a bus:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.vad</span> <span class="kn">import</span> <span class="n">OVOSVADFactory</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">vad</span> <span class="o">=</span> <span class="n">OVOSVADFactory</span><span class="o">.</span><span class="n">create</span><span class="p">({</span><span class="s2">&quot;module&quot;</span><span class="p">:</span> <span class="s2">&quot;ovos-vad-plugin-noise&quot;</span><span class="p">})</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">audio</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">rand</span><span class="p">(</span><span class="mi">1600</span><span class="p">)</span> <span class="o">*</span> <span class="mi">100</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">&quot;int16&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">tobytes</span><span class="p">()</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">vad</span><span class="o">.</span><span class="n">is_silence</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>  <span class="c1"># -&gt; False, plain function call, no messagebus involved</span>
+process, then sends the speech audio to <code>hivemind-core</code> over the HiveMind protocol. No
+<code>ovos-audio</code> process is ever started.</p>
+<p><strong>OPM plugins run as plain libraries, with no bus at all.</strong> The OpenVoiceOS
+<a href="../plugin-manager/">Plugin Manager</a> (<code>ovos-plugin-manager</code>, "OPM") factories construct STT/TTS/VAD
+engines from configuration. Nothing about the returned object requires a bus. Install a VAD plugin
+and numpy for this example:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-vad-plugin-noise<span class="w"> </span>numpy
+</span></code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.vad</span> <span class="kn">import</span> <span class="n">OVOSVADFactory</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">vad</span> <span class="o">=</span> <span class="n">OVOSVADFactory</span><span class="o">.</span><span class="n">create</span><span class="p">({</span><span class="s2">&quot;module&quot;</span><span class="p">:</span> <span class="s2">&quot;ovos-vad-plugin-noise&quot;</span><span class="p">})</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">audio</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">rand</span><span class="p">(</span><span class="mi">1600</span><span class="p">)</span> <span class="o">*</span> <span class="mi">100</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">&quot;int16&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">tobytes</span><span class="p">()</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">vad</span><span class="o">.</span><span class="n">is_silence</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>  <span class="c1"># -&gt; False, plain function call, no messagebus involved</span>
 </span></code></pre></div>
 <p>The same applies to <code>OVOSSTTFactory.create(config)</code> and <code>OVOSTTSFactory.create(config)</code>. Both
 return an engine object you call directly (<code>.execute(audio)</code>, <code>.get_tts(text, path)</code>) in a script,
 a notebook, or a separate application that has nothing to do with voice assistants.</p>
-<p><strong><code>ovos-bus-client</code> and <code>ovos-utils</code> are building blocks in their own right.</strong> <code>ovos-bus-client</code>
+<p><strong><code>ovos-bus-client</code> and <code>ovos-utils</code> are building blocks in their own right.</strong>
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a>
 supplies <code>MessageBusClient</code>/<code>Message</code> (and the <code>ovos-listen</code>/<code>ovos-speak</code>/<code>ovos-say-to</code> CLI tools,
 see <a href="../cli-tools/">CLI Tools</a>) for anything that wants to talk to an existing OVOS bus without
-being a skill or a service. <code>ovos-utils</code> supplies logging and audio I/O helpers, and also
+being a skill or a service. <a href="https://github.com/OpenVoiceOS/ovos-utils"><code>ovos-utils</code></a> supplies logging and audio I/O helpers, and also
 <code>ovos_utils.fakebus.FakeBus</code>, an in-memory stand-in used to exercise skill/plugin code in tests
 without any network socket at all. See <a href="../core-libraries/">Core Libraries</a> for the full map of
 these packages and their upstream docs.</p>
@@ -2015,19 +2074,22 @@ own containers/services rather than as OVOS services at all:</p>
 </thead>
 <tbody>
 <tr>
-<td><code>ovos-stt-server</code></td>
-<td>An HTTP/WebSocket wrapper around an STT plugin — POST audio, get text back</td>
+<td><a href="../stt-server/"><code>ovos-stt-server</code></a> (PyPI package <code>ovos-stt-http-server</code>)</td>
+<td>An HTTP wrapper around an STT plugin — POST audio, get text back</td>
 </tr>
 <tr>
-<td><code>ovos-tts-server</code></td>
+<td><a href="../tts-server/"><code>ovos-tts-server</code></a></td>
 <td>An HTTP wrapper around a TTS plugin — POST text, get audio back</td>
 </tr>
 <tr>
-<td><code>ovos-translate-server</code></td>
+<td><a href="../translate-server/"><code>ovos-translate-server</code></a></td>
 <td>An HTTP wrapper around a machine-translation plugin</td>
 </tr>
 </tbody>
 </table>
+<p>Source: <a href="https://github.com/OpenVoiceOS/ovos-stt-server">ovos-stt-server</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-tts-server">ovos-tts-server</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-translate-server">ovos-translate-server</a>.</p>
 <p>These have no bus dependency and no notion of "skills" or "sessions". They are thin HTTP
 front-ends over the same OPM factories shown above, useful when another application (OVOS or not)
 just needs a speech primitive over the network.</p>
@@ -2035,6 +2097,7 @@ just needs a speech primitive over the network.</p>
 <pre class="mermaid"><code>graph LR
     subgraph "Host A — bus"
         BUS[ovos-messagebus]
+        HIVE[hivemind-core]
     end
     subgraph "Host B — voice pipeline"
         LISTENER[ovos-dinkum-listener&lt;br/&gt;+ STT plugin]
@@ -2049,7 +2112,6 @@ just needs a speech primitive over the network.</p>
         GUI[ovos-gui-service]
     end
     subgraph "Off-network"
-        HIVE[hivemind-core]
         SAT[hivemind-mic-satellite&lt;br/&gt;imports ovos-audio directly]
     end
 
@@ -2059,9 +2121,11 @@ just needs a speech primitive over the network.</p>
     SKILL &lt;-- websocket.host=A --&gt; BUS
     PHAL &lt;-- websocket.host=A --&gt; BUS
     GUI &lt;-- websocket.host=A --&gt; BUS
-    HIVE &lt;-- websocket.host=A --&gt; BUS
+    HIVE &lt;-- agent_protocol host/port --&gt; BUS
     SAT -. HiveMind protocol .-&gt; HIVE</code></pre>
-<p><em>Diagram: an example four-host topology where the listener, audio, core, skill, PHAL, GUI, and hivemind-core services on Hosts A-D all connect to one shared messagebus on Host A, while a remote hivemind-mic-satellite reaches hivemind-core over the separate HiveMind protocol.</em></p>
+<p><em>Diagram: an example four-host topology. The listener, audio, core, skill, PHAL, GUI and hivemind-core services on Hosts A-D all connect to one messagebus on Host A. A remote hivemind-mic-satellite reaches hivemind-core over the separate HiveMind protocol.</em></p>
+<p><code>hivemind-core</code> reads the bus address from the <code>agent_protocol</code> section of its <code>server.json</code>
+(default <code>127.0.0.1:8181</code>), not from <code>websocket.host</code>.</p>
 <div class="admonition danger">
 <p class="admonition-title">Two instances of one service on one bus is not failover</p>
 <p><code>ovos-core</code>, <code>ovos-audio</code>, and <code>ovos-dinkum-listener</code> are each written assuming they are
@@ -2086,8 +2150,8 @@ tenant, with <a href="../hivemind-agents/">HiveMind</a> satellites connecting ea
 clients to its own core.</p>
 </div>
 <div class="admonition warning">
-<p class="admonition-title">Trust boundary: the bus and HIVE links are localhost/LAN only</p>
-<p>Every <code>&lt;-- websocket.host=A --&gt;</code> link in the diagram above (including the <code>HIVE</code> connection)
+<p class="admonition-title">Trust boundary: links to the bus are localhost/LAN only</p>
+<p>Every solid link in the diagram above (the <code>hivemind-core</code> link included)
 is a direct connection to the raw messagebus and must stay on a trusted localhost/LAN network.
 It is never meant to be exposed to, or reachable from, the open internet. See
 <a href="../bus-service/">Bus Service</a> (see its "Security: the bus has no authentication" note) for
@@ -2142,7 +2206,12 @@ you.</p>
 <td>The PHAL service's environment/container</td>
 </tr>
 <tr>
-<td>GUI adapters</td>
+<td>Admin PHAL plugins (<code>opm.phal.admin</code>)</td>
+<td><code>ovos_PHAL_admin</code></td>
+<td>The environment/container of the admin PHAL process</td>
+</tr>
+<tr>
+<td>GUI extensions (<code>opm.gui</code>)</td>
 <td><code>ovos-gui-service</code></td>
 <td>The GUI service's environment/container</td>
 </tr>
@@ -2155,16 +2224,25 @@ you.</p>
 </table>
 <p>There is no cross-process plugin discovery. Each service resolves plugins from its <strong>own</strong>
 Python environment's entry points at startup.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-core</code> also runs the
+<a href="../transformer-plugins/#7-typed-slots-transformers">typed-slots stage</a>
+(<code>opm.transformer.typed_slots</code>). Install a typed-slots plugin in the core's environment.</p>
+<p><code>ovos-gui-service</code> loads GUI adapter plugins (<code>opm.gui_adapter</code>) in place of GUI
+extensions. Install an adapter in the GUI service's environment.</p>
+</div>
 </details>
 <p><a id="configuration-is-per-process-not-shared"></a></p>
 <details class="warning">
 <summary>Configuration is per-process, not shared</summary>
 <p>Each process reads its own <code>mycroft.conf</code> from its own <a href="../config/">XDG config path</a>
 (<code>$XDG_CONFIG_HOME/mycroft</code>; inside a container, that is the container's filesystem, not the
-host's). Splitting services means keeping the relevant keys <strong>consistent by hand</strong> across
-every process's configuration. A <code>websocket.host</code> mismatch, or a listener that doesn't know
-which STT module <code>ovos-core</code> expects it to have already run, will silently misbehave rather
-than error loudly.</p>
+host's). Splitting services means keeping the shared keys <strong>consistent by hand</strong> across
+every process's configuration, for example <code>websocket</code> and <code>lang</code>. A wrong <code>websocket.host</code>
+raises no fatal error. The service logs a connection warning, retries, and does not join the
+others. Set each plugin key in the configuration of the service that loads that plugin, for
+example <code>stt</code> for the listener and <code>tts</code> for the audio service.</p>
 </details>
 <h3 id="version-skew-is-a-real-risk">Version skew is a real risk<a class="headerlink" href="#version-skew-is-a-real-risk" title="Permanent link">&para;</a></h3>
 <p>See the <a href="#example-topology">danger box above</a> for the short version. Every process talks over
@@ -2178,8 +2256,9 @@ service.</p>
 <summary>Latency and network reality</summary>
 <p>A single-host install exchanges messages over loopback, effectively free. Splitting services
 across hosts puts real network latency and reliability on the critical path of every
-utterance. Wake-word detection, STT, intent matching, and TTS all round-trip through the bus.
-A slow or lossy link between the listener and the bus is felt as sluggish or dropped voice
+utterance. Wake-word detection and STT run inside the listener process, and TTS synthesis runs
+inside the audio process. The text utterance, the intent dispatch, the <code>speak</code> message and the
+status messages cross the bus. A slow or lossy link between the listener and the bus is felt as sluggish or dropped voice
 interactions, not as an error message.</p>
 </details>
 <h3 id="services-are-implicit-singletons-per-bus">Services are implicit singletons per bus<a class="headerlink" href="#services-are-implicit-singletons-per-bus" title="Permanent link">&para;</a></h3>
@@ -2190,7 +2269,7 @@ leader election or ownership concept. It has no way to tell two <code>ovos-core<
 or arbitrate between them.</p>
 <p>Running two instances of the same service against one bus does not
 give you redundancy or failover. It gives you duplicate handling of every message and
-double-emitted lifecycle events (for example, two <code>ovos.intent.handler.start</code>/<code>.complete</code>
+double-emitted lifecycle events (for example, repeated <code>mycroft.skill.handler.start</code>/<code>.complete</code>
 pairs for one utterance), since both instances react to the same broadcast independently.</p>
 <p>For a step-by-step build, see <a href="../satellites/">Satellites</a>.</p>
 <p>There is no supported skill-level or bus-level workaround for this. Filtering handlers by
@@ -2205,8 +2284,10 @@ satellites talking to a single HiveMind server, not by running two copies of <co
 <h3 id="defaults-assume-localhost">Defaults assume localhost<a class="headerlink" href="#defaults-assume-localhost" title="Permanent link">&para;</a></h3>
 <p><code>websocket.host</code> (<code>127.0.0.1</code>), and most PHAL device-integration plugins, assume everything
 they talk to is on the same machine. Treat every default as loopback-only until you have
-explicitly verified the config for a given deployment. The services start and look healthy
-on separate hosts with the defaults untouched, but they simply cannot reach each other.</p>
+explicitly verified the config for a given deployment. A service on a second host with the
+default <code>websocket.host</code> tries to connect to its own machine. The process stays up, logs
+<code>Connection Refused. Is Messagebus Service running?</code> and retries. A check that only looks for a
+running process passes, but the service does no work.</p>
 <p>For a step-by-step build, see <a href="../satellites/">Satellites</a>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../config/">Configuration Overview</a> · <a href="../concepts-overview/">Concepts Overview</a>

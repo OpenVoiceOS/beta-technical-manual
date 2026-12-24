@@ -1629,21 +1629,39 @@
 
 
 <h1 id="agent-tool-plugins">Agent Tool Plugins<a class="headerlink" href="#agent-tool-plugins" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The ToolBox plugin contract (opm.agents.toolbox), its bus topics, the shipped toolboxes, the tool adapters and where tool calls run.
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agent_tools.py, OpenVoiceOS/ovos-PHAL-plugin-tools:ovos_phal_plugin_tools/__init__.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/react.py, OpenVoiceOS/ovos-tool-adapters:ovos_tool_adapters/mcp.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/server_tools.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: building-agent-plugins.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>These plugins give an AI assistant real <em>abilities</em>, like fetching information or performing an action, instead of only talking. Each "tool" is described in a standard way. The AI can read this description to learn what the tool does and what information it needs. See <a href="../agentic-loop/">Agentic Loops</a> for how an assistant decides to use them, and the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
+<details class="info">
+<summary>Formal specification</summary>
+<p><strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/tools-1.md">OVOS-TOOLS-1: Agent Tools Bus Contract</a></strong>
+specifies the tool topics of the messagebus. It is a draft
+<a href="../architecture-specs/">architecture spec</a>. The PHAL plugin does not obey all of it. Its
+<code>ovos.tools.reload</code> response holds <code>loaded</code> and <code>total_tools</code>, and the spec asks for <code>tools</code>.
+When two toolboxes have a tool with the same name, the plugin uses the one that loads last,
+and the spec asks for an error. After a reload, one <code>ovos.persona.tools.call</code> request gets
+<a href="#messagebus-event-table">more than one response</a>, and the spec asks for one.</p>
+</details>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p><code>ToolBox</code> and the <code>opm.agents.toolbox</code> group need the prerelease of the plugin manager:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-plugin-manager
 </span></code></pre></div>
-<p>The stable <code>ovos-plugin-manager</code> has no module <code>ovos_plugin_manager.templates.agent_tools</code>.</p>
+<p>The stable <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a> has no module <code>ovos_plugin_manager.templates.agent_tools</code>.</p>
 <p>Install the plugins on this page with <code>--pre</code> too. The stable <code>ovos-wordnet-plugin</code> registers
 its toolbox as <code>ovos-wordnet-tool</code>, and that toolbox does not accept the <code>bus</code> argument.
 Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
 </div>
-<p>The OPM <code>ToolBox</code> framework provides a standardized mechanism for exposing discoverable, schema-validated functions to OVOS agents (persona solvers, agentic loops, MCP/UTCP clients). For full authoring documentation see the <a href="../plugin-manager/">Plugin Manager reference</a>.</p>
+<p>The OPM <code>ToolBox</code> framework provides a standardized mechanism for exposing discoverable, schema-validated functions to OVOS agents (persona solvers, agentic loops, MCP/UTCP clients). For the authoring documentation, see <a href="../building-agent-plugins/#toolbox">Building Agent Plugins: ToolBox</a>.</p>
 <hr />
 <h2 id="opm-toolbox-interface">OPM ToolBox Interface<a class="headerlink" href="#opm-toolbox-interface" title="Permanent link">&para;</a></h2>
 <p>Every <code>ToolBox</code> plugin:</p>
@@ -1694,15 +1712,47 @@ Read <a href="../release-channels/">Release Channels</a> before you mix channels
 callers do not have to know the name.</p>
 <div class="admonition note">
 <p class="admonition-title">Loaders and shipped toolboxes agree on <code>(config, bus)</code></p>
-<p>All three loaders in the org (<code>ovos-persona-server</code>, <code>ovos-PHAL-plugin-tools</code>,
-<code>ovos-agentic-loop</code>) construct a toolbox as <code>cls(config=..., bus=bus)</code>, and every
+<p>All three loaders in the org (<a href="https://github.com/OpenVoiceOS/ovos-persona-server"><code>ovos-persona-server</code></a>,
+<code>ovos-PHAL-plugin-tools</code>,
+<a href="https://github.com/OpenVoiceOS/ovos-agentic-loop"><code>ovos-agentic-loop</code></a>) construct a toolbox as <code>cls(config=..., bus=bus)</code>, and every
 shipped toolbox accepts <code>__init__(self, config=None, bus=None)</code>. Plugins own their
 own <code>toolbox_id</code>; no loader passes one. Write your toolbox with that signature.</p>
 </div>
-<p><code>ToolBox.__init__</code> calls <code>discover_tools()</code> immediately to populate <code>self.tools</code>, and <code>bind(bus)</code>
-registers the messagebus handlers described below. The full authoring guide with more
-<code>AgentTool</code>, <code>ToolArguments</code>, and <code>ToolOutput</code> examples is embedded in the
-<a href="../plugin-manager/">Plugin Manager reference</a>.</p>
+<p><code>ToolBox.__init__</code> calls <code>discover_tools()</code> immediately to populate <code>self.tools</code>. If you give it
+a bus, it calls <code>bind(bus)</code>, which registers these handlers:</p>
+<table>
+<thead>
+<tr>
+<th>Message type</th>
+<th>Request data</th>
+<th>Data of the <code>.response</code> message</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ovos.persona.tools.discover</code></td>
+<td><em>(none)</em></td>
+<td><code>{tools: [{name, description, argument_schema, output_schema, toolbox_id}], toolbox_id}</code></td>
+</tr>
+<tr>
+<td><code>ovos.persona.tools.call</code></td>
+<td><code>{toolbox_id, name, kwargs}</code></td>
+<td><code>{result, toolbox_id}</code> or <code>{error, toolbox_id}</code></td>
+</tr>
+<tr>
+<td><code>ovos.persona.tools.&lt;toolbox_id&gt;.call</code></td>
+<td><code>{name, kwargs}</code></td>
+<td><code>{result, toolbox_id}</code> or <code>{error, toolbox_id}</code></td>
+</tr>
+</tbody>
+</table>
+<p>Each loaded toolbox sends its own <code>discover</code> response. A toolbox answers
+<code>ovos.persona.tools.call</code> only when <code>toolbox_id</code> in the data is its own. The topic with the id in
+its name is the older form of the call topic. The <code>ovos.persona.tools.call</code> topic and the
+<code>toolbox_id</code> field of each tool need <code>ovos-plugin-manager</code> 3.0.1a1 or later. The <code>ovos.tools.*</code>
+topics <a href="#phal-bus-provider">below</a> are a separate interface, which the PHAL plugin registers.</p>
+<p>For the base class contract, see <a href="../building-agent-plugins/#toolbox">Building Agent Plugins: ToolBox</a>
+and the <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/docs/api/agent-tools.md">ToolBox API reference</a>.</p>
 <h3 id="walkthrough-your-own-tool-wired-in">Walkthrough: your own tool, wired in<a class="headerlink" href="#walkthrough-your-own-tool-wired-in" title="Permanent link">&para;</a></h3>
 <p>This mirrors the <a href="../personas/">Personas</a> 3-step pattern, applied to a tool instead of a
 persona. A skeleton toolbox with one tool, a script call, and a persona entry are enough.</p>
@@ -1752,15 +1802,23 @@ persona. A skeleton toolbox with one tool, a script call, and a persona entry ar
 </span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="nt">&quot;ovos-react-loop&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="nt">&quot;brain&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">,</span>
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">      </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:11434/v1&quot;</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">    </span><span class="nt">&quot;toolboxes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;my-ops-tools&quot;</span><span class="p">]</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p">}</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">      </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:11434/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;qwen2.5:7b&quot;</span><span class="p">,</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">      </span><span class="nt">&quot;allow_system_prompts&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">    </span><span class="nt">&quot;toolboxes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;my-ops-tools&quot;</span><span class="p">]</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>The persona names the loop as its handler, the loop's <code>brain</code> does the reasoning, and
 <code>toolboxes</code> lists the entry-point name from step 2 so the loop loads <code>OpsToolBox</code> and
 offers <code>check_disk_space</code> to the brain.</p>
+<p>Set <code>model</code> to a model that your server serves. Without it, the plugin asks for <code>gpt-4o-mini</code>.
+The loop sends the tool list to the brain in a system message. If <code>allow_system_prompts</code> is not <code>true</code>,
+<code>ovos-chat-openai-plugin</code> removes system messages, and the model never sees the tools.</p>
+<p>Install these packages in the same environment as your package:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-persona<span class="w"> </span>ovos-agentic-loop<span class="w"> </span>ovos-openai-plugin
+</span></code></pre></div>
 <hr />
 <h3 id="static-vs-instance-members">Static vs instance members<a class="headerlink" href="#static-vs-instance-members" title="Permanent link">&para;</a></h3>
 <table>
@@ -1799,15 +1857,28 @@ offers <code>check_disk_space</code> to the brain.</p>
 </tr>
 </tbody>
 </table>
-<p><code>ovos-agentic-loop</code>'s <code>NativeToolCallEngine</code> is the concrete case that needs <code>tools_to_openai_spec</code>
-to be static: it merges <code>tool_json_list</code> output from several toolboxes into one list before
-converting the merged list to the OpenAI spec in a single call.</p>
+<p><code>ovos-agentic-loop</code>'s <code>NativeToolCallEngine</code> passes its list of <code>ToolBox</code> objects to a
+tool-capable brain as <code>tools</code>. Such a chat engine turns the list into one OpenAI tools list with
+<code>ToolBox.normalize_tools</code>.</p>
 <hr />
 <h2 id="phal-bus-provider">PHAL Bus Provider<a class="headerlink" href="#phal-bus-provider" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-tools">OpenVoiceOS/ovos-PHAL-plugin-tools</a> is a PHAL plugin that loads all installed <code>ToolBox</code> plugins and registers them on the messagebus. Any component that can emit bus messages can then use them.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-PHAL-plugin-tools
+<p><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-tools">OpenVoiceOS/ovos-PHAL-plugin-tools</a> is a <a href="../phal/">PHAL plugin</a> that loads all installed <code>ToolBox</code> plugins and registers them on the messagebus. Any component that can emit bus messages can then use them.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-PHAL-plugin-tools
 </span></code></pre></div>
 <p>Entry point group: <code>opm.phal</code>; plugin name <code>ovos-phal-plugin-tools</code>.</p>
+<p>Put the settings of each toolbox in the section of this plugin in <code>mycroft.conf</code>, under the
+entry-point name of the toolbox:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;PHAL&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="nt">&quot;ovos-phal-plugin-tools&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">      </span><span class="nt">&quot;ovos-wolfram-alpha-tools&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;appid&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;YOUR-APPID&quot;</span><span class="p">}</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The <code>ovos.tools.get</code> and <code>ovos.tools.invoke</code> topics address a tool by its name only. If two
+toolboxes have a tool with the same name, the one that loads last wins, and the plugin logs a
+warning.</p>
 <h3 id="messagebus-event-table">messagebus event table<a class="headerlink" href="#messagebus-event-table" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1862,37 +1933,56 @@ converting the merged list to the OpenAI spec in a single call.</p>
 </table>
 <p>Every request gets an answer. Unknown tools, bad arguments, and tool exceptions
 come back as an <code>error</code> field. The plugin never stays silent.</p>
+<p><code>ovos.tools.reload</code> does not remove the toolboxes that it replaces from the messagebus. After a
+reload, one <code>ovos.persona.tools.call</code> request runs the tool two or more times and gets one
+response for each run
+(<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-tools/issues/15">ovos-PHAL-plugin-tools#15</a>).
+<code>ovos.tools.invoke</code> runs the tool one time.</p>
 <h3 id="third-party-usage">Third-party usage<a class="headerlink" href="#third-party-usage" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client</span> <span class="kn">import</span> <span class="n">MessageBusClient</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">MessageBusClient</span><span class="p">()</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">bus</span><span class="o">.</span><span class="n">run_in_thread</span><span class="p">()</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">tools</span> <span class="o">=</span> <span class="n">bus</span><span class="o">.</span><span class="n">wait_for_response</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">&quot;ovos.tools.list&quot;</span><span class="p">))</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">schema</span> <span class="o">=</span> <span class="n">bus</span><span class="o">.</span><span class="n">wait_for_response</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">&quot;ovos.tools.get&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;add&quot;</span><span class="p">}))</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="n">result</span> <span class="o">=</span> <span class="n">bus</span><span class="o">.</span><span class="n">wait_for_response</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">&quot;ovos.tools.invoke&quot;</span><span class="p">,</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>                                       <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;add&quot;</span><span class="p">,</span> <span class="s2">&quot;args&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;a&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;b&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">}}))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client</span> <span class="kn">import</span> <span class="n">MessageBusClient</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">MessageBusClient</span><span class="p">()</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">bus</span><span class="o">.</span><span class="n">run_in_thread</span><span class="p">()</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="n">tools</span> <span class="o">=</span> <span class="n">bus</span><span class="o">.</span><span class="n">wait_for_response</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">&quot;ovos.tools.list&quot;</span><span class="p">))</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="n">schema</span> <span class="o">=</span> <span class="n">bus</span><span class="o">.</span><span class="n">wait_for_response</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">&quot;ovos.tools.get&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;add&quot;</span><span class="p">}))</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="n">result</span> <span class="o">=</span> <span class="n">bus</span><span class="o">.</span><span class="n">wait_for_response</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">&quot;ovos.tools.invoke&quot;</span><span class="p">,</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>                                       <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;add&quot;</span><span class="p">,</span> <span class="s2">&quot;args&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;a&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;b&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">}}))</span>
 </span></code></pre></div>
 <div class="admonition warning">
-<p class="admonition-title"><code>wait_for_response</code> hangs forever if the bus was never reachable</p>
-<p>Its default <code>timeout=3.0</code> only starts counting once the client has connected. If the
-messagebus is unreachable when <code>run_in_thread()</code> starts, <code>emit()</code>'s internal send waits on
-an unbounded connected-event, and every call above blocks forever instead of respecting the
-timeout. Make sure the messagebus service is already running before using this recipe.</p>
+<p class="admonition-title"><code>wait_for_response</code> can block forever with the stable bus client</p>
+<p>The default <code>timeout=3.0</code> does not include the time to connect. With the stable
+<code>ovos-bus-client</code>, if the messagebus is not reachable when <code>run_in_thread()</code> starts, the send
+waits without a limit and every call above blocks. Make sure that the messagebus service runs
+before you use this recipe.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-bus-client</code> 2.11.15a1 or later limits this wait. If the messagebus is not reachable, the
+send waits up to about 20 seconds, logs a warning and drops the message.
+<code>wait_for_response</code> then returns <code>None</code>. Test for <code>None</code> before you read <code>.data</code>.</p>
 </div>
 <hr />
 <h2 id="ovos-agentic-loop-toolboxes">ovos-agentic-loop Toolboxes<a class="headerlink" href="#ovos-agentic-loop-toolboxes" title="Permanent link">&para;</a></h2>
 <p>The built-in toolboxes are listed on <a href="../agentic-loop/#built-in-toolboxes">Agentic Loops</a>.</p>
-<p>Wire them into a persona:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;researcher&quot;</span><span class="p">,</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-react-loop&quot;</span><span class="p">],</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="nt">&quot;ovos-react-loop&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">    </span><span class="nt">&quot;brain&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">    </span><span class="nt">&quot;toolboxes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-math-tools&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-web-search-tools&quot;</span><span class="p">]</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="p">}</span>
+<p>Wire them into a persona. Install the loop with the <code>web</code> extra, which <code>ovos-web-search-tools</code>
+needs:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-agentic-loop[web]&#39;</span><span class="w"> </span>ovos-openai-plugin<span class="w"> </span>ovos-persona
+</span></code></pre></div>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">{</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;researcher&quot;</span><span class="p">,</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-react-loop&quot;</span><span class="p">],</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">  </span><span class="nt">&quot;ovos-react-loop&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">    </span><span class="nt">&quot;brain&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">    </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">      </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:11434/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;qwen2.5:7b&quot;</span><span class="p">,</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">      </span><span class="nt">&quot;allow_system_prompts&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="w">    </span><span class="nt">&quot;toolboxes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-math-tools&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-web-search-tools&quot;</span><span class="p">]</span>
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <h2 id="exposing-tools-over-mcp-utcp">Exposing Tools over MCP / UTCP<a class="headerlink" href="#exposing-tools-over-mcp-utcp" title="Permanent link">&para;</a></h2>
@@ -1903,14 +1993,18 @@ different kinds of tools in the same request, and only one of them is a <code>To
 <ul>
 <li><strong>Client-side tools</strong> are whatever the API caller put in the request's <code>tools</code> field. The
   caller executes them itself; the server only relays the model's <code>tool_calls</code>.</li>
-<li><strong>Server-side tools</strong> are the persona's own <code>ToolBox</code> plugins (documented here). The
-  server executes these in a bounded agentic loop and the client never sees the call.</li>
+<li><strong>Server-side tools</strong> come from every <code>ToolBox</code> plugin (documented here) that is installed in
+  the environment of the server. The persona file does not filter them. A persona with a
+  tool-capable chat engine gets all of them on the OpenAI chat route,
+  <code>/openai/v1/chat/completions</code>. The server executes these tools in a bounded agentic loop. The
+  <a href="../persona-server/#function-calling-who-executes-what">Persona Server</a> page lists the two cases
+  in which such a call reaches the client. Install only the toolboxes that each client can use.</li>
 </ul>
-<p>If a client tool shares a name with one of the persona's <code>ToolBox</code> tools, the persona's tool
-wins — the duplicate is dropped before the model ever sees it. Give tools specific names
-(<code>search_local_docs</code>, not <code>search</code>) to avoid the collision.</p>
+<p>If a client tool shares a name with an installed <code>ToolBox</code> tool, the server tool wins. The server
+drops the duplicate before the model sees it. Give tools specific names (<code>search_local_docs</code>, not
+<code>search</code>) to avoid the collision.</p>
 <h3 id="consuming-an-external-mcp-or-utcp-server-as-a-toolbox">Consuming an external MCP or UTCP server as a ToolBox<a class="headerlink" href="#consuming-an-external-mcp-or-utcp-server-as-a-toolbox" title="Permanent link">&para;</a></h3>
-<p><code>ovos-tool-adapters</code> ships two <code>opm.agents.toolbox</code> plugins that bridge an <em>external</em> tool server
+<p><a href="https://github.com/OpenVoiceOS/ovos-tool-adapters"><code>ovos-tool-adapters</code></a> ships two <code>opm.agents.toolbox</code> plugins that bridge an <em>external</em> tool server
 into the <code>ToolBox</code> interface, so a persona can call it like any native toolbox:</p>
 <table>
 <thead>
@@ -1933,45 +2027,55 @@ into the <code>ToolBox</code> interface, so a persona can call it like any nativ
 </tr>
 </tbody>
 </table>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-tool-adapters[mcp]&#39;</span><span class="w">     </span><span class="c1"># for ovos-mcp-toolbox</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-tool-adapters[utcp]&#39;</span><span class="w">    </span><span class="c1"># for ovos-utcp-toolbox</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-tool-adapters[mcp]&#39;</span><span class="w">     </span><span class="c1"># for ovos-mcp-toolbox</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-tool-adapters[utcp]&#39;</span><span class="w">    </span><span class="c1"># for ovos-utcp-toolbox</span>
 </span></code></pre></div>
 <p>Each takes its own config section, keyed by plugin name <strong>inside the loop's section</strong>, beside
 <code>toolboxes</code>. The loop passes <code>config["&lt;plugin name&gt;"]</code> from its own section to each toolbox, so a
 section at the top level of the persona never reaches the loop's adapter. The
-<a href="../persona-server/">Persona Server</a>'s own tool endpoints are the exception: they load every
-installed toolbox and read its section from the top level of the default persona. For
+<a href="../persona-server/">Persona Server</a> is the exception: it loads every installed toolbox and reads
+its section from the top level of the default persona. For
 <code>ovos-mcp-toolbox</code>, <code>transport</code> selects the connection kind: <code>stdio</code> needs <code>command</code> (and <code>args</code>),
 <code>sse</code> and <code>http</code> need a <code>url</code>:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;researcher&quot;</span><span class="p">,</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-react-loop&quot;</span><span class="p">],</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span><span class="nt">&quot;ovos-react-loop&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="nt">&quot;brain&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="nt">&quot;toolboxes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-mcp-toolbox&quot;</span><span class="p">],</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">    </span><span class="nt">&quot;ovos-mcp-toolbox&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">      </span><span class="nt">&quot;transport&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;stdio&quot;</span><span class="p">,</span>
-</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w">      </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;uvx&quot;</span><span class="p">,</span>
-</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="w">      </span><span class="nt">&quot;args&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;mcp-server-fetch&quot;</span><span class="p">]</span>
-</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="p">{</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;researcher&quot;</span><span class="p">,</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-react-loop&quot;</span><span class="p">],</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">  </span><span class="nt">&quot;ovos-react-loop&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">    </span><span class="nt">&quot;brain&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">    </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="w">      </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:11434/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;qwen2.5:7b&quot;</span><span class="p">,</span>
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="w">      </span><span class="nt">&quot;allow_system_prompts&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="w">    </span><span class="nt">&quot;toolboxes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-mcp-toolbox&quot;</span><span class="p">],</span>
+</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a><span class="w">    </span><span class="nt">&quot;ovos-mcp-toolbox&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a><span class="w">      </span><span class="nt">&quot;transport&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;stdio&quot;</span><span class="p">,</span>
+</span><span id="__span-13-14"><a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a><span class="w">      </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;uvx&quot;</span><span class="p">,</span>
+</span><span id="__span-13-15"><a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a><span class="w">      </span><span class="nt">&quot;args&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;mcp-server-fetch&quot;</span><span class="p">]</span>
+</span><span id="__span-13-16"><a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-13-17"><a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-13-18"><a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a><span class="p">}</span>
 </span></code></pre></div>
 <p><code>ovos-utcp-toolbox</code> takes a <code>utcp_config</code> whose <code>manual_call_templates</code> list names each UTCP
 manual. See <a href="../ai-agent-persona-uses-tools/">Give a persona MCP and UTCP tools</a>.</p>
 <div class="admonition warning">
 <p class="admonition-title">A ToolBox that fails to connect serves zero tools, silently</p>
 <p>If the bridged server cannot be reached, or its config is wrong, the failure surfaces during
-plugin discovery as a logged warning, not an error the caller sees. The persona keeps
+plugin discovery as a logged warning or error. The caller sees no error. The persona keeps
 running and answers normally — it just offers no tools at all. If a persona that should have
-tools behaves as if it has none, check the server log for a <code>ToolBox</code> warning before assuming
-the model is refusing to call anything.</p>
+tools behaves as if it has none, check the server log for an <code>MCPToolBox</code> or <code>UTCPToolBox</code>
+message before assuming the model is refusing to call anything.</p>
 </div>
 <hr />
 <h2 id="available-toolboxes">Available ToolBoxes<a class="headerlink" href="#available-toolboxes" title="Permanent link">&para;</a></h2>
-<p>These <code>opm.agents.toolbox</code> plugins each wrap one external service as a set of callable
+<p>These <code>opm.agents.toolbox</code> plugins each wrap one knowledge source as a set of callable
 <code>AgentTool</code> functions. Call them directly with <code>ToolBox.call_tool(name, kwargs)</code>, or over the
-bus via <code>ovos.persona.tools.{toolbox_id}.call</code>.</p>
+bus. With <code>ovos-plugin-manager</code> 3.0.1a1 or later, send <code>ovos.persona.tools.call</code> with the data
+<code>{toolbox_id, name, kwargs}</code>. With an earlier prerelease, send
+<code>ovos.persona.tools.&lt;toolbox_id&gt;.call</code> with the data <code>{name, kwargs}</code>. <code>ovos-wikipedia-plugin</code>
+1.1.2a5 requires <code>ovos-plugin-manager</code> below 3.0.0, so an environment that contains it has only
+the second topic. A bus call gets an answer only when a process loads the toolbox with a bus,
+for example the <a href="#phal-bus-provider">PHAL tools plugin</a>.</p>
 <table>
 <thead>
 <tr>
@@ -1985,69 +2089,84 @@ bus via <code>ovos.persona.tools.{toolbox_id}.call</code>.</p>
 <tr>
 <td><code>ovos-wikipedia-tools</code></td>
 <td><code>search_wikipedia</code></td>
-<td><code>ovos-wikipedia-plugin</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-wikipedia-plugin"><code>ovos-wikipedia-plugin</code></a></td>
 <td>None, public Wikipedia REST API</td>
 </tr>
 <tr>
 <td><code>ovos-ddg-tools</code></td>
 <td><code>search_duckduckgo</code>, <code>duckduckgo_infobox</code>, <code>duckduckgo_image</code></td>
-<td><code>ovos-ddg-plugin</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-ddg-plugin"><code>ovos-ddg-plugin</code></a></td>
 <td>None, DuckDuckGo Instant Answer API</td>
 </tr>
 <tr>
 <td><code>ovos-wolfram-alpha-tools</code></td>
 <td><code>search_wolfram_alpha</code></td>
-<td><code>ovos-wolfram-alpha-plugin</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-wolfram-alpha-plugin"><code>ovos-wolfram-alpha-plugin</code></a></td>
 <td>Required, a free appid from developer.wolframalpha.com, set as <code>appid</code> in the plugin config</td>
 </tr>
 <tr>
 <td><code>ovos-wordnet-tools</code></td>
 <td><code>define_word</code>, <code>word_relations</code></td>
-<td><code>ovos-wordnet-plugin</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-wordnet-plugin"><code>ovos-wordnet-plugin</code></a></td>
 <td>None, local <code>wn</code> (Open English WordNet) corpus, auto-downloaded</td>
 </tr>
 </tbody>
 </table>
 <p>Skills are a natural place for more of these — weather, date and time, the ISS tracker — but
-none of those skills registers an <code>opm.agents.toolbox</code> entry point. Only the four above
-exist in the OVOS org.</p>
+none of those skills registers an <code>opm.agents.toolbox</code> entry point.</p>
 <p>The <a href="../agentic-loop/">agentic loop</a> bundles its own toolboxes (<code>ovos-filesystem-tools</code>,
 <code>ovos-shell-tools</code>, <code>ovos-web-search-tools</code>, <code>ovos-clock-tools</code>, <code>ovos-math-tools</code>,
 <code>ovos-skill-md-toolbox</code>). See that page for those.</p>
 <h2 id="available-chat-engines">Available Chat Engines<a class="headerlink" href="#available-chat-engines" title="Permanent link">&para;</a></h2>
-<p>The OpenVoiceOS-org <code>opm.agents.chat</code> registrants are <code>ovos-openai-plugin</code> and
-<code>ovos-gguf-plugin</code> (see the <a href="../agent-plugins/#plugin-catalog">Agent Plugins catalog</a>),
-<code>ovos-messagebus-chat-plugin</code>, the <code>ovos-agentic-loop</code> reasoning loops, and
-<code>ovos-a2a-solver-plugin</code> (<code>ovos-a2a-solver</code>, documented on
-<a href="../ai-agent-a2a-solver/">Answer through a remote A2A agent</a>). This manual only documents plugins backed by
-an OpenVoiceOS-org repo.</p>
+<p>The OpenVoiceOS-org <code>opm.agents.chat</code> plugins are:</p>
+<ul>
+<li><code>ovos-openai-plugin</code></li>
+<li><code>ovos-gguf-plugin</code></li>
+<li><code>ovos-messagebus-chat-plugin</code> (entry point <code>ovos-messagebus</code>)</li>
+<li><code>ovos-solver-aiml-plugin</code></li>
+<li><code>ovos-solver-rivescript-plugin</code></li>
+<li><code>ovos-solver-failure-plugin</code></li>
+<li>the <code>ovos-agentic-loop</code> reasoning loops</li>
+<li><code>ovos-a2a-solver-plugin</code> (entry point <code>ovos-a2a-solver</code>), documented on
+  <a href="../ai-agent-a2a-solver/">Answer through a remote A2A agent</a></li>
+</ul>
+<p>See the <a href="../agent-plugins/#plugin-catalog">Agent Plugins catalog</a>. This manual only documents
+plugins backed by an OpenVoiceOS-org repo.</p>
 <h2 id="testing-tool-calling-without-a-gpu">Testing Tool Calling Without a GPU<a class="headerlink" href="#testing-tool-calling-without-a-gpu" title="Permanent link">&para;</a></h2>
 <p>Reviewing tool-calling code needs a model that reliably <em>emits</em> tool calls, not necessarily a
 smart one. A small CPU-only model under <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a>'s
 own OpenAI-compatible server is enough to exercise the whole path — server discovers tools,
 model requests one, caller or server executes it — without a GPU:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>llama-server<span class="w"> </span>-m<span class="w"> </span>Qwen3-0.6B-Q4_K_M.gguf<span class="w"> </span>--jinja<span class="w"> </span>-c<span class="w"> </span><span class="m">8192</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>llama-server<span class="w"> </span>-m<span class="w"> </span>Qwen3-0.6B-Q4_K_M.gguf<span class="w"> </span>--jinja<span class="w"> </span>-c<span class="w"> </span><span class="m">8192</span>
 </span></code></pre></div>
 <p>Qwen3-0.6B at Q4_K_M quantization is a roughly 380 MB download. The <code>--jinja</code> flag turns on the
 model's chat template. Where the template is off, the server produces no
 <code>tool_calls</code> at all, and every tool-calling test degrades into an ordinary plain-text
 conversation instead of failing loudly.</p>
 <p>Point a persona at the running server with the OpenAI-compatible chat engine:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">{</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tool-test&quot;</span><span class="p">,</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">],</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:8080/v1&quot;</span>
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="p">{</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tool-test&quot;</span><span class="p">,</span>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">],</span>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:8080/v1&quot;</span>
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="p">}</span>
 </span></code></pre></div>
+<p>Save this persona as <code>tool-test.json</code> and run it in the <a href="../persona-server/">Persona Server</a>, which
+offers the installed toolboxes to the model:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-persona-server<span class="w"> </span>ovos-openai-plugin<span class="w"> </span>ovos-wordnet-plugin
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>ovos-persona-server<span class="w"> </span>--persona<span class="w"> </span>tool-test.json
+</span></code></pre></div>
+<p>Send the requests to <code>/openai/v1/chat/completions</code> on port <code>8337</code>. The <code>ovos-persona</code> voice
+pipeline passes no tools to a chat engine, so a persona with only a chat engine gets no tools
+there.</p>
 <p>Port <code>8080</code> here is <code>llama-server</code>'s default, which is also the documented default port of
 <a href="../stt-server/"><code>ovos-stt-server</code></a> — if both run on the same host, start one of them on a
 different port (<code>llama-server --port 8081</code> and adjust <code>api_url</code> to match).</p>
 <div class="admonition warning">
 <p class="admonition-title">Entry-point name vs. package name</p>
 <p>The entry point is <strong><code>ovos-chat-openai-plugin</code></strong>, not the package name
-(<code>ovos-openai-plugin</code>, <code>pip install --pre ovos-openai-plugin</code>). Writing the package name into
+(<code>ovos-openai-plugin</code>, <code>pip install -U --pre ovos-openai-plugin</code>). Writing the package name into
 <code>handlers</code> instead of the entry-point name raises <code>ImportError: 'ovos-openai-plugin' not
 installed</code> — which reads like the package genuinely isn't installed, when the actual problem
 is the wrong key.</p>
@@ -2055,6 +2174,7 @@ is the wrong key.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../ai-agents/">AI Agents: MCP, UTCP and A2A</a>
 <strong>Related:</strong> <a href="../agentic-loop/">Agentic Loop Architectures</a> · <a href="../agent-plugins/">Agent Engine Types</a></p>
+<p><strong>How-to:</strong> <a href="../ai-agent-tool-plugin/">Write a tool plugin</a> · <a href="../ai-agent-bus-tools/">Share tools on the messagebus</a></p>
 
 
 

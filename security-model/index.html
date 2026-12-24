@@ -1677,7 +1677,7 @@
 <h1 id="security-trust-model">Security &amp; Trust Model<a class="headerlink" href="#security-trust-model" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: the trust boundary, bus access, skill isolation and AdminPHAL
-source: OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/admin.py, JarbasHiveMind/hivemind-core:README.md, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+source: OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-utils:ovos_utils/skill_installer.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/admin.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/service.py, OpenVoiceOS/ovos-PHAL-plugin-system:ovos_PHAL_plugin_system/__init__.py, JarbasHiveMind/HiveMind-core:hivemind_core/config.py, JarbasHiveMind/HiveMind-core:hivemind_core/policy.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: privacy-security.md
@@ -1695,9 +1695,15 @@ checklist (what to lock down, what to check), see <a href="../privacy-security/"
 </div>
 <hr />
 <h2 id="the-trust-boundary-is-the-device-not-the-process">The trust boundary is the device, not the process<a class="headerlink" href="#the-trust-boundary-is-the-device-not-the-process" title="Permanent link">&para;</a></h2>
-<p>OVOS is built from several separate processes (<code>ovos-core</code>, <code>ovos-audio</code>, <code>ovos-gui</code>,
-<code>ovos-dinkum-listener</code>, <code>ovos-PHAL</code>) that all talk to each other over one shared
-<a href="../bus-service/">messagebus</a>. Inside a single device, none of these processes distrust each
+<p>OVOS is built from several separate processes
+(<a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-PHAL"><code>ovos-PHAL</code></a>) that all talk to each other over one
+shared <a href="../bus-service/">messagebus</a>
+(<a href="https://github.com/OpenVoiceOS/ovos-messagebus"><code>ovos-messagebus</code></a>).
+Inside a single device, none of these processes distrust each
 other, and none of them distrust the skills and plugins running inside <code>ovos-core</code>. That is a
 deliberate simplification: a local assistant does not need internal authentication any more
 than a shell script needs to authenticate itself to the next shell script in a pipeline. The
@@ -1706,7 +1712,7 @@ trust boundary is the device as a whole, not any one process on it.</p>
 <h2 id="the-bus-has-no-authentication">The bus has no authentication<a class="headerlink" href="#the-bus-has-no-authentication" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart TD
     subgraph Device["Device (trusted, localhost)"]
-        Bus["messagebus\n127.0.0.1:8181\nno login, no encryption"]
+        Bus["messagebus\n127.0.0.1:8181\nno login, no encryption by default"]
         Core[ovos-core / skills]
         Audio[ovos-audio]
         GUI[ovos-gui]
@@ -1725,13 +1731,23 @@ trust boundary is the device as a whole, not any one process on it.</p>
 <p><em>Diagram:</em> The flow starts at a HiveMind satellite and ends at the device messagebus, and hivemind-core branches as the only authenticated, encrypted bridge into the trusted device components.</p>
 <p>The <a href="../bus-service/">messagebus</a> is a pure fan-out WebSocket broker. Any client that opens a
 connection to it, by default <code>127.0.0.1:8181</code>, can emit and receive every message on the bus,
-with no login and no encryption. There is no per-client identity and no permission check.</p>
+with no login. There is no per-client identity and no permission check. The connection is not
+encrypted by default.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>websocket.ssl: true</code>, the prerelease
+<a href="../bus-service/#configuration">messagebus</a> serves <code>wss://</code>. TLS encrypts the connection,
+but it adds no login. The stable <code>ovos-messagebus</code> ignores this key.</p>
+</div>
 <p>A client that can reach the bus can trigger any skill, read everything crossing the bus, and
 drive any plugin that exposes subprocess or file access. This is documented in full on
 <a href="../bus-service/#configuration">Bus Service: Security</a> and
 <a href="../privacy-security/#the-messagebus-is-a-trust-boundary-not-a-security-boundary">Privacy &amp; Security: the messagebus is a trust boundary, not a security boundary</a>.</p>
-<p>Because of this, keeping the bus bound to <code>127.0.0.1</code> (the shipped default) is not one hardening
-tip among many. It is the thing that makes every other assumption below hold.</p>
+<p>Because of this, keeping the bus bound to <code>127.0.0.1</code> (the default in <code>ovos-config</code>) is not one
+hardening tip among many. It is the thing that makes every other assumption below hold. A
+<code>containers</code> install by <a href="../ovos-installer/"><code>ovos-installer</code></a> binds the bus to <code>0.0.0.0</code>, which is
+every interface. Set <code>OVOS_INSTALLER_MESSAGEBUS_HOST=127.0.0.1</code> for that install to keep the bus
+local.</p>
 <h2 id="skills-are-not-sandboxed">Skills are not sandboxed<a class="headerlink" href="#skills-are-not-sandboxed" title="Permanent link">&para;</a></h2>
 <p>There is no sandbox, permission model, or capability system for skills. Installing a skill
 means running arbitrary Python code as the OVOS user, with the same filesystem and network
@@ -1739,20 +1755,43 @@ access as the rest of the assistant. This is exactly the same trust decision as
 <code>pip install</code>ing a package from PyPI or GitHub, because that is literally the installation
 mechanism (see <a href="../skill-installer/">Skill Installer</a>). A skill is not a plugin sandboxed
 behind a permission prompt the way a phone app is. It is code that runs with the same rights
-as OVOS itself.</p>
+as OVOS itself. The converse and fallback controls in <a href="../permissions/">Permissions</a> select which
+skills take a turn. They are not a sandbox.</p>
 <p>The <a href="../skill-installer/">Skill Installer</a> can even do this at runtime, over the bus
 (<code>ovos.skills.install</code>), but only when <code>skills.installer.allow_pip</code> is explicitly turned on.
 Combining <code>allow_pip: true</code> with a bus reachable by anyone untrusted is a remote-code-execution
 chain: whoever can speak to the bus can ask OVOS to <code>pip install</code> and load code they control.
-See <a href="../skill-installer/#configuration">Skill Installer: Configuration</a> for the guard and why it
-defaults off.</p>
+See <a href="../skill-installer/#configuration">Skill Installer: Configuration</a> for the guard.</p>
+<p>The code default is off. <a href="../ovos-installer/"><code>ovos-installer</code></a> (on x86_64, aarch64 and arm64, for
+every profile except <code>server</code>) and the RaspOVOS images turn it on with <code>allow_pip: true</code> and
+<code>allow_alphas: true</code>. Set <code>allow_pip</code> to <code>false</code> if you do not want installs over the bus.</p>
+<p>The flag opens more than skill installs. <code>ovos-core</code> also accepts <code>ovos.pip.install</code> with a
+list of pip requirements. See
+<a href="../skill-installer/#general-pip-management">Skill Installer: General pip management</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-audio</code>, <code>ovos-dinkum-listener</code>, <code>ovos-gui</code> and <code>ovos-PHAL</code> (AdminPHAL included) also
+run an installer that accepts <code>ovos.pip.install</code>. Each installer runs pip or uv from its
+own service process. A request without <code>data.service_name</code> reaches all of them. The root
+AdminPHAL process runs pip or uv as root when <code>allow_pip</code> is true in the configuration
+that it reads.</p>
+</div>
 <h2 id="adminphal-runs-as-root">AdminPHAL runs as root<a class="headerlink" href="#adminphal-runs-as-root" title="Permanent link">&para;</a></h2>
 <p>Most hardware access in OVOS goes through <a href="../phal/">PHAL</a> plugins running as the ordinary
 OVOS user. A separate class, <strong>AdminPHAL</strong> plugins, exists for hardware that genuinely needs
 elevated privilege: I²C, SPI, GPIO, system power management, thermal control. AdminPHAL
 plugins are disabled unless explicitly turned on with <code>"enabled": true</code> in
 <code>PHAL.admin</code> config, which stops an installed-but-unconfigured admin plugin from running by
-accident.</p>
+accident. <a href="../ovos-installer/"><code>ovos-installer</code></a> and the RaspOVOS images write that setting for
+<code>ovos-PHAL-plugin-system</code>. On the RaspOVOS images, and on a Linux <code>virtualenv</code> install with the
+<code>ovos</code> or <code>listener</code> profile, the plugin runs as an AdminPHAL plugin without a change by the
+user.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-system"><code>ovos-PHAL-plugin-system</code></a> is also an
+ordinary PHAL plugin. The <code>ovos-PHAL</code> service loads it as the OVOS user by default. It does not
+load it when <code>PHAL.admin</code> names the plugin, or when
+<code>PHAL.ovos-PHAL-plugin-system.enabled</code> is <code>false</code>. As an ordinary plugin it also handles
+<code>system.reboot</code>, <code>system.shutdown</code> and <code>system.factory.reset</code>. A factory reset does not need
+root to delete user data, logs and configuration.</p>
 <div class="admonition warning">
 <p class="admonition-title">Opt-in, but once enabled, bus access is root access</p>
 <p>AdminPHAL is opt-in (<code>"enabled": true</code>), but once enabled, an AdminPHAL plugin receives
@@ -1769,14 +1808,22 @@ just assistant control.</p>
 nothing untrusted can reach the bus. That assumption breaks the moment you want to reach the
 assistant from somewhere else: a phone, another room, a satellite device, a remote client. The
 supported way to do that is <a href="../hivemind-agents/">HiveMind</a>, not widening the bus itself.</p>
-<p>A HiveMind satellite (for example <code>hivemind-mic-satellite</code>) talks to <code>hivemind-core</code> over
-HiveMind's own authenticated, encrypted protocol, not the raw messagebus. <code>hivemind-core</code> is
+<p>A <a href="../satellites/">HiveMind satellite</a> (for example
+<a href="https://github.com/JarbasHiveMind/hivemind-mic-satellite"><code>hivemind-mic-satellite</code></a>) talks to
+<a href="https://github.com/JarbasHiveMind/HiveMind-core"><code>hivemind-core</code></a> over HiveMind's own
+authenticated, encrypted protocol, not the raw messagebus. <code>hivemind-core</code> is
 the only thing that needs to sit on a network boundary; the bus behind it stays local. This is
 what makes it safe to run a satellite from a network you don't otherwise fully control, and
 it is why binding the bus itself to <code>0.0.0.0</code>, or port-forwarding it, is never the right way
 to add remote access. See <a href="../composable-deployments/">Composable Deployments</a> for how a
 satellite fits into a wider OVOS topology, and <a href="../hivemind-agents/">Remote Agents with HiveMind</a>
-for the protocol itself.</p>
+for the protocol itself. The
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind community docs</a> describe
+the protocol, the satellites and the server.</p>
+<p>By default, <code>hivemind-core</code> listens on all interfaces, port 5678. Each client has its own
+access key and password. The server accepts a bus message from a client only when the message
+type is on the whitelist of that client. <code>hivemind-core allow-msg</code> adds a type to that
+whitelist.</p>
 <hr />
 <h2 id="where-to-go-next">Where to go next<a class="headerlink" href="#where-to-go-next" title="Permanent link">&para;</a></h2>
 <p>The sections above explain the shape of the trust boundary and why it exists. They do not

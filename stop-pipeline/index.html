@@ -881,27 +881,27 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#high-confidence-stop_high" class="md-nav__link">
+  <a href="#high-confidence-ovos-stop-pipeline-plugin-high" class="md-nav__link">
     <span class="md-ellipsis">
-      High-confidence (stop_high)
+      High-confidence (ovos-stop-pipeline-plugin-high)
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item">
-  <a href="#medium-confidence-stop_medium" class="md-nav__link">
+  <a href="#medium-confidence-ovos-stop-pipeline-plugin-medium" class="md-nav__link">
     <span class="md-ellipsis">
-      Medium-confidence (stop_medium)
+      Medium-confidence (ovos-stop-pipeline-plugin-medium)
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item">
-  <a href="#low-confidence-stop_low" class="md-nav__link">
+  <a href="#low-confidence-ovos-stop-pipeline-plugin-low" class="md-nav__link">
     <span class="md-ellipsis">
-      Low-confidence (stop_low)
+      Low-confidence (ovos-stop-pipeline-plugin-low)
     </span>
   </a>
   
@@ -1574,27 +1574,27 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#high-confidence-stop_high" class="md-nav__link">
+  <a href="#high-confidence-ovos-stop-pipeline-plugin-high" class="md-nav__link">
     <span class="md-ellipsis">
-      High-confidence (stop_high)
+      High-confidence (ovos-stop-pipeline-plugin-high)
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item">
-  <a href="#medium-confidence-stop_medium" class="md-nav__link">
+  <a href="#medium-confidence-ovos-stop-pipeline-plugin-medium" class="md-nav__link">
     <span class="md-ellipsis">
-      Medium-confidence (stop_medium)
+      Medium-confidence (ovos-stop-pipeline-plugin-medium)
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item">
-  <a href="#low-confidence-stop_low" class="md-nav__link">
+  <a href="#low-confidence-ovos-stop-pipeline-plugin-low" class="md-nav__link">
     <span class="md-ellipsis">
-      Low-confidence (stop_low)
+      Low-confidence (ovos-stop-pipeline-plugin-low)
     </span>
   </a>
   
@@ -1678,26 +1678,38 @@
 
 
 <h1 id="stop-pipeline">Stop Pipeline<a class="headerlink" href="#stop-pipeline" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The stop pipeline plugin in ovos-core: confidence tiers, targeted and global stop, ping-pong, stop vocabulary, session changes, bus topics and configuration.
+source: OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service_legacy.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/pipeline.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/architecture:stop-1.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: pipelines-overview.md
+-->
+
 <div class="admonition success">
 <p class="admonition-title">Maturity — Mature ⬤⬤⬤⬤⬤</p>
 <p>Long-lived and actively maintained. Depend on it freely. Rated by <a href="../maturity/">repository health</a>, not version.</p>
 </div>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>This is the part of OVOS that listens for "stop", "cancel", or the same word in your language and makes the assistant quit whatever it is doing: interrupting a spoken reply, ending a question, or halting a task a skill started. Because being able to stop is so essential to a voice assistant, OVOS treats it as a built-in, always-on feature rather than an optional add-on. It works in any language that ships the right word list. For the wider system this fits into, see the <a href="../fallback-pipeline/">Fallback Pipeline</a> or the <a href="../glossary/">Glossary</a>.</p>
+<p>This is the part of OVOS that listens for "stop", "stop everything", or the same words in your language and makes the assistant quit whatever it is doing: interrupting a spoken reply, ending a question, or halting a task a skill started. Because being able to stop is so essential to a voice assistant, OVOS treats it as a built-in, always-on feature rather than an optional add-on. It works in any language that ships the right word list. For the wider system this fits into, see the <a href="../fallback-pipeline/">Fallback Pipeline</a> or the <a href="../glossary/">Glossary</a>.</p>
 </div>
 <p>This is a flow stage: part of every standard pipeline rather than a matcher you choose between.</p>
 <p>The sections below are for people who deploy or customize OVOS.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the <code>ovos-core</code> 3.x prereleases. <code>ovos-core</code> 2.1.1, which the testing channel installs, dispatches <code>stop:skill</code> and <code>stop:global</code>, and broadcasts <code>mycroft.stop</code>. It pings each skill only on <code>{skill_id}.stop.ping</code>, and it puts no time limit on a match call. It does not use the candidate order of this page: it asks the skills in <code>session.active_skills</code>, and stops the first one to answer yes. When none answers yes, it stops the first skill in that list.</p>
+</div>
 <details class="info">
 <summary>📐 Formal specification</summary>
 <p>The stop plugin is specified by <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/stop-1.md">OVOS-STOP-1: Stop Pipeline Plugin</a></strong>, built on <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1</a></strong>. See the <a href="../architecture-specs/">spec index</a>.</p>
 </details>
-<p>The <strong>stop pipeline</strong> is a core component of the OpenVoiceOS (OVOS) pipeline architecture. It defines the logic responsible for stopping ongoing interactions with active skills. This includes aborting responses, halting speech, and terminating background tasks that skills may be performing.</p>
-<p>Because stopping is a <strong>fundamental feature of a voice assistant</strong>, it is implemented as a <strong>dedicated pipeline plugin</strong>, rather than a fallback or intent handler. STOP-1 is emphatic that stop is a <strong>pipeline plugin and not a skill</strong>. <code>skill-ovos-stop</code> is superseded. PIPELINE-1's first-match-wins rule places a high-confidence stop stage <em>first</em> in <code>session.pipeline</code> (STOP-1 §7). That placement is why stop works: the stage intercepts "stop" before any other pipeline plugin claims the bare word.</p>
+<p>The <strong>stop pipeline</strong> is a core component of the OpenVoiceOS (OVOS) <a href="../pipelines-overview/">pipeline architecture</a>. It defines the logic responsible for stopping ongoing interactions with active skills. This includes aborting responses, halting speech, and terminating background tasks that skills may be performing.</p>
+<p>Because stopping is a <strong>fundamental feature of a voice assistant</strong>, it is implemented as a <strong>dedicated pipeline plugin</strong>, rather than a fallback or intent handler. STOP-1 §3 defines the stop plugin as an ordinary <strong>pipeline plugin</strong>. <code>skill-ovos-stop</code> is superseded. PIPELINE-1's first-match-wins rule places a high-confidence stop stage <em>first</em> in <code>session.pipeline</code> (STOP-1 §7). That placement is why stop works: the stage intercepts "stop" before any other pipeline plugin claims the bare word.</p>
 <div class="admonition note">
 <p class="admonition-title">Spec model and topic names</p>
-<p>STOP-1 distinguishes two outcomes, both via reserved <code>intent_name</code>s. A generic <strong>stop</strong> cascades to the handler with the strongest claim on the session: the plugin builds its candidate list from <code>session.response_mode</code> and <code>session.active_handlers</code> (the recency record, PIPELINE-1 §7.1), pings them with <code>ovos.stop.ping</code>, collects <code>ovos.stop.pong</code> (<code>can_handle</code>) within a recommended 0.5s ceiling, and returns a <code>Match</code> on the reserved <code>stop</code> name targeting the first positive responder in candidate order, dispatched on <code>&lt;skill_id&gt;:stop</code>. A handler that does not answer within the timeout counts as <code>can_handle: false</code>.</p>
-<p><code>global_stop</code> covers two cases (STOP-1 §5.1): explicit "stop everything" vocabulary, and a generic stop with <code>active_handlers</code> empty (or containing only the stop plugin itself). When a ping round produces <strong>no positive responder</strong> and <code>active_handlers</code> is not empty, STOP-1 §4.1 step 5 says that the plugin MUST fall back to recency and select the most recent <code>active_handlers</code> entry, and MUST NOT escalate to <code>global_stop</code>. Its <code>Match</code> clears <code>active_handlers</code>, <code>converse_handlers</code> and <code>response_mode</code> atomically, and its handler broadcasts <code>ovos.stop</code>, which every active component subscribes to.</p>
+<p>STOP-1 distinguishes two outcomes: the reserved <code>intent_name</code> <code>stop</code>, and the plugin's own <code>global_stop</code>. A generic <strong>stop</strong> cascades to the handler with the strongest claim on the session: the plugin builds its candidate list from <code>session.response_mode</code> and <code>session.active_handlers</code> (the recency record, PIPELINE-1 §7.1), pings them with <code>ovos.stop.ping</code>, collects <code>ovos.stop.pong</code> (<code>can_handle</code>) within a window (STOP-1 recommends 0.5 s and no more than 1 s; <code>ovos-core</code> waits 0.5 s), and returns a <code>Match</code> on the reserved <code>stop</code> name targeting the first positive responder in candidate order, dispatched on <code>&lt;skill_id&gt;:stop</code>. A handler that does not answer within the timeout counts as <code>can_handle: false</code>.</p>
+<p><code>global_stop</code> covers two cases (STOP-1 §5.1): explicit "stop everything" vocabulary, and a generic stop with <code>active_handlers</code> empty (or containing only the stop plugin itself). When a ping round produces <strong>no positive responder</strong> and <code>active_handlers</code> is not empty, STOP-1 §4.1 says that the plugin MUST select the first candidate: the skill that holds <code>response_mode</code>, or else the most recent <code>active_handlers</code> entry, and MUST NOT escalate to <code>global_stop</code>. The <code>global_stop</code> <code>Match</code> clears <code>active_handlers</code>, <code>converse_handlers</code> and <code>response_mode</code> atomically, and its handler broadcasts <code>ovos.stop</code>, which every active component subscribes to.</p>
 <table>
 <thead>
 <tr>
@@ -1734,13 +1746,13 @@
 <p><strong>Module:</strong> <code>ovos_core.intent_services.stop_service.StopService</code>
 <strong>Pipeline plugin ID:</strong> <code>ovos-stop-pipeline-plugin</code>
 <strong>Stage names:</strong> <code>ovos-stop-pipeline-plugin-high</code>, <code>ovos-stop-pipeline-plugin-medium</code>, <code>ovos-stop-pipeline-plugin-low</code> (deprecated aliases: <code>stop_high</code>, <code>stop_medium</code>, <code>stop_low</code>)</p>
-<p><code>StopService</code> subclasses <code>ConfidenceMatcherPipeline</code> (it stamps its <code>pipeline_id</code>, <code>ovos-stop-pipeline-plugin</code>, as the <code>skill_id</code> on the matches it produces). Because it is a <code>ConfidenceMatcherPipeline</code>, the single base plugin ID auto-expands into three confidence-tier matchers: <code>match_high</code>, <code>match_medium</code> and <code>match_low</code>. You reference these in the pipeline as <code>ovos-stop-pipeline-plugin-high</code>, <code>-medium</code>, and <code>-low</code>. It ships inside <code>ovos-core</code>:</p>
+<p><code>StopService</code> subclasses <code>ConfidenceMatcherPipeline</code>. Its <code>pipeline_id</code> is <code>ovos-stop-pipeline-plugin</code>. A global-stop match has this id as its <code>skill_id</code>. A targeted-stop match has the <code>skill_id</code> of the skill that it stops. Because it is a <code>ConfidenceMatcherPipeline</code>, the single base plugin ID auto-expands into three confidence-tier matchers: <code>match_high</code>, <code>match_medium</code> and <code>match_low</code>. You reference these in the pipeline as <code>ovos-stop-pipeline-plugin-high</code>, <code>-medium</code>, and <code>-low</code>. It ships inside <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a>:</p>
 <div class="language-ini highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[project.entry-points.&quot;opm.pipeline&quot;]</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="na">ovos-stop-pipeline-plugin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;ovos_core.intent_services.stop_service:StopService&quot;</span>
 </span></code></pre></div>
 <hr />
 <h2 id="purpose">Purpose<a class="headerlink" href="#purpose" title="Permanent link">&para;</a></h2>
-<p>A voice assistant must always be capable of responding to a "stop" command. Whether the user says <em>"stop," "cancel,"</em> or another localized phrase, OVOS must quickly:</p>
+<p>A voice assistant must always be capable of responding to a "stop" command. Whether the user says <em>"stop," "stop everything,"</em> or another localized phrase, OVOS must quickly:</p>
 <ul>
 <li>
 <p>Determine if a skill is actively responding</p>
@@ -1753,10 +1765,15 @@
 </li>
 </ul>
 <p>The <code>stop</code> pipeline guarantees this behavior through a flexible plugin system and localized vocab matching.</p>
+<p>A skill takes part with the method <code>stop()</code> or <code>stop_session(session)</code>, and with <code>can_stop(message)</code>. A skill that implements <code>stop()</code> or <code>stop_session()</code> must also implement <code>can_stop()</code>. See <a href="../skill-classes/">Skill Classes</a>.</p>
 <div class="admonition info">
-<p class="admonition-title">Saying \"stop\" still needs the wake word — there is no barge-in</p>
+<p class="admonition-title">There is no barge-in</p>
 <p>Nothing interrupts the assistant just because you start talking. A stop command is an
-ordinary utterance: wake word first, then <em>"stop"</em>. <code>listener.mute_during_output</code>
+ordinary utterance. In the default configuration, say the wake word first, then <em>"stop"</em>.
+No wake word is necessary while a skill waits for your reply, with
+<code>listener.continuous_listen</code>, or after a first command with
+<code>listener.hybrid_listen</code> (both <code>false</code> by default).
+<code>listener.mute_during_output</code>
 (default <code>false</code>) only controls whether the microphone keeps listening for the wake word
 while audio plays, and <code>listener.fake_barge_in</code> only lowers playback volume while a
 recording is in progress. Neither cancels speech on its own.</p>
@@ -1764,17 +1781,20 @@ recording is in progress. Neither cancels speech on its own.</p>
 <hr />
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <p>The stop pipeline exposes three confidence tiers.</p>
-<h3 id="high-confidence-stop_high">High-confidence (<code>stop_high</code>)<a class="headerlink" href="#high-confidence-stop_high" title="Permanent link">&para;</a></h3>
+<h3 id="high-confidence-ovos-stop-pipeline-plugin-high">High-confidence (<code>ovos-stop-pipeline-plugin-high</code>)<a class="headerlink" href="#high-confidence-ovos-stop-pipeline-plugin-high" title="Permanent link">&para;</a></h3>
 <p>Triggered when a user says an <strong>exact</strong> match (<code>voc_match(..., exact=True)</code>) for the <code>stop</code> or <code>global_stop</code> vocab, e.g.:</p>
 <ul>
 <li>
 <p>"Stop"</p>
 </li>
 <li>
-<p>"Cancel"</p>
+<p>"Stop that"</p>
 </li>
 <li>
-<p>"Parar" (in Portuguese)</p>
+<p>"Stop everything" (<code>global_stop</code> vocabulary)</p>
+</li>
+<li>
+<p>"Pára" or "Pare" (in Portuguese)</p>
 </li>
 <li>
 <p>"Stopp" (in German)</p>
@@ -1786,29 +1806,32 @@ recording is in progress. Neither cancels speech on its own.</p>
 <p>Collects the session's stop candidates, skipping session-blacklisted ones and the stop plugin itself. A skill holding the session's <code>response_mode</code> window comes first, ahead of the recency list; the session's active handlers follow in recency order.</p>
 </li>
 <li>
-<p>Emits the <code>ovos.stop.ping</code> broadcast STOP-1 defines, and also pings each active handler on its per-skill topic <code>{skill_id}.stop.ping</code>. Both go out on every stop. The <code>ovos-workshop</code> base class answers both forms with the same reply. The per-skill form serves skills that subscribe only to their own topic, and <code>ovos-core</code> logs a warning that names the release that removes it (<code>ovos-core</code> 4.0.0) and tells skill authors to subscribe to <code>ovos.stop.ping</code>. The plugin then waits up to <code>0.5s</code> for <code>ovos.stop.pong</code> (legacy: <code>skill.stop.pong</code>) replies carrying <code>can_handle</code>.</p>
+<p>Emits the <code>ovos.stop.ping</code> broadcast STOP-1 defines, and also pings each active handler on its per-skill topic <code>{skill_id}.stop.ping</code>. Both go out on every targeted stop round; a global stop sends no ping. The <code>ovos-workshop</code> base class listens to both forms and sends one pong for each round. The per-skill form serves skills that subscribe only to their own topic, and <code>ovos-core</code> logs a warning that names the release that removes it (<code>ovos-core</code> 4.0.0) and tells skill authors to subscribe to <code>ovos.stop.ping</code>. The plugin then waits up to <code>0.5s</code> for <code>ovos.stop.pong</code> (legacy: <code>skill.stop.pong</code>) replies carrying <code>can_handle</code>.</p>
 </li>
 <li>
 <p>Dispatches <code>&lt;skill_id&gt;:stop</code> (legacy: <code>{skill_id}.stop</code>) to the first positive responder in candidate order. Pongs are re-sorted into that order before the winner is picked, so the answer that arrived first does not decide the round.</p>
 </li>
 <li>
-<p>If no skill is active, or the utterance matched <code>global_stop</code>, emits a <strong>global stop</strong>: <code>ovos.stop</code> (legacy: <code>mycroft.stop</code>). If skills are active but no responder answered positively, the plugin falls back to recency and dispatches <code>&lt;skill_id&gt;:stop</code> to the most recent candidate (STOP-1 §4.1 step 5). It does not escalate to a global stop.</p>
+<p>If no skill is active, or the utterance matched <code>global_stop</code>, emits a <strong>global stop</strong>: <code>ovos.stop</code> (legacy: <code>mycroft.stop</code>). If skills are active but no responder answered positively, the plugin dispatches <code>&lt;skill_id&gt;:stop</code> to the first candidate: the skill that holds the <code>response_mode</code> window, or else the most recent active handler (STOP-1 §4.1 step 5). It does not escalate to a global stop.</p>
 </li>
 </ol>
-<h3 id="medium-confidence-stop_medium">Medium-confidence (<code>stop_medium</code>)<a class="headerlink" href="#medium-confidence-stop_medium" title="Permanent link">&para;</a></h3>
-<p>A fuzzy (<code>exact=False</code>) match of the same <code>stop</code> / <code>global_stop</code> vocab, for phrases that contain a stop command but are not exact. When it matches, it delegates to <code>match_low</code> to compute a confidence score.</p>
-<h3 id="low-confidence-stop_low">Low-confidence (<code>stop_low</code>)<a class="headerlink" href="#low-confidence-stop_low" title="Permanent link">&para;</a></h3>
-<p>Scores the utterance against the <code>stop</code> vocab list via fuzzy matching (<code>match_one</code>), adds a small bonus when active skills are present, and rejects anything below <code>min_conf</code> (default <code>0.5</code>). Used as a permissive catch-all so phrases like "can you please stop?" still reach the stop logic.</p>
+<p>If the session blacklists remove every candidate of a <code>stop</code> utterance, the plugin returns no match.</p>
+<h3 id="medium-confidence-ovos-stop-pipeline-plugin-medium">Medium-confidence (<code>ovos-stop-pipeline-plugin-medium</code>)<a class="headerlink" href="#medium-confidence-ovos-stop-pipeline-plugin-medium" title="Permanent link">&para;</a></h3>
+<p>A containment match (<code>exact=False</code>) of the same <code>stop</code> / <code>global_stop</code> vocabulary: a whole vocabulary entry must be in the utterance, with other words permitted around it. When it matches, it delegates to <code>match_low</code> to compute a confidence score. A phrase such as "can you please stop?" reaches this tier.</p>
+<h3 id="low-confidence-ovos-stop-pipeline-plugin-low">Low-confidence (<code>ovos-stop-pipeline-plugin-low</code>)<a class="headerlink" href="#low-confidence-ovos-stop-pipeline-plugin-low" title="Permanent link">&para;</a></h3>
+<p>Scores the utterance against the <code>stop</code> vocab list via fuzzy matching (<code>match_one</code>), adds a small bonus when active skills are present, and rejects anything below <code>min_conf</code> (default <code>0.5</code>). It is a permissive catch-all for phrases that contain no full vocabulary entry.</p>
+<p>The default <a href="../pipelines-overview/">pipeline</a> has <code>ovos-stop-pipeline-plugin-high</code> and <code>ovos-stop-pipeline-plugin-medium</code> only. To use the low tier, add <code>ovos-stop-pipeline-plugin-low</code> to <code>intents.pipeline</code>.</p>
 <pre class="mermaid"><code>flowchart TD
     U[Utterance] --&gt; V{Matches stop /\nglobal_stop vocab?}
     V --&gt;|no| N[No match]
-    V --&gt;|global_stop or\nno active skills| G[Global stop\nbroadcast ovos.stop]
-    V --&gt;|yes, skills active| P[Ping active skills\n{skill_id}.stop.ping]
-    P --&gt; W{Any skill replies\ncan_handle?}
-    W --&gt;|yes| D[Dispatch stop to\nfirst candidate responder]
-    W --&gt;|no, high tier| N
-    W --&gt;|no, medium or low tier| G</code></pre>
-<p><em>Diagram: an utterance that matches the stop vocabulary either targets the highest-ranked candidate skill that confirms it can stop, or falls back to a global stop broadcast when there is nothing to target. When no skill confirms, the stop goes to the most recent candidate.</em></p>
+    V --&gt;|global_stop, or stop with\nno active skill| G[Global stop\nbroadcast ovos.stop]
+    V --&gt;|stop, skills active| C{Candidate left after\nthe blacklist?}
+    C --&gt;|no| N
+    C --&gt;|yes| P[Ping the candidates\novos.stop.ping]
+    P --&gt; W{Any skill replies\ncan_handle: true?}
+    W --&gt;|yes| D[Dispatch stop to the first\npositive responder]
+    W --&gt;|no| R[Dispatch stop to the\nfirst candidate]</code></pre>
+<p><em>Diagram: an utterance that matches the stop vocabulary either targets the highest-ranked candidate skill that confirms it can stop, or gives a global stop broadcast. The global stop applies to the "stop everything" vocabulary, and to a stop with no active skill. When no skill confirms, the stop goes to the first candidate, which is a skill that waits for a reply, or else the most recent one.</em></p>
 <hr />
 <h2 id="localization">Localization<a class="headerlink" href="#localization" title="Permanent link">&para;</a></h2>
 <p>The plugin supports stop commands in multiple languages using <code>.voc</code> files bundled in <code>ovos-core</code> under <code>ovos_core/intent_services/locale/&lt;lang&gt;/</code>:</p>
@@ -1820,19 +1843,22 @@ recording is in progress. Neither cancels speech on its own.</p>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    stop.voc
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    global_stop.voc
 </span></code></pre></div>
-<p><code>match_high</code>/<code>match_medium</code> look up the <code>stop</code> and <code>global_stop</code> vocab groups. <code>match_low</code> uses the <code>stop</code> list only. Not every language ships both files (some provide only <code>stop.voc</code>).</p>
+<p><code>match_high</code> and <code>match_medium</code> use the <code>stop</code> and <code>global_stop</code> vocabularies. <code>match_low</code> computes the score from the <code>stop</code> list only, and then uses the <code>global_stop</code> vocabulary to select a global stop. Not every language ships both files. In a language that has no <code>stop.voc</code>, <code>match_medium</code> and <code>match_low</code> do not match.</p>
 <hr />
 <h2 id="session-integration">Session Integration<a class="headerlink" href="#session-integration" title="Permanent link">&para;</a></h2>
-<p>The stop plugin interfaces with the OVOS session system:</p>
+<p>The stop plugin interfaces with the OVOS <a href="../session/">session system</a>:</p>
 <ul>
 <li>
-<p>Skills that respond to <code>stop</code> will be removed from <strong>active skill list</strong></p>
+<p>A targeted stop removes only the target skill from <code>session.active_handlers</code>, and ends the <code>response_mode</code> of that skill. The match of a global stop empties <code>active_handlers</code>, <code>converse_handlers</code> and <code>response_mode</code>. At the dispatch, the orchestrator adds the stop plugin itself to <code>active_handlers</code> and <code>converse_handlers</code>, so each list then holds only that entry</p>
 </li>
 <li>
-<p>Session blacklists are respected, blacklisted skills will not be pinged</p>
+<p>A skill in <code>session.blacklisted_skills</code> is never the stop target and gets no per-skill ping. The <code>ovos.stop.ping</code> broadcast still reaches it, and the plugin ignores its reply</p>
 </li>
 <li>
-<p>Session state is updated after each successful stop</p>
+<p><code>session.blacklisted_intents</code> can refuse one target (<code>&lt;skill_id&gt;:stop</code>) or the global stop (<code>ovos-stop-pipeline-plugin:global_stop</code>)</p>
+</li>
+<li>
+<p>The stop match carries the updated session. The orchestrator commits it before the dispatch, so the change stays also when the stop handler fails</p>
 </li>
 </ul>
 <hr />
@@ -1849,7 +1875,7 @@ recording is in progress. Neither cancels speech on its own.</p>
 <tr>
 <td><code>&lt;pipeline_id&gt;:global_stop</code> (legacy: <code>stop:global</code>)</td>
 <td>in</td>
-<td>Global-stop dispatch — its handler emits the <code>ovos.stop</code> broadcast (and <code>ovos.utterance.handled</code>)</td>
+<td>Global-stop dispatch. Its handler emits the <code>ovos.stop</code> broadcast, and the orchestrator then emits <code>ovos.utterance.handled</code></td>
 </tr>
 <tr>
 <td><code>&lt;skill_id&gt;:stop</code> (legacy: <code>stop:skill</code> → <code>{skill_id}.stop</code>)</td>
@@ -1876,20 +1902,40 @@ recording is in progress. Neither cancels speech on its own.</p>
 <td>out</td>
 <td>Universal stop broadcast</td>
 </tr>
+<tr>
+<td><code>ovos.audio.stop</code> (legacy: <code>mycroft.audio.speech.stop</code>)</td>
+<td>out</td>
+<td>Stops speech. The plugin sends it before the dispatch of a targeted stop, whether or not speech plays</td>
+</tr>
+<tr>
+<td><code>{skill_id}.stop.response</code></td>
+<td>in</td>
+<td>Result of the skill's stop (<code>result</code>, and <code>error</code> on failure)</td>
+</tr>
+<tr>
+<td><code>mycroft.skills.abort_question</code></td>
+<td>out</td>
+<td>Ends a waiting <code>get_response()</code> after the skill confirms the stop</td>
+</tr>
+<tr>
+<td><code>ovos.skills.converse.force_timeout</code></td>
+<td>out</td>
+<td>Ends a running <code>converse()</code> after the skill confirms the stop</td>
+</tr>
 </tbody>
 </table>
 <p><code>&lt;skill_id&gt;:stop</code> and <code>&lt;pipeline_id&gt;:global_stop</code> are dispatch topics and fire the handler-lifecycle trio. The <code>ovos.stop.*</code> topics and <code>ovos.stop</code> do not.</p>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p>The service reads its config from <code>mycroft.conf</code> under <code>skills.stop</code>. The only key it consults is <code>min_conf</code> (default <code>0.5</code>), the floor used by the low-confidence matcher:</p>
+<p>The plugin reads its configuration from <code>intents.ovos-stop-pipeline-plugin</code> in <code>mycroft.conf</code>. When that section is absent or empty, it reads <code>skills.stop</code>. It reads one key, <code>min_conf</code> (default <code>0.5</code>), the floor of the score in the medium and low tiers. If you set any key in <code>intents.ovos-stop-pipeline-plugin</code>, <code>match_timeout</code> included, put <code>min_conf</code> in that section too, because the plugin then ignores <code>skills.stop</code>.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;skills&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;stop&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;ovos-stop-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">&quot;min_conf&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="p">}</span>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>The orchestrator bounds each match call of the plugin with <code>intents.ovos-stop-pipeline-plugin.match_timeout</code> (else <code>intents.match_timeout</code>, default 10 s; see <a href="../core/">Core</a>). PIPELINE-1 §4.4 says that a deployment MUST set a plugin's match bound at or above any collection wait that the plugin runs internally. For this plugin, that wait is the 0.5 s pong window of STOP-1 §4.1 step 2, so a bound below 0.5 s stops each stop round before the pongs arrive.</p>
+<p>The orchestrator bounds each match call of the plugin with <code>intents.ovos-stop-pipeline-plugin.match_timeout</code> (else <code>intents.match_timeout</code>, default 10 s; see <a href="../core/">Core</a>). PIPELINE-1 §4.4 says that a deployment MUST set a plugin's match bound at or above any collection wait that the plugin runs internally. For this plugin, that wait is the 0.5 s pong window of STOP-1 §4.1 step 2, so with a bound below 0.5 s, the orchestrator can discard the stop match of each round in which a candidate does not answer before the bound ends.</p>
 <h2 id="design-philosophy">Design Philosophy<a class="headerlink" href="#design-philosophy" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
@@ -1902,7 +1948,7 @@ recording is in progress. Neither cancels speech on its own.</p>
 <p><strong>Localized</strong>: matching is language-aware via per-language vocab</p>
 </li>
 <li>
-<p><strong>Resilient</strong>: falls back to a global <code>ovos.stop</code> broadcast when there is nothing to target. When no handler responds positively, it stops the most recent candidate</p>
+<p><strong>Resilient</strong>: falls back to a global <code>ovos.stop</code> broadcast when there is nothing to target. When no handler responds positively, it stops the first candidate: the skill that waits for a reply, or else the most recent one</p>
 </li>
 </ul>
 <hr />
@@ -1911,7 +1957,8 @@ recording is in progress. Neither cancels speech on its own.</p>
 <p>It is <strong>not considered optional</strong>. All OVOS installations should include this pipeline by default.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../fallback-pipeline/">Fallback Pipeline</a>
-<strong>Related:</strong> <a href="../persona-pipeline/">Persona Pipeline</a> · <a href="../converse-pipeline/">Converse Pipeline</a> · <a href="../ocp-pipeline/">OCP Pipeline</a></p>
+<strong>Related:</strong> <a href="../pipelines-overview/">Pipelines Overview</a> · <a href="../persona-pipeline/">Persona Pipeline</a> · <a href="../converse-pipeline/">Converse Pipeline</a> · <a href="../ocp-pipeline/">OCP Pipeline</a> · <a href="../bus-events/#stop-pipeline">Bus Events</a> · <a href="../session/">Session</a> · <a href="../skill-classes/">Skill Classes</a></p>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-core">OpenVoiceOS/ovos-core</a>, <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>.</em></p>
 
 
 

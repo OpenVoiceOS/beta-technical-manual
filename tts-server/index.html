@@ -1718,6 +1718,14 @@
 
 
 <h1 id="openvoiceos-tts-server">OpenVoiceOS <a href="../tts-plugins/">TTS</a> Server<a class="headerlink" href="#openvoiceos-tts-server" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: ovos-tts-server install, CLI flags, HTTP endpoints, audio cache, transformers and ElevenLabs stream-input
+source: OpenVoiceOS/ovos-tts-server:ovos_tts_server/__main__.py, OpenVoiceOS/ovos-tts-server:ovos_tts_server/__init__.py, OpenVoiceOS/ovos-tts-server:ovos_tts_server/routers/elevenlabs.py, OpenVoiceOS/ovos-tts-server:ovos_tts_server/audio_utils.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/tts_cache.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-tts-server-plugin:ovos_tts_plugin_server/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: tts-server-deployment.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>This is a small standalone program that turns any OVOS text-to-speech voice into a web
@@ -1727,14 +1735,14 @@ do the talking for many lightweight devices. It can also imitate popular cloud v
 (like ElevenLabs or OpenAI), letting software built for those use your own server instead.
 See <a href="../tts-plugins/">TTS plugins</a> and the <a href="../glossary/">Glossary</a>.</p>
 </div>
-<p><strong>Lightweight HTTP microservice for any OVOS text‑to‑speech plugin, with optional caching.</strong></p>
+<p><strong>Lightweight HTTP microservice for any OVOS text‑to‑speech plugin, with an audio cache.</strong></p>
 <p>Wrap your favorite OVOS TTS engine in a FastAPI service. It is ready to deploy locally, in Docker, or behind a load balancer.</p>
 <p>The OpenVoiceOS TTS HTTP Server exposes any OVOS TTS plugin over a simple HTTP API. Send text, receive audio. No extra
 glue code is required.</p>
 <hr />
 <h2 id="usage-guide">Usage Guide<a class="headerlink" href="#usage-guide" title="Permanent link">&para;</a></h2>
 <p><strong>Install the server</strong></p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-tts-server
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-tts-server
 </span></code></pre></div>
 <p><strong>Configure your TTS plugin</strong></p>
 <p>In your <code>mycroft.conf</code> (or equivalent) under the <code>tts</code> section:</p>
@@ -1747,6 +1755,9 @@ glue code is required.</p>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w"> </span><span class="p">}</span>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="p">}</span>
 </span></code></pre></div>
+<p><code>--engine</code> is mandatory, because the server does not read <code>tts.module</code>. In the <code>tts</code> section, it reads only the block
+that has the name of the engine. Install the TTS plugin in the same environment as the server. For example, the package <code>phoonnx</code> provides
+the engine <code>ovos-tts-plugin-phoonnx</code>: <code>pip install -U --pre phoonnx</code>.</p>
 <p><strong>Launch the server</strong>  </p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ovos-tts-server<span class="w"> </span><span class="se">\</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w"> </span>--engine<span class="w"> </span>ovos-tts-plugin-xxx<span class="w"> </span><span class="se">\</span>
@@ -1774,16 +1785,21 @@ glue code is required.</p>
 </span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">  </span>--mcp<span class="w">                 </span>mount<span class="w"> </span>MCP<span class="w"> </span>server<span class="w"> </span>at<span class="w"> </span>/mcp<span class="w"> </span><span class="o">(</span>requires<span class="w"> </span>ovos-tts-server<span class="o">[</span>mcp<span class="o">])</span>
 </span></code></pre></div>
 <p>Flag details the short help text leaves out: the port defaults to <code>9666</code> and the host to
-<code>0.0.0.0</code>. The companion plugin defaults to <code>/v2/synthesize</code> on that port. To use the
-legacy <code>/synthesize/{utterance}</code> path, set <code>"v2": false</code> in its config.
+<code>0.0.0.0</code>. The <a href="../tts-server-deployment/#companion-plugin">companion plugin</a> has no default host or port.
+Set <code>"host": "http://&lt;server&gt;:9666"</code> in its config. Without <code>host</code>, it sends the text to public servers.
+It calls <code>/v2/synthesize</code> by default. To use the legacy <code>/synthesize/{utterance}</code> path, set <code>"v2": false</code> in its
+config.
 When <code>--lang</code> is omitted, the plugin uses its own configured <code>lang</code>, then the top-level
-config <code>lang</code>, then falls back to <code>"mul"</code>.</p>
+<code>lang</code> of <code>mycroft.conf</code>. The default of that key is <code>en-US</code>.</p>
 <div class="admonition example">
 <p class="admonition-title">A worked multi-flag invocation</p>
 <p>Serve a specific engine, override its language to European Portuguese, and cache every
 synthesis to disk for later inspection:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ovos-tts-server<span class="w"> </span>--engine<span class="w"> </span>ovos-tts-plugin-phoonnx<span class="w"> </span>--cache<span class="w"> </span>--lang<span class="w"> </span>pt-pt
 </span></code></pre></div>
+<p>The name of the cache directory holds the voice and the language. That language is the <code>lang</code> of the request, or
+else the top-level <code>lang</code> of <code>mycroft.conf</code>. <code>--lang</code> does not change it. Delete the cache directory when you
+change <code>--lang</code>. If you do not, a cached sentence can keep the audio of the earlier language.</p>
 </div>
 <hr />
 <h2 id="technical-explanation">Technical Explanation<a class="headerlink" href="#technical-explanation" title="Permanent link">&para;</a></h2>
@@ -1798,7 +1814,8 @@ synthesis to disk for later inspection:</p>
 </li>
 <li>
 <p><strong>Caching</strong><br />
-  When <code>--cache</code> is enabled, every synthesis request is stored on disk for debugging or reuse.</p>
+  The server keeps synthesized audio in a temporary cache. With <code>--cache</code>, the cache stays after a restart. See
+  <a href="#tips-caveats">Tips &amp; Caveats</a>.</p>
 </li>
 <li>
 <p><strong>Compatibility routers</strong><br />
@@ -1854,13 +1871,24 @@ synthesis to disk for later inspection:</p>
 </tbody>
 </table>
 <blockquote>
-<p>Both synthesis endpoints respond with a <code>FileResponse</code> (the audio file written by the plugin, WAV by default).
-Any extra query parameters on <code>/v2/synthesize</code> (besides <code>utterance</code>) are forwarded to the plugin's <code>get_tts</code> method as kwargs.
-💡 This allows <code>"voice"</code> and <code>"lang"</code> to be set per-request at runtime rather than only by plugin config at load time (for plugins that support it). A missing <code>utterance</code> returns HTTP 400.</p>
+<p><code>/synthesize/{utterance}</code> and <code>/v2/synthesize</code> return the audio file that the plugin wrote (usually WAV).
+<code>/v2/synthesize/json</code> returns <code>{"mime_type", "data", "phonemes"}</code>, where <code>data</code> is the audio in base64.
+A query parameter on a native synthesis endpoint (other than <code>utterance</code>) reaches the plugin only when the <code>get_tts</code> method of the plugin declares a parameter with that name. The server drops the other parameters without an error.
+💡 This allows <code>"voice"</code> and <code>"lang"</code> to be set per-request at runtime rather than only by plugin config at load time (for plugins that support it). A missing <code>utterance</code> returns HTTP 400.
+By default, the audio cache key holds only the plugin, voice, language and text. A different value of another parameter then does not make new audio. A plugin can add its own parameters to the key.</p>
 </blockquote>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>/v2/synthesize/json</code> endpoint needs a prerelease of <code>ovos-tts-server</code>. The stable release does not have it.</p>
+<p>The prerelease of <code>phoonnx</code> adds the speaker, the voice reference and the speech scales to the audio cache key.</p>
+</div>
 <hr />
 <h2 id="transformer-pipelines">Transformer Pipelines<a class="headerlink" href="#transformer-pipelines" title="Permanent link">&para;</a></h2>
-<p>The server can run OVOS <a href="../tts-transformers/">dialog and TTS transformer</a> plugins around
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The transformer chains need a prerelease of <code>ovos-tts-server</code>. The stable release does not run them.</p>
+</div>
+<p>The server can run OVOS <a href="../dialog-transformers/">dialog transformer</a> and <a href="../tts-transformers/">TTS transformer</a> plugins around
 synthesis, on every synthesis surface (native endpoints and vendor-compat routers alike):</p>
 <ul>
 <li><strong>Dialog transformers</strong> rewrite the <em>text</em> before it reaches the TTS plugin (e.g. text
@@ -1872,13 +1900,19 @@ synthesis, on every synthesis surface (native endpoints and vendor-compat router
 the server runs no transformers:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;dialog_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">&quot;ovos-dialog-transformer-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="nt">&quot;tts_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="nt">&quot;ovos-tts-transformer-sox-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">&quot;ovos-dialog-transformer-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">      </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-...&quot;</span><span class="p">,</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">      </span><span class="nt">&quot;rewrite_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Explain like I&#39;m five&quot;</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="p">}</span>
 </span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="p">}</span>
 </span></code></pre></div>
+<p>The package <a href="https://github.com/OpenVoiceOS/ovos-openai-plugin">ovos-openai-plugin</a> provides this plugin
+(<code>pip install -U --pre ovos-openai-plugin</code>). Without <code>rewrite_prompt</code>, the plugin does not change the text.</p>
+<p>TTS transformers go in the <code>tts_transformers</code> section. Do not load <code>ovos-tts-transformer-sox-plugin</code> in this server.
+With SoX installed and no <code>default_effects</code> in the block of the plugin, the plugin returns no audio file, and every
+synthesis request fails. With <code>default_effects</code> set, the plugin raises an error, and the server returns the audio
+without the effect.</p>
 <hr />
 <h2 id="elevenlabs-streaming-stream-input">ElevenLabs Streaming (<code>stream-input</code>)<a class="headerlink" href="#elevenlabs-streaming-stream-input" title="Permanent link">&para;</a></h2>
 <p>Every ElevenLabs-compatible route sits behind the <code>/elevenlabs</code> prefix. Point an ElevenLabs
@@ -1888,9 +1922,10 @@ Layers</a>.</p>
 <code>/elevenlabs/v1/text-to-speech/{voice_id}</code>. The server also implements ElevenLabs' WebSocket
 streaming protocol, at <code>/elevenlabs/v1/text-to-speech/{voice_id}/stream-input</code>. This lets clients written
 against the real ElevenLabs streaming SDK work unmodified.</p>
-<p>The client connects with the voice in the path and synthesis options in the query string
-(<code>model_id</code>, <code>output_format</code>, <code>language_code</code>, <code>sync_alignment</code>, …), then sends JSON text
-frames:</p>
+<p>The client connects with the voice in the path, then sends JSON text frames. The server reads two query parameters,
+<code>output_format</code> (default <code>mp3_44100_128</code>) and <code>language_code</code>. It accepts and ignores <code>model_id</code>, <code>sync_alignment</code>,
+<code>voice_settings</code> and <code>generation_config</code>, and it sends no alignment data. Synthesis starts only on a <code>flush</code> frame or
+on the EOS frame. There is no automatic chunk schedule. The frames are:</p>
 <ol>
 <li><strong>BOS</strong>: <code>{"text": " ", "voice_settings": {...}, "generation_config": {...}}</code> opens the
    stream (its text payload is a single space and carries no content).</li>
@@ -1914,15 +1949,28 @@ the server itself in Docker? See <a href="../tts-server-deployment/">TTS Server 
 <h2 id="tips-caveats">Tips &amp; Caveats<a class="headerlink" href="#tips-caveats" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
-<p><strong>Audio Formats</strong>: By default, outputs WAV (PCM). If you need MP3 or OGG, wrap with an external converter or check
-  plugin support.</p>
+<p><strong>Audio formats</strong>: the native endpoints return the file that the plugin writes, usually WAV. The compatibility
+  routes can convert it to mp3, OGG or FLAC. For this, install the <code>audio</code> extra
+  (<code>pip install -U --pre "ovos-tts-server[audio]"</code>) and <code>ffmpeg</code>. Without the extra, the routes return WAV data, also
+  when the client asks for mp3. mp3 is the default of the OpenAI and ElevenLabs routes. The Amazon Polly route labels
+  this WAV data with the requested type. The Coqui and MaryTTS routes do no conversion. The ElevenLabs <code>pcm_*</code> and
+  <code>ulaw_*</code> formats need no extra.</p>
 </li>
 <li>
-<p><strong>Disk Usage</strong>: <code>--cache</code> saves every synthesis to disk, and that directory grows unbounded. Omit the flag to disable caching. There is no <code>--no-cache</code> flag. Caching is simply off by default.</p>
+<p><strong>Audio cache and disk use</strong>: the server reuses the audio for the same text, voice and language, with or without
+  <code>--cache</code>. Without <code>--cache</code>, the files go to <code>tts/&lt;plugin&gt;/&lt;voice&gt;/&lt;lang&gt;</code> under the system temporary directory.
+  With <code>--cache</code>, they go to <code>mycroft/&lt;plugin&gt;/&lt;voice&gt;/&lt;lang&gt;</code> under the XDG cache directory (<code>~/.cache</code> by default).
+  <code>&lt;voice&gt;</code> is <code>default</code> when no voice is set. The server reuses the files in the XDG cache after a restart, also
+  without <code>--cache</code>. If the plugin block sets <code>preloaded_cache</code>, that directory replaces the XDG one. The server
+  deletes no cache file, so these directories grow without limit. <code>--cache</code> overrides <code>persist_cache</code> from
+  <code>mycroft.conf</code>. To stop the reuse of audio, set <code>"enable_cache": false</code> in the block of the plugin. The server still
+  writes the audio files. With a TTS transformer loaded, each request also leaves a copy of the audio in the temporary
+  directory.</p>
 </li>
 <li>
-<p><strong>Security</strong>: Consider adding API keys or putting a reverse proxy (NGINX, Traefik) in front for SSL termination and
-  rate limiting. See <a href="../stt-server/#tips-caveats">stt-server: a minimal NGINX server block</a> for a worked example.
+<p><strong>Security</strong>: the server has no authentication. It accepts and ignores API keys and tokens, allows all CORS origins,
+  and listens on <code>0.0.0.0</code> by default. Put a reverse proxy (NGINX, Traefik) in front for authentication, TLS and rate
+  limits. See <a href="../stt-server/#tips-caveats">stt-server: a minimal NGINX server block</a> for a worked example.
   The same shape applies here, just point <code>proxy_pass</code> at port 9666 instead of 8080.</p>
 </li>
 <li>

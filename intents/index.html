@@ -1678,6 +1678,14 @@
 
 
 <h1 id="intent-design">Intent Design<a class="headerlink" href="#intent-design" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: What an intent is, the difference between keyword and template intents, and how to choose a matcher for them.
+source: OpenVoiceOS/architecture:intent-3.md, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/intents.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:README.md, OpenVoiceOS/ovos-m2v-pipeline:ovos_m2v_pipeline/registration.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: pipelines-overview.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>People ask for the same thing in many different ways: "what's the weather?", "weather in
@@ -1685,7 +1693,7 @@ Melbourne", or just "weather" all mean roughly the same thing. An <em>intent</em
 user is actually trying to do. The part of OVOS that figures it out is a <em>pipeline
 plugin</em> (also called an "intent parser" or "intent engine"; see the
 <a href="../glossary/">Glossary</a>). Read on to learn what an intent is and to choose
-between the two engines OVOS ships by default. See <a href="../intent-service/">Intent Service</a>
+between keyword intents and template intents. See <a href="../intent-service/">Intent Service</a>
 for how OVOS routes an utterance through the pipeline plugins described here. New terms
 are explained in the <a href="../glossary/">Glossary</a>.</p>
 </div>
@@ -1717,17 +1725,33 @@ this intent is, and to extract data elements like the weather type, the location
 <pre class="mermaid"><code>flowchart TD
     Q{"Need to match digits,\nor want strict predictable matching?"}
     Q --&gt;|Yes| Adapt["Adapt: keyword intents (.voc)"]
-    Q --&gt;|No| Q2{"Public-facing, multilingual,\nor overlapping intents?"}
+    Q --&gt;|No| Q2{"Public-facing\nor multilingual?"}
     Q2 --&gt;|Yes| Padatious["Padatious: template intents (.intent)"]
     Q2 --&gt;|No, single-language\nfully-controlled skill| Adapt</code></pre>
-<p><em>Diagram:</em> The decision starts by asking whether the skill needs digit matching or strict predictable matching, and ends by choosing Adapt for keyword intents or Padatious for template intents, branching further on whether the skill is public-facing and multilingual.</p>
-<p>OVOS provides two kinds of intent, matched by two default pipeline plugins. The
+<p><em>Diagram:</em> The decision starts by asking whether the skill needs digit matching or strict predictable matching, and ends by choosing Adapt for keyword intents or Padatious for template intents, branching further on whether the skill is public-facing or multilingual.</p>
+<p>OVOS provides two kinds of intent. The
 <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md">OVOS-INTENT-3</a>
-specification calls them <strong>template intents</strong> and <strong>keyword intents</strong>. Each individual
+specification calls them <strong>template intents</strong> and <strong>keyword intents</strong>. In the default
+pipeline, Adapt matches keyword intents and Padatious matches template intents.
+The high-confidence stage of <a href="../m2v-pipeline/">Model2Vec</a>, <code>ovos-m2v-pipeline-high</code>, is also
+in the default pipeline. In its default classifier mode, this stage matches a skill intent only
+when its model knows that intent and a skill registered it.</p>
+<p>Each individual
 registration uses exactly one method, but a single intent name may carry <strong>one registration of
 each method</strong>, giving the same handler two independent training-data representations.
 Registering a new keyword (or template) registration replaces only the prior registration
 under that same method, leaving the other method's registration for that intent untouched.</p>
+<p>This rule applies to the bus messages. In an <code>OVOSSkill</code>, give the keyword intent and the
+template intent different names.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> removes the
+<code>.intent</code> suffix from the name of a template intent. It raises <code>ValueError</code> when a keyword
+intent takes the name of a registered template intent. If the keyword intent registers
+first, the skill adds both handlers to the same dispatch topic, <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code>.
+A stable install keeps the suffix: the file <code>food.order.intent</code> registers as
+<code>food.order.intent</code>, which is a different name from the keyword intent <code>food.order</code>.</p>
+</div>
 <table>
 <thead>
 <tr>
@@ -1764,24 +1788,34 @@ under that same method, leaving the other method's registration for that intent 
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Padatious is legacy</p>
+<p>The <a href="https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin">Padatious plugin</a>
+has limited maintenance, although it is in the default pipeline. For a fresh
+installation, its maintainers recommend <a href="../m2v-pipeline/">Model2Vec</a> or
+<a href="../nebulento/">Nebulento</a>. Nebulento is not in the default pipeline. Model2Vec does
+not extract the value of a plain <code>{slot}</code> from the utterance.</p>
+</div>
 <blockquote>
-<p>NOTE: Padatious does not handle numbers well. Internally it sees all digits as "#". If you need to match digits, use Adapt (keyword intents) instead.</p>
+<p>NOTE: Padatious does not handle numbers well. Internally it sees all digits as "#". If you need to match digits, use Adapt (keyword intents) instead. To capture a number in a template intent, use a <code>{slot}</code> and parse it in the handler. See <a href="../intents-padatious/#number-matching">Number matching</a>.</p>
 </blockquote>
 <p>See the pipeline plugin pages for the full picture of how each engine matches at runtime,
 including confidence thresholds and entry points:</p>
 <ul>
 <li><strong><a href="../adapt-pipeline/">Adapt Pipeline</a></strong>: a keyword based parser (keyword intents). See
   <a href="../intents-adapt/">Adapt Intents</a> for how to write <code>.voc</code>/<code>.rx</code> files and build keyword
-  intents in a skill.</li>
+  intents in a skill. The source is
+  <a href="https://github.com/OpenVoiceOS/ovos-adapt-pipeline-plugin">ovos-adapt-pipeline-plugin</a>.</li>
 <li><strong><a href="../padatious-pipeline/">Padatious Pipeline</a></strong>: a lightweight neural network trained on
   whole phrases (template intents). See <a href="../intents-padatious/">Padatious Intents</a> for how to
-  write <code>.intent</code>/<code>.entity</code> files and build example-based intents in a skill.</li>
+  write <code>.intent</code>/<code>.entity</code> files and build example-based intents in a skill. The source is
+  <a href="https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin">ovos-padatious-pipeline-plugin</a>.</li>
 </ul>
-<p>The sections below look at each in more detail, including how to use them in a
+<p>The two intent pages show how to use each kind of intent in a
 <a href="../skill-design-guidelines/">Skill</a>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../intents-adapt/">Adapt Intents (Keyword Intents)</a> · <a href="../intents-padatious/">Padatious Intents (Example-Based Intents)</a>
-<strong>Related:</strong> <a href="../skill-structure/">Skill Structure</a> · <a href="../layers/">Intent Layers</a> · <a href="../permissions/">Permissions &amp; Activation Control</a> · <a href="../pipelines-overview/">OVOS Intent Pipeline</a></p>
+<strong>Related:</strong> <a href="../skill-structure/">Skill Structure</a> · <a href="../layers/">Intent Layers</a> · <a href="../permissions/">Permissions &amp; Activation Control</a> · <a href="../pipelines-overview/">OVOS Intent Pipeline</a> · <a href="../decorators/">Decorators</a> · <a href="../padacioso/">Padacioso</a> · <a href="../debugging-intent-matching/">Debugging Intent Matching</a></p>
 
 
 

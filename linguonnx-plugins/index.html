@@ -932,6 +932,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#source-target-and-errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      Source, target and errors
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-size-cap-prefers-small-models" class="md-nav__link">
     <span class="md-ellipsis">
       The size cap prefers small models
@@ -1355,6 +1364,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#source-target-and-errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      Source, target and errors
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-size-cap-prefers-small-models" class="md-nav__link">
     <span class="md-ellipsis">
       The size cap prefers small models
@@ -1423,6 +1441,22 @@
 
 
 <h1 id="linguonnx-language-plugins">linguonnx Language Plugins<a class="headerlink" href="#linguonnx-language-plugins" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the ovos-plugin-linguonnx language detection and translation plugins, their settings, the model size cap and the memory bounds.
+source: OpenVoiceOS/ovos-plugin-linguonnx:ovos_plugin_linguonnx/translate.py, OpenVoiceOS/ovos-plugin-linguonnx:ovos_plugin_linguonnx/detect.py, TigreGotico/linguonnx:linguonnx/translate/graph.py, TigreGotico/linguonnx:linguonnx/translate/__init__.py, OpenVoiceOS/ovos-translate-server:ovos_translate_server/__init__.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: translation-plugins.md
+-->
+
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease channel carries this content. A stable or testing install
+does not have it. Install with <code>--pre</code>. Without <code>--pre</code>, <code>pip</code> can take a
+stable release of a package, and that release can lack this content.</p>
+<p><code>--pre</code> alone does not upgrade an installed package. To upgrade it, add
+<code>-U</code>. Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
+</div>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>One package gives OVOS offline language detection and offline translation. It runs the models on your own machine, so text never leaves the device. It reaches hundreds of languages by routing a translation through one or two models instead of holding a single large one. The sections below show how to install it, how to configure it, and which settings bound the memory it uses. See <a href="../translation-plugins/">Translation Plugins</a> and the <a href="../glossary/">Glossary</a>.</p>
@@ -1451,12 +1485,13 @@
 </table>
 <p>Both run on ONNX Runtime. Neither needs torch. Both work offline after the models are in the local cache.</p>
 <h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-plugin-linguonnx
+<p>The plugin needs Python 3.11 or newer.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-plugin-linguonnx
 </span></code></pre></div>
 <p>A <code>pt-PT</code> target, and a <code>pt-PT</code> to <code>pt-BR</code> request, need the <code>rules</code> extra of linguonnx. It adds the <code>desacordo_ortografico</code> word converter as the last step:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;linguonnx[rules]&quot;</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;linguonnx[rules]&quot;</span>
 </span></code></pre></div>
-<p>Without the extra, a request for <code>pt-PT</code> returns Brazilian Portuguese, and a <code>pt-PT</code> to <code>pt-BR</code> request raises <code>NoRouteError</code>.</p>
+<p>Without the extra, the output of the default <code>en</code> to <code>pt-PT</code> route keeps European nouns, but it has Brazilian grammar and many Brazilian words. A <code>pt-PT</code> to <code>pt-BR</code> request raises <code>ValueError</code>, because the plugin converts the <code>NoRouteError</code> of <code>linguonnx</code>.</p>
 <p>Models download from HuggingFace on first use. Constructing a plugin downloads nothing. The first <code>detect()</code> or <code>translate()</code> call does the download.</p>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
 <p>Select both plugins in the <code>language</code> section of <code>mycroft.conf</code>. Put each plugin's own settings in a sub-section named after the plugin id:</p>
@@ -1477,8 +1512,9 @@
 </span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>The plugin id appears twice on purpose. <code>detection_module</code> and <code>translation_module</code> say <em>which</em> plugin to load. The sub-section of the same name holds the settings that plugin receives. A setting placed anywhere else never reaches the plugin.</p>
-<p>Every setting is optional. A setting you leave out is not defaulted by the plugin. It is simply not passed, so the <code>linguonnx</code> library stays the single source of truth for the default.</p>
+<p>The plugin id appears twice on purpose. <code>detection_module</code> and <code>translation_module</code> say <em>which</em> plugin to load. The sub-section of the same name holds the settings that plugin receives. A plain value placed directly in <code>language</code> also reaches both plugins. The sub-section overrides it. Put <code>linguonnx</code> settings in the sub-section.</p>
+<p><a href="../translate-server/"><code>ovos-translate-server</code></a> reads other sections. For the server, put the translator settings in <code>translation.ovos-translate-plugin-linguonnx</code>. Put the detector settings in <code>language_detection.ovos-lang-detect-plugin-linguonnx</code>. The server does not read the <code>language</code> section.</p>
+<p>Every setting is optional. The translation plugin does not pass a setting that you leave out, so the <code>linguonnx</code> library sets its default. The detection plugin has its own defaults, listed in <a href="#detection-settings">Detection Settings</a>.</p>
 <h2 id="translation-settings">Translation Settings<a class="headerlink" href="#translation-settings" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1492,7 +1528,7 @@
 <tr>
 <td><code>models</code></td>
 <td>unset</td>
-<td>Exact registry ids to route over. Overrides every other filter.</td>
+<td>Exact registry ids to route over. Overrides the precision, licence and quality filters. It also lifts the default size cap, unless you set <code>max_model_mb</code>, <code>LINGUONNX_MAX_MODEL_MB</code> or <code>LINGUONNX_MAX_DOWNLOAD_MB</code>.</td>
 </tr>
 <tr>
 <td><code>model</code></td>
@@ -1522,7 +1558,7 @@
 <tr>
 <td><code>max_routes</code></td>
 <td><code>10</code></td>
-<td>How many candidate routes the router keeps for a pair.</td>
+<td>Deprecated. It has no effect on translation through the plugin.</td>
 </tr>
 <tr>
 <td><code>include_noncommercial</code></td>
@@ -1572,7 +1608,7 @@
 <tr>
 <td><code>min_chrf</code></td>
 <td>unset</td>
-<td>Drops any model scoring below this chrF against FLORES-200.</td>
+<td>Drops any model whose recorded chrF score against a reference corpus is below this value. A model with no such score stays.</td>
 </tr>
 <tr>
 <td><code>num_beams</code></td>
@@ -1582,7 +1618,7 @@
 <tr>
 <td><code>max_new_tokens</code></td>
 <td><code>128</code></td>
-<td>Output length cap per hop, in tokens.</td>
+<td>Output length cap for each sentence on each hop, in tokens.</td>
 </tr>
 <tr>
 <td><code>length_penalty</code></td>
@@ -1604,20 +1640,34 @@
 <td>unset</td>
 <td>ONNX Runtime execution providers.</td>
 </tr>
+<tr>
+<td><code>threads</code></td>
+<td>unset</td>
+<td>ONNX Runtime threads for each model session, a non-negative integer. <code>0</code> lets ONNX Runtime choose. When unset, <code>linguonnx</code> reads the environment variable <code>LINGUONNX_THREADS</code>.</td>
+</tr>
+<tr>
+<td><code>generation</code></td>
+<td>unset</td>
+<td>A mapping that can hold <code>num_beams</code>, <code>max_new_tokens</code>, <code>length_penalty</code> and <code>no_repeat_ngram_size</code>. A flat key with the same name wins.</td>
+</tr>
 </tbody>
 </table>
 <h3 id="what-the-translator-does-for-you">What the translator does for you<a class="headerlink" href="#what-the-translator-does-for-you" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Long input is translated one sentence at a time, and the sentences are joined with the source whitespace. A model given several sentences at once can stop early and lose the rest.</li>
+<li>Long input is translated one sentence at a time. The sentences are joined with the source whitespace, or with no space for a Japanese, Chinese or Thai target. A model given several sentences at once can stop early and lose the rest.</li>
 <li>When the output reaches <code>max_new_tokens</code> before the model ends the sentence, <code>translate()</code> raises <code>OutputTruncatedError</code>. It does not return a cut translation. Raise <code>max_new_tokens</code> for long sentences.</li>
+<li>With <code>no_repeat_ngram_size</code> at <code>0</code>, the translator first decodes such a sentence a second time. That pass blocks repeated groups of three tokens, to stop a loop. The error occurs only when the second pass also reaches the limit.</li>
 <li>A model that needs an optional extra that is not installed is never put on a route.</li>
 <li>A model that the quality sweep flags serves a pair only when no other model does.</li>
-<li>When a route drops the region of the target, for example <code>es-CO</code> translated as <code>es</code>, <code>translate()</code> logs a warning that names the model which writes that region but which the cap or a filter leaves out.</li>
+<li>When a route drops the region of the target, for example <code>es-CO</code> translated as <code>es</code>, <code>translate()</code> logs a message the first time that it serves that target. It is a warning when the cap, a filter or a missing extra leaves out a model or converter for that region. The warning names it. Otherwise the message is at <code>DEBUG</code> level.</li>
 </ul>
+<h3 id="source-target-and-errors">Source, target and errors<a class="headerlink" href="#source-target-and-errors" title="Permanent link">&para;</a></h3>
+<p>When the caller gives no target, the translator uses <code>internal</code>, then <code>lang</code>, then <code>en</code>. When the caller gives no source, it uses <code>lang</code>, then <code>en</code>. It does not detect the source language.</p>
+<p>A pair with no route raises <code>ValueError</code>. A source and a target that resolve to the same model language, such as <code>en</code> to <code>en-US</code>, have no route. A variety pair that a converter serves, such as <code>pt-PT</code> to <code>pt-BR</code>, is an exception. Script or region forms that a model keeps apart, such as <code>zh</code> and <code>zh-Hant</code>, are different model languages and can have a route. When your <code>max_model_mb</code> or <code>LINGUONNX_MAX_MODEL_MB</code> setting admits a model that is larger than the download budget (<code>LINGUONNX_MAX_DOWNLOAD_MB</code>), and the model is not in the cache, <code>translate()</code> raises <code>RuntimeError</code>. Under the default cap, the router leaves out such a model, and a pair that only it serves raises <code>ValueError</code>.</p>
 <h3 id="the-size-cap-prefers-small-models">The size cap prefers small models<a class="headerlink" href="#the-size-cap-prefers-small-models" title="Permanent link">&para;</a></h3>
-<p>The library default already prefers small models. With no cap set, <code>max_model_mb</code> is 2048 MB and <code>oversize_fallback</code> is on, so a large model serves only the pairs that no smaller model covers.</p>
-<p>A cap that you set, in <code>max_model_mb</code> or <code>LINGUONNX_MAX_MODEL_MB</code>, is strict: a language that lives only inside an oversized model becomes unroutable. Set <code>oversize_fallback: true</code> to make your cap a preference instead. Every pair a model under the cap can serve is still served by that small model. Only a pair that nothing under the cap covers escalates to the smallest sufficient model above the cap. The cap then shrinks load latency without deleting the long tail of languages.</p>
-<p>With <code>max_model_mb: 500</code> and <code>count_cached_as_free: false</code>, <code>en -&gt; ca</code> routes through a 157 MB <code>opus-mt</code> model instead of a 1.7 GB multilingual one. A pair that no model under 500 MB covers escalates to the smallest model above the cap that covers it. A language flag stops this: <code>madlad400-3b-mt</code> covers Chuvash but is flagged "answers in ru", so the router removes that edge and <code>en -&gt; cv</code> raises <code>NoRouteError</code> with or without the cap.</p>
+<p>The library default already prefers small models. With no cap set, <code>max_model_mb</code> is 2048 MB and <code>oversize_fallback</code> is on, so a large model serves only the pairs that no smaller unflagged model covers.</p>
+<p>A cap that you set, in <code>max_model_mb</code> or <code>LINGUONNX_MAX_MODEL_MB</code>, is a filter on downloads. A language that lives only inside an oversized model that is not in the cache becomes unroutable. A cached model passes the cap. Set <code>count_cached_as_free: false</code> to apply the cap to cached models too. Set <code>oversize_fallback: true</code> to make your cap a preference instead. Every pair that an unflagged model under the cap can serve is still served by that small model. A pair escalates to the smallest sufficient model above the cap in two cases. In the first case, nothing under the cap covers it. In the second case, each route under the cap uses a flagged model, and a larger model gives a route without one. The cap then shrinks load latency without deleting the long tail of languages.</p>
+<p>The example above sets <code>max_model_mb: 500</code>, <code>oversize_fallback: true</code> and <code>count_cached_as_free: false</code>. With it, <code>en -&gt; ca</code> routes through the 157 MB <code>opus-mt-en-ca</code> model. The default cap selects the 1.8 GB <code>aina-translator-en-ca</code> model instead. A pair that no model under 500 MB covers escalates to the smallest model above the cap that covers it. A language flag stops this. <code>madlad400-3b-mt</code> covers Chuvash but is flagged "answers in ru". The router removes that edge, so <code>en -&gt; cv</code> raises <code>ValueError</code> with or without the cap.</p>
 <div class="admonition warning">
 <p class="admonition-title"><code>LINGUONNX_MAX_DOWNLOAD_MB</code> ceilings the escalation</p>
 <p><code>LINGUONNX_MAX_DOWNLOAD_MB</code> is an environment variable, not a config key. It defaults to <code>8192</code> (MB) and caps how large a model the escalation may fetch. Set it at or near your <code>max_model_mb</code> value and the escalation collapses: routable languages drop to the same set as no fallback at all. For the coverage of each budget, see <a href="https://github.com/TigreGotico/linguonnx/blob/dev/docs/routing.md#what-a-budget-costs-in-coverage">What a budget costs in coverage</a>. Keep the default unless you want to bound the fallback.</p>
@@ -1638,7 +1688,7 @@
 <tr>
 <td><code>model</code></td>
 <td><code>"glotlid-int8"</code></td>
-<td>Which GlotLID export to run.</td>
+<td>Which model to run, an id from the <a href="https://github.com/TigreGotico/linguonnx/blob/dev/docs/detect.md"><code>linguonnx</code> detection models</a>. The licences differ: for example, <code>openlid</code> is GPL-3.0 and <code>lid218e</code> is CC-BY-NC-4.0.</td>
 </tr>
 <tr>
 <td><code>collapse_varieties</code></td>
@@ -1652,7 +1702,13 @@
 </tr>
 </tbody>
 </table>
-<p><code>collapse_varieties</code> matters because OVOS resolves a language tag with the <code>langcodes</code> tag distance and accepts a candidate at distance 10 or less. That bound handles region and script subtags (<code>ar-SA</code> resolves to <code>ar</code> at distance 4) and even a member measured directly against its macrolanguage (<code>arz</code> sits at exactly 10 from <code>ar</code>, so it still resolves). It does not stretch to more distant varieties: <code>ajp</code> and <code>yue</code> sit at 64 from <code>ar</code> and <code>zh</code>, so an uncollapsed variety like these is discarded rather than degraded, and the session keeps its previous language.</p>
+<p><code>collapse_varieties</code> matters because OVOS accepts a detected language only when it is close to an enabled language. <code>ovos-core</code> uses <code>closest_lang</code> from <a href="../spec-tools-lib/"><code>ovos-spec-tools</code></a>, which measures the <a href="https://github.com/TigreGotico/linguatag"><code>linguatag</code></a> distance. It accepts a distance of 10 or less. When it rejects a detected tag, OVOS uses the language of the message.</p>
+<ul>
+<li>A region subtag stays inside the bound: <code>ar-SA</code> resolves to <code>ar</code>.</li>
+<li>An Arabic variety in Arabic script, such as <code>arz</code>, is at most 5 from <code>ar</code>. It resolves even when it is not collapsed.</li>
+<li>A Chinese variety such as <code>yue</code> is a different language from <code>zh</code> in Simplified script. With <code>zh</code> enabled, OVOS rejects an uncollapsed <code>yue</code> tag.</li>
+<li>A collapsed Chinese tag keeps its script, so <code>yue-Hani</code> becomes <code>zh-Hani</code>. A bare <code>zh</code> means Simplified script, and OVOS also rejects <code>zh-Hani</code> and <code>zh-Hant</code> against it.</li>
+</ul>
 <p>Set <code>collapse_varieties: false</code> when the caller reads the dialect itself, for example to log it or to route on it.</p>
 <h2 id="public-instance">Public Instance<a class="headerlink" href="#public-instance" title="Permanent link">&para;</a></h2>
 <p>A community instance of <a href="../translate-server/"><code>ovos-translate-server</code></a> runs these plugins at <code>https://translate.openvoiceos.pt</code>. Point <a href="../translation-plugins/#configuring-ovos-translate-plugin-server"><code>ovos-translate-plugin-server</code></a> at that bare base URL with <code>host</code> (the server's root path serves no page of its own — check it is up via <a href="https://translate.openvoiceos.pt/status"><code>/status</code></a>).</p>
@@ -1672,11 +1728,11 @@ everything.</p>
 <ul>
 <li><a href="https://github.com/OpenVoiceOS/ovos-plugin-linguonnx"><code>ovos-plugin-linguonnx</code></a> — the plugins.</li>
 <li><a href="https://github.com/TigreGotico/linguonnx"><code>linguonnx</code></a> — the engine, the model list, and the routing rules.</li>
-<li><a href="https://github.com/TigreGotico/linguonnx/blob/dev/docs/index.md"><code>linguonnx</code> documentation index</a> — the generated list of languages and models.</li>
+<li><a href="https://github.com/TigreGotico/linguonnx/blob/dev/docs/index.md"><code>linguonnx</code> documentation index</a> — the list of the documentation pages.</li>
 </ul>
 <hr />
 <p><strong>Read next:</strong> <a href="../translation-plugins/">Translation Plugins</a>
-<strong>Related:</strong> <a href="../bidirectional-translation/">Bidirectional Translation</a> · <a href="../translate-server/">Translate Server</a> · <a href="../config/">Configuration Management</a></p>
+<strong>Related:</strong> <a href="../bidirectional-translation/">Bidirectional Translation</a> · <a href="../translate-server/">Translate Server</a> · <a href="../public-server-stack/">Public Server Stack</a> · <a href="../config/">Configuration Management</a></p>
 
 
 

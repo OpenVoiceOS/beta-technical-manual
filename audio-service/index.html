@@ -1180,6 +1180,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#control-and-status-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      Control and status messages
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#key-responsibilities" class="md-nav__link">
     <span class="md-ellipsis">
       Key Responsibilities
@@ -1872,6 +1881,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#control-and-status-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      Control and status messages
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#key-responsibilities" class="md-nav__link">
     <span class="md-ellipsis">
       Key Responsibilities
@@ -1955,6 +1973,14 @@
 
 
 <h1 id="audio-service">Audio Service<a class="headerlink" href="#audio-service" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: ovos-audio speech and sound playback, audio cues, the legacy media audioservice and their configuration
+source: OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-audio:ovos_audio/audio.py, OpenVoiceOS/ovos-audio:ovos_audio/utils.py, OpenVoiceOS/ovos-audio:pyproject.toml, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/fallback_service.py, OpenVoiceOS/ovos-utils:ovos_utils/skill_installer.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: tts-plugins.md
+-->
+
 <div class="admonition info">
 <p class="admonition-title">Maturity: Stable ⬤⬤⬤⬤◯</p>
 <p>Established and production-ready, actively maintained. Rated by <a href="../maturity/">repository health</a>, not version.</p>
@@ -1976,8 +2002,9 @@ music while it talks.</p>
 <p><code>ovos-audio</code> hosts <strong>two separate things</strong> that are easy to mix up:</p>
 <ol>
 <li><strong>The TTS / sound playback queue</strong> (described here): a single playback queue
-   (<code>TTS.queue</code>, drained by one <code>PlaybackThread</code>) that plays <strong>spoken responses <em>and</em> sound
-   effects</strong> (beeps, notification sounds). This is the core job of <code>ovos-audio</code>. It is
+   (<code>TTS.queue</code>, drained by one <code>PlaybackThread</code>) that plays <strong>spoken responses <em>and</em> queued
+   sound files</strong>. Status beeps (see <a href="#audio-feedback-cues-earcons">Audio feedback cues</a>)
+   play at once and skip the queue. This is the core job of <code>ovos-audio</code>. It is
    <strong>always on</strong> and has <strong>nothing to do</strong> with the media audioservice or <code>ovos-media</code>.</li>
 <li><strong>The legacy media audioservice</strong>: an <em>optional</em> subsystem (<code>AudioService</code>, gated by
    <code>enable_old_audioservice</code>, on by default) that plays music, news, and streams through
@@ -1994,6 +2021,15 @@ music while it talks.</p>
 subsystem 2 only. TTS and sound playback (subsystem 1) keep working exactly as before.
 <code>enable_old_audioservice</code> works in both directions: flip it back to <code>true</code> to return to
 the legacy audioservice, on the same install, no reinstall needed.</p>
+<p>Restart <code>ovos-audio</code> after you change <code>enable_old_audioservice</code> or <code>disable_ocp</code>. The
+service reads these two keys only at start. It reloads a change of the <code>tts</code> engine while
+it runs.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The reload on every change of <code>tts.module</code> needs a prerelease of <code>ovos-audio</code>. The stable
+<code>ovos-audio</code> 1.2.0 compares only the settings block of the plugin, so a change between two
+plugins without a settings block needs a restart.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Legacy audioservice and ovos-media are alternatives</p>
@@ -2005,6 +2041,10 @@ option. To use <a href="../ovos-media/"><code>ovos-media</code></a>, do <strong>
 run the separate <code>ovos-media</code> daemon. The flag only turns the legacy half off. It does
 not start <code>ovos-media</code> for you. The TTS / sound playback queue (subsystem 1) is
 unaffected either way.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-media</code> has prereleases only. Install it with <code>pip install -U --pre ovos-media</code>.</p>
 </div>
 <hr />
 <details class="abstract">
@@ -2026,17 +2066,77 @@ unaffected either way.</p>
 <p>The audio service receives <code>ovos.utterance.speak</code> messages (legacy: <code>speak</code>) from the
 <a href="../bus-service/">messagebus</a>. This is the natural-language response exit point of the utterance
 lifecycle (OVOS-PIPELINE-1 §9.6). The service runs the text through the <strong>dialog-transformer
-chain</strong>, sends it to a <a href="../tts-plugins/">TTS</a> engine, runs the resulting audio through the
-<strong>tts-transformer chain</strong>, and plays it through its playback queue (OVOS-AUDIO-1 §3).</p>
+chain</strong>, sends it to a <a href="../tts-plugins/">TTS</a> engine, and puts the audio in its playback queue.
+The playback thread runs each queue entry through the
+<strong><a href="../tts-transformers/">tts-transformer chain</a></strong> immediately before it plays the entry.
+OVOS-AUDIO-1 §3 defines the same stages, but it puts the tts transformers before the queue.</p>
+<p>The <a href="../dialog-transformers/">dialog transformers</a> run only when the message carries a skill ID
+(<code>data.meta.skill</code> or <code>context.skill_id</code>). The skill ID must not be in
+<code>dialog_transformers.blacklisted_skills</code>. The default blacklist holds
+<code>skill-ovos-icanhazdadjokes.openvoiceos</code>.</p>
 <p>The same queue also plays queued sound files (<code>ovos.audio.queue</code>, legacy:
 <code>mycroft.audio.queue</code>), in order with speech. <code>ovos.audio.play_sound</code> (legacy:
 <code>mycroft.audio.play_sound</code>) is different: it bypasses the queue and plays the file
 immediately, possibly over active TTS. A remote client can instead ask for the
 synthesized audio <strong>back over the bus</strong> (base64 in the reply, nothing played locally) via
-<code>ovos.utterance.speak.b64</code> / <code>ovos.audio.speech</code>. See the
+<code>ovos.utterance.speak.b64</code> / <code>ovos.audio.speech</code>. This path only synthesizes the text. It does
+not run the dialog transformers or the tts transformers. See the
 <a href="../bus-recipes/#from-a-non-python-client-the-json-round-trip">JSON round trip</a>. Separately, and only when
 <code>enable_old_audioservice</code> is on, it also hosts the legacy media audioservice for music, news, and
 streams. See the <strong>Two independent subsystems</strong> note at the top.</p>
+<div class="admonition note">
+<p class="admonition-title">Only the default session plays on this device</p>
+<p>The <code>ovos-audio</code> service acts on <code>speak</code>, <code>ovos.audio.queue</code>, <code>ovos.audio.play_sound</code> and
+the legacy <code>mycroft.audio.service.*</code> messages only for the default
+<a href="../session/">session</a>. The message must have <code>context.session.session_id</code> set to
+<code>"default"</code>, or have no session. The service ignores a message from another session and
+writes only a debug log line.</p>
+<p>A client with its own session ID can get the audio as data with
+<code>ovos.utterance.speak.b64</code>. The
+<a href="https://github.com/JarbasHiveMind/HiveMind-voice-relay">HiveMind voice relay</a> does this.
+The <a href="https://github.com/JarbasHiveMind/HiveMind-voice-sat">HiveMind voice satellite</a> builds
+its own <code>PlaybackService</code> with <code>validate_source=False</code>, so it plays the speech itself. See
+the <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a>.</p>
+</div>
+<h3 id="control-and-status-messages">Control and status messages<a class="headerlink" href="#control-and-status-messages" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ovos.stop</code>, <code>ovos.audio.stop</code> (legacy <code>mycroft.audio.speech.stop</code>)</td>
+<td>Stops the current speech and drops the queued and waiting speech and sounds. It does not stop a <code>play_sound</code> cue</td>
+</tr>
+<tr>
+<td><code>ovos.audio.is_speaking</code> (legacy query <code>mycroft.audio.speak.status</code>)</td>
+<td>The service replies with <code>data.speaking</code></td>
+</tr>
+<tr>
+<td><code>ovos.audio.output.started</code>, <code>ovos.audio.output.ended</code></td>
+<td>The service sends these when playback of the queue starts and ends</td>
+</tr>
+<tr>
+<td><code>data.expect_response: true</code> on <code>speak</code></td>
+<td>The service sends <code>ovos.mic.listen</code> after the speech, which opens the microphone</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>ovos.stop</code>, <code>ovos.audio.*</code>, <code>ovos.mic.listen</code>, <code>ovos.utterance.speak</code> and
+<code>ovos.utterance.speak.b64</code> names on this page need a prerelease of <code>ovos-audio</code>. The stable
+<code>ovos-audio</code> 1.2.0 has only the legacy names. It takes <code>speak</code>, <code>mycroft.audio.queue</code>,
+<code>mycroft.audio.play_sound</code> and <code>speak:b64_audio</code>, and it answers the last one on
+<code>speak:b64_audio.response</code>. It stops on <code>mycroft.stop</code> and <code>mycroft.audio.speech.stop</code>,
+and only while audio plays, so speech that still waits for synthesis plays after the stop. It
+answers <code>mycroft.audio.speak.status</code> on <code>mycroft.audio.is_speaking</code>. It sends
+<code>recognizer_loop:audio_output_start</code>, <code>recognizer_loop:audio_output_end</code> and
+<code>mycroft.mic.listen</code>.</p>
+</div>
 <h3 id="key-responsibilities">Key Responsibilities<a class="headerlink" href="#key-responsibilities" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
@@ -2049,7 +2149,7 @@ streams. See the <strong>Two independent subsystems</strong> note at the top.</p
 <p><strong>Audio Focus</strong>: Prioritizes speech over music or other background sounds (ducking).</p>
 </li>
 <li>
-<p><strong>Viseme Generation</strong>: Provides lip-sync data for <a href="../qt5-gui/">GUI</a> animations.</p>
+<p><strong>Mouth shapes (visemes)</strong>: Sends <code>enclosure.mouth.viseme_list</code> for a faceplate such as the <a href="../mark1/">Mark 1</a>. It does this only when the TTS plugin returns phonemes, when you set <code>g2p.module</code> (empty by default), or when a queued sound message carries a <code>data.viseme</code> list.</p>
 </li>
 <li>
 <p><strong>Legacy media playback</strong> <em>(optional, <code>enable_old_audioservice</code>)</em>: routes music/stream URIs to an audioservice backend. This is the deprecated path, replaced by <a href="../ovos-media/">ovos-media</a>.</p>
@@ -2060,13 +2160,13 @@ streams. See the <strong>Two independent subsystems</strong> note at the top.</p
 <pre class="mermaid"><code>flowchart TD
     Bus[MessageBus] --&gt;|"ovos.utterance.speak&lt;br/&gt;(legacy: speak)"| DXForm["dialog-transformers&lt;br/&gt;§3.5"]
     DXForm --&gt; TTS[TTS Plugin]
-    TTS --&gt; TXForm["tts-transformers&lt;br/&gt;§3.6"]
-    Bus --&gt;|"ovos.audio.queue"| Queue[TTS.queue]
-    TXForm --&gt; Queue
+    TTS --&gt; Queue[TTS.queue]
+    Bus --&gt;|"ovos.audio.queue"| Queue
     Queue --&gt; Thread[PlaybackThread]
-    Thread --&gt;|ALSA/Pulse| Speakers[Speakers]
+    Thread --&gt; TXForm["tts-transformers&lt;br/&gt;§3.6"]
+    TXForm --&gt;|ALSA/Pulse| Speakers[Speakers]
     Bus --&gt;|"ovos.audio.play_sound&lt;br/&gt;(instant, may play over TTS)"| Speakers</code></pre>
-<p><em>Diagram:</em> The flow starts at the message bus and ends at the speakers. Queued sounds (<code>ovos.audio.queue</code>) skip the transformers and join <code>TTS.queue</code> in order with speech. <code>ovos.audio.play_sound</code> bypasses the queue and plays immediately, possibly over active TTS.</p>
+<p><em>Diagram:</em> The flow starts at the message bus and ends at the speakers. Queued sounds (<code>ovos.audio.queue</code>) skip the dialog transformers and join <code>TTS.queue</code> in order with speech. The tts transformers process every queue entry, sounds included. <code>ovos.audio.play_sound</code> skips the queue and both chains, and can play over active TTS.</p>
 <h3 id="subsystem-2-legacy-media-audioservice-only-if-enable_old_audioservice">Subsystem 2: legacy media audioservice (only if <code>enable_old_audioservice</code>)<a class="headerlink" href="#subsystem-2-legacy-media-audioservice-only-if-enable_old_audioservice" title="Permanent link">&para;</a></h3>
 <pre class="mermaid"><code>flowchart LR
     Bus2[MessageBus] --&gt;|mycroft.audio.service.play| AS[AudioService]
@@ -2088,54 +2188,118 @@ user would read off a display. They are configured under the top-level <code>sou
 <tbody>
 <tr>
 <td><code>sounds.start_listening</code></td>
-<td>The wake word was heard and recording started. Gated by the separate <code>confirm_listening</code> boolean — turning that off silences only this cue</td>
+<td>The microphone opened for a command: the wake word was heard, or a message told the listener to listen (<code>ovos.mic.listen</code>), for example when a skill asks for a reply. Gated by the separate <code>confirm_listening</code> boolean — turning that off silences only this cue. A wake word that has its own <code>sound</code> key plays that file instead, and <code>confirm_listening</code> does not gate that file</td>
 </tr>
 <tr>
 <td><code>sounds.end_listening</code></td>
-<td>Recording stopped; the utterance was captured and is on its way to STT</td>
+<td><code>recognizer_loop:record_stop</code> or <code>mycroft.stop</code> stops a free recording session. It does not play at the end of a normal voice command. No OpenVoiceOS package ships the default file <code>snd/end_listening.wav</code>, so this cue is silent until you set your own file</td>
 </tr>
 <tr>
 <td><code>sounds.acknowledge</code></td>
-<td>A skill called <code>self.acknowledge()</code> to confirm a request that produces no spoken reply (also the skill installer's default success sound)</td>
+<td>A skill called <code>self.acknowledge()</code> to confirm a request that produces no spoken reply</td>
 </tr>
 <tr>
 <td><code>sounds.error</code></td>
-<td>Nothing could handle the utterance — complete intent failure (also the skill installer's default error sound)</td>
+<td>Nothing could handle the utterance (complete intent failure), or a fallback skill handler raised an error</td>
 </tr>
 <tr>
 <td><code>sounds.cancel</code></td>
-<td>The utterance was aborted by a cancel word before matching. Unlike the four keys above, this one has <strong>no entry in the shipped <code>mycroft.conf</code></strong> (so it is absent from the <a href="../config-all-keys/">generated key table</a>) — the code default <code>snd/cancel.mp3</code> applies until you set it</td>
+<td>The utterance was aborted by a cancel word before matching. Unlike the four keys above, this one has <strong>no entry in the shipped <code>mycroft.conf</code></strong> (so it is absent from the <a href="../config-all-keys/">generated key table</a>). The code default is <code>snd/cancel.mp3</code>. No OpenVoiceOS package ships that file, so this cue is silent until you set your own file</td>
 </tr>
 </tbody>
 </table>
-<p>Point any key at your own audio file to swap a cue for something more distinguishable. So
-"I heard the error beep" means the request reached the intent stage and nothing matched,
-while error beeps at <em>install</em> time come from the skill installer's <code>pip_error</code> (which defaults to
-the same file). See <a href="../accessibility/">Accessibility</a> for the eyes-free interaction picture
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Two causes in this table need prereleases. In the stable <code>ovos-dinkum-listener</code> 0.5.0, only
+<code>recognizer_loop:record_stop</code> plays <code>sounds.end_listening</code>; <code>mycroft.stop</code> does not. In the
+stable <code>ovos-core</code> 2.1.1, <code>sounds.error</code> plays only when nothing matched the utterance; a
+fallback skill handler that raises an error plays no sound.</p>
+</div>
+<p>Point any key at your own audio file to swap a cue for something more distinguishable.</p>
+<p>An error beep after a command means that nothing matched the utterance, or that a fallback skill
+failed. Read <code>skills.log</code> to tell the two apart. The same default file, <code>snd/error.mp3</code>, has two
+more uses. <a href="../ovos-media/">ovos-media</a> plays it when a stream fails. The skill installer plays it
+when an install fails. The installer does not read the <code>sounds</code> section. It reads
+<code>skills.installer.sounds.pip_error</code> and <code>skills.installer.sounds.pip_success</code>.</p>
+<p>See <a href="../accessibility/">Accessibility</a> for the eyes-free interaction picture,
+<a href="../troubleshooting-audio/">Audio Troubleshooting</a> when you hear nothing,
 and <a href="../bus-events/">Bus Events Reference</a> for the <code>play_sound</code> topics.</p>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p>Settings for the audio service are located in the <code>tts</code> and <code>Audio</code> sections of <code>mycroft.conf</code>,
-plus two <strong>top-level</strong> toggles (<code>enable_old_audioservice</code>, <code>disable_ocp</code>) that gate the
-deprecated media path. See the <strong>Two independent subsystems</strong> note above.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;enable_old_audioservice&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">&quot;disable_ocp&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nt">&quot;tts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-tts-plugin-server&quot;</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="nt">&quot;ovos-tts-plugin-server&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">      </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://tts.openvoiceos.pt&quot;</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="nt">&quot;Audio&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="nt">&quot;default-backend&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mpv&quot;</span><span class="p">,</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="nt">&quot;backends&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">      </span><span class="nt">&quot;mpv&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">        </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos_mpv&quot;</span><span class="p">,</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">        </span><span class="nt">&quot;active&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">      </span><span class="p">}</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="p">}</span>
+<p><code>ovos-audio</code> reads these sections of <code>mycroft.conf</code>:</p>
+<ul>
+<li><code>tts</code>: the engine, the fallback engine and ducking.</li>
+<li><code>Audio</code>: the legacy audioservice backends.</li>
+<li><code>dialog_transformers</code> and <code>tts_transformers</code>: a plugin loads only when its name is in the
+  section. See <a href="../dialog-transformers/">Dialog Transformers</a> and
+  <a href="../tts-transformers/">TTS Transformers</a>.</li>
+<li><code>g2p</code>: mouth shapes.</li>
+</ul>
+<p>Two <strong>top-level</strong> toggles, <code>enable_old_audioservice</code> and <code>disable_ocp</code>, control the deprecated
+media path. See the <strong>Two independent subsystems</strong> note above. The
+<a href="../config-reference/">Configuration Reference</a> describes the main settings of the other services.</p>
+<table>
+<thead>
+<tr>
+<th>Key in <code>tts</code></th>
+<th>Default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pulse_duck</code></td>
+<td><code>false</code></td>
+<td>When <code>true</code>, OVOS sends no duck or cork message, so that PulseAudio role ducking does the work</td>
+</tr>
+<tr>
+<td><code>ocp_cork</code></td>
+<td><code>false</code></td>
+<td>Sends <code>ovos.common_play.cork</code> and <code>uncork</code> around speech. It has priority over <code>ocp_duck</code></td>
+</tr>
+<tr>
+<td><code>ocp_duck</code></td>
+<td><code>false</code></td>
+<td>Sends <code>ovos.common_play.duck</code> and <code>unduck</code> around speech</td>
+</tr>
+<tr>
+<td><code>fallback_module</code></td>
+<td><code>""</code></td>
+<td>TTS plugin to use when the main plugin fails</td>
+</tr>
+<tr>
+<td><code>preload_fallback</code></td>
+<td><code>true</code></td>
+<td>Loads the fallback plugin at start</td>
+</tr>
+</tbody>
+</table>
+<p>The legacy audioservice and <code>ovos-media</code> also lower their own volume on
+<code>ovos.audio.output.started</code>.</p>
+<p>Install <a href="https://github.com/OpenVoiceOS/ovos-audio">ovos-audio</a> with its <code>extras</code> extra, then
+start the service. The extra holds the server TTS plugin and the mpv backend that the example
+uses. The mpv backend also needs the <code>mpv</code> program on the system.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-audio[extras]&quot;</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>ovos-audio
+</span></code></pre></div>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;enable_old_audioservice&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">&quot;disable_ocp&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="nt">&quot;tts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-tts-plugin-server&quot;</span><span class="p">,</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nt">&quot;ovos-tts-plugin-server&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">      </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://tts.openvoiceos.pt&quot;</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span><span class="nt">&quot;Audio&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span><span class="nt">&quot;default-backend&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mpv&quot;</span><span class="p">,</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">    </span><span class="nt">&quot;backends&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">      </span><span class="nt">&quot;mpv&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">        </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos_mpv&quot;</span><span class="p">,</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">        </span><span class="nt">&quot;active&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <hr />

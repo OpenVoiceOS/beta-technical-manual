@@ -1403,6 +1403,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#how-the-version-part-is-selected" class="md-nav__link">
+    <span class="md-ellipsis">
+      How the version part is selected
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#what-github-enforces" class="md-nav__link">
     <span class="md-ellipsis">
       What GitHub enforces
@@ -1472,9 +1481,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#deprecated-kept-for-backward-compatibility-remove-after-2027-01-01" class="md-nav__link">
+  <a href="#deprecated-kept-for-backward-compatibility" class="md-nav__link">
     <span class="md-ellipsis">
-      Deprecated (kept for backward compatibility, remove after 2027-01-01)
+      Deprecated (kept for backward compatibility)
     </span>
   </a>
   
@@ -1901,6 +1910,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#how-the-version-part-is-selected" class="md-nav__link">
+    <span class="md-ellipsis">
+      How the version part is selected
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#what-github-enforces" class="md-nav__link">
     <span class="md-ellipsis">
       What GitHub enforces
@@ -1970,9 +1988,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#deprecated-kept-for-backward-compatibility-remove-after-2027-01-01" class="md-nav__link">
+  <a href="#deprecated-kept-for-backward-compatibility" class="md-nav__link">
     <span class="md-ellipsis">
-      Deprecated (kept for backward compatibility, remove after 2027-01-01)
+      Deprecated (kept for backward compatibility)
     </span>
   </a>
   
@@ -2029,6 +2047,14 @@
 
 
 <h1 id="gh-automations">gh-automations<a class="headerlink" href="#gh-automations" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the gh-automations reusable workflows, how to call them, the release pipeline and the helper scripts
+source: OpenVoiceOS/gh-automations:.github/workflows/publish-alpha.yml, OpenVoiceOS/gh-automations:.github/workflows/publish-stable.yml, OpenVoiceOS/gh-automations:.github/workflows/changed-files.yml, OpenVoiceOS/gh-automations:scripts/docs_only.py, OpenVoiceOS/gh-automations:scripts/_version_utils.py, OpenVoiceOS/gh-automations:docs/maintenance.md, OpenVoiceOS/OpenVoiceOS:.github/workflows/alpha_constraints.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gh-automations-workflows.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p><code>gh-automations</code> is a shared toolbox of ready-made automation recipes that every OVOS code project can borrow, instead of each one writing its own. These recipes handle the repetitive chores around publishing software: running tests, checking licences, bumping version numbers, and pushing releases out. The recipe lives in one place, so fixing or improving it once updates every project that uses it. This is a developer/maintainer reference. See the <a href="../gh-automations-workflows/">Workflow Reference</a> for the full list, or the <a href="../glossary/">Glossary</a>.</p>
@@ -2038,8 +2064,8 @@
 <p>Instead of every OVOS repo copy-pasting its own CI/CD YAML, this repo holds a set of <strong>reusable workflows</strong>. Your repo's workflow file is just a few lines that <em>call</em> one of these. GitHub runs the shared definition with your inputs. Update the shared workflow once, and every repo that references it gets the change.</p>
 <p>The workflows cover two jobs:</p>
 <ul>
-<li><strong>Release automation</strong>: bump the version on PR merge to <code>dev</code>, publish an alpha to PyPI, and open a release PR to <code>master</code>. On merge, declare the version stable and tag it. See <a href="../gh-automations-release/">Release Flow</a>.</li>
-<li><strong>PR checks</strong>: build/install/test, plugin detection, license/CVE scanning, coverage, linting, version preview, and more. Most of these post their result as a section in a single shared <strong>OVOS PR Checks</strong> comment on the PR.</li>
+<li><strong>Release automation</strong>: when a PR that changes more than documentation merges to <code>dev</code>, bump the version, publish an alpha to PyPI, and open a release PR to <code>master</code>. When the release PR merges, declare the version stable and tag it. See <a href="../gh-automations-release/">Release Flow</a>.</li>
+<li><strong>PR checks</strong>: build/install/test, plugin detection, license/CVE scanning, coverage, linting, version preview, and more. Most of these post their result as a section in a single shared <strong>OVOS PR Checks</strong> comment on the PR. <a href="../contributing/#how-a-change-reaches-a-release">Contributing</a> shows these checks from the side of a contributor.</li>
 </ul>
 <h3 id="how-to-wire-one-into-your-repo">How to wire one into your repo<a class="headerlink" href="#how-to-wire-one-into-your-repo" title="Permanent link">&para;</a></h3>
 <p>Add a workflow file under <code>.github/workflows/</code> in your repo that calls the reusable one. The <code>uses:</code> ref is <strong>always <code>@dev</code></strong> (never a pinned tag or SHA):</p>
@@ -2058,10 +2084,10 @@
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">      </span><span class="nt">install_extras</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;test&#39;</span>
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">      </span><span class="nt">test_path</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;test/&#39;</span>
 </span></code></pre></div>
-<p><code>secrets: inherit</code> passes your repo's secrets (e.g. <code>GITHUB_TOKEN</code>, and <code>PYPI_TOKEN</code>/<code>MATRIX_TOKEN</code> for the publish workflows) through to the called workflow. See <a href="../gh-automations-workflows/">Workflow Reference</a> for every input.</p>
+<p><code>secrets: inherit</code> passes the secrets of your repo to the called workflow, for example <code>PYPI_TOKEN</code> and <code>MATRIX_TOKEN</code> for the publish workflows. The called workflow gets <code>GITHUB_TOKEN</code> without it. See <a href="../gh-automations-workflows/">Workflow Reference</a> for every input.</p>
 <div class="admonition info">
-<p class="admonition-title"><code>install_extras</code> accepts any spelling</p>
-<p>Every reusable workflow that takes <code>install_extras</code> accepts a bare extras name (<code>'test'</code>), a bracketed list (<code>'[dev,test]'</code>), a full install target (<code>'.[dev]'</code>), or raw pip arguments (<code>'-r requirements/test.txt'</code>), and normalizes it (<a href="https://github.com/OpenVoiceOS/gh-automations/pull/88">OpenVoiceOS/gh-automations#88</a>). An example on the <a href="../gh-automations-workflows/">Workflow Reference</a> pages can show one spelling, but all four forms work.</p>
+<p class="admonition-title"><code>install_extras</code> spellings</p>
+<p>Every reusable workflow that takes <code>install_extras</code>, except <code>home-assistant-e2e.yml</code>, accepts a bare extras name (<code>'test'</code>), a bracketed list (<code>'[dev,test]'</code>), a full install target (<code>'.[dev]'</code>), or raw pip arguments (<code>'-r requirements/test.txt'</code>), and normalizes it. An example on the <a href="../gh-automations-workflows/">Workflow Reference</a> pages can show one spelling, but all four forms work in these workflows. <code>home-assistant-e2e.yml</code> passes the value directly to <code>uv pip install</code>, so give it a full install target or raw pip arguments.</p>
 </div>
 <h3 id="scripts-checkout">Scripts checkout<a class="headerlink" href="#scripts-checkout" title="Permanent link">&para;</a></h3>
 <p>Several reusable workflows check this repo out again at runtime to reach <code>scripts/</code> (the PR-comment helper, version utilities, etc.). The ref comes from the <code>gh_automations_ref</code> input, which defaults to <code>dev</code>. Only <code>downstream-check.yml</code>, <code>publish-alpha.yml</code> and <code>publish-stable.yml</code> hard-code <code>ref: dev</code>. You do not write this step: it is inside the reusable workflow.</p>
@@ -2096,17 +2122,24 @@
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># .github/workflows/publish_alpha.yml - bump + publish an alpha on merge to dev</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Publish Alpha Build</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nt">on</span><span class="p">:</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">pull_request</span><span class="p">:</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="nt">types</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">closed</span><span class="p p-Indicator">]</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="nt">branches</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">dev</span><span class="p p-Indicator">]</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="nt">jobs</span><span class="p">:</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="nt">publish_alpha</span><span class="p">:</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">github.event.pull_request.merged == true</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/publish-alpha.yml@dev</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">    </span><span class="nt">secrets</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inherit</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">      </span><span class="nt">publish_pypi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">      </span><span class="nt">update_changelog</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">workflow_dispatch</span><span class="p">:</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="nt">pull_request_target</span><span class="p">:</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="nt">types</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">closed</span><span class="p p-Indicator">]</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nt">branches</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">dev</span><span class="p p-Indicator">]</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="nt">permissions</span><span class="p">:</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span><span class="nt">contents</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">write</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">  </span><span class="nt">issues</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">read</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">  </span><span class="nt">pull-requests</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">write</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="nt">jobs</span><span class="p">:</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">  </span><span class="nt">publish_alpha</span><span class="p">:</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">    </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">github.event.pull_request.merged == true || github.event_name == &#39;workflow_dispatch&#39;</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/publish-alpha.yml@dev</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">    </span><span class="nt">secrets</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inherit</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="w">      </span><span class="nt">version_file</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;my_package/version.py&#39;</span><span class="w">  </span><span class="c1"># path to your version.py</span>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="w">      </span><span class="nt">publish_pypi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="w">      </span><span class="nt">publish_prerelease</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">      </span><span class="nt">update_changelog</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </span></code></pre></div>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># .github/workflows/publish_stable.yml - declare stable + publish on push to master</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Publish Stable Build</span>
@@ -2118,18 +2151,70 @@
 </span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/publish-stable.yml@dev</span>
 </span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="nt">secrets</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inherit</span>
 </span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">      </span><span class="nt">publish_pypi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">      </span><span class="nt">sync_dev</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">      </span><span class="nt">version_file</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;my_package/version.py&#39;</span><span class="w">  </span><span class="c1"># path to your version.py</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">      </span><span class="nt">publish_pypi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">      </span><span class="nt">sync_dev</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </span></code></pre></div>
 </details>
 <p>The three form a pipeline. <code>build-tests</code> runs on each PR into <code>dev</code>. After the merge,
 <code>publish-alpha</code> bumps the version, publishes a pre-release to PyPI, and opens the release PR to
-<code>master</code>.</p>
+<code>master</code>. With <code>publish_prerelease: true</code>, it also creates a GitHub pre-release tag.
+A merge that changes <a href="#release">only documentation</a> publishes nothing.</p>
 <p>Merging that PR triggers <code>publish-stable</code>, which drops the alpha suffix,
-tags the stable release, and publishes it. With <code>sync_dev: true</code>, it also pushes <code>master</code> back into
-<code>dev</code> so both branches stay aligned. <code>secrets: inherit</code> is required on every call so
-<code>PYPI_TOKEN</code> reaches the reusable workflow. See <a href="../gh-automations-release/">Release Flow</a> for the
-full diagram of this same pipeline.</p>
+tags the stable release, and publishes it. Set <code>version_file</code> in the <code>publish-stable.yml</code> call.
+Without it, the job cannot find <code>version.py</code> and fails.</p>
+<p>With <code>sync_dev: true</code>, <code>publish-stable</code> also pushes <code>master</code> to <code>dev</code>. The push is not forced.
+If <code>dev</code> has commits that <code>master</code> does not have, the <code>sync_dev</code> job fails. Then merge <code>master</code>
+into <code>dev</code> by hand.</p>
+<p>The publish workflows need <code>PYPI_TOKEN</code> to upload to PyPI. Pass it with <code>secrets: inherit</code>, or name
+it in a <code>secrets:</code> block. See <a href="../gh-automations-release/">Release Flow</a> for the full diagram of
+this same pipeline.</p>
+<p>Use <code>pull_request_target</code> in the <code>publish-alpha</code> caller. With <code>pull_request</code>, the merge of a PR from
+a fork has a read-only token and no secrets, so it publishes nothing. The reusable workflow checks
+out <code>dev</code> and the commits it writes, never the head of the PR. Do not add a job to the caller file
+that checks out the head of the PR.</p>
+<h3 id="how-the-version-part-is-selected">How the version part is selected<a class="headerlink" href="#how-the-version-part-is-selected" title="Permanent link">&para;</a></h3>
+<p><code>publish-alpha</code> selects the version part from the labels of the PR, not from its title. See the
+<a href="../gh-automations-release/#version-bump-rules">version bump rules</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Label</th>
+<th>Part that goes up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>breaking</code></td>
+<td>major</td>
+</tr>
+<tr>
+<td><code>feature</code> or <code>enhancement</code></td>
+<td>minor</td>
+</tr>
+<tr>
+<td><code>fix</code> or <code>bug</code></td>
+<td>build</td>
+</tr>
+<tr>
+<td>none of these</td>
+<td>alpha only (from a stable version, build also goes up)</td>
+</tr>
+</tbody>
+</table>
+<p>A manual run reads the labels of all PRs merged since the last alpha. To set the labels from
+conventional-commit titles, add a labeller workflow:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># .github/workflows/conventional-label.yaml</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nt">on</span><span class="p">:</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nt">pull_request_target</span><span class="p">:</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nt">types</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">opened</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">edited</span><span class="p p-Indicator">]</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">conventional-release-labels</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="nt">jobs</span><span class="p">:</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span><span class="nt">label</span><span class="p">:</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bcoe/conventional-release-labels@v1</span>
+</span></code></pre></div>
 <h3 id="what-github-enforces">What GitHub enforces<a class="headerlink" href="#what-github-enforces" title="Permanent link">&para;</a></h3>
 <p>A failed check does not block a merge by itself. GitHub blocks the merge only when the settings of
 the repository make that check a
@@ -2139,10 +2224,10 @@ requires a check on <code>dev</code>, so the maintainer who merges must read the
 <code>publish-alpha</code> does not read them: it starts after a merge, even if a check failed.</p>
 <p>To see which checks a repository requires on <code>dev</code>, use the <a href="https://cli.github.com">GitHub CLI</a>
 with your GitHub login. For another repository or branch, replace <code>ovos-core</code> or <code>dev</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># checks that a branch protection rule requires</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>gh<span class="w"> </span>api<span class="w"> </span>repos/OpenVoiceOS/ovos-core/branches/dev<span class="w"> </span>--jq<span class="w"> </span><span class="s1">&#39;.protection.required_status_checks.contexts&#39;</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1"># checks that a ruleset requires</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>gh<span class="w"> </span>api<span class="w"> </span>repos/OpenVoiceOS/ovos-core/rules/branches/dev<span class="w"> </span>--jq<span class="w"> </span><span class="s1">&#39;[.[] | select(.type == &quot;required_status_checks&quot;)]&#39;</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># checks that a branch protection rule requires</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>gh<span class="w"> </span>api<span class="w"> </span>repos/OpenVoiceOS/ovos-core/branches/dev<span class="w"> </span>--jq<span class="w"> </span><span class="s1">&#39;.protection.required_status_checks.contexts&#39;</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="c1"># checks that a ruleset requires</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>gh<span class="w"> </span>api<span class="w"> </span>repos/OpenVoiceOS/ovos-core/rules/branches/dev<span class="w"> </span>--jq<span class="w"> </span><span class="s1">&#39;[.[] | select(.type == &quot;required_status_checks&quot;)]&#39;</span>
 </span></code></pre></div>
 <p>When both commands print <code>[]</code>, a failed check does not block the merge. Any other output names
 the checks that must pass.</p>
@@ -2156,10 +2241,10 @@ workflow makes no alpha and no release PR.</p>
 <hr />
 <h2 id="reusable-workflows">Reusable Workflows<a class="headerlink" href="#reusable-workflows" title="Permanent link">&para;</a></h2>
 <p>Every reusable workflow lives in <code>.github/workflows/</code> and is called as:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/&lt;name&gt;.yml@dev</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/&lt;name&gt;.yml@dev</span>
 </span></code></pre></div>
 <p>The filename below is the actual file in this repo (the <code>&lt;name&gt;.yml</code>). The name of the wrapper workflow in your own repo is up to you.</p>
-<p>Each table below names the PR-comment section a workflow posts. The bot prefixes every section title with an emoji marker; the tables give the title text only.</p>
+<p>The tables of active workflows name the PR-comment sections that each workflow posts. The bot prefixes every section title with an emoji marker; the tables give the title text only.</p>
 <h3 id="release">Release<a class="headerlink" href="#release" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2171,7 +2256,7 @@ workflow makes no alpha and no release PR.</p>
 <tbody>
 <tr>
 <td><code>publish-alpha.yml</code></td>
-<td>On PR merge to <code>dev</code>: bump version, optionally update changelog / tag pre-release / publish alpha to PyPI / notify Matrix, and open a release PR to <code>master</code>. PyPI publish and Matrix notify are jobs <strong>inside</strong> this workflow, gated by <code>publish_pypi</code> / <code>notify_matrix</code>.</td>
+<td>On a PR merge to <code>dev</code> or a manual run: bump version, optionally update changelog / tag pre-release / publish alpha to PyPI / notify Matrix, and open a release PR to <code>master</code>. PyPI publish and Matrix notify are jobs <strong>inside</strong> this workflow, gated by <code>publish_pypi</code> / <code>notify_matrix</code>.</td>
 </tr>
 <tr>
 <td><code>publish-stable.yml</code></td>
@@ -2183,6 +2268,15 @@ workflow makes no alpha and no release PR.</p>
 </tr>
 </tbody>
 </table>
+<p>A merge that changes only documentation publishes nothing: no version bump, no upload and no release
+PR. These files are documentation:</p>
+<ul>
+<li><code>README</code>, <code>README.rst</code>, <code>README.txt</code> and each <code>*.md</code> file in the root, but not a changelog or a
+  license text.</li>
+<li>The <code>.md</code>, <code>.rst</code> and image files under <code>docs/</code>.</li>
+</ul>
+<p>A manual run always bumps the version. With <code>skip_bot_prs: true</code> (the default), a merged PR from
+<code>allcontributors[bot]</code> or <code>pre-commit-ci[bot]</code> also publishes nothing.</p>
 <h3 id="build-test">Build &amp; test<a class="headerlink" href="#build-test" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2202,11 +2296,11 @@ workflow makes no alpha and no release PR.</p>
 </tr>
 <tr>
 <td><code>channel-compat.yml</code></td>
-<td>Run the test suite at the versions an OVOS distro release channel pins, to catch what is green on <code>dev</code> but broken on the fleet. Posts <code>Channel Compat</code>.</td>
+<td>Run the test suite at the versions an OVOS distro <a href="../release-channels/">release channel</a> pins, to catch what is green on <code>dev</code> but broken on the fleet. Posts <code>Channel Compat — &lt;channel&gt;</code>.</td>
 </tr>
 <tr>
 <td><code>coverage.yml</code></td>
-<td>Run pytest with coverage. Post <code>Coverage</code>. Optionally deploy the HTML report to Pages (<code>deploy_pages: true</code>). The <code>timeout_minutes</code> input sets the job limit (default 45).</td>
+<td>Run pytest with coverage. Post <code>Coverage</code>. With <code>deploy_pages: true</code>, a deploy step removes the files of the <code>gh-pages</code> branch and does not commit the report files. See <a href="../gh-automations-coverage-security/#behavior-notes">Behavior notes</a> before you set it. The <code>timeout_minutes</code> input sets the job limit (default 45).</td>
 </tr>
 <tr>
 <td><code>golden-utterances.yml</code></td>
@@ -2214,7 +2308,7 @@ workflow makes no alpha and no release PR.</p>
 </tr>
 <tr>
 <td><code>ovoscope.yml</code></td>
-<td>Run <a href="../ovoscope-overview/">ovoscope</a> end-to-end skill tests. Post <code>Skill Tests (ovoscope)</code>.</td>
+<td>Run <a href="../ovoscope-overview/">ovoscope</a> end-to-end skill tests. Post <code>Skill Tests (ovoscope)</code>, and <code>Bus Coverage</code> when <code>bus_coverage</code> is <code>true</code> (the default).</td>
 </tr>
 <tr>
 <td><code>intent-case-tests.yml</code></td>
@@ -2226,10 +2320,21 @@ workflow makes no alpha and no release PR.</p>
 </tr>
 <tr>
 <td><code>opm-check.yml</code></td>
-<td>OPM (OVOS Plugin Manager) plugin detection, interface validation, and import timing. Post <code>Plugin Detection</code>.</td>
+<td><a href="../plugin-manager/">OPM (OVOS Plugin Manager)</a> plugin detection, interface validation, and import timing. Post <code>Plugin Detection</code>.</td>
+</tr>
+<tr>
+<td><code>changed-files.yml</code></td>
+<td>Tell the calling workflow if a PR changes only documentation (output <code>docs_only</code>). <code>build-tests.yml</code>, <code>coverage.yml</code> and <code>ovoscope.yml</code> call it.</td>
+</tr>
+<tr>
+<td><code>home-assistant-e2e.yml</code></td>
+<td>Run pytest against a real Home Assistant with fake MQTT devices. Home Assistant runs in the <code>ha-testbed</code> container.</td>
 </tr>
 </tbody>
 </table>
+<p>On a PR that changes <a href="#release">only documentation</a>, <code>coverage.yml</code> and <code>ovoscope.yml</code> skip their
+job. <code>build-tests.yml</code> then runs only the first version of <code>python_versions</code>. Do not require a single
+Python version as a status check, because that check waits without end on such a PR.</p>
 <h3 id="quality-policy">Quality &amp; policy<a class="headerlink" href="#quality-policy" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2241,11 +2346,11 @@ workflow makes no alpha and no release PR.</p>
 <tbody>
 <tr>
 <td><code>license-check.yml</code></td>
-<td>Scan dependencies for copyleft/incompatible licenses (universal-donor policy). Post <code>License Check</code>.</td>
+<td>Scan dependencies for copyleft/incompatible licenses (universal-donor policy). Post <code>License Check</code>, and <code>Wheel licences</code> unless <code>wheel_licences</code> is <code>off</code>.</td>
 </tr>
 <tr>
 <td><code>pip-audit.yml</code></td>
-<td>Scan installed dependencies for CVEs, with optional SARIF upload. Post <code>Security (pip-audit)</code>.</td>
+<td>Scan installed dependencies for CVEs, with optional SARIF upload. A finding is a warning and does not fail the job. Post <code>Security (pip-audit)</code>.</td>
 </tr>
 <tr>
 <td><code>lint.yml</code></td>
@@ -2261,7 +2366,7 @@ workflow makes no alpha and no release PR.</p>
 </tr>
 <tr>
 <td><code>type-check.yml</code></td>
-<td>Run mypy. Post <code>Type Check</code> (informational unless <code>fail_on_errors: true</code>).</td>
+<td>Run mypy. Post <code>Type Check</code>. A type error fails the job only with <code>fail_on_errors: true</code>. The job always fails when mypy finds no source file to check, or does not run.</td>
 </tr>
 <tr>
 <td><code>docs-check.yml</code></td>
@@ -2269,7 +2374,7 @@ workflow makes no alpha and no release PR.</p>
 </tr>
 <tr>
 <td><code>repo-health.yml</code></td>
-<td>Check required files and the version block, and greet first-time contributors. Post <code>Repo Health</code>.</td>
+<td>Check required files and the version block, and greet first-time contributors. Post <code>Repo Health</code>, and <code>Welcome</code> on the PR of a first-time contributor.</td>
 </tr>
 </tbody>
 </table>
@@ -2288,15 +2393,15 @@ workflow makes no alpha and no release PR.</p>
 </tr>
 <tr>
 <td><code>locale-check.yml</code></td>
-<td>Verify locale folders are correctly included in the package build.</td>
+<td>Verify locale folders are correctly included in the package build. Post <code>Locale Build</code>.</td>
 </tr>
 <tr>
 <td><code>locale-lint.yml</code></td>
-<td>Two jobs: <code>spec</code> runs <code>ovos-spec-lint</code> on the locale folders, and <code>policy</code> runs <code>scripts/locale_gate.py</code> against the base branch on pull requests.</td>
+<td>Two jobs: <code>spec</code> runs <a href="../spec-tooling/"><code>ovos-spec-lint</code></a> on the locale folders, and <code>policy</code> runs <code>scripts/locale_gate.py</code> against the base branch on pull requests.</td>
 </tr>
 <tr>
 <td><code>spec-lint.yml</code></td>
-<td>Run <code>ovos-spec-lint</code> against a skill's locale folder (OVOS-INTENT-1 / OVOS-INTENT-2). Also invoked automatically from <code>skill-check.yml</code> (input <code>spec_lint</code>, default <code>true</code>), which is how it reaches every <code>ovos-skill-*</code> repo without per-repo caller changes; set <code>spec_lint: false</code> there to opt a repo out.</td>
+<td>Run <code>ovos-spec-lint</code> against a skill's locale folder (OVOS-INTENT-1 / OVOS-INTENT-2). Post <code>Spec Lint</code>. Also invoked automatically from <code>skill-check.yml</code> (input <code>spec_lint</code>, default <code>true</code>), which is how it reaches every <code>ovos-skill-*</code> repo without per-repo caller changes; set <code>spec_lint: false</code> there to opt a repo out.</td>
 </tr>
 </tbody>
 </table>
@@ -2311,7 +2416,7 @@ workflow makes no alpha and no release PR.</p>
 <tbody>
 <tr>
 <td><code>downstream-check.yml</code></td>
-<td>Report which packages in the alpha constraints depend on a given package.</td>
+<td>Report which packages in the alpha constraints depend on a given package. Post <code>Downstream Dependents</code>.</td>
 </tr>
 <tr>
 <td><code>notify-matrix.yml</code></td>
@@ -2319,7 +2424,8 @@ workflow makes no alpha and no release PR.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="deprecated-kept-for-backward-compatibility-remove-after-2027-01-01">Deprecated (kept for backward compatibility, remove after 2027-01-01)<a class="headerlink" href="#deprecated-kept-for-backward-compatibility-remove-after-2027-01-01" title="Permanent link">&para;</a></h3>
+<h3 id="deprecated-kept-for-backward-compatibility">Deprecated (kept for backward compatibility)<a class="headerlink" href="#deprecated-kept-for-backward-compatibility" title="Permanent link">&para;</a></h3>
+<p>Do not use these workflows in a new repository. Each file states its removal condition in its header.</p>
 <table>
 <thead>
 <tr>
@@ -2405,7 +2511,7 @@ workflow makes no alpha and no release PR.</p>
 <tr>
 <td><code>check_repo_health.py</code></td>
 <td><code>check_required_files(repo_root, ...)</code></td>
-<td>Repository health: required files, contributor status, breaking changes (backs <code>repo-health.yml</code>)</td>
+<td>Repository health: required files and version block markers (backs <code>repo-health.yml</code>)</td>
 </tr>
 <tr>
 <td><code>format_tts_intel.py</code></td>
@@ -2422,16 +2528,63 @@ workflow makes no alpha and no release PR.</p>
 <td><code>main()</code></td>
 <td>Aggregate Python version compatibility results across matrix jobs (backs <code>python-support.yml</code>)</td>
 </tr>
+<tr>
+<td><code>check_docs_standard.py</code></td>
+<td><code>check(root, hf_space)</code></td>
+<td>Check <code>README.md</code> and <code>docs/</code> against the OVOS docs standard (backs <code>docs-check.yml</code>)</td>
+</tr>
+<tr>
+<td><code>check_test_path_coverage.py</code></td>
+<td><code>uncovered(test_path, files)</code></td>
+<td>Report test files that <code>test_path</code> does not cover (backs <code>build-tests.yml</code>)</td>
+</tr>
+<tr>
+<td><code>check_wheel_licences.py</code></td>
+<td><code>check(wheel_path, allow)</code></td>
+<td>Check that the license metadata of a wheel lists the licenses that the wheel ships (backs <code>license-check.yml</code>)</td>
+</tr>
+<tr>
+<td><code>docs_only.py</code></td>
+<td><code>docs_only(files, expected)</code></td>
+<td>Tell if a PR changes only documentation (backs <code>changed-files.yml</code> and <code>publish-alpha.yml</code>)</td>
+</tr>
+<tr>
+<td><code>format_ovoscope_results.py</code></td>
+<td><code>render(data, subfailures, ...)</code></td>
+<td>Format the ovoscope report for the PR comment (backs <code>ovoscope.yml</code>)</td>
+</tr>
+<tr>
+<td><code>locale_gate.py</code></td>
+<td><code>main()</code></td>
+<td>Check the locale changes of a skill (backs <code>locale-lint.yml</code>)</td>
+</tr>
+<tr>
+<td><code>pip_audit_report.py</code></td>
+<td><code>render_table(findings, ...)</code></td>
+<td>Make the warnings and the table from the pip-audit report (backs <code>pip-audit.yml</code>)</td>
+</tr>
+<tr>
+<td><code>pip_audit_sarif.py</code></td>
+<td><code>build_sarif(dependencies, manifest)</code></td>
+<td>Convert the pip-audit report to SARIF (backs <code>pip-audit.yml</code>)</td>
+</tr>
+<tr>
+<td><code>unreleased_prs.py</code></td>
+<td><code>unreleased_labels(commits, branch)</code></td>
+<td>List the labels of the PRs merged since the last alpha (backs <code>publish-alpha.yml</code>)</td>
+</tr>
 </tbody>
 </table>
+<p>The <code>scripts/</code> folder also holds <code>build_espeak_ng.sh</code>, a shell script. <code>build-tests.yml</code> and
+<code>coverage.yml</code> run it to build espeak-ng from source.</p>
 <p>All version scripts share the <code>version.py</code> block format:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># START_VERSION_BLOCK</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">VERSION_MAJOR</span> <span class="o">=</span> <span class="mi">1</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">VERSION_MINOR</span> <span class="o">=</span> <span class="mi">2</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">VERSION_BUILD</span> <span class="o">=</span> <span class="mi">3</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">VERSION_ALPHA</span> <span class="o">=</span> <span class="mi">4</span>   <span class="c1"># 0 = stable</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># END_VERSION_BLOCK</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># START_VERSION_BLOCK</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">VERSION_MAJOR</span> <span class="o">=</span> <span class="mi">1</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">VERSION_MINOR</span> <span class="o">=</span> <span class="mi">2</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">VERSION_BUILD</span> <span class="o">=</span> <span class="mi">3</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">VERSION_ALPHA</span> <span class="o">=</span> <span class="mi">4</span>   <span class="c1"># 0 = stable</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="c1"># END_VERSION_BLOCK</span>
 </span></code></pre></div>
 <hr />
 <h2 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h2>
@@ -2451,7 +2604,7 @@ workflow makes no alpha and no release PR.</p>
 <tbody>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/OpenVoiceOS">OpenVoiceOS/OpenVoiceOS</a></td>
-<td>Holds <code>constraints-alpha/testing/stable.txt</code>, updated after stable releases. <code>release-preview.yml</code> reads the release channels from this repository. <code>downstream-check.yml</code> reads <code>constraints-alpha.txt</code> from it by default (<code>constraints_url</code> input). Both workflows use the old name of the repository, <code>ovos-releases</code>. <code>channel-compat.yml</code> reads the <code>channel_url</code> input, which the caller must pass.</td>
+<td>Holds <code>constraints-alpha.txt</code>, <code>constraints-testing.txt</code> and <code>constraints-stable.txt</code>. Its workflows make the alpha file every 6 hours, and the testing and stable files on manual dispatch. <code>release-preview.yml</code> reads the release channels from this repository. <code>downstream-check.yml</code> reads <code>constraints-alpha.txt</code> from it by default (<code>constraints_url</code> input). Both workflows use the old name of the repository, <code>ovos-releases</code>. <code>channel-compat.yml</code> reads the <code>channel_url</code> input, which the caller must pass.</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/raspOVOS">raspOVOS</a></td>

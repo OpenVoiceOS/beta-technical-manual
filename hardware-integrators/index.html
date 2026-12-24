@@ -1678,6 +1678,14 @@
 
 
 <h1 id="building-hardware-on-ovos">Building Hardware on OVOS<a class="headerlink" href="#building-hardware-on-ovos" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: hardware portability, LED, button and fan base classes, resource sizing, updates and screens for a custom OVOS device
+source: OpenVoiceOS/ovos-hardware-helpers:ovos_hardware_helpers/led/__init__.py, OpenVoiceOS/ovos-hardware-helpers:ovos_hardware_helpers/led/animations.py, OpenVoiceOS/ovos-hardware-helpers:ovos_hardware_helpers/switches.py, OpenVoiceOS/ovos-hardware-helpers:ovos_hardware_helpers/fan.py, OpenVoiceOS/ovos-PHAL-plugin-dotstar:ovos_PHAL_plugin_dotstar/leds.py, OpenVoiceOS/ovos-PHAL-plugin-hotkeys:ovos_phal_plugin_hotkeys/__init__.py, OpenVoiceOS/ovos-installer:ansible/roles/ovos_installer/tasks/assert.yml, OpenVoiceOS/ovos-installer:ansible/roles/ovos_hardware_mark2/README.md, OpenVoiceOS/raspOVOS:overlays/base_ovos/home/ovos/.config/systemd/user/ovos-skills.service
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: phal-authoring.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>You may want to build a physical device, such as a smart speaker, a robot, or a custom
@@ -1704,7 +1712,7 @@ few pieces are tied to specific Raspberry-Pi/Mycroft hardware:</p>
 </thead>
 <tbody>
 <tr>
-<td><code>ovos-messagebus</code>, <code>ovos-core</code>, <code>ovos-audio</code>, <code>ovos-dinkum-listener</code>, <code>ovos-PHAL</code>, skills</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-messagebus"><code>ovos-messagebus</code></a>, <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a>, <a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a>, <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a>, <a href="https://github.com/OpenVoiceOS/ovos-PHAL"><code>ovos-PHAL</code></a>, skills</td>
 <td><strong>Any Linux SBC / PC</strong></td>
 <td>Pure Python + ALSA + network; no board-specific code</td>
 </tr>
@@ -1714,136 +1722,188 @@ few pieces are tied to specific Raspberry-Pi/Mycroft hardware:</p>
 <td>CPU (or GPU) inference; heavier models just need more RAM/CPU. For concrete sizing, use the <a href="../install-raspovos/#step-1-prepare-your-hardware">Raspberry Pi tiers</a> as a baseline: a Pi 3-class board handles wake word locally with cloud speech (or only the very smallest local models), Pi 4-class (4 GB) runs local ONNX STT/TTS comfortably, Pi 5-class adds headroom for Whisper-class models</td>
 </tr>
 <tr>
-<td><a href="../i2c-sound/"><code>ovos-i2csound</code></a></td>
+<td><a href="../i2c-sound/"><code>ovos-i2csound</code></a> (<a href="https://github.com/OpenVoiceOS/ovos-i2csound">source</a>)</td>
 <td><strong>Raspberry Pi (i2c HATs)</strong></td>
 <td>Auto-detects and configures i2c sound HATs specific to the Pi's i2c bus layout</td>
 </tr>
 <tr>
-<td><a href="../mark2/#the-ovos-kernel-driver-vocalfusiondriver"><code>VocalFusionDriver</code></a></td>
+<td><a href="https://github.com/OpenVoiceOS/mycroft-sj201-dkms"><code>mycroft-sj201-dkms</code></a></td>
 <td><strong>Raspberry Pi (SJ201/Mark 2 hardware)</strong></td>
-<td>Out-of-tree kernel module + device-tree overlays for the XMOS VocalFusion DSP mic array</td>
+<td>The SJ201 kernel driver that <code>ovos-installer</code> installs: DKMS modules and device-tree overlays for the microphones, amplifier, buttons and LED ring. See <a href="../mark2/">Mark 2 Hardware</a></td>
 </tr>
 <tr>
-<td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1"><code>ovos-PHAL-plugin-mk1</code></a>, <a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk2-v6-fan-control"><code>ovos-PHAL-plugin-mk2-v6-fan-control</code></a></td>
-<td><strong>Mycroft Mark 1 / Mark 2 only</strong></td>
-<td>Drive specific hardware that only exists on those boards</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1"><code>ovos-PHAL-plugin-mk1</code></a></td>
+<td><strong>Mycroft Mark 1 only</strong></td>
+<td>Drives the faceplate and the controls that only exist on that device. The fan of the Mark 2 dev kit (SJ201 rev 6) needs no plugin: <code>mycroft-sj201-dkms</code> controls it. The plugin <a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk2-v6-fan-control"><code>ovos-PHAL-plugin-mk2-v6-fan-control</code></a> is archived</td>
 </tr>
 <tr>
-<td><a href="../install-raspovos/">raspOVOS</a> image</td>
+<td><a href="../install-raspovos/">raspOVOS</a> image (<a href="https://github.com/OpenVoiceOS/raspOVOS">source</a>)</td>
 <td><strong>Raspberry Pi only</strong></td>
 <td>It's a Raspberry Pi OS image</td>
 </tr>
 </tbody>
 </table>
 <p>If you are designing new hardware, use a generic microphone or ALSA sound card and a plain
-Linux install. The <a href="../ovos-installer/"><code>ovos-installer</code></a> works the same way on a Pi or an
+Linux install. The <a href="../ovos-installer/"><code>ovos-installer</code></a>
+(<a href="https://github.com/OpenVoiceOS/ovos-installer">source</a>) works the same way on a Pi or an
 x86 box. Only reach for the Pi-specific pieces above if you reuse an i2c HAT or the SJ201
 board design.</p>
 <hr />
 <h2 id="writing-your-own-hardware-driver-abstractled-abstractswitches">Writing your own hardware driver: <code>AbstractLed</code> / <code>AbstractSwitches</code><a class="headerlink" href="#writing-your-own-hardware-driver-abstractled-abstractswitches" title="Permanent link">&para;</a></h2>
-<p><code>ovos-hardware-helpers</code> also ships an <code>AbstractFan</code> base (covered below) for
-fan-speed and thermal-shutdown control.</p>
+<p><code>ovos-hardware-helpers</code> also has an <code>AbstractFan</code> base class (see below) to set and read the
+fan speed and to read the CPU temperature.</p>
 <div class="admonition note">
 <p class="admonition-title">Illustrative skeletons</p>
 <p>The <code>MyRingLed</code> and switch examples below are skeletons, not complete, copy-pasteable
 drivers. Real hardware needs the actual bus, SPI, or GPIO calls for your board filled in
 where the example stops short.</p>
 </div>
-<p>Custom LEDs and buttons are the two things almost every maker adds. Instead of writing your
-own bus-message plumbing, subclass the abstract base classes in
-<a href="https://github.com/OpenVoiceOS/ovos-hardware-helpers"><code>ovos-hardware-helpers</code></a>. Wrap the
-result in a <a href="../phal-authoring/">PHAL plugin</a>. See that page for the entry-point
-and validator mechanics. This section covers the hardware interface itself.</p>
+<p>Custom LEDs and buttons are the two things almost every maker adds. The base classes in
+<a href="https://github.com/OpenVoiceOS/ovos-hardware-helpers"><code>ovos-hardware-helpers</code></a> are interfaces
+only. They have no bus code, and no OVOS service calls their methods. Your
+<a href="../phal-authoring/">PHAL plugin</a> reads the hardware and calls the methods. See that page for
+the entry-point and validator mechanics. This section covers the hardware interface itself.</p>
+<p>Your button methods send the bus messages:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Message to send</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>on_action</code></td>
+<td><code>mycroft.mic.listen</code></td>
+</tr>
+<tr>
+<td><code>on_vol_up</code></td>
+<td><code>mycroft.volume.increase</code></td>
+</tr>
+<tr>
+<td><code>on_vol_down</code></td>
+<td><code>mycroft.volume.decrease</code></td>
+</tr>
+<tr>
+<td><code>on_mute</code></td>
+<td><code>mycroft.mic.mute</code></td>
+</tr>
+<tr>
+<td><code>on_unmute</code></td>
+<td><code>mycroft.mic.unmute</code></td>
+</tr>
+</tbody>
+</table>
+<p>Install the library, and add <code>ovos-hardware-helpers</code> to the dependencies of your plugin
+package. <code>ovos-plugin-manager</code> does not install it.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>ovos-hardware-helpers
+</span></code></pre></div>
 <h3 id="leds-abstractled">LEDs: <code>AbstractLed</code><a class="headerlink" href="#leds-abstractled" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_hardware_helpers.led</span> <span class="kn">import</span> <span class="n">AbstractLed</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">class</span> <span class="nc">MyRingLed</span><span class="p">(</span><span class="n">AbstractLed</span><span class="p">):</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Minimal LED ring driver — replace set_led/fill/show with real hardware calls.&quot;&quot;&quot;</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">num_leds</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">12</span><span class="p">):</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_num_leds</span> <span class="o">=</span> <span class="n">num_leds</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_state</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)]</span> <span class="o">*</span> <span class="n">num_leds</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="nd">@property</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="k">def</span> <span class="nf">num_leds</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_num_leds</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="nd">@property</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="k">def</span> <span class="nf">capabilities</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;num_leds&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_num_leds</span><span class="p">,</span> <span class="s2">&quot;brightness_control&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="k">def</span> <span class="nf">set_led</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">led_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">,</span> <span class="n">immediate</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_state</span><span class="p">[</span><span class="n">led_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">color</span>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>        <span class="k">if</span> <span class="n">immediate</span><span class="p">:</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>    <span class="k">def</span> <span class="nf">fill</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">):</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_state</span> <span class="o">=</span> <span class="p">[</span><span class="n">color</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_num_leds</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>    <span class="k">def</span> <span class="nf">show</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>        <span class="c1"># Push self._state to real hardware here (SPI/I2C/GPIO write).</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>        <span class="k">pass</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>    <span class="k">def</span> <span class="nf">shutdown</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">fill</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_hardware_helpers.led</span> <span class="kn">import</span> <span class="n">AbstractLed</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">class</span> <span class="nc">MyRingLed</span><span class="p">(</span><span class="n">AbstractLed</span><span class="p">):</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Minimal LED ring driver — replace set_led/fill/show with real hardware calls.&quot;&quot;&quot;</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">num_leds</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">12</span><span class="p">):</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_num_leds</span> <span class="o">=</span> <span class="n">num_leds</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_state</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)]</span> <span class="o">*</span> <span class="n">num_leds</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="nd">@property</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="k">def</span> <span class="nf">num_leds</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_num_leds</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="nd">@property</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>    <span class="k">def</span> <span class="nf">capabilities</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;num_leds&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_num_leds</span><span class="p">,</span> <span class="s2">&quot;brightness_control&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>    <span class="k">def</span> <span class="nf">set_led</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">led_idx</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">,</span> <span class="n">immediate</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_state</span><span class="p">[</span><span class="n">led_idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">color</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>        <span class="k">if</span> <span class="n">immediate</span><span class="p">:</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>    <span class="k">def</span> <span class="nf">fill</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">color</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">):</span>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_state</span> <span class="o">=</span> <span class="p">[</span><span class="n">color</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_num_leds</span>
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>    <span class="k">def</span> <span class="nf">show</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>        <span class="c1"># Push self._state to real hardware here (SPI/I2C/GPIO write).</span>
+</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>        <span class="k">pass</span>
+</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>
+</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a>    <span class="k">def</span> <span class="nf">shutdown</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">fill</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
 </span></code></pre></div>
 <p>For a full, real-hardware reference implementation, see
 <a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-dotstar"><code>ovos-PHAL-plugin-dotstar</code></a>. It wraps
 a DotStar (APA102) LED strip's SPI driver in an <code>AbstractLed</code> subclass, plus the surrounding
-PHAL plugin and validator boilerplate. It still imports <code>AbstractLed</code> from the deprecated
-<code>ovos_plugin_manager.hardware.led</code> compat path (the same class, re-exported) rather than
-<code>ovos_hardware_helpers.led</code> shown above — import from <code>ovos_hardware_helpers.led</code> in new
-drivers to avoid the deprecation warning.</p>
+PHAL plugin and validator boilerplate. Import <code>AbstractLed</code> from <code>ovos_hardware_helpers.led</code>,
+not from <code>ovos_plugin_manager.hardware.led</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In the prereleases of <code>ovos-plugin-manager</code>, the <code>ovos_plugin_manager.hardware.led</code> path
+is deprecated and logs a warning. The prereleases of <code>ovos-PHAL-plugin-dotstar</code> import
+<code>AbstractLed</code> from <code>ovos_hardware_helpers.led</code>. To install them, run
+<code>pip install -U --pre ovos-plugin-manager ovos-PHAL-plugin-dotstar</code>.</p>
+</div>
 <p><code>AbstractLed</code> also ships a <code>scale_brightness(color_val, bright_val)</code> static helper for dimming.
-The library's <code>eval_color()</code> helper (in <code>ovos_hardware_helpers.led</code>) turns a color name, hex
-string, or RGB tuple into a normalized color object using
-<a href="../color-parser/"><code>ovos-color-parser</code></a>. This lets your plugin accept <code>"Mycroft blue"</code> as well
-as <code>(0, 168, 255)</code>.</p>
+The library's <code>eval_color()</code> helper (in <code>ovos_hardware_helpers.led</code>) turns a color name or a
+hex string into an <code>sRGBAColor</code> object with <a href="../color-parser/"><code>ovos-color-parser</code></a>. It does not
+convert an RGB tuple: it returns <code>None</code> for a tuple. It also returns <code>None</code> for a name that it
+does not know. For an RGB value, make the object yourself with <code>sRGBAColor(0, 168, 255)</code> from
+<code>ovos_color_parser.models</code>. <code>set_led()</code> and <code>fill()</code> take a tuple, so pass
+<code>(color.r, color.g, color.b)</code>.</p>
+<p>The module
+<a href="https://github.com/OpenVoiceOS/ovos-hardware-helpers/blob/dev/ovos_hardware_helpers/led/animations.py"><code>ovos_hardware_helpers.led.animations</code></a>
+has ready-made animations, such as breathe, chase and blink. They run on any <code>AbstractLed</code>
+subclass. Pass each color as an <code>sRGBAColor</code>.</p>
 <h3 id="buttons-abstractswitches">Buttons: <code>AbstractSwitches</code><a class="headerlink" href="#buttons-abstractswitches" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_hardware_helpers.switches</span> <span class="kn">import</span> <span class="n">AbstractSwitches</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">class</span> <span class="nc">MyButtonPanel</span><span class="p">(</span><span class="n">AbstractSwitches</span><span class="p">):</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="nd">@property</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="k">def</span> <span class="nf">capabilities</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;volume&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">&quot;mute&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">&quot;action&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="k">def</span> <span class="nf">on_action</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="k">pass</span>  <span class="c1"># e.g. bus.emit(Message(&quot;mycroft.mic.listen&quot;))</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="k">def</span> <span class="nf">on_vol_up</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="k">pass</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="k">def</span> <span class="nf">on_vol_down</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>        <span class="k">pass</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>    <span class="k">def</span> <span class="nf">on_mute</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>        <span class="k">pass</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>    <span class="k">def</span> <span class="nf">on_unmute</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>        <span class="k">pass</span>
-</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>
-</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>    <span class="k">def</span> <span class="nf">shutdown</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>        <span class="k">pass</span>
-</span></code></pre></div>
-<h3 id="fans-abstractfan">Fans: <code>AbstractFan</code><a class="headerlink" href="#fans-abstractfan" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_hardware_helpers.fan</span> <span class="kn">import</span> <span class="n">AbstractFan</span>
+<p>If Linux reports your buttons as key events (for example, through a <code>gpio-keys</code> device-tree
+overlay), you do not need a driver.
+<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-hotkeys"><code>ovos-PHAL-plugin-hotkeys</code></a> maps
+each key to a bus message with its <code>key_down</code> and <code>key_up</code> configuration. The user that runs
+OVOS must be in the <code>tty</code> and <code>input</code> groups.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_hardware_helpers.switches</span> <span class="kn">import</span> <span class="n">AbstractSwitches</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">class</span> <span class="nc">MyFanController</span><span class="p">(</span><span class="n">AbstractFan</span><span class="p">):</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="k">def</span> <span class="nf">set_fan_speed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">percent</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>        <span class="k">pass</span>  <span class="c1"># drive a PWM pin, 0-100</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="k">def</span> <span class="nf">get_fan_speed</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>        <span class="k">return</span> <span class="mi">0</span>  <span class="c1"># last commanded 0-100 speed</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>    <span class="k">def</span> <span class="nf">get_cpu_temp</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>        <span class="k">return</span> <span class="o">-</span><span class="mf">1.0</span>  <span class="c1"># celsius, or -1.0 if not available</span>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>    <span class="k">def</span> <span class="nf">shutdown</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>        <span class="k">pass</span>  <span class="c1"># set the fan to a reasonable speed before exit</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">class</span> <span class="nc">MyButtonPanel</span><span class="p">(</span><span class="n">AbstractSwitches</span><span class="p">):</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="nd">@property</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="k">def</span> <span class="nf">capabilities</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;volume&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">&quot;mute&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">&quot;action&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="k">def</span> <span class="nf">on_action</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>        <span class="k">pass</span>  <span class="c1"># e.g. bus.emit(Message(&quot;mycroft.mic.listen&quot;))</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="k">def</span> <span class="nf">on_vol_up</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>        <span class="k">pass</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>    <span class="k">def</span> <span class="nf">on_vol_down</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>        <span class="k">pass</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>    <span class="k">def</span> <span class="nf">on_mute</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>        <span class="k">pass</span>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>
+</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>    <span class="k">def</span> <span class="nf">on_unmute</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>        <span class="k">pass</span>
+</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>
+</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>    <span class="k">def</span> <span class="nf">shutdown</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>        <span class="k">pass</span>
+</span></code></pre></div>
+<h3 id="fans-abstractfan">Fans: <code>AbstractFan</code><a class="headerlink" href="#fans-abstractfan" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">ovos_hardware_helpers.fan</span> <span class="kn">import</span> <span class="n">AbstractFan</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">class</span> <span class="nc">MyFanController</span><span class="p">(</span><span class="n">AbstractFan</span><span class="p">):</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="k">def</span> <span class="nf">set_fan_speed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">percent</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>        <span class="k">pass</span>  <span class="c1"># drive a PWM pin, 0-100</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="k">def</span> <span class="nf">get_fan_speed</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>        <span class="k">return</span> <span class="mi">0</span>  <span class="c1"># last commanded 0-100 speed</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="k">def</span> <span class="nf">get_cpu_temp</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>        <span class="k">return</span> <span class="o">-</span><span class="mf">1.0</span>  <span class="c1"># celsius, or -1.0 if not available</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>    <span class="k">def</span> <span class="nf">shutdown</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>        <span class="k">pass</span>  <span class="c1"># set the fan to a reasonable speed before exit</span>
 </span></code></pre></div>
 <p>Wire an instance of any of these classes up inside a <code>PHALPlugin.__init__</code>. Poll your GPIO or
 i2c hardware on a background thread, or drive it from an interrupt callback, and call the
@@ -1861,25 +1921,31 @@ and TTS) on a Pi &#8536; with 4 GB+ RAM — those tiers are the closest thing to
 reference deployment. A tiny wake-word model and a cloud STT server
 cost almost nothing locally. A local Whisper model needs real CPU or a GPU. Measure the
 footprint on your own target hardware instead of relying on an unverified number:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Memory: sum RSS of every OVOS process</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>ps<span class="w"> </span>-u<span class="w"> </span>ovos<span class="w"> </span>-o<span class="w"> </span>rss,comm<span class="w"> </span>--sort<span class="o">=</span>-rss<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">&#39;ovos|mycroft&#39;</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Or per systemd unit, if using the units above</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>status<span class="w"> </span>ovos-core.service<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>Memory
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># CPU, live, while you talk to it</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>top<span class="w"> </span>-b<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span><span class="w"> </span>-u<span class="w"> </span>ovos
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Run these commands as the OVOS user.</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="c1"># Memory: RSS of each OVOS process in KiB, then the total.</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1"># RSS counts shared memory in each process, so the total is an upper limit.</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>ps<span class="w"> </span>-ww<span class="w"> </span>-u<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$USER</span><span class="s2">&quot;</span><span class="w"> </span>-o<span class="w"> </span><span class="nv">rss</span><span class="o">=</span>,args<span class="o">=</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">&#39;[o]vos|[m]ycroft&#39;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">&#39;{sum+=$1; print} END {printf &quot;total: %.0f MiB\n&quot;, sum/1024}&#39;</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="c1"># Or per systemd user unit. ovos-installer names the skills service ovos-core.service,</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># raspOVOS names it ovos-skills.service. For a system-scope install, leave out --user.</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>status<span class="w"> </span>ovos-core.service<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>Memory
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="c1"># CPU, live, while you talk to it</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>top<span class="w"> </span>-u<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$USER</span><span class="s2">&quot;</span>
 </span></code></pre></div>
 <p>Run the same commands idle and mid-conversation. The delta tells you what your wake word, STT,
 and TTS choice actually costs on your board. That number matters far more than any generic
 published figure.</p>
 <h3 id="sizing-by-relative-cost-not-measured-numbers">Sizing by relative cost, not measured numbers<a class="headerlink" href="#sizing-by-relative-cost-not-measured-numbers" title="Permanent link">&para;</a></h3>
 <p>Without a published number to anchor on, reason about relative cost instead: which plugin
-choices are light, medium, or heavy compared to each other. One fact stays fixed: the
-always-on core (<code>ovos-messagebus</code>, <code>ovos-core</code>, <code>ovos-audio</code>, <code>ovos-dinkum-listener</code>,
-<code>ovos-PHAL</code>, and whatever skills you load) runs on every device, regardless of which STT, TTS,
-or wake-word models you pick. That core must fit on your board before you add any model on
-top of it. Size the board for the core first, then budget headroom for the models.</p>
+choices are light, medium, or heavy compared to each other. One fact stays fixed: on a device
+that runs the full assistant, the always-on core (<code>ovos-messagebus</code>, <code>ovos-core</code>, <code>ovos-audio</code>,
+<code>ovos-dinkum-listener</code>, <code>ovos-PHAL</code>, and the skills that you load) runs whatever STT, TTS, or
+wake-word models you pick. That core must fit on your board before you add any model on top of
+it. Size the board for the core first, then budget headroom for the models.</p>
+<p>A satellite device does not run <code>ovos-core</code> or skills: a server runs them. For that design,
+see <a href="../satellites/">Satellites</a> and the
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind docs</a>.</p>
 <p>On top of that fixed base, from lightest to heaviest:</p>
 <ul>
 <li><strong>Lightest</strong>: an energy/noise-threshold <a href="../vad-plugins/#ovos-vad-plugin-noise">VAD</a> with no
@@ -1894,9 +1960,9 @@ top of it. Size the board for the core first, then budget headroom for the model
   and <a href="../vad-plugins/#ovos-vad-plugin-silero"><code>ovos-vad-plugin-silero</code></a>'s small neural VAD model.
   <code>int8</code> weights consistently have a lower footprint than <code>fp32</code> for the same model.</li>
 <li><strong>Heaviest</strong>: local Whisper-class or other large general-purpose models. See the <code>large</code>
-  variants in the <a href="../stt-plugins/">STT plugin reference</a>. Several plugins in that table
-  recommend a GPU or <code>use_cuda: true</code> for this reason. Running these well on a small board
-  without a GPU is likely to disappoint.</li>
+  variants in the <a href="../stt-plugins-reference/">STT plugin reference</a>. Some of those plugins
+  have a <code>use_cuda</code> setting or recommend a GPU for this reason. Running these well on a small
+  board without a GPU is likely to disappoint.</li>
 </ul>
 <p>Pick a tier that leaves headroom above the fixed core cost. Do not pick one that just barely
 fits the model alone.</p>
@@ -1905,23 +1971,28 @@ fits the model alone.</p>
 <div class="admonition warning">
 <p class="admonition-title">OVOS does not ship an OTA update system</p>
 <p>There is no built-in over-the-air update mechanism, update server, or delta-update
-protocol. Updating an OVOS device means running <code>pip</code>/<code>uv</code> against a
-<a href="../release-channels/#choosing-a-release-channel">release channel's constraints file</a>. This
-is the same command whether you run it by hand over SSH or push it out with your own
-device-management tooling, such as Ansible, a custom MDM agent, or a cron job. See
+protocol. To update a device that has a Python environment install, run <code>pip</code> or <code>uv</code>
+against a
+<a href="../release-channels/#choosing-a-release-channel">release channel's constraints file</a>. To
+update a container install, pull the container images again. You can run these commands by
+hand over SSH, or push them out with your own device-management tooling, such as Ansible, a
+custom MDM agent, or a cron job. See
 <a href="../staged-upgrades/#staged-upgrades-and-rollback">Staged Upgrades and Rollback</a>
-for the update-and-rollback pattern. If your product needs image-level OTA that swaps the
-whole OS image, not just Python packages, bring your own solution, such as Mender,
-SWUpdate, or RAUC. OVOS has no opinion on that layer.</p>
+for the update-and-rollback pattern of a Python install. Before you update an older device,
+read the <a href="../updating-deployers/">configuration changes</a>. If your product needs image-level
+OTA that swaps the whole OS image, not just Python packages, bring your own solution, such
+as Mender, SWUpdate, or RAUC. OVOS has no opinion on that layer.</p>
 </div>
 <hr />
 <h2 id="screens-where-things-stand-today">Screens: where things stand<a class="headerlink" href="#screens-where-things-stand-today" title="Permanent link">&para;</a></h2>
 <p>If your device has a display, <a href="../gui-service/"><code>ovos-gui</code></a> provides the protocol.
 <a href="../ovos-shell/"><code>ovos-shell</code></a>, or a Qt5/QML client speaking the same
 <a href="../gui-protocol/">GUI protocol</a>, renders it, with a <a href="../homescreen/">homescreen</a> skill as the
-default idle view. This works on Linux desktops and the
-<a href="../ovos-installer/">GUI-capable installer path</a>, but the legacy Qt5 stack is deprecated
-pending the GUI rework. If you are starting a from-scratch hardware design, plan for a
+default idle view. The <a href="../ovos-installer/"><code>ovos-installer</code></a> sets up a screen only on a
+Mark II or DevKit that runs Debian 13 (Trixie), with the <code>virtualenv</code> method. On any other
+hardware, you install the screen software yourself. The legacy Qt5 stack is deprecated
+pending the GUI rework. See <a href="../gui-status/">Screens on OVOS</a>.
+If you are starting a from-scratch hardware design, plan for a
 voice-first experience with an optional screen, not the other way around. Treat the GUI
 layer as an extra your device can degrade gracefully without, not a hard dependency for
 launch.</p>

@@ -979,6 +979,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#locale-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      Locale files
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#moving-parts" class="md-nav__link">
     <span class="md-ellipsis">
       Moving parts
@@ -1722,6 +1731,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#locale-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      Locale files
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#moving-parts" class="md-nav__link">
     <span class="md-ellipsis">
       Moving parts
@@ -1759,9 +1777,9 @@ see: skill-cookbook.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>You build an <code>OVOSSkill</code> that calls a remote HTTP API without ever hanging the skill process, using a request timeout, a spoken-error fallback, and a <code>file_system</code> cache.</p>
+<p>You build an <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>OVOSSkill</code></a> that calls a remote HTTP API, using a request timeout against a dead endpoint, a spoken-error fallback, and a <a href="../skill-filesystem/"><code>file_system</code></a> cache.</p>
 </div>
-<p><strong>When you'd want this:</strong> a skill answers "what's the exchange rate" or similar by hitting a remote HTTP API, and needs to (a) never hang the skill process on a slow/dead endpoint, and (b) fail with a spoken sentence instead of a traceback.</p>
+<p><strong>When you'd want this:</strong> a skill answers "what's the exchange rate" or similar by hitting a remote HTTP API. It must not wait without a limit for an endpoint that does not answer. It must fail with a spoken sentence instead of a traceback.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>This recipe also shows <code>runtime_requirements</code>, the declaration a skill uses to state what
@@ -1787,7 +1805,7 @@ pattern below, which works regardless.</p>
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="nd">@classproperty</span>
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="k">def</span> <span class="nf">runtime_requirements</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 </span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>        <span class="c1"># declares that this skill needs a live network connection.</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>        <span class="c1"># only gates loading if &quot;skills.use_deferred_loading&quot; is enabled.</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>        <span class="c1"># a stable ovos-core waits for the connection before it loads the skill.</span>
 </span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>        <span class="k">return</span> <span class="n">RuntimeRequirements</span><span class="p">(</span>
 </span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>            <span class="n">network_before_load</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 </span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>            <span class="n">internet_before_load</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
@@ -1838,16 +1856,41 @@ pattern below, which works regardless.</p>
 </span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67" href="#__codelineno-0-67"></a>        <span class="k">if</span> <span class="n">rate</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
 </span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68" href="#__codelineno-0-68"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;exchange_rate&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;rate&quot;</span><span class="p">:</span> <span class="n">rate</span><span class="p">})</span>
 </span></code></pre></div>
+<h3 id="locale-files">Locale files<a class="headerlink" href="#locale-files" title="Permanent link">&para;</a></h3>
+<p>Put these files in the folder of the skill module. Without the <code>.intent</code> file, the intent is not
+registered. Without a <code>.dialog</code> file, the device speaks the name of the dialog. See
+<a href="../resource-files/">Resource Files</a>.</p>
+<p><code>locale/en-us/intents/exchange_rate.intent</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>what is the exchange rate
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>how much is the exchange rate
+</span></code></pre></div>
+<p><code>locale/en-us/dialog/exchange_rate.dialog</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>The exchange rate is {rate}
+</span></code></pre></div>
+<p><code>locale/en-us/dialog/api_timeout.dialog</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>The exchange rate service took too long to answer
+</span></code></pre></div>
+<p><code>locale/en-us/dialog/api_error.dialog</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>I could not get the exchange rate
+</span></code></pre></div>
 <h3 id="moving-parts">Moving parts<a class="headerlink" href="#moving-parts" title="Permanent link">&para;</a></h3>
 <ul>
-<li><code>runtime_requirements</code> (a <code>@classproperty</code> you override, returning <code>RuntimeRequirements(...)</code>) declares what a skill needs at load time. Its <code>*_before_load</code> flags only gate loading when <code>skills.use_deferred_loading</code> is enabled in config. With the default config, all skills load unconditionally regardless of this declaration. See <a href="../skill-runtime-requirements/">Runtime Requirements</a> for the current behavior.</li>
-<li>Always pass <code>timeout=</code> to <code>requests.get</code>/<code>.post</code>. An OVOS skill runs on the shared bus-handling thread pool, and a hung HTTP call can stall other skill callbacks.</li>
+<li>
+<p><code>runtime_requirements</code> (a <code>@classproperty</code> you override, returning <code>RuntimeRequirements(...)</code>) declares what a skill needs at load time. A stable <code>ovos-core</code> always waits for the connection that the <code>*_before_load</code> flags ask for before it loads the skill. See <a href="../skill-runtime-requirements/">Runtime Requirements</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-core</code> waits only when <code>skills.use_deferred_loading</code> is <code>true</code> in <code>mycroft.conf</code>. With the default configuration, it loads all skills at startup.</p>
+</div>
+</li>
+<li>
+<p>Always pass <code>timeout=</code> to <code>requests.get</code>/<code>.post</code>. An OVOS skill runs on the shared bus-handling thread pool, and a hung HTTP call can stall other skill callbacks. The <code>timeout</code> value limits the time to connect and each wait for data from the server. It does not limit the total time of the request. A server that sends a few bytes at a time keeps the call open.</p>
+</li>
 <li><code>self.file_system</code> (a <code>FileSystemAccess</code>, exposing <code>.path</code>) is a writable, skill-private directory distinct from <code>settings.json</code>. It is the right place for a response cache, downloaded assets, or anything larger than a few settings keys.</li>
 <li>Wrap the network call narrowly (<code>requests.exceptions.Timeout</code> / <code>.RequestException</code>) so a real bug elsewhere in the handler still raises normally instead of being swallowed by a broad <code>except Exception</code>.</li>
 </ul>
 <hr />
 <p><strong>Read next:</strong> <a href="../skill-cookbook/">Skill Cookbook</a>
-<strong>Related:</strong> <a href="../skill-runtime-requirements/">Runtime Requirements</a> · <a href="../recipe-mqtt-device-control/">Control an external device (MQTT)</a> · <a href="../skill-settings/">Skill Settings</a></p>
+<strong>Related:</strong> <a href="../skill-filesystem/">Skill Filesystem</a> · <a href="../skill-runtime-requirements/">Runtime Requirements</a> · <a href="../recipe-mqtt-device-control/">Control an external device (MQTT)</a> · <a href="../skill-settings/">Skill Settings</a></p>
 
 
 

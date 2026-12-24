@@ -1615,7 +1615,7 @@
 <h1 id="your-first-skill">Your First Skill<a class="headerlink" href="#your-first-skill" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: a minimal skill from template to first answer
-source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/skills.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:pyproject.toml
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:pyproject.toml, OpenVoiceOS/ovos-docker:core/files/entrypoint.sh, OpenVoiceOS/ovos-installer:utils/common.sh, OpenVoiceOS/ovos-skill-hello-world:ovos_skill_hello_world/locale/en-US/intents/greetings.intent
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/first-skill.md
 see: skill-structure.md
@@ -1628,7 +1628,7 @@ walkthrough. You'll create a tiny skill from scratch, install it, and talk to it
 ten minutes. You only need to be comfortable creating a few text files. New to the words
 here? Keep the <a href="../glossary/">Glossary</a> open.</p>
 </div>
-<p>By the end you'll have a skill that answers when you say <em>"hello"</em>. Once you've done it once,
+<p>By the end you'll have a skill that answers when you say <em>"greet me"</em>. Once you've done it once,
 every other skill is just more of the same idea.</p>
 <div class="admonition note">
 <p class="admonition-title">Before you start: OVOS needs to already be installed</p>
@@ -1636,7 +1636,7 @@ every other skill is just more of the same idea.</p>
 to work in. See <a href="../ovos-installer/">ovos-installer</a> or <a href="../install-raspovos/">RaspOVOS</a> if
 you haven't done that yet. The ten minutes below covers writing and installing the skill
 itself, once that environment is in place.</p>
-<p>The flow runs from creating the folder layout to a working skill, checks the "hello" reply,
+<p>The flow runs from creating the folder layout to a working skill, checks the "greet me" reply,
 and loops back to the pip install step on failure:</p>
 <pre class="mermaid"><code>flowchart TD
     A["Step 1: create folder layout"] --&gt; B["Step 2: write skill code"]
@@ -1645,12 +1645,12 @@ and loops back to the pip install step on failure:</p>
     D --&gt; E["Step 5: pyproject.toml + entry point"]
     E --&gt; F["Step 6: pip install -e ."]
     F --&gt; G["Restart ovos-core"]
-    G --&gt; H{"Say 'hello'"}
+    G --&gt; H{"Say 'greet me'"}
     H --&gt;|OVOS replies| I["Done"]
     H --&gt;|no reply| J["Check ovos-logs show -l skills"]
     J --&gt; F</code></pre>
 <p><em>Diagram:</em> The flow runs from creating the folder layout through the pip install step to
-restarting ovos-core, then checks whether saying "hello" gets a reply, looping back to
+restarting ovos-core, then checks whether saying "greet me" gets a reply, looping back to
 the pip install step on failure.</p>
 </div>
 <h2 id="what-a-skill-is-made-of">What a skill is made of<a class="headerlink" href="#what-a-skill-is-made-of" title="Permanent link">&para;</a></h2>
@@ -1711,7 +1711,8 @@ folder to OVOS). See <a href="../skill-structure/">Anatomy of a Skill</a> and
 <a href="../intents/">Intent Design</a> for more on this layout.</p>
 </div>
 <h2 id="step-2-write-the-skill-code">Step 2: Write the skill code<a class="headerlink" href="#step-2-write-the-skill-code" title="Permanent link">&para;</a></h2>
-<p>Every skill is a Python class that subclasses <a href="../ovos-skill/"><code>OVOSSkill</code></a>. A <strong>decorator</strong> (a
+<p>Every skill is a Python class that subclasses <a href="../ovos-skill/"><code>OVOSSkill</code></a>, which comes from
+<a href="https://github.com/OpenVoiceOS/ovos-workshop">ovos-workshop</a>. A <strong>decorator</strong> (a
 line starting with <code>@</code> placed just above a function) tells OVOS what that function is for. Here
 <code>@intent_handler("Hello.intent")</code> means <em>"run this function when the user says something matching
 <code>Hello.intent</code>"</em> (see <a href="../decorators/">Decorators</a> for the full list). <code>self.speak_dialog("hello")</code>
@@ -1725,13 +1726,14 @@ then speaks a random line from <code>hello.dialog</code>.</p>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="c1"># runs once, after the skill is loaded and connected to the bus.</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="c1"># Code in __init__ after super().__init__() also sees self.settings</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="c1"># and self.bus; the framework marks initialize() as legacy.</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;MyFirstSkill is ready&quot;</span><span class="p">)</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;Hello.intent&quot;</span><span class="p">)</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="k">def</span> <span class="nf">handle_hello</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;hello&quot;</span><span class="p">)</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="c1"># The framework marks initialize() as legacy. You can put this code in</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="c1"># __init__(self, *args, **kwargs), after super().__init__(*args, **kwargs).</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>        <span class="c1"># The loader passes bus and skill_id, so pass the arguments on.</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;MyFirstSkill is ready&quot;</span><span class="p">)</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;Hello.intent&quot;</span><span class="p">)</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="k">def</span> <span class="nf">handle_hello</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;hello&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <p>That's the entire skill. <code>initialize()</code> is optional. You only need it once you have setup work
 that depends on the skill being fully wired up (reading <a href="../skill-settings/">settings</a>, registering
@@ -1747,10 +1749,12 @@ learns the <em>pattern</em> from these, so you don't have to list every wording:
 <div class="admonition note">
 <p class="admonition-title">Three file formats, don't mix them up</p>
 <p>A skill uses three different formats side by side: <code>pyproject.toml</code> is <strong>TOML</strong>,
-<code>.intent</code> and <code>.dialog</code> files are <strong>plain text</strong> (one phrase per line, no quotes, no
-commas, no brackets), and only <code>skill.json</code> is <strong>JSON</strong>. The classic mistake is decorating
-an <code>.intent</code> file with JSON punctuation. Every stray quote or comma becomes part of the
-phrase to match.</p>
+<code>.intent</code> and <code>.dialog</code> files are <strong>plain text</strong> (one phrase per line, with no quotes or
+commas around the line), and only <code>skill.json</code> is <strong>JSON</strong>. The classic mistake is to write
+an <code>.intent</code> file like a JSON list. Every stray quote or comma becomes part of the
+phrase to match. Brackets have a special meaning in these files: <code>(a|b)</code> for alternatives,
+<code>[word]</code> for an optional word and <code>{name}</code> for a value to fill in. See
+<a href="../intents/">Intent Design</a>.</p>
 </div>
 <h2 id="step-4-write-what-ovos-says-back">Step 4: Write what OVOS says back<a class="headerlink" href="#step-4-write-what-ovos-says-back" title="Permanent link">&para;</a></h2>
 <p><code>ovos_skill_my_first/locale/en-us/dialog/hello.dialog</code>: one option per line. OVOS picks one at
@@ -1775,7 +1779,7 @@ folder wherever it appears, and <code>youruser</code> (your username), then copy
 </span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-skill-my-first&quot;</span>
 </span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0.0.1&quot;</span>
 </span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;My first OVOS skill&quot;</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="n">requires-python</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;&gt;=3.9&quot;</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="n">requires-python</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;&gt;=3.11&quot;</span>
 </span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="n">license</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">text</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;Apache-2.0&quot;</span><span class="p">}</span>
 </span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-workshop&gt;=0.0.1&quot;</span><span class="p">]</span>
 </span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
@@ -1794,58 +1798,106 @@ folder wherever it appears, and <code>youruser</code> (your username), then copy
 </span></code></pre></div>
 <p>The entry-point key (<code>my-first.youruser</code>) becomes your skill's <strong><code>skill_id</code></strong>
 (<code>&lt;skill-name&gt;.&lt;author&gt;</code>). The value points at your skill class. The <code>opm.skill</code> group is
-how the <a href="../plugin-manager/">Plugin Manager</a> discovers installed skills.</p>
+how the <a href="../plugin-manager/">Plugin Manager</a>
+(<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>) discovers installed
+skills.</p>
 <p>For the full packaging reference (including GUI assets in package-data), see
 <a href="../skill-structure/">Anatomy of a Skill</a>.</p>
 <h2 id="step-6-install-it-and-talk-to-it">Step 6: Install it and talk to it<a class="headerlink" href="#step-6-install-it-and-talk-to-it" title="Permanent link">&para;</a></h2>
 <p>First, activate the same Python environment OVOS runs in, so the skill installs into the
-interpreter <code>ovos-core</code> actually uses. For example, <code>source ~/.venvs/ovos/bin/activate</code> for
-a venv install. In plain English: a <strong><a href="../glossary/">virtual environment</a></strong> is an isolated
-Python install. "Activating" it just means that <strong><a href="../glossary/">pip</a></strong> will now install
-into the one OVOS actually uses, instead of somewhere else. See the
-<a href="../glossary/">Glossary</a> if these terms are new.</p>
-<p>That exact path is only an example, not something you can assume. raspOVOS, <code>ovos-installer</code>,
-and container installs each put it somewhere different.</p>
+interpreter <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> actually uses. For example,
+<code>source ~/.venvs/ovos/bin/activate</code> for a venv install. In plain English: a
+<strong><a href="../glossary/">virtual environment</a></strong> is an isolated Python install. "Activating" it just means
+that <strong><a href="../glossary/">pip</a></strong> installs into the one OVOS actually uses, instead of somewhere else.
+See the <a href="../glossary/">Glossary</a> if these terms are new.</p>
+<p>raspOVOS and <code>ovos-installer</code> both create that environment at <code>~/.venvs/ovos</code>, in the home
+folder of the user that runs OVOS. A manual install can use any path.</p>
 <ul>
-<li>Check where your particular install created its environment, for example the installer's
-  summary screen (see <a href="../ovos-installer-scenarios/#environment-summary">ovos-installer</a>).
-  On a fleet of identically-imaged machines (a classroom set, a batch of satellites) the
-  path is the same everywhere. Find it once and share it, rather than having every person
-  hunt for it separately.</li>
+<li>Do not use the <code>Venv:</code> line on the environment summary screen of the installer. That line
+  shows <code>~/.venvs/ovos-installer</code>, the environment of the installer itself.</li>
+<li>On a fleet of identically-imaged machines (a classroom set, a batch of
+  <a href="../satellites/">satellites</a>) the path is the same everywhere. Find it once and share it,
+  rather than having every person hunt for it separately.</li>
 <li>Advanced: if you installed via <a href="../glossary/">systemd</a>, its unit file's
   <code>Environment=</code>/<code>ExecStart=</code> lines show the path.</li>
 <li>Still stuck? See <a href="../troubleshooting/">Troubleshooting</a>.</li>
 </ul>
-<p>If you're running OVOS in
-a container instead, there's no host environment to activate. Install into the container
-directly: <code>docker compose exec &lt;service&gt; pip install -e .</code> (run from the skill folder, with
-the skill's path mounted into the container, or copy it in first).</p>
-<p>From inside the <code>ovos-skill-my-first/</code> folder:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+<p>If you run OVOS in containers, there is no host environment to activate. With
+<a href="https://github.com/OpenVoiceOS/ovos-docker"><code>ovos-docker</code></a>, the <code>ovos_core</code> container
+installs each skill folder in <code>skills/</code> under your share folder when it starts. The
+<code>OVOS_SHARE_FOLDER</code> line of the compose <code>.env</code> file names the share folder. The example file
+uses <code>/home/ovos/ovos/share</code>.</p>
+<p>From the parent folder of <code>ovos-skill-my-first/</code>, copy the skill there and restart the
+container:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>/home/ovos/ovos/share/skills
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>cp<span class="w"> </span>-r<span class="w"> </span>ovos-skill-my-first<span class="w"> </span>/home/ovos/ovos/share/skills/
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>docker<span class="w"> </span>restart<span class="w"> </span>ovos_core
+</span></code></pre></div>
+<p>The container image includes Padatious, so skip the virtual environment steps below and go to
+the spoken test. To check that OVOS sees the skill, put <code>docker exec ovos_core</code> in front of
+the <code>python -c</code> command below.</p>
+<p>After you change the skill, copy it again and restart the container. If the install fails, the
+container exits before <code>ovos-core</code> starts, and Docker keeps restarting it: read
+<code>docker logs ovos_core</code>. See <a href="../docker-deployment/">Docker Deployment</a>.</p>
+<p>In a virtual environment, run this from inside the <code>ovos-skill-my-first/</code> folder:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
 </span></code></pre></div>
 <p>Confirm OVOS can see it before you go any further. This reads the same entry points the skill
 loader reads, so it separates a packaging mistake from a matching problem:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from ovos_plugin_manager.skills import find_skill_plugins; print(list(find_skill_plugins()))&quot;</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from ovos_plugin_manager.skills import find_skill_plugins; print(list(find_skill_plugins()))&quot;</span>
 </span></code></pre></div>
-<p>Your skill id should appear in that list. If it does not, the entry point in <code>pyproject.toml</code>
-is wrong and no amount of restarting or talking will help.</p>
-<p>Your skill matches with a <code>.intent</code> file, which is handled by <strong>Padatious</strong>. Padatious is an
-optional install, so a plain OVOS install may not have it. Check, and add it if it is missing:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>show<span class="w"> </span>ovos-padatious<span class="w"> </span><span class="o">||</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>ovos-padatious
+<p>Your skill id should appear in that list. If it does not, restarting or talking will not help.</p>
+<p>Look in the output for <code>Failed to load plugin entry point</code>. That line means that Python found
+the entry point but cannot import the skill, so check <code>__init__.py</code> and the class name. If
+there is no such line, check the <code>opm.skill</code> entry point in <code>pyproject.toml</code>. Also check that
+you run the command in the environment where you installed the skill.</p>
+<p>Your skill matches with a <code>.intent</code> file, which is handled by <strong>Padatious</strong>
+(<a href="https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin">ovos-padatious-pipeline-plugin</a>).
+Padatious is an optional install, so a plain OVOS install may not have it. Check, and add it if
+it is missing.</p>
+<p>The command depends on your <a href="../release-channels/">release channel</a>. On a testing install:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pip<span class="w"> </span>show<span class="w"> </span>ovos-padatious<span class="w"> </span><span class="o">||</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>ovos-padatious<span class="w"> </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-testing.txt
 </span></code></pre></div>
+<p>On a stable install, use <code>constraints-stable.txt</code> in that command. A 1.x release of
+<code>ovos-padatious</code> compiles <code>fann2</code>. That build needs <code>swig</code> and the FANN development headers
+(<code>libfann-dev</code> on Debian).</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>On an alpha install, use this command:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>pip<span class="w"> </span>show<span class="w"> </span>ovos-padatious<span class="w"> </span><span class="o">||</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-padatious<span class="w"> </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-alpha.txt
+</span></code></pre></div>
+<p>Do not run a bare <code>pip install ovos-padatious</code> on an alpha install. Without a constraints
+file, pip selects the stable release. That release requires <code>ovos-workshop&lt;8.0.0</code>, so pip
+downgrades <code>ovos-workshop</code>.</p>
+</div>
 <p>The pipeline ID is <code>ovos-padatious-pipeline-plugin</code>, but the package you install is
 <code>ovos-padatious</code>. <code>pip install ovos-padatious-pipeline-plugin</code> fails, since there is no such
 package. See <a href="../pipelines-overview/#pipeline-ids-vs-plugins">Pipeline IDs vs.
 plugins</a>.</p>
-<p>Restart <code>ovos-core</code> (or it will pick the skill up on its next scan). On an
-<code>ovos-installer</code> setup that is <code>systemctl --user restart ovos-core.service</code>. See
-<a href="../troubleshooting/#stage-1-is-the-service-even-running-and-is-the-bus-reachable">Stage 1 of Troubleshooting</a>
-for other setups and how to check the services. Then say your configured wake word first
-(default <strong>"Hey Mycroft"</strong>), wait for the listening chime, and then say:</p>
+<p>Restart <code>ovos-core</code>. A restart is required after <code>pip install -e .</code>, because a running Python
+process does not see an editable install that you add after it starts. The command depends on
+your setup:</p>
+<ul>
+<li><code>ovos-installer</code> on Linux: <code>systemctl --user restart ovos-core.service</code>. With Raspberry Pi
+  tuning enabled, the units are system units, so use
+  <code>sudo systemctl restart ovos-core.service</code>.</li>
+<li><a href="../install-raspovos/">raspOVOS</a>: <code>systemctl --user restart ovos-skills.service</code>.</li>
+</ul>
+<p><a href="../troubleshooting/#stage-1-is-the-service-even-running-and-is-the-bus-reachable">Stage 1 of Troubleshooting</a>
+shows how to check that the messagebus runs and accepts connections. Then say your
+configured wake word first (default <strong>"Hey Mycroft"</strong>), wait for the listening chime, and then
+say:</p>
 <blockquote>
-<p>"<strong>hello</strong>"</p>
+<p>"<strong>greet me</strong>"</p>
 </blockquote>
 <p>OVOS replies with one of your dialog lines. You just wrote a skill.</p>
+<div class="admonition note">
+<p class="admonition-title">Why the test phrase is greet me</p>
+<p>The stock skill
+<a href="https://github.com/OpenVoiceOS/ovos-skill-hello-world"><code>ovos-skill-hello-world</code></a> also
+trains on "hello" and "hi there", and many installs include it. For those two phrases,
+either skill can answer. "greet me" is in your <code>Hello.intent</code> and not in that skill.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">If OVOS doesn't reply</p>
 <p>Check the skills log for your skill_id: <code>ovos-logs show -l skills</code>. See
@@ -1854,13 +1906,16 @@ for other setups and how to check the services. Then say your configured wake wo
 Padatious is an optional install. Re-run that check.</p>
 <p>You do not need to edit any pipeline config. The stage is in the shipped default
 <code>intents.pipeline</code> already. The plugin just has to be installed for the default to have
-anything to load. <a href="../testing-your-skill/">Test Your Skill</a> hits the same requirement in
-the automated test.</p>
+anything to load. <a href="../testing-your-skill/">Test Your Skill</a> tests the same <code>.intent</code> file
+with the Padacioso pipeline plugin, which needs no extra install. A test that passes there
+does not show that Padatious is installed.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Prefer <code>ovos-say-to</code> for repeatable tests (and know the spoken-test failure mode)</p>
 <p>You can send the utterance straight onto the bus as text, skipping the wake word and mic
-entirely: <code>ovos-say-to "hello"</code>. This is the <strong>recommended</strong> way to test while iterating.
+entirely: <code>ovos-say-to "greet me"</code>. The command comes from
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client">ovos-bus-client</a>. This is the
+<strong>recommended</strong> way to test while iterating.
 It is deterministic and works with no microphone. It is also the way to go when many
 machines test at once (a workshop, a classroom): the default spoken path sends your audio
 to a shared <strong>public community STT server</strong> (see

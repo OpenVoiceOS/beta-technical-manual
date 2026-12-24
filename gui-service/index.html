@@ -1907,6 +1907,14 @@
 
 
 <h1 id="gui-service-ovos-gui">GUI Service (ovos-gui)<a class="headerlink" href="#gui-service-ovos-gui" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the ovos-gui service, its namespace stack, the GUIInterface bus messages, the gui_websocket and gui settings, and the GUI adapter alphas.
+source: OpenVoiceOS/ovos-gui:ovos_gui/namespace.py, OpenVoiceOS/ovos-gui:ovos_gui/service.py, OpenVoiceOS/ovos-gui:ovos_gui/gui1.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/gui.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/gui.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/gui.py, OpenVoiceOS/ovos-legacy-mycroft-gui-plugin:ovos_legacy_mycroft_gui/__init__.py, OpenVoiceOS/architecture:gui-1.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gui-adapters.md
+-->
+
 <div class="admonition danger">
 <p class="admonition-title">Maturity: Beta ⬤⬤⬤◯◯ — but the stack is deprecated</p>
 <p>The <code>ovos-gui</code> repository is active, but the GUI <strong>stack it runs is legacy</strong> and being superseded. There is no generally usable OVOS GUI, and no stable release contains the replacement. See <a href="../gui-status/">Screens on OVOS</a> for the full picture and what to use. The badge rates <a href="../maturity/">repository health</a>, not the stack's status.</p>
@@ -1929,7 +1937,9 @@ subsystem is converging on. For the full set see the
 <strong><a href="../architecture-specs/">spec index</a></strong>.</p>
 </details>
 <p><code>ovos-gui</code> is the GUI orchestration daemon for OpenVoiceOS. It tracks display state and
-manages the <strong>namespace stack</strong> that determines what is currently visible on screen.</p>
+manages the <strong>namespace stack</strong> that determines what is currently visible on screen.
+The source is <a href="https://github.com/OpenVoiceOS/ovos-gui">OpenVoiceOS/ovos-gui</a>. The command
+<code>ovos-gui-service</code> starts the service (see <a href="../cli-tools/">CLI Tools</a>).</p>
 <h2 id="how-a-skill-draws-on-screen-beginner-view">How a skill draws on screen (beginner view)<a class="headerlink" href="#how-a-skill-draws-on-screen-beginner-view" title="Permanent link">&para;</a></h2>
 <p>A skill never talks to the display directly. It calls methods on <code>self.gui</code> (a
 <code>GUIInterface</code>), which emit messages on the OVOS <a href="../bus-service/">messagebus</a>. <code>ovos-gui</code>
@@ -1947,13 +1957,15 @@ the Qt/<a href="../qt5-gui/">Kirigami</a> UI).</p>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">show_text</span><span class="p">(</span><span class="s2">&quot;Hello from OVOS&quot;</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Greeting&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <p><code>show_text()</code> writes the text into the skill's namespace and tells the GUI client to load
-the built-in text page. When the skill is done, the namespace is removed and the screen
-returns to the previous view or the idle/homescreen.</p>
+the built-in text page. <code>ovos-gui</code> removes the namespace when its time ends, when the skill
+clears it, or when a different skill shows a page (see <a href="#namespaces">Namespaces</a>). A persistent
+namespace stays when a different skill shows a page.</p>
 <hr />
 <h2 id="architecture-current">Architecture (current)<a class="headerlink" href="#architecture-current" title="Permanent link">&para;</a></h2>
 <p>This section describes the stable <code>ovos-gui</code> 1.3.x release and the 1.5.x alphas.</p>
 <p><code>self.gui</code> is a <code>SkillGUI</code> (subclass of <code>GUIInterface</code> from
-<code>ovos_bus_client.apis.gui</code>). It emits these bus messages:</p>
+<code>ovos_bus_client.apis.gui</code> in
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client">ovos-bus-client</a>). It emits these bus messages:</p>
 <table>
 <thead>
 <tr>
@@ -1988,11 +2000,32 @@ returns to the previous view or the idle/homescreen.</p>
 <td><code>clear()</code></td>
 <td>Remove the skill's namespace from the active stack</td>
 </tr>
+<tr>
+<td><code>mycroft.gui.screen.close</code></td>
+<td><code>release()</code>, after <code>clear()</code></td>
+<td>Tell the platform that the skill no longer uses the screen</td>
+</tr>
+<tr>
+<td><code>ovos.notification.api.set</code></td>
+<td><code>show_notification()</code></td>
+<td>Request a notification</td>
+</tr>
+<tr>
+<td><code>ovos.notification.api.set.controlled</code></td>
+<td><code>show_controlled_notification()</code></td>
+<td>Request a controlled notification</td>
+</tr>
+<tr>
+<td><code>ovos.notification.api.remove.controlled</code></td>
+<td><code>remove_controlled_notification()</code></td>
+<td>Remove a controlled notification</td>
+</tr>
 </tbody>
 </table>
+<p><code>ovos-gui</code> itself does not subscribe to the <code>ovos.notification.api.*</code> messages.</p>
 <p><code>ovos-gui</code> itself <strong>is</strong> the GUI WebSocket server. <code>ovos_gui/bus.py</code> runs a
 <a href="https://www.tornadoweb.org/">Tornado</a> WebSocket endpoint (default port <code>18181</code>) that Qt
-clients connect to. <code>NamespaceManager</code> (<code>ovos_gui/namespace.py</code>) translates the bus
+clients connect to. <code>NamespaceManager</code> (<code>ovos_gui/namespace.py</code>) translates the <code>gui.*</code> bus
 messages above into the Qt wire protocol (<code>mycroft.session.*</code>, <code>mycroft.gui.list.*</code>) and
 pushes them to every connected client. See <a href="../gui-protocol/">GUI Protocol</a> for the wire
 format.</p>
@@ -2012,8 +2045,8 @@ format.</p>
 </span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>└────────────────────┬─────────────────────────────────────┘
 </span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>                     │  WebSocket (port 18181)
 </span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>                     ▼
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>            Qt5 / Qt6 GUI client (mycroft-gui / ovos-shell)
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>            resolves and renders the requested QML pages
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>            Qt5 GUI client (mycroft-gui-qt5 / ovos-shell)
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>            loads and renders the requested QML pages
 </span></code></pre></div>
 <p>In words: a skill calls <code>self.gui</code> (for example <code>show_text()</code>), which emits <code>gui.value.set</code>
 and <code>gui.page.show</code> on the OVOS messagebus. <code>ovos-gui</code>'s <code>NamespaceManager</code> tracks the active
@@ -2076,8 +2109,12 @@ renders the requested QML page.</p>
 </tr>
 </tbody>
 </table>
-<p>Skills may also ship their own <code>.qml</code> pages and call <code>show_page("my_page.qml")</code>. Page
-resources are resolved by the Qt client (see <a href="../gui-protocol/">GUI Protocol</a>).</p>
+<p>Skills may also ship their own <code>.qml</code> pages and call <code>show_page("my_page")</code>, without the
+<code>.qml</code> extension.
+<code>GUIInterface</code> copies the GUI files of the skill to <code>~/.cache/ovos_gui/&lt;skill_id&gt;</code>. <code>ovos-gui</code>
+sends the client the path of the page file that it finds there. If it finds no file, it sends
+the page name with a <code>null</code> address. The <code>mycroft-gui-qt5</code> client reads only the address, so it
+does not show the page.</p>
 <hr />
 <h2 id="namespaces">Namespaces<a class="headerlink" href="#namespaces" title="Permanent link">&para;</a></h2>
 <p>GUI state is organized into <strong>namespaces</strong>, each corresponding to a <code>skill_id</code>. Each
@@ -2096,16 +2133,31 @@ namespace holds session data (key/value pairs) and an ordered list of displayed 
   is removed from the active stack and the next namespace becomes visible.</p>
 </li>
 <li>
-<p>When the stack is empty, the GUI client shows its idle/homescreen view.</p>
+<p>The page of the configured <a href="../homescreen/">homescreen</a> skill is a namespace in the stack. In 1.3.x
+  and 1.5.x this namespace is persistent, so the page shows again when the namespaces above it are
+  removed. When the stack is empty, <code>mycroft-gui-qt5</code> and <code>ovos-shell</code> have no homescreen to show.
+  In place of a page, they show a background image.</p>
+</li>
+<li>
+<p>By default, <code>ovos-gui</code> removes a namespace 30 seconds after a <code>show_*()</code> call. In 1.3.x and
+  1.5.x, a later <code>show_*()</code> call does not restart a period that is in progress. To change the
+  period, pass <code>override_idle</code>: a number is a time in seconds, and <code>True</code> keeps the namespace
+  until the skill removes it. The default of <code>show_face()</code> is <code>True</code>.</p>
+</li>
+<li>
+<p>When a different namespace shows a page, <code>ovos-gui</code> removes each namespace below it that is
+  not persistent.</p>
 </li>
 </ul>
 <p>Example lifecycle:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>OVOS idle          → homescreen / idle view
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>OVOS idle          → homescreen namespace at position 0
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>&quot;play music&quot;       → music player namespace at position 0
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>&quot;what time is it&quot;  → clock skill namespace at position 0; music player at 1
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>clock times out    → music player namespace at position 0
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>music ends         → stack empty → idle view shown
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>music ends         → homescreen namespace at position 0
 </span></code></pre></div>
+<p>This sequence needs a music player that shows its page with <code>override_idle=True</code>. Without it,
+the clock page removes the music player namespace.</p>
 <blockquote>
 <p><strong>Note:</strong> The stable <code>ovos-gui</code> release (1.3.x) does not track namespaces per
 <a href="../session/">Session</a>. All clients share one global display stack.</p>
@@ -2147,10 +2199,16 @@ namespace holds session data (key/value pairs) and an ordered list of displayed 
 </tr>
 </tbody>
 </table>
+<p><code>ovos-gui</code> 1.3.x and 1.5.x also read keys in the <code>gui</code> section. <code>gui.extension</code> selects the platform
+extension, and <code>gui.idle_display_skill</code> selects the <a href="../homescreen/">homescreen</a>.
+<code>gui.default_qt_version</code> applies to a client that connects on the GUI socket and states no Qt
+version (default: <code>5</code>).
+See the <a href="../config-reference/#8-gui">configuration reference</a>.</p>
 <div class="admonition danger">
 <p class="admonition-title">The GUI WebSocket is unauthenticated, unencrypted, and reaches the core bus</p>
-<p>Anything received on the GUI socket is translated into an emit on the core messagebus. So
-this socket carries the same authority as the bus itself. There is no authentication and no
+<p><code>ovos-gui</code> translates each message of an accepted type from the GUI socket into an emit on
+the core messagebus, and drops all other types. This socket carries the same authority as
+the bus itself. There is no authentication and no
 origin check. On top of that, there is no TLS option either. Unlike
 <a href="../bus-service/"><code>ovos-messagebus</code></a> (which can serve <code>wss://</code> itself), <code>ovos-gui</code>'s Tornado
 WebSocket server has no working <code>gui_websocket.ssl</code> server path. The <code>gui_websocket.ssl</code>
@@ -2165,9 +2223,9 @@ device on the network can reach it. To see the address, run
 screen on the same device continues to work. Use <code>0.0.0.0</code> only if a remote display needs network access. Never leave it on an
 untrusted network, and never expose port <code>18181</code> beyond a trusted network. If a display
 really must run on another machine, put it behind a VPN or a reverse proxy that
-authenticates and terminates TLS. Or use
-<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> for authenticated remote
-transport.</p>
+authenticates and terminates TLS.
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> does not carry this
+socket. See also <a href="../production-hardening/">Production Hardening</a>.</p>
 </div>
 <hr />
 <div class="admonition warning">
@@ -2178,11 +2236,14 @@ is in <code>ovos-gui</code> 1.6.0a1 and later. It needs <code>ovos-plugin-manage
 <code>ovos-gui</code> 1.6.1a1 and later always install. No stable release contains either part.</p>
 <p><strong>A Qt screen needs an adapter.</strong> <code>ovos-gui</code> 1.6.x has no WebSocket server, does not load
 <code>opm.gui</code> extensions, and has no <code>HomescreenManager</code>: the code for each display type is in an
-adapter plugin. The Qt WebSocket server and the <code>HomescreenManager</code> are in the adapter
+adapter plugin. No part of this setup shows a <a href="../homescreen/">homescreen</a> skill. The Qt WebSocket server is in the adapter
 <code>ovos-legacy-mycroft-gui-plugin</code>. It has no PyPI release. Install the <code>dev</code> branch of its
 <a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin">source repository</a> into the
-environment of <code>ovos-gui</code>. An <code>ovos-gui</code> version below 1.6 has the Qt WebSocket server built
-in. For a Mark 2, see <a href="../gui-status/#a-mark-2-on-the-alpha-channel">A Mark 2 on the alpha channel</a>.</p>
+environment of <code>ovos-gui</code>. The default branches of <code>mycroft-gui-qt5</code>, <code>mycroft-gui-qt6</code> and
+<code>ovos-shell</code> cannot show the pages of this adapter (see
+<a href="../gui-adapters/#built-in-adapters">Built-in adapters</a>). An <code>ovos-gui</code> version below 1.6 has
+the Qt WebSocket server built in. For a Mark 2, see
+<a href="../gui-status/#a-mark-2-on-the-alpha-channel">A Mark 2 on the alpha channel</a>.</p>
 <p><strong>What changes.</strong> <code>ovos-gui</code> is a <strong>pure state-and-dispatch service</strong>. It renders nothing. It
 loads every installed <strong>GUI adapter plugin</strong> (<code>opm.gui_adapter</code> entry-point group) and sends
 each display event to all of them. This lets one device show the same content on a Qt screen,
@@ -2197,7 +2258,14 @@ router accepts the page names of <code>ovos_bus_client.apis.gui.GUIInterface</co
 example <code>SYSTEM_TextFrame</code>, and maps them to the template names. The page of
 <code>show_input_box()</code> is the exception: the base class of the adapters drops it
 (<a href="https://github.com/OpenVoiceOS/ovos-gui/issues/159">ovos-gui#159</a>). The standalone
-<code>ovos-gui-api-client</code> package has a <code>GUIInterface</code> with more templates.</p>
+<a href="https://github.com/OpenVoiceOS/ovos-gui-api-client"><code>ovos-gui-api-client</code></a> package has a
+<code>GUIInterface</code> with more templates.</p>
+<p><strong>Some calls have no effect on 1.6.x.</strong> <code>ovos-gui</code> 1.6.x does not subscribe to
+<code>gui.page.delete</code>, <code>gui.page.delete.all</code> or <code>gui.event.send</code>. Thus <code>remove_page()</code>,
+<code>remove_all_pages()</code> and <code>send_event()</code> do nothing on the screen. To remove the content of a
+skill, use <code>gui.clear()</code> or <code>gui.release()</code>.</p>
+<p><strong>Adapter settings.</strong> Each adapter gets the section <code>gui.adapters.&lt;entry-point-name&gt;</code> of
+<a href="../config/"><code>mycroft.conf</code></a>.</p>
 <p><strong>Addressing is <code>session_id</code>-only.</strong> The spec drops any separate site/room/location
 dimension. A GUI message is routed solely by its <code>session_id</code>, and a shared/multi-room
 screen is expressed by clients sharing one <code>session_id</code>.</p>
@@ -2206,7 +2274,8 @@ you can run, and the known limits of the adapters, and the <a href="https://gith
 messages.</p>
 </div>
 <hr />
-<p>See <a href="../gui-protocol/">GUI Protocol</a> for the full Qt WebSocket wire protocol. See
+<p>See <a href="../gui-protocol/">GUI Protocol</a> for the full Qt WebSocket wire protocol, and
+<a href="../gui-protocol-messages/">GUI Protocol Messages</a> for each message. See
 <a href="../ovos-shell/">OVOS Shell</a> for the production Qt5/<a href="../qt5-gui/">Kirigami</a> shell
 application, and <a href="../homescreen/">Home Screen</a> for idle-screen skills.</p>
 <hr />

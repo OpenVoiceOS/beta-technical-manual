@@ -1459,6 +1459,14 @@
 
 
 <h1 id="contribute-translations-with-ovos-localize">Contribute Translations with OVOS Localize<a class="headerlink" href="#contribute-translations-with-ovos-localize" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: Translating skill locale files in the OVOS Localize web editor, from language choice to the pull request.
+source: OpenVoiceOS/ovos-localize:index.html, OpenVoiceOS/ovos-localize:.github/workflows/submit_translation.yml, OpenVoiceOS/ovos-localize:.github/workflows/enable_new_language.yml, OpenVoiceOS/ovos-localize:ovos_localize/validators/rules.py, OpenVoiceOS/ovos-localize:ovos_localize/cli/validate.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/expansion.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/resources.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: resource-files.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>OVOS only speaks the languages that volunteers have translated it into. You can be one of them without writing any code. OVOS Localize is a website where you translate the short phrases the assistant says and listens for, right in your browser. If you can use a translation app, you can help OVOS understand and speak your language. See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
@@ -1506,6 +1514,9 @@ have GitLocalize bookmarks, switch to the link above.</p>
 </tr>
 </tbody>
 </table>
+<p>You can also meet <strong>entity</strong> files (<code>.entity</code>). They hold example values for a <code>{variable}</code>,
+such as city names, one value per line. Write each value as a person says it in your language.
+Do not put a <code>{variable}</code> in an <code>.entity</code> or <code>.voc</code> line. The submission check rejects it.</p>
 <p>You translate the <em>meaning</em>, not word-for-word. The tool shows which skill each
 phrase comes from and, when it knows it, the code that uses the phrase.</p>
 <hr />
@@ -1518,34 +1529,47 @@ phrase comes from and, when it knows it, the code that uses the phrase.</p>
 </ol>
 <div class="admonition tip">
 <p class="admonition-title">Don't see your language?</p>
-<p>Languages are added on request. Ask in the
-<a href="https://matrix.to/#/#OpenVoiceOS:matrix.org">OVOS Matrix chat</a> or
-<a href="https://github.com/OpenVoiceOS/ovos-localize/issues">open an issue on ovos-localize</a> and
-we'll enable it.</p>
+<p>Click <strong>Set languages</strong>, then <strong>Can't find your language? Request it</strong>. Enter the language
+name and its code (for example <code>hi-IN</code>). The site opens a pre-filled GitHub issue. Create
+that issue, and a bot opens a pull request that enables the language. The language appears
+after a maintainer merges it. You can also ask in the
+<a href="https://matrix.to/#/#OpenVoiceOS:matrix.org">OVOS Matrix chat</a>.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Lines starting with <code>#</code> are comments</p>
 <p>Some files open with one or more <code>#</code> lines. The skill's resource loader strips them
 before the phrases reach the matcher, so they are notes about the file rather than
-phrases to translate. Translate the lines below them and leave the notes alone.</p>
+phrases to translate. The editor does not show these lines, so you have nothing to do
+with them.</p>
 </div>
 <h2 id="step-2-translate">Step 2 — Translate<a class="headerlink" href="#step-2-translate" title="Permanent link">&para;</a></h2>
 <p>The editor has two columns:</p>
 <ul>
-<li><strong>Left</strong>: the original English phrases.</li>
-<li><strong>Right</strong>: where you type your translation, with a live preview below it so you can see how
-  it expands.</li>
+<li><strong>Left</strong>: the source phrases. They are usually in English, and a menu above them selects
+  another source language. For an <code>.entity</code> file, this column shows phrases that use the
+  variable, or intent phrases of the skill when no phrase uses it. The menu does not change
+  them. They are context only, so do not translate them.</li>
+<li><strong>Right</strong>: where you type your translation. For <code>.intent</code>, <code>.dialog</code> and <code>.voc</code> files, a live
+  preview below it shows how each line expands.</li>
 </ul>
 <p>When OVOS Localize knows the Python function that uses the file, a <strong>Code</strong> button above the
 editor shows that function, so you understand <em>when</em> OVOS says or expects the phrase.</p>
 <p>When the editor shows an <strong>Auto-translate</strong> button, you can use it to get a
-machine-translation starting point, then fix it up. This is much faster than starting from a blank box.</p>
+machine-translation starting point, then fix it up. This is much faster than starting from a blank box.
+JSON files and Kabyle have no such button.</p>
 <p>You submit one file at a time.</p>
 <h2 id="step-3-submit">Step 3 — Submit<a class="headerlink" href="#step-3-submit" title="Permanent link">&para;</a></h2>
 <p>When you're happy with a file, click <strong>Submit</strong>. OVOS Localize opens a pre-filled GitHub issue
 in a new tab. Create that issue, and a bot turns it into a pull request on GitHub. A native speaker or maintainer reviews
 it, and once merged your translation ships in the next skill release. You'll need a free
 <strong>GitHub account</strong> to submit, but you never have to touch git or write code.</p>
+<p>Before you submit, you can click <strong>Validate</strong>. It reports problems such as unbalanced
+parentheses in an <code>.intent</code> file. When the tool knows the variables of an <code>.intent</code> or <code>.dialog</code>
+file, it also reports a missing <code>{variable}</code>.</p>
+<p>The bot checks the file too. For example, it rejects a <code>|</code> that is not inside parentheses. If it
+finds such an error, it does not open a pull request. It writes the errors in a comment on your
+issue. Correct the lines and submit the file again from the site. The bot does not compare your
+file with the English one, so check the variables yourself.</p>
 <hr />
 <h2 id="the-syntax-rules-important">The syntax rules (important)<a class="headerlink" href="#the-syntax-rules-important" title="Permanent link">&para;</a></h2>
 <p>OVOS phrases use a few special markers. Keep these intact or the skill can break.</p>
@@ -1569,6 +1593,9 @@ word optional.</p>
 <li>Alternatives: <code>I love (cats|dogs|birds)</code> → <code>Amo (gatos|perros|pájaros)</code></li>
 <li>Optional word: <code>I (really|) love it</code> → <code>(Realmente|) me encanta</code></li>
 </ul>
+<p>Square brackets also mark an optional part: <code>[please] open {application}</code> means the same as
+<code>(please|) open {application}</code>. You can translate the words inside the brackets, move them, or
+add your own optional words. A line must not consist of optional words only.</p>
 <h3 id="variants-repeated-phrasings">Variants (repeated phrasings)<a class="headerlink" href="#variants-repeated-phrasings" title="Permanent link">&para;</a></h3>
 <p>Most files hold several lines that say the same thing in different ways, so OVOS can
 recognize (or speak) varied phrasings. Each line is a <strong>variant</strong>. (A <em>slot</em> is something
@@ -1576,8 +1603,9 @@ else: a <code>{variable}</code> placeholder inside a line.)</p>
 <ul>
 <li>Translate <strong>at least one</strong> variant per file.</li>
 <li>If a line doesn't make sense in your language, leave it out. Your file can have fewer lines
-  than the English one. Don't write a mark such as <code>[UNUSED]</code>: no tool removes it, and OVOS
-  reads it as a line of your translation.</li>
+  than the English one. Don't write a mark such as <code>[UNUSED]</code>: square brackets mark an
+  optional part, so a line that holds only the mark is an error, and in a line with other words
+  OVOS reads the mark as an optional word.</li>
 <li>Need more room for natural variations? Add a new line and write another translation.</li>
 </ul>
 <hr />
@@ -1595,8 +1623,19 @@ else: a <code>{variable}</code> placeholder inside a line.)</p>
 <h2 id="where-this-fits-in-ovos">Where this fits in OVOS<a class="headerlink" href="#where-this-fits-in-ovos" title="Permanent link">&para;</a></h2>
 <p>OVOS Localize is the entry point for translators. Internally it reads the same locale
 files described in <strong><a href="../lang-customization/">Customizing Language Resources</a></strong> and
-feeds the broader <strong><a href="../lang-support/">Language Support</a></strong> effort. Developers who want to
-validate locale files in CI can use its <code>ovos-localize-cli</code> tool; translators never need it.</p>
+feeds the broader <strong><a href="../lang-support/">Language Support</a></strong> effort. The
+<strong><a href="../resource-files/">Resource Files</a></strong> page is the reference for the file formats and the
+template syntax.</p>
+<p>Developers can validate the locale files of a skill in CI with the <code>ovos-localize-cli</code> tool.
+Translators never need it.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-localize</code> has only prerelease versions. It needs Python 3.11 or later.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-localize
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>ovos-localize-cli<span class="w"> </span>--repo<span class="w"> </span>.<span class="w"> </span>--report-format<span class="w"> </span>github
+</span></code></pre></div>
+<p>The command exits with status 1 when a file has an error.</p>
+</div>
 <p>For the technical side of multilingual support, language selection, parsers, and
 translation plugins, see the <strong><a href="../lang-support/">Language Support overview</a></strong>.</p>
 <hr />
@@ -1604,6 +1643,7 @@ translation plugins, see the <strong><a href="../lang-support/">Language Support
 <ul>
 <li><strong>Matrix chat:</strong> <a href="https://matrix.to/#/#OpenVoiceOS:matrix.org">#OpenVoiceOS:matrix.org</a></li>
 <li><strong>Issues:</strong> <a href="https://github.com/OpenVoiceOS/ovos-localize/issues">ovos-localize on GitHub</a></li>
+<li><strong>Source code:</strong> <a href="https://github.com/OpenVoiceOS/ovos-localize">OpenVoiceOS/ovos-localize</a></li>
 </ul>
 <p>Every translation makes OVOS usable for more people around the world.</p>
 <hr />

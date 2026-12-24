@@ -1751,7 +1751,7 @@
 <h1 id="user-configurable-behavior-settings-settingsmeta-live-reload">User-configurable behavior: settings + settingsmeta + live reload<a class="headerlink" href="#user-configurable-behavior-settings-settingsmeta-live-reload" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: skill settings, settingsmeta and live reload
-source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/settings.py
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/settings.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-utils:ovos_utils/file_utils.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/recipe-reactive-settings.md
 see: skill-settings.md
@@ -1759,9 +1759,9 @@ see: skill-settings.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>You build an <code>OVOSSkill</code> that reacts immediately to a changed setting, using <code>settings_change_callback</code> alongside a <code>settingsmeta.yaml</code> field declaration.</p>
+<p>You build an <code>OVOSSkill</code> that reacts to a changed setting, using <code>settings_change_callback</code> alongside a <code>settingsmeta.yaml</code> field declaration.</p>
 </div>
-<p><strong>When you'd want this:</strong> a skill has a behavior the user should be able to tune, such as a unit system, a greeting name, or an API key, and it should react immediately when that value changes, whether the change came from a config file edit or a remote settings backend.</p>
+<p><strong>When you'd want this:</strong> a skill has a behavior that the user can tune, such as a unit system, a greeting name, or an API key. The skill must react to a changed value. The change can arrive through a write into <code>settings.json</code> or through a <code>mycroft.skills.settings.changed</code> message.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
@@ -1776,8 +1776,8 @@ see: skill-settings.md
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">use_title_case</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;shout&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="k">def</span> <span class="nf">on_settings_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>        <span class="c1"># called whenever settings.json changes on disk, or a remote</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>        <span class="c1"># settings backend pushes an update for this skill</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>        <span class="c1"># called after a write into settings.json, or after a</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>        <span class="c1"># mycroft.skills.settings.changed message for this skill</span>
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_apply_settings</span><span class="p">()</span>
 </span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;settings updated, now greeting as </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">greeting_name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 </span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>
@@ -1786,26 +1786,46 @@ see: skill-settings.md
 </span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>        <span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">greeting_name</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_title_case</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">greeting_name</span>
 </span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;greeting&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="n">name</span><span class="p">})</span>
 </span></code></pre></div>
+<p>The handler needs two files in the folder that holds the skill's <code>__init__.py</code>.</p>
+<p><code>locale/en-us/greet.intent</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>greet me
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>say hello to me
+</span></code></pre></div>
+<p><code>locale/en-us/greeting.dialog</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Hello {name}
+</span></code></pre></div>
 <p><code>settingsmeta.yaml</code> (the optional form shown by web/companion-app settings UIs):</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">skillMetadata</span><span class="p">:</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">sections</span><span class="p">:</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Greeter&quot;</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">fields</span><span class="p">:</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;name&quot;</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">          </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;text&quot;</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">          </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;What</span><span class="nv"> </span><span class="s">should</span><span class="nv"> </span><span class="s">I</span><span class="nv"> </span><span class="s">call</span><span class="nv"> </span><span class="s">you?&quot;</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;friend&quot;</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;shout&quot;</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">          </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;checkbox&quot;</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">          </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;SHOUT</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">greeting&quot;</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">skillMetadata</span><span class="p">:</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">sections</span><span class="p">:</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Greeter&quot;</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="nt">fields</span><span class="p">:</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;name&quot;</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">          </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;text&quot;</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">          </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;What</span><span class="nv"> </span><span class="s">should</span><span class="nv"> </span><span class="s">I</span><span class="nv"> </span><span class="s">call</span><span class="nv"> </span><span class="s">you?&quot;</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;friend&quot;</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;shout&quot;</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">          </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;checkbox&quot;</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">          </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;SHOUT</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">greeting&quot;</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;false&quot;</span>
 </span></code></pre></div>
 <h3 id="moving-parts">Moving parts<a class="headerlink" href="#moving-parts" title="Permanent link">&para;</a></h3>
 <ul>
-<li><code>self.settings_change_callback</code> is a plain attribute you assign a callable to (there is no decorator for it). The base class checks <code>if self.settings_change_callback is not None</code> both on a local file-watcher change and on a remote <code>mycroft.skills.settings.changed</code> push, and calls it with no arguments either way. See <a href="../skill-settings/">Skill Settings</a> for the two trigger paths.</li>
-<li>Read settings defensively with <code>.get(key, default)</code>. A fresh install has an empty <code>settings.json</code> until <code>settingsmeta.yaml</code> defaults are applied by a settings UI, or you seed <code>self.settings</code> yourself in <code>initialize()</code>.</li>
+<li><code>self.settings_change_callback</code> is a plain attribute that you assign a callable to. There is no decorator for it. The skill calls it with no arguments after it reloads <code>settings.json</code>, and after it applies a <code>mycroft.skills.settings.changed</code> message.</li>
+<li>By default, the reload starts with the <code>ovos.skills.settings_changed</code> message from the <a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> file watcher. The skill starts its own watcher when its settings have <code>monitor_own_settings: true</code>, or after it applies a remote change. See <a href="../skill-settings/#file-watching">File Watching</a> and <a href="../skill-settings/#remote-settings">Remote Settings</a>.</li>
+<li>Read settings with <code>.get(key, default)</code>. A fresh install has no user values in <code>settings.json</code>. The skill does not read <code>settingsmeta.yaml</code>. A default in that file reaches <code>settings.json</code> only when a settings UI saves it.</li>
+<li>To set a default from the skill, call <code>self.settings.setdefault(key, value)</code> in <code>initialize()</code>. Then call <code>self.settings.store()</code> to write the file.</li>
 <li><code>settingsmeta.yaml</code>/<code>.json</code> is descriptive only. It drives a <em>UI</em> for editing settings, and does not itself create or validate keys. See <a href="../skill-settings-meta/">Skill Settings Meta</a> for the full field-type table and where the file must live.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">A save that replaces the file does not call the callback</p>
+<p>The file watcher reacts to a write into <code>settings.json</code>. It does not react when a program writes a temporary file and renames it over <code>settings.json</code>.</p>
+<p>To load such a save, send the <code>ovos.skills.settings_changed</code> message with the <code>skill_id</code> in its data. The skill then reloads the file and calls the callback. Do not restart the skill service first: at shutdown, the skill can write its old values over the file.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-control-panel">OVOS Control Panel</a> saves <code>settings.json</code> with a temporary file and a rename. So does <code>JsonStorage.store()</code> in <code>json_database</code> 1.0.4a1 and later. The stable <code>json_database</code> 0.10.1 writes into the file, so the file watcher reacts to it.</p>
+</div>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../skill-cookbook/">Skill Cookbook</a>
 <strong>Related:</strong> <a href="../skill-settings/">Skill Settings</a> · <a href="../skill-settings-meta/">Skill Settings Meta</a> · <a href="../recipe-settings-ui/">A skill with a settings UI</a></p>

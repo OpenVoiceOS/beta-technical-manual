@@ -1912,9 +1912,17 @@
 
 
 <h1 id="skill-api-inter-skill-rpc">Skill API: Inter-Skill RPC<a class="headerlink" href="#skill-api-inter-skill-rpc" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: SkillApi, the skill_api_method decorator, the public_api bus protocol and its limits
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/api.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-core:ovos_core/__main__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: decorators.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Skills usually work alone, but sometimes one skill needs to ask another for something, like a client asking a server. <code>SkillApi</code> is the bus-based remote procedure call (RPC) mechanism that makes this possible: a skill exposes chosen methods with <code>@skill_api_method</code>, and any other skill can call them through a <code>SkillApi</code> proxy object. For the base-class reference this material was split from, see <a href="../ovos-skill/">OVOSSkill</a>.</p>
+<p>Skills usually work alone, but sometimes one skill needs to ask another for something, like a client asking a server. <code>SkillApi</code> is the bus-based remote procedure call (RPC) mechanism that makes this possible: a skill exposes chosen methods with <code>@skill_api_method</code>, and any other skill can call them through a <code>SkillApi</code> proxy object. For the base-class reference, see <a href="../ovos-skill/">OVOSSkill</a>.</p>
 </div>
 <p><code>SkillApi</code> provides a <a href="../bus-service/">messagebus</a>-based remote procedure call (RPC) mechanism. Methods decorated with <code>@skill_api_method</code> are exposed on the bus. Any other skill (or application) can call them by fetching a <code>SkillApi</code> proxy object.</p>
 <p><strong>Source:</strong> <code>ovos_workshop/skills/api.py</code></p>
@@ -1929,26 +1937,28 @@
 <p><strong>Call</strong>: the caller emits a <code>Message</code> of the method's registered type with <code>{"args": [...], "kwargs": {...}}</code>. The target skill responds with <code>{"result": &lt;return value&gt;}</code>.</p>
 </li>
 </ol>
-<p>Return values must be JSON-serializable. Standard Python builtins (<code>str</code>, <code>int</code>, <code>list</code>, <code>dict</code>, <code>None</code>, <code>bool</code>) work. Custom classes are not supported.</p>
+<p>Arguments and return values must be JSON-serializable. Standard Python builtins (<code>str</code>, <code>int</code>, <code>list</code>, <code>dict</code>, <code>None</code>, <code>bool</code>) work. Custom classes are not supported.</p>
 <hr />
 <h2 id="skill_api_method-decorator"><code>@skill_api_method</code> Decorator<a class="headerlink" href="#skill_api_method-decorator" title="Permanent link">&para;</a></h2>
 <p><code>skill_api_method</code>, defined in <code>ovos_workshop/decorators/__init__.py</code></p>
 <p>Tag a skill method as part of the public API. The decorator sets <code>func.api_method = True</code>.</p>
-<p>The skill method <code>bind()</code> finds all methods with this attribute. It registers a bus listener for each one at <code>&lt;skill_id&gt;.&lt;method_name&gt;</code>. The skill loader calls <code>bind()</code> before <code>initialize()</code>, so the methods are on the bus before the setup code of the skill runs. The discovery listener at <code>&lt;skill_id&gt;.public_api</code> registers only when the skill has one or more API methods.</p>
+<p>The skill method <code>bind()</code> finds all methods with this attribute. It registers a bus listener for each one at <code>&lt;skill_id&gt;.&lt;method_name&gt;</code>. <code>OVOSSkill.__init__()</code> calls <code>bind()</code> before <code>initialize()</code> when it receives <code>bus</code> and <code>skill_id</code>, as it does under the skill loader. The methods are thus on the bus before <code>super().__init__()</code> returns. A call can arrive before the setup code that follows <code>super().__init__()</code> is complete. The discovery listener at <code>&lt;skill_id&gt;.public_api</code> registers only when the skill has one or more API methods.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">skill_api_method</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="nd">@skill_api_method</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="k">def</span> <span class="nf">get_temperature</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">city</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the current temperature for the given city.&quot;&quot;&quot;</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fetch_temperature</span><span class="p">(</span><span class="n">city</span><span class="p">)</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.ovos</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="nd">@skill_api_method</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="k">def</span> <span class="nf">get_temperature</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">city</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the current temperature for the given city.&quot;&quot;&quot;</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fetch_temperature</span><span class="p">(</span><span class="n">city</span><span class="p">)</span>
 </span></code></pre></div>
 <hr />
 <h2 id="skillapi-class"><code>SkillApi</code> Class<a class="headerlink" href="#skillapi-class" title="Permanent link">&para;</a></h2>
 <p><code>SkillApi</code>, defined in <code>ovos_workshop/skills/api.py</code></p>
 <h3 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h3>
-<p><code>SkillApi.get()</code> needs a bus client in <code>SkillApi.bus</code>. Under <code>ovos-core</code>, the <code>SkillManager</code> calls <code>SkillApi.connect_bus</code> when <code>enable_skill_api</code> is set. This is the default for the <code>ovos-core</code> command, and <code>--disable-skill-api</code> turns it off. A skill that runs under <code>ovos-core</code> does not call <code>connect_bus</code>.</p>
+<p><code>SkillApi.get()</code> needs a bus client in <code>SkillApi.bus</code>. Under <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a>, the <a href="../skill-manager/"><code>SkillManager</code></a> calls <code>SkillApi.connect_bus</code> when <code>enable_skill_api</code> is set (see <a href="../core/#subsystem-enable-flags">the enable flags</a>). This is the default for the <code>ovos-core</code> command. A skill that runs under this default does not need to call <code>connect_bus</code>.</p>
+<p>With <code>--disable-skill-api</code>, <code>ovos-core</code> does not call <code>connect_bus</code>. Then <code>SkillApi.get()</code> in that process raises <code>RuntimeError</code>, unless the code calls <code>connect_bus</code> itself. The flag does not remove the listeners. Each skill with API methods still answers <code>&lt;skill_id&gt;.public_api</code> and its method messages.</p>
 <p>A standalone host, for example a script or a skill that runs outside <code>ovos-core</code>, must register the bus client once before it calls <code>SkillApi.get()</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.api</span> <span class="kn">import</span> <span class="n">SkillApi</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
@@ -1984,15 +1994,16 @@
 <div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;get_temperature&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;help&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Return the current temperature for the given city.&quot;</span><span class="p">,</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;my-weather-skill.get_temperature&quot;</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;my-weather-skill.author.get_temperature&quot;</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="p">}</span>
 </span></code></pre></div>
 <h3 id="method-call">Method Call<a class="headerlink" href="#method-call" title="Permanent link">&para;</a></h3>
-<p><strong>Request:</strong> <code>my-weather-skill.get_temperature</code> with data:</p>
+<p><strong>Request:</strong> <code>my-weather-skill.author.get_temperature</code> with data:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="nt">&quot;args&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;London&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;kwargs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}}</span>
 </span></code></pre></div>
-<p><strong>Response:</strong> <code>my-weather-skill.get_temperature.response</code> (<code>message.response()</code>) with data:</p>
+<p>Send both <code>args</code> and <code>kwargs</code>, even when one is empty. The server sends no reply to a request that does not have both keys.</p>
+<p><strong>Response:</strong> <code>my-weather-skill.author.get_temperature.response</code> (<code>message.response()</code>) with data:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span><span class="nt">&quot;result&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">18.5</span><span class="p">}</span>
 </span></code></pre></div>
 <hr />
@@ -2039,13 +2050,22 @@
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
-<p>Return values must be JSON-serializable.</p>
+<p>Arguments and return values must be JSON-serializable. A tuple arrives as a list.</p>
+</li>
+<li>
+<p>An argument that is not serializable raises an exception in the caller.</p>
+</li>
+<li>
+<p>A return value that is not serializable stops the reply. The caller receives <code>None</code> after <code>api_timeout</code> seconds.</p>
+</li>
+<li>
+<p>A reply is matched to a call only by its message type, <code>&lt;skill_id&gt;.&lt;method_name&gt;.response</code>. There is no request id. When two callers call the same method at the same time, a caller can receive the result of the other call.</p>
 </li>
 <li>
 <p>The target skill must be running when <code>SkillApi.get()</code> is called. It emits a live bus message.</p>
 </li>
 <li>
-<p>Discovery in <code>SkillApi.get()</code> always waits the bus default of 3 seconds. <code>api_timeout</code> does not change it.</p>
+<p>Discovery in <code>SkillApi.get()</code> waits up to 3 seconds (the bus default) for a reply. <code>api_timeout</code> does not change this limit.</p>
 </li>
 <li>
 <p>Method calls time out after <code>api_timeout</code> seconds (default <code>3</code>). The caller receives <code>None</code> on timeout.</p>
@@ -2060,12 +2080,16 @@
 <p><code>SkillApi.get()</code> returns <code>None</code> (not an exception) if the target skill is absent or unresponsive.</p>
 </li>
 </ul>
-<p>To know when a skill is available, listen for <code>ovos.skill.loaded</code>. The skill loader emits it next to <code>mycroft.skills.loaded</code>, with the data <code>{"skill_id": ..., "capabilities": ...}</code>. The skill emits it again when it is ready.</p>
+<p>To know when a skill is available, listen for <code>mycroft.skills.loaded</code>. The skill loader emits it after it loads a skill. The data holds <code>path</code>, <code>id</code> (the <code>skill_id</code>), and <code>name</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-workshop</code> also sends <code>ovos.skill.loaded</code>, with the data <code>{"skill_id": ..., "capabilities": ...}</code>. A load sends it two times. The skill emits it when it is ready. Then the skill loader emits it again, after <code>mycroft.skills.loaded</code>. The handler must accept the repeat.</p>
+</div>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../skill-classes/">Skill Classes</a>
-<strong>Related:</strong> <a href="../ovos-skill/">OVOSSkill</a> · <a href="../decorators/">Decorators</a> · <a href="../workshop-overview/">ovos-workshop Documentation</a> · <a href="../session/">Session Aware Skills</a></p>
+<strong>Related:</strong> <a href="../ovos-skill/">OVOSSkill</a> · <a href="../decorators/">Decorators</a> · <a href="../workshop-overview/">ovos-workshop Documentation</a> · <a href="../session/">Session Aware Skills</a> · <a href="../bus-events/">Bus events</a></p>
 
 
 

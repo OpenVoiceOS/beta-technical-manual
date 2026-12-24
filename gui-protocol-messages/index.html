@@ -1673,6 +1673,14 @@
 
 
 <h1 id="gui-protocol-messages">GUI Protocol Messages<a class="headerlink" href="#gui-protocol-messages" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the messages of the legacy Qt GUI protocol, in both directions, as ovos-gui below 1.6 and the legacy adapter send them.
+source: OpenVoiceOS/ovos-gui:ovos_gui/namespace.py, OpenVoiceOS/ovos-gui:ovos_gui/gui1.py, OpenVoiceOS/ovos-legacy-mycroft-gui-plugin:ovos_legacy_mycroft_gui/__init__.py, OpenVoiceOS/ovos-legacy-mycroft-gui-plugin:ovos_legacy_mycroft_gui/websocket.py, OpenVoiceOS/ovos-legacy-mycroft-gui-plugin:ovos_legacy_mycroft_gui/page.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/gui.py, OpenVoiceOS/mycroft-gui-qt5:import/abstractskillview.cpp, OpenVoiceOS/mycroft-gui-qt5:import/abstractdelegate.cpp, OpenVoiceOS/architecture:gui-1.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gui-protocol.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>The wire-level message catalog for the <strong>legacy</strong> Qt WebSocket GUI protocol: every <code>mycroft.session.*</code>, <code>mycroft.gui.list.*</code>, and <code>mycroft.events.triggered</code> message shape, with JSON examples. For the conceptual picture (what the protocol is for, the messagebus messages skills send, and the client architecture), see <a href="../gui-protocol/">GUI Protocol</a>. For terms, see the <a href="../glossary/">Glossary</a>.</p>
@@ -1680,20 +1688,27 @@
 <div class="admonition danger">
 <p class="admonition-title">The OVOS GUI is deprecated: see <a href="../gui-status/">Screens on OVOS</a> for the full picture</p>
 <p>The legacy protocol follows. There is no generally usable OVOS GUI,
-and a replacement is planned. Building a remote client? Skip this legacy protocol
-and see <a href="../gui-status/">Screens on OVOS</a> for the current approach.</p>
+and no stable release contains the replacement. Building a remote client for a stable release?
+This protocol is the only one that <code>ovos-gui</code> 1.3.x serves. Read <a href="../gui-status/">Screens on OVOS</a> before you start.</p>
 </div>
 <hr />
 <h2 id="qt-websocket-protocol-legacy-adapter">Qt WebSocket Protocol (Legacy Adapter)<a class="headerlink" href="#qt-websocket-protocol-legacy-adapter" title="Permanent link">&para;</a></h2>
 <blockquote>
-<p><code>ovos-gui</code> versions below 1.6 serve this protocol themselves.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a> versions below 1.6 serve this protocol themselves.</p>
 </blockquote>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>With <code>ovos-gui</code> 1.6.0a1 and later, only the adapter <code>ovos-legacy-mycroft-gui-plugin</code> serves
-this protocol. Install the adapter before you do the raw client example on this page.</p>
+<p>With <code>ovos-gui</code> 1.6.0a1 and later, only the adapter
+<a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin"><code>ovos-legacy-mycroft-gui-plugin</code></a>
+serves this protocol. The adapter is not on PyPI. See
+<a href="../gui-adapters/#built-in-adapters">Built-in adapters</a> for its install and its limits. Install
+the adapter before you do the raw client example on this page.</p>
 </div>
-<p>All messages are JSON objects sent over the WebSocket connection at <code>ws://localhost:18181/gui</code>.</p>
+<p>All messages are JSON objects. The two handshake messages use the OVOS messagebus. The other
+messages between a client and the server use the WebSocket connection at
+<code>ws://localhost:18181/gui</code>. The <code>gui_websocket</code> section of <a href="../config/"><code>mycroft.conf</code></a> sets the
+host, the port and the route of this connection. See
+<a href="../gui-service/#configuration">GUI Service configuration</a>.</p>
 <h3 id="connection-handshake">Connection handshake<a class="headerlink" href="#connection-handshake" title="Permanent link">&para;</a></h3>
 <p><strong>Qt client → <code>ovos-gui</code> (OVOS messagebus):</strong></p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
@@ -1720,22 +1735,22 @@ this protocol. Install the adapter before you do the raw client example on this 
 <p>You don't need a Qt client to see this handshake happen. With <code>ovos-gui</code> running,
 connect any WebSocket client to <code>ws://localhost:18181/gui</code> (for
 example <code>websocat ws://localhost:18181/gui</code> or a short <code>websockets</code> Python script) and trigger
-a skill that shows a GUI page. You should observe the server immediately replay
-<code>mycroft.session.list.insert</code> and <code>mycroft.gui.list.insert</code> messages for the active
-namespace. This is <code>GUIWebsocketHandler.synchronize()</code> bringing your new client up to date.</p>
+a skill that shows a GUI page. You should observe <code>mycroft.session.list.insert</code> and
+<code>mycroft.gui.list.insert</code> messages for its namespace. A client that connects while a
+namespace is active gets these messages at once, from <code>synchronize()</code>.</p>
 </div>
-<p>When a client connects, <code>GUIWebsocketHandler.synchronize()</code> replays the full current state:</p>
+<p>When a client connects, the server sends the full state. In <code>ovos-gui</code> below 1.6 the method is
+<code>GUIWebsocketHandler.synchronize()</code>. For each namespace in the active stack, in order, it sends:</p>
 <ol>
-<li>
-<p>Re-sends <code>mycroft.session.list.insert</code> for every namespace in the active stack (in order).</p>
-</li>
-<li>
-<p>For each namespace, re-sends <code>mycroft.gui.list.insert</code> with its current <a href="../qt5-gui/">QML</a> page.</p>
-</li>
-<li>
-<p>Re-emits all <code>mycroft.session.set</code> messages for every key in <code>namespace.data</code>.</p>
-</li>
+<li><code>mycroft.session.list.insert</code> for the namespace.</li>
+<li><code>mycroft.gui.list.insert</code> with the <a href="../qt5-gui/">QML</a> pages of the namespace.</li>
+<li>One <code>mycroft.session.set</code> for each key of the session data.</li>
 </ol>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In the adapter, the method is <code>LegacyMycoftGuiPlugin.synchronize()</code>. It sends one page for
+each namespace. It sends the whole stack, with the namespaces of all sessions.</p>
+</div>
 <hr />
 <h3 id="namespace-stack-management-mycroftsystemactive_skills">Namespace stack management (<code>mycroft.system.active_skills</code>)<a class="headerlink" href="#namespace-stack-management-mycroftsystemactive_skills" title="Permanent link">&para;</a></h3>
 <p>The reserved namespace <code>mycroft.system.active_skills</code> defines the display priority.
@@ -1768,28 +1783,34 @@ The first item is always the namespace currently shown.</p>
 <hr />
 <h3 id="session-data-sync-mycroftsession">Session data sync (<code>mycroft.session.*</code>)<a class="headerlink" href="#session-data-sync-mycroftsession" title="Permanent link">&para;</a></h3>
 <p>Session data is a key/value dictionary kept synchronized between <code>ovos-gui</code> and each
-Qt client. Values may be strings, numbers, booleans, or lists.</p>
-<p><strong>Set / update a key:</strong></p>
+Qt client. Values may be strings, numbers, booleans, lists, or objects.</p>
+<p><strong>Set / update a key:</strong> the server sends one message for each key.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.session.set&quot;</span><span class="p">,</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nt">&quot;namespace&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span><span class="p">,</span>
 </span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="nt">&quot;current_temp&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">22</span><span class="p">,</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="nt">&quot;condition&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Sunny&quot;</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="p">}</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="nt">&quot;current_temp&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">22</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">}</span>
 </span></code></pre></div>
-<p><strong>Delete a key:</strong></p>
+<p><strong>Delete a key:</strong> <code>ovos-gui</code> below 1.6 sends this message for each key when it removes a
+namespace.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.session.delete&quot;</span><span class="p">,</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">&quot;namespace&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span><span class="p">,</span>
 </span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="nt">&quot;property&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;current_temp&quot;</span>
 </span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="p">}</span>
 </span></code></pre></div>
-<p><strong>List operations.</strong> The shipping service emits <code>mycroft.session.list.*</code> messages only for
-the reserved <code>mycroft.system.active_skills</code> namespace stack, always with a <code>data</code> key —
-there is no per-skill list-property protocol (and no <code>mycroft.session.list.update</code>
-producer at all). A namespace entering the active stack:</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The adapter does not send <code>mycroft.session.delete</code>. A key that a skill removes with <code>null</code>
+stays on the client while the namespace stays on the stack. The adapter sends a data change
+at once only when the namespace is at the top of the stack.</p>
+</div>
+<p><strong>List operations.</strong> The server sends <code>mycroft.session.list.*</code> messages only for the reserved
+<code>mycroft.system.active_skills</code> namespace stack. An <code>insert</code> message carries a <code>data</code> key. There
+is no per-skill list-property protocol, and no server sends <code>mycroft.session.list.update</code>. A
+namespace entering the active stack:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.session.list.insert&quot;</span><span class="p">,</span>
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">&quot;namespace&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.system.active_skills&quot;</span><span class="p">,</span>
@@ -1816,7 +1837,10 @@ producer at all). A namespace entering the active stack:</p>
 </span></code></pre></div>
 <hr />
 <h3 id="page-management-mycroftguilist">Page management (<code>mycroft.gui.list.*</code>)<a class="headerlink" href="#page-management-mycroftguilist" title="Permanent link">&para;</a></h3>
-<p>Each active skill is associated with a list of page URIs.</p>
+<p>Each active skill is associated with a list of page URIs. <code>ovos-gui</code> below 1.6 sends
+<code>mycroft.gui.list.insert</code> and <code>mycroft.gui.list.remove</code>. It does not send
+<code>mycroft.gui.list.move</code>, although the
+<a href="https://github.com/OpenVoiceOS/mycroft-gui-qt5"><code>mycroft-gui-qt5</code></a> client accepts it.</p>
 <p><strong>Insert new page at position:</strong></p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.gui.list.insert&quot;</span><span class="p">,</span>
@@ -1826,79 +1850,175 @@ producer at all). A namespace entering the active stack:</p>
 </span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>The <code>url</code> is an absolute path into the GUI resource cache, resolved server-side by
-<code>ovos-gui</code> (pages whose name starts with <code>SYSTEM</code> resolve under the shared <code>system</code>
+<code>ovos-gui</code> below 1.6 (pages whose name starts with <code>SYSTEM</code> resolve under the shared <code>system</code>
 resource namespace instead of the skill's own). When the server cannot resolve a page,
 <code>url</code> is <code>null</code> and the client is responsible for resolving the page from <code>namespace</code>
 and <code>page</code> name.</p>
-<p><strong>Move pages:</strong></p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The adapter sends the name of a QML file as <code>page</code>, and <code>SYSTEM:&lt;file&gt;</code> as <code>url</code>. The <code>url</code>
+is never <code>null</code>. The <code>mycroft-gui-qt5</code> client has no code for <code>SYSTEM:</code> addresses (see
+<a href="../gui-adapters/#built-in-adapters">Built-in adapters</a>).</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">{</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.gui.list.move&quot;</span><span class="p">,</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.gui.list.insert&quot;</span><span class="p">,</span>
 </span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="nt">&quot;namespace&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span><span class="p">,</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">  </span><span class="nt">&quot;from&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">  </span><span class="nt">&quot;to&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">  </span><span class="nt">&quot;items_number&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="p">}</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">  </span><span class="nt">&quot;position&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">&quot;url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;SYSTEM:Text.qml&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;page&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Text.qml&quot;</span><span class="p">}]</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The adapter always inserts one page at position 0. It sends no <code>mycroft.gui.list.remove</code>.
+After a template request, it also sends a <code>page_gained_focus</code> event.</p>
+</div>
+<p><strong>Move pages:</strong></p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">{</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.gui.list.move&quot;</span><span class="p">,</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="nt">&quot;namespace&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span><span class="p">,</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">  </span><span class="nt">&quot;from&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">  </span><span class="nt">&quot;to&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">  </span><span class="nt">&quot;items_number&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="p">}</span>
 </span></code></pre></div>
 <p><strong>Remove pages:</strong></p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">{</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.gui.list.remove&quot;</span><span class="p">,</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="nt">&quot;namespace&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span><span class="p">,</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">  </span><span class="nt">&quot;position&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">  </span><span class="nt">&quot;items_number&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="p">{</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.gui.list.remove&quot;</span><span class="p">,</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="nt">&quot;namespace&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span><span class="p">,</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">  </span><span class="nt">&quot;position&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">  </span><span class="nt">&quot;items_number&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <h3 id="events-mycrofteventstriggered">Events (<code>mycroft.events.triggered</code>)<a class="headerlink" href="#events-mycrofteventstriggered" title="Permanent link">&para;</a></h3>
-<p>Events can be emitted by the GUI client (e.g. user tapped a button) or by the skill
-(e.g. a voice command caused a state change).</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="p">{</span>
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.events.triggered&quot;</span><span class="p">,</span>
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="nt">&quot;namespace&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span><span class="p">,</span>
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">  </span><span class="nt">&quot;event_name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;my.gui.event&quot;</span><span class="p">,</span>
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;item&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">}</span>
-</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="p">}</span>
+<p>The GUI client can emit an event (for example, the user tapped a button). With <code>ovos-gui</code>
+below 1.6, a skill can also send one with <code>self.gui.send_event(event_name, params)</code>. <code>params</code>
+becomes the <code>data</code> of the message.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-gui</code> 1.6.0a1 and later do not forward skill events, and the adapter does not forward
+them.</p>
+</div>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="p">{</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.events.triggered&quot;</span><span class="p">,</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">  </span><span class="nt">&quot;namespace&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span><span class="p">,</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w">  </span><span class="nt">&quot;event_name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;my.gui.event&quot;</span><span class="p">,</span>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;item&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">}</span>
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>In this core → client direction the payload key is <code>data</code>. The opposite direction (client →
 core) carries the payload under <code>parameters</code> instead.</p>
 <h4 id="page-focus-interaction-client-core">Page focus / interaction (client → core)<a class="headerlink" href="#page-focus-interaction-client-core" title="Permanent link">&para;</a></h4>
 <p>When the user swipes to a different page or interacts with one, the Qt client signals
 core. <code>ovos-gui</code> listens for <code>gui.page_gained_focus</code> and <code>gui.page_interaction</code> on the
-OVOS bus. Both carry <code>skill_id</code> and a zero-based <code>page_number</code>. The interaction event also
-resets the namespace's idle-removal timer.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="p">{</span>
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gui.page_gained_focus&quot;</span><span class="p">,</span>
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;skill_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;page_number&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">}</span>
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="p">}</span>
+OVOS bus. Both carry <code>namespace</code>, <code>skill_id</code> and a zero-based <code>page_number</code>. The
+<code>mycroft-gui-qt5</code> client sends no page number with an interaction, so <code>page_number</code> is <code>null</code>
+there. The interaction event also resets the namespace's idle-removal timer.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="p">{</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gui.page_gained_focus&quot;</span><span class="p">,</span>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;namespace&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;skill_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;page_number&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">}</span>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="p">}</span>
 </span></code></pre></div>
 <h4 id="system-status-events">System status events<a class="headerlink" href="#system-status-events" title="Permanent link">&para;</a></h4>
-<p>Core bus events forwarded to Qt clients:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="p">{</span>
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.events.triggered&quot;</span><span class="p">,</span>
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">  </span><span class="nt">&quot;namespace&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;system&quot;</span><span class="p">,</span>
-</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">  </span><span class="nt">&quot;event_name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;recognizer_loop:wakeword&quot;</span><span class="p">,</span>
-</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
-</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="p">}</span>
+<p>The server forwards some core bus messages to the clients. <code>event_name</code> is the bus message
+type and <code>data</code> is its payload. See
+<a href="../gui-protocol/#status-events-forwarded-to-gui-clients">Status events forwarded to GUI clients</a>
+for the list.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="p">{</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.events.triggered&quot;</span><span class="p">,</span>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">  </span><span class="nt">&quot;namespace&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;system&quot;</span><span class="p">,</span>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="w">  </span><span class="nt">&quot;event_name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;recognizer_loop:wakeword&quot;</span><span class="p">,</span>
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <h3 id="qt-client-ovos-core-bus">Qt client → OVOS core bus<a class="headerlink" href="#qt-client-ovos-core-bus" title="Permanent link">&para;</a></h3>
-<p>Messages received from Qt clients over the WebSocket are forwarded to the OVOS core bus
-unchanged. This allows Qt GUI interactions (button presses, text input) to reach skills
-as normal bus events.</p>
+<p>The server translates each WebSocket message from a client into a bus message. It adds
+<code>gui_framework</code> to the message context. This lets Qt GUI interactions (button presses, text
+input) reach skills as bus events.</p>
+<table>
+<thead>
+<tr>
+<th>Client sends</th>
+<th>Bus message</th>
+<th>Bus <code>data</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mycroft.events.triggered</code> with <code>event_name</code> <code>page_gained_focus</code></td>
+<td><code>gui.page_gained_focus</code></td>
+<td><code>namespace</code>, <code>page_number</code> (from <code>parameters.number</code>), <code>skill_id</code> (from <code>parameters.skillId</code>)</td>
+</tr>
+<tr>
+<td><code>mycroft.events.triggered</code> with <code>event_name</code> <code>system.gui.user.interaction</code></td>
+<td><code>gui.page_interaction</code></td>
+<td>The same three keys</td>
+</tr>
+<tr>
+<td><code>mycroft.events.triggered</code> with any other <code>event_name</code></td>
+<td><code>&lt;namespace&gt;.&lt;event_name&gt;</code></td>
+<td>The <code>parameters</code> object</td>
+</tr>
+<tr>
+<td><code>mycroft.session.set</code></td>
+<td><code>&lt;namespace&gt;.set</code></td>
+<td>The <code>data</code> object</td>
+</tr>
+<tr>
+<td><code>mycroft.gui.connected</code></td>
+<td><code>mycroft.gui.connected</code></td>
+<td>The fields of the message</td>
+</tr>
+</tbody>
+</table>
+<p>The server drops any other message type, for example <code>mycroft.session.delete</code>, and writes a
+log line.</p>
+<p>A client message keeps its fields at the top level, beside <code>type</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="p">{</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.events.triggered&quot;</span><span class="p">,</span>
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="w">  </span><span class="nt">&quot;namespace&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span><span class="p">,</span>
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="w">  </span><span class="nt">&quot;event_name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;page_gained_focus&quot;</span><span class="p">,</span>
+</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="w">  </span><span class="nt">&quot;parameters&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;number&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;skillId&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span><span class="p">}</span>
+</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="p">}</span>
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With the adapter, a client selects its session with the <code>site_id</code> field of a
+<code>mycroft.gui.connected</code> message on the WebSocket. The default is <code>"default"</code>.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="p">{</span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.gui.connected&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;gui_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;qt-client-1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;framework&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;qt5&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;site_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;default&quot;</span><span class="p">}</span>
+</span></code></pre></div>
+<p>The bus messages in the table carry no session from the client. <code>ovos-gui</code> applies them to
+the <code>default</code> session.</p>
+</div>
 <hr />
 <h2 id="summary-message-flow">Summary: message flow<a class="headerlink" href="#summary-message-flow" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">Skill</span> <span class="n">call</span><span class="p">:</span>   <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">show_text</span><span class="p">(</span><span class="s2">&quot;Hello&quot;</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Greeting&quot;</span><span class="p">)</span>
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>  <span class="err">→</span> <span class="n">bus</span><span class="p">:</span>      <span class="n">gui</span><span class="o">.</span><span class="n">value</span><span class="o">.</span><span class="n">set</span>            <span class="p">(</span><span class="n">skill</span> <span class="n">namespace</span> <span class="n">data</span><span class="p">)</span>
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>  <span class="err">→</span> <span class="n">bus</span><span class="p">:</span>      <span class="n">gui</span><span class="o">.</span><span class="n">page</span><span class="o">.</span><span class="n">show</span>            <span class="p">(</span><span class="n">SYSTEM_TextFrame</span><span class="p">)</span>
-</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>  <span class="err">→</span> <span class="n">ovos</span><span class="o">-</span><span class="n">gui</span><span class="p">:</span> <span class="n">NamespaceManager</span> <span class="n">records</span> <span class="n">page</span> <span class="o">+</span> <span class="n">data</span> <span class="n">on</span> <span class="n">the</span> <span class="n">namespace</span>
-</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>  <span class="err">→</span> <span class="n">WS</span><span class="p">:</span>       <span class="n">mycroft</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">list</span><span class="o">.</span><span class="n">insert</span> <span class="p">(</span><span class="n">namespace</span> <span class="n">into</span> <span class="n">active</span> <span class="n">stack</span><span class="p">)</span>
-</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>  <span class="err">→</span> <span class="n">WS</span><span class="p">:</span>       <span class="n">mycroft</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">list</span><span class="o">.</span><span class="n">insert</span>     <span class="p">(</span><span class="n">page</span> <span class="n">SYSTEM_TextFrame</span><span class="p">,</span> <span class="n">resolved</span> <span class="n">url</span><span class="p">)</span>
-</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>  <span class="err">→</span> <span class="n">WS</span><span class="p">:</span>       <span class="n">mycroft</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">set</span>         <span class="p">(</span><span class="n">sync</span> <span class="n">data</span> <span class="n">to</span> <span class="n">Qt</span><span class="p">)</span>
-</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>  <span class="err">→</span> <span class="n">Qt</span> <span class="n">client</span> <span class="n">renders</span> <span class="n">the</span> <span class="n">page</span>
-</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>
-</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a><span class="n">User</span> <span class="n">swipes</span> <span class="o">/</span> <span class="n">taps</span> <span class="n">on</span> <span class="n">Qt</span><span class="p">:</span>
-</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>  <span class="err">→</span> <span class="n">WS</span> <span class="err">→</span> <span class="n">bus</span><span class="p">:</span> <span class="n">gui</span><span class="o">.</span><span class="n">page_gained_focus</span> <span class="o">/</span> <span class="n">gui</span><span class="o">.</span><span class="n">page_interaction</span> <span class="p">(</span><span class="n">skill_id</span><span class="p">,</span> <span class="n">page_number</span><span class="p">)</span>
-</span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>  <span class="err">→</span> <span class="n">ovos</span><span class="o">-</span><span class="n">gui</span> <span class="n">updates</span> <span class="n">focused</span> <span class="n">page</span> <span class="ow">and</span> <span class="n">reschedules</span> <span class="n">namespace</span> <span class="n">timeout</span>
+<p>This flow shows the first page request of a skill, with <code>ovos-gui</code> below 1.6:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>Skill call:   self.gui.show_text(&quot;Hello&quot;, title=&quot;Greeting&quot;)
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>  → bus:      gui.value.set            (skill namespace data)
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>  → bus:      gui.page.show            (SYSTEM_TextFrame)
+</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>  → ovos-gui: NamespaceManager records page + data on the namespace
+</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>  → WS:       mycroft.session.list.insert (namespace into active stack)
+</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>  → WS:       mycroft.session.set         (one message for each key)
+</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a>  → WS:       mycroft.gui.list.insert     (page SYSTEM_TextFrame, resolved url)
+</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a>  → WS:       mycroft.events.triggered    (event_name page_gained_focus)
+</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a>  → Qt client renders the page
+</span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a>
+</span><span id="__span-19-11"><a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a>User swipes / taps on Qt:
+</span><span id="__span-19-12"><a id="__codelineno-19-12" name="__codelineno-19-12" href="#__codelineno-19-12"></a>  → WS → bus: gui.page_gained_focus / gui.page_interaction (skill_id, page_number)
+</span><span id="__span-19-13"><a id="__codelineno-19-13" name="__codelineno-19-13" href="#__codelineno-19-13"></a>  → ovos-gui: gui.page_gained_focus updates the focused page
+</span><span id="__span-19-14"><a id="__codelineno-19-14" name="__codelineno-19-14" href="#__codelineno-19-14"></a>  → ovos-gui: gui.page_interaction restarts the namespace timeout
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With the adapter, the order of the WebSocket messages is different:</p>
+<ol>
+<li><code>mycroft.session.set</code>, one message for each key.</li>
+<li><code>mycroft.session.list.insert</code>.</li>
+<li><code>mycroft.gui.list.insert</code>. <code>SYSTEM_TextFrame</code> shows as the page <code>Text.qml</code>.</li>
+<li><code>mycroft.events.triggered</code> with the <code>event_name</code> <code>page_gained_focus</code>.</li>
+</ol>
+<p>With <code>ovos-gui</code> 1.6.0a1 and later, <code>gui.page_interaction</code> restarts the namespace timeout.
+<code>gui.page_gained_focus</code> does not change the page. A <code>gui.page.focus</code> message changes the
+page, and the adapter does not send it when the user swipes.</p>
+</div>
 <hr />
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
@@ -1932,7 +2052,7 @@ adapter. See <a href="../gui-adapters/">GUI Adapter Plugins</a> for the adapter 
 </div>
 <hr />
 <p><strong>Read next:</strong> <a href="../ovos-shell/">OVOS Shell</a>
-<strong>Related:</strong> <a href="../gui-protocol/">GUI Protocol</a> · <a href="../gui-service/">GUI Service (legacy)</a> · <a href="../gui-status/">Screens on OVOS</a></p>
+<strong>Related:</strong> <a href="../gui-protocol/">GUI Protocol</a> · <a href="../gui-service/">GUI Service (legacy)</a> · <a href="../gui-status/">Screens on OVOS</a> · <a href="../skill-gui/">GUI Skills</a></p>
 
 
 

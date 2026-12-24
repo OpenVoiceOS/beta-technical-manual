@@ -1786,6 +1786,14 @@
 
 
 <h1 id="transformer-plugins">Transformer Plugins<a class="headerlink" href="#transformer-plugins" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the transformer stages, their config sections, their run order and the transformer plugin list
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py, OpenVoiceOS/ovos-core:ovos_core/transformers.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-audio:ovos_audio/transformers.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-typed-slots-transformer:ovos_typed_slots_transformer/__init__.py, OpenVoiceOS/ovos-utterance-plugin-cancel:pyproject.toml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: transformer-plugin-development.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Your voice travels through the assistant: from raw sound, to written words, to a matched
@@ -1798,10 +1806,18 @@ it. They don't take over any step. They just polish what passes between steps. S
 <details class="info">
 <summary>Formal specification</summary>
 <p>The transformer subsystem is specified by <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1: Transformer Plugins</a></strong> (one of the formal <a href="../architecture-specs/">architecture specs</a>). It defines <strong>six ordered chains</strong>: <code>audio</code>, <code>utterance</code>, <code>metadata</code>, <code>intent</code>, <code>dialog</code>, <code>tts</code>. These run at fixed points in the utterance lifecycle. It also defines the per-type input/output contract for each, the per-session ordering and denylist overrides, and the utterance-cancellation signal. A transformer is identified by its <code>(type, transformer_id)</code> pair. Where this manual or the current code diverges from the spec, the spec is canonical.</p>
-<p><strong>Ordering.</strong> OVOS-TRANSFORM-1 §4 orders each chain by <strong>ascending</strong> <code>priority</code>. A lower number runs <strong>earlier</strong>, and the default is <code>50</code>. OVOS follows this: a plugin with <code>priority=1</code> runs first, and later plugins see and may override its output. A legacy descending order is available as an explicit opt-in (<code>sort_ascending=False</code>, marked deprecated in <code>ovos_plugin_manager/transformer_services.py</code>) for deployments that depend on descending order.</p>
+<p><strong>Per-session overrides.</strong> The runner services in <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a> do not apply the per-session fields of §5. These fields include <code>utterance_transformers</code>, <code>blacklisted_utterance_transformers</code> and the matching fields of the other chains. A value that a session carries has no effect on a chain. Set the chain in <code>mycroft.conf</code>.</p>
+<p><strong>Ordering.</strong> OVOS-TRANSFORM-1 §4 orders each chain by <strong>ascending</strong> <code>priority</code>. A lower number runs <strong>earlier</strong>, and the default is <code>50</code>. OVOS follows this: a plugin with <code>priority=1</code> runs first, and later plugins see and may override its output. No <code>mycroft.conf</code> key selects descending order. <code>sort_ascending=False</code> is a deprecated constructor argument of the runner classes in <code>ovos_plugin_manager/transformer_services.py</code>, and the OVOS services do not pass it. To set a different run order, use the <code>order</code> list of the section.</p>
 </details>
 <p>Transformer plugins let you intercept and modify data as it flows through the transformer chain. Each type is a small class with a <code>transform()</code> method that runs at a fixed stage. Examples are turning raw audio into cleaner audio, fixing transcribed text before intent matching, enriching a matched intent, or post-processing speech before playback.</p>
 <p>A transformer never <em>replaces</em> a stage. It sits between two stages and reshapes what passes through. Several plugins of the same type can be active at once. They run in sequence, lowest <code>priority</code> first, so each one builds on the output of the previous.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the shared runners in <code>ovos_plugin_manager.transformer_services</code>.
+Only the prerelease channel has these runners, the <code>order</code> list and the
+<a href="#7-typed-slots-transformers">typed-slots stage</a>. A stable or testing install runs each
+chain in descending <code>priority</code> order: a higher number runs first.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">Synchronous contract: keep transformers fast</p>
 <p><code>transform()</code> (and <code>on_audio()</code>/<code>on_speech()</code>) are plain synchronous methods. The chain
@@ -1818,7 +1834,7 @@ updates that cache for the <em>next</em> call to pick up. The current call never
 the background job finishing.</p>
 </div>
 <h2 id="transformer-types">Transformer Types<a class="headerlink" href="#transformer-types" title="Permanent link">&para;</a></h2>
-<p>All base classes live in <code>ovos_plugin_manager.templates.transformers</code> and share the same constructor: <code>__init__(self, name, priority=50, config=None)</code>, plus <code>bind(bus)</code> and <code>initialize()</code>. The loader (<code>TransformersService.load_plugins()</code> in <code>ovos_plugin_manager.transformer_services</code>) instantiates a plugin as <code>plug(config=plugin_config)</code> when its constructor takes <code>config</code> or <code>**kwargs</code>, and as <code>plug()</code> otherwise. It does not pass <code>name</code> or <code>priority</code>. A missing or empty config block makes the base class read <code>Configuration()</code>. Since the base class has no default for <code>name</code>, every plugin must override <code>__init__</code> to supply its own <code>name</code> (and usually a default <code>priority</code>). Each plugin must call <code>super().__init__(name, priority, config)</code> so the base class still gets them.</p>
+<p>All base classes live in <code>ovos_plugin_manager.templates.transformers</code> and share the same constructor: <code>__init__(self, name, priority=50, config=None)</code>, plus <code>bind(bus)</code> and <code>initialize()</code>. The runners call <code>bind(bus)</code> when they have a bus. They do not call <code>initialize()</code>, so do the setup in <code>__init__</code>. The loader (<code>TransformersService.load_plugins()</code> in <code>ovos_plugin_manager.transformer_services</code>) instantiates a plugin as <code>plug(config=plugin_config)</code> when its constructor takes <code>config</code> or <code>**kwargs</code>, and as <code>plug()</code> otherwise. It does not pass <code>name</code> or <code>priority</code>. A missing or empty config block makes the base class read <code>Configuration()</code>. Since the base class has no default for <code>name</code>, every plugin must override <code>__init__</code> to supply its own <code>name</code> (and usually a default <code>priority</code>). Each plugin must call <code>super().__init__(name, priority, config)</code> so the base class still gets them.</p>
 <p>A <code>"priority"</code> key in a plugin's <code>mycroft.conf</code> block is not applied automatically. The plugin must read it back out of <code>self.config</code> itself if it wants deployments to override priority (see <a href="../utterance-transformers/#config-driven-priority">Utterance Transformers: Config-driven priority</a>).</p>
 <h3 id="config-shape-the-six-chained-types">Config shape (the six chained types)<a class="headerlink" href="#config-shape-the-six-chained-types" title="Permanent link">&para;</a></h3>
 <p>Six of the seven sections below are <em>chains</em>: every loaded plugin runs, one after
@@ -1829,6 +1845,10 @@ for where it differs.</p>
 <ul>
 <li>Each <strong>key</strong> in the section is an enabled plugin's entry-point name, except the two
   reserved keys <code>order</code> and <code>blacklisted_skills</code>, which are not plugin entries.</li>
+<li><code>blacklisted_skills</code> applies to <code>dialog_transformers</code> only. The chain does not change
+  dialog from a skill in this list. The default is
+  <code>["skill-ovos-icanhazdadjokes.openvoiceos"]</code>. See
+  <a href="../dialog-transformers/">Dialog Transformers</a>.</li>
 <li>A plugin block with <code>"active": false</code> is not loaded.</li>
 <li>An <code>"order"</code> key, if present, is a <strong>list of plugin names</strong> giving the run order
   explicitly. It wins over ascending-priority sorting; a loaded plugin absent from the
@@ -1843,19 +1863,37 @@ for where it differs.</p>
   (<code>utterance_transformer_ids</code>, <code>metadata_transformer_ids</code>), so downstream consumers can
   see which plugins touched the data and in what order. The intent chain does not stamp
   provenance.</li>
-<li><strong>Wrong-shape rejection (§7):</strong> a transformer that returns the wrong tuple shape or a
-  non-dict context is logged with a warning and its output <strong>discarded</strong> — the chain
-  continues with the previous output. An intent transformer that mutates <code>match_type</code> or
-  <code>skill_id</code> is discarded the same way (§3.4). If your transformer seems to have no
-  effect, check the service log for a "returned wrong shape" warning.</li>
+<li><strong>Wrong-shape rejection (§7), utterance, metadata, intent and typed-slots stages:</strong> a
+  transformer that returns the wrong shape or a non-dict context is logged with a warning,
+  and its output is <strong>discarded</strong>. A chain continues with the previous output. An intent
+  transformer that returns a new object with a different <code>match_type</code> or <code>skill_id</code> is
+  discarded in the same way (§3.4). The runner does not detect a change on the input object
+  itself, so do not change these two fields. If your transformer seems to have no effect,
+  check the service log for a "returned wrong shape", "returned non-dict context" or
+  "attempted to change intent identity" warning.</li>
 </ul>
+<p>The audio, dialog and TTS runners do not check the shape of a return value. A value that
+does not unpack into two items raises an error, and the log shows
+<code>&lt;name&gt; transform exception</code>. These runners do not check that the second item is a
+dictionary.</p>
+<p>The default <code>mycroft.conf</code> enables these plugins:</p>
+<ul>
+<li>Utterance chain: <code>ovos-utterance-normalizer</code>, <code>ovos-utterance-cancel-plugin</code> and
+  <code>ovos-utterance-corrections-plugin</code>.</li>
+<li>Intent chain: <code>ovos-keyword-template-matcher</code> and <code>ovos-ahocorasick-ner-plugin</code>.</li>
+<li>Typed slots:
+  <a href="https://github.com/OpenVoiceOS/ovos-typed-slots-transformer"><code>ovos-typed-slots-transformer</code></a>.</li>
+</ul>
+<p>A plugin loads only when it is installed. Your configuration is merged with the default.
+An <code>order</code> list must therefore name every plugin of the chain that you want to run.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;utterance_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;order&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-utterance-cancel-plugin&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-utterance-normalizer&quot;</span><span class="p">],</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;order&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-utterance-cancel-plugin&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-utterance-normalizer&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-utterance-corrections-plugin&quot;</span><span class="p">],</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nt">&quot;ovos-utterance-cancel-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nt">&quot;ovos-utterance-normalizer&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">}</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nt">&quot;ovos-utterance-normalizer&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="nt">&quot;ovos-utterance-corrections-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">}</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -1916,7 +1954,7 @@ for where it differs.</p>
 <code>opm.transformer.metadata</code> and <code>opm.transformer.audio</code> (with a deprecation warning). There is
 no such alias for the intent, dialog, TTS or typed-slots groups — a plugin registered only
 under a legacy name for those four groups is not discovered.</p>
-<p>The runner classes that load and chain these plugins live in <code>ovos-plugin-manager</code> (<code>ovos_plugin_manager.transformer_services</code>): <code>UtteranceTransformersService</code>, <code>MetadataTransformersService</code>, <code>IntentTransformersService</code>, <code>AudioTransformersService</code>, <code>DialogTransformersService</code>, <code>TTSTransformersService</code>. Each consumer imports the one it needs. <code>ovos-core</code> runs the utterance/metadata/intent chains, the listener runs the audio chain, and the audio/TTS stacks run the dialog/TTS chains. The typed-slots stage has its own runner, <code>TypedSlotsTransformersService</code> in <code>ovos_core.transformers</code>, because it selects rather than chains.</p>
+<p>The runner classes that load and chain these plugins live in <code>ovos-plugin-manager</code> (<code>ovos_plugin_manager.transformer_services</code>): <code>UtteranceTransformersService</code>, <code>MetadataTransformersService</code>, <code>IntentTransformersService</code>, <code>AudioTransformersService</code>, <code>DialogTransformersService</code>, <code>TTSTransformersService</code>. Each consumer imports the one it needs. <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> runs the utterance/metadata/intent chains, the listener runs the audio chain, and the audio/TTS stacks run the dialog/TTS chains. The typed-slots stage has its own runner, <code>TypedSlotsTransformersService</code> in <code>ovos_core.transformers</code>, because it selects rather than chains.</p>
 <hr />
 <h2 id="1-audio-transformers">1. Audio Transformers<a class="headerlink" href="#1-audio-transformers" title="Permanent link">&para;</a></h2>
 <p><strong>Entry point:</strong> <code>opm.transformer.audio</code></p>
@@ -1925,18 +1963,24 @@ under a legacy name for those four groups is not discovered.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.transformers</span> <span class="kn">import</span> <span class="n">AudioTransformer</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">class</span> <span class="nc">MyAudioTransformer</span><span class="p">(</span><span class="n">AudioTransformer</span><span class="p">):</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="k">def</span> <span class="nf">on_audio</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>        <span class="c1"># Process non-speech chunks</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>        <span class="k">return</span> <span class="n">audio_data</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="k">def</span> <span class="nf">on_speech</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="c1"># Process speech chunks during recording</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="k">return</span> <span class="n">audio_data</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="k">def</span> <span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="c1"># Final transformation and optional context injection</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>        <span class="k">return</span> <span class="n">audio_data</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;extra_metadata&quot;</span><span class="p">:</span> <span class="s2">&quot;value&quot;</span><span class="p">}</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;my-audio-transformer&quot;</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">priority</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="k">def</span> <span class="nf">on_speech_end</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="c1"># The full utterance. The returned audio goes to transform()</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="k">return</span> <span class="n">audio_data</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="k">def</span> <span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>        <span class="c1"># Final transformation and optional context injection</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="k">return</span> <span class="n">audio_data</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;extra_metadata&quot;</span><span class="p">:</span> <span class="s2">&quot;value&quot;</span><span class="p">}</span>
 </span></code></pre></div>
+<p>The return value of <code>on_audio()</code>, <code>on_hotword()</code> and <code>on_speech()</code> stays in the plugin. Each
+hook receives the raw microphone chunk. The returned chunk goes only into the plugin's own
+buffer (<code>noise_feed</code>, <code>hotword_feed</code> or <code>speech_feed</code>). To change the audio that STT reads,
+return the changed audio from <code>on_speech_end()</code> or <code>transform()</code>. These two receive the full
+utterance, and each plugin receives the output of the previous plugin. A streaming STT plugin
+transcribes the audio that it received during recording, so this change does not reach it.
+See <a href="../audio-transformers/">Audio Transformers</a> for details.</p>
 <hr />
 <h2 id="2-utterance-transformers">2. Utterance Transformers<a class="headerlink" href="#2-utterance-transformers" title="Permanent link">&para;</a></h2>
 <p><strong>Entry point:</strong> <code>opm.transformer.text</code></p>
@@ -1945,10 +1989,13 @@ under a legacy name for those four groups is not discovered.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.transformers</span> <span class="kn">import</span> <span class="n">UtteranceTransformer</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="k">class</span> <span class="nc">MyUtteranceTransformer</span><span class="p">(</span><span class="n">UtteranceTransformer</span><span class="p">):</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="k">def</span> <span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterances</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>        <span class="c1"># utterances is a list of strings</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>        <span class="n">transformed</span> <span class="o">=</span> <span class="p">[</span><span class="n">u</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">utterances</span><span class="p">]</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>        <span class="k">return</span> <span class="n">transformed</span><span class="p">,</span> <span class="n">context</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;my-utterance-transformer&quot;</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">priority</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="k">def</span> <span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterances</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>        <span class="c1"># utterances is a list of strings</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>        <span class="n">transformed</span> <span class="o">=</span> <span class="p">[</span><span class="n">u</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">utterances</span><span class="p">]</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>        <span class="k">return</span> <span class="n">transformed</span><span class="p">,</span> <span class="n">context</span> <span class="ow">or</span> <span class="p">{}</span>
 </span></code></pre></div>
 <hr />
 <h2 id="3-metadata-transformers">3. Metadata Transformers<a class="headerlink" href="#3-metadata-transformers" title="Permanent link">&para;</a></h2>
@@ -1961,22 +2008,26 @@ under a legacy name for those four groups is not discovered.</p>
 <hr />
 <h2 id="5-dialog-transformers">5. Dialog Transformers<a class="headerlink" href="#5-dialog-transformers" title="Permanent link">&para;</a></h2>
 <p><strong>Entry point:</strong> <code>opm.transformer.dialog</code></p>
-<p>Used to modify the text that OVOS is about to speak, just before it is sent to the TTS engine.</p>
+<p>Used to modify the text that OVOS is about to speak, just before it is sent to the TTS engine. See <a href="../dialog-transformers/">Dialog Transformers</a> for details.</p>
 <hr />
 <h2 id="6-tts-transformers">6. TTS Transformers<a class="headerlink" href="#6-tts-transformers" title="Permanent link">&para;</a></h2>
 <p><strong>Entry point:</strong> <code>opm.transformer.tts</code></p>
-<p>Used to process the generated WAV file after TTS synthesis but before it is played back.</p>
+<p>Used to process the generated WAV file after TTS synthesis but before it is played back. See <a href="../tts-transformers/">TTS Transformers</a> for details.</p>
 <hr />
 <h2 id="7-typed-slots-transformers">7. Typed-slots Transformers<a class="headerlink" href="#7-typed-slots-transformers" title="Permanent link">&para;</a></h2>
 <p><strong>Entry point:</strong> <code>opm.transformer.typed_slots</code></p>
-<p>Computes the typed-slots map for an utterance: the number, date, duration and
-colour spans that intents ask for with the <code>{type:name}</code> syntax. It runs after the
-utterance and metadata chains and before the first matcher, so a matcher and a
-skill handler both see the same resolved values. Skill authors read the result
-with <code>self.typed_slot()</code>, described in
+<p>Computes the typed-slots map for an utterance: the spans that intents ask for with
+the <code>{type:name}</code> syntax. It runs after the utterance and metadata chains and before
+the first matcher, so a matcher and a skill handler both see the same resolved
+values. Skill authors read the result with <code>self.typed_slot()</code>, described in
 <a href="../intents-padatious/#typed-slots">Padatious Intents: Typed slots</a>.</p>
-<p><code>ovos-typed-slots-transformer</code> is the plugin that ships in the bundled
-<code>mycroft.conf</code>, and it uses the OVOS parser libraries to do the work.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-typed-slots-transformer"><code>ovos-typed-slots-transformer</code></a>
+is the plugin that the bundled <code>mycroft.conf</code> enables. It computes the <code>number</code>,
+<code>date</code>, <code>duration</code>, <code>color</code> and <code>language</code> types. It reads numbers with
+<a href="https://github.com/TigreGotico/numtag">numtag</a> and dates with
+<a href="https://github.com/TigreGotico/chronologia">chronologia</a>. OVOS parser libraries read
+the other three types. It computes only the types that the registered intents declare.
+To compute every supported type, set <code>"all_types": true</code> in its config block.</p>
 <p>This stage reads its config section like the six chains above, but it does not
 chain. Four differences matter to a plugin author:</p>
 <ul>
@@ -2003,6 +2054,8 @@ chain. Four differences matter to a plugin author:</p>
 having produced nothing. That is not the same as producing an empty map: an
 absent map means the value was never computed, while an empty one means the
 plugin looked and found nothing.</p>
+<p>The orchestrator drops a key that names an unregistered type. It discards the whole
+map when one entry is malformed, and logs <code>discarding malformed typed_slots</code>.</p>
 <hr />
 <h2 id="standalone-usage">Standalone Usage<a class="headerlink" href="#standalone-usage" title="Permanent link">&para;</a></h2>
 <p>You can use transformers independently of the full OVOS stack. Here is an example with an <code>UtteranceTransformer</code>:</p>
@@ -2020,7 +2073,7 @@ plugin looked and found nothing.</p>
 </span></code></pre></div>
 <p>The discovery helpers (<code>find_*_transformer_plugins</code>, <code>load_*_transformer_plugin</code>) live in
 <code>ovos_plugin_manager.text_transformers</code>, <code>.intent_transformers</code>, <code>.metadata_transformers</code>,
-<code>.audio_transformers</code>, and <code>.dialog_transformers</code>.</p>
+<code>.audio_transformers</code>, <code>.dialog_transformers</code> and <code>.typed_slots_transformers</code>.</p>
 <p><code>find_tts_transformer_plugins</code> / <code>load_tts_transformer_plugin</code> live in their own
 <code>ovos_plugin_manager.tts_transformers</code> module. <code>ovos_plugin_manager.dialog_transformers</code>
 re-exports both names for backwards compatibility, but that module is not their canonical
@@ -2063,7 +2116,7 @@ home.</p>
 </tr>
 <tr>
 <td><a href="#ovos-utterance-plugin-cancel">ovos-utterance-plugin-cancel</a></td>
-<td>looks at the end of the transcribed phrase and ignores it if it ends with "nevermind that", "cancel it", or "ignore that".</td>
+<td>looks at the end of the transcribed phrase and drops the utterance when it ends with a cancel phrase of the session language, for example "nevermind that", "cancel it" or "forget it".</td>
 <td>Stable</td>
 </tr>
 <tr>
@@ -2073,7 +2126,7 @@ home.</p>
 </tr>
 <tr>
 <td><a href="#ovos-tts-transformer-sox-plugin">ovos-tts-transformer-sox-plugin</a></td>
-<td>A Text-to-Speech (TTS) transformer that uses SoX (Sound eXchange) for audio processing. The transformer applies various effects to the generated audio before playback.</td>
+<td>A Text-to-Speech (TTS) transformer that is intended to apply SoX (Sound eXchange) effects to the generated audio before playback. It applies no effects: see the warning in its section.</td>
 <td>Beta</td>
 </tr>
 <tr>
@@ -2089,6 +2142,15 @@ home.</p>
 </tbody>
 </table>
 <p>Maturity rates the health of the source repository (age, commit activity, open issues and pull requests, in-repo docs and tests), not the version number. See the <a href="../maturity/">Maturity Scale</a>.</p>
+<p>The config key of a plugin is its entry-point name. It is the same as the name in the
+table, with these exceptions:</p>
+<ul>
+<li><code>ovos-utterance-plugin-cancel</code>: the key is <code>ovos-utterance-cancel-plugin</code>.</li>
+<li><code>ovos-bidirectional-translation-plugin</code>: the keys are <code>ovos-utterance-translation-plugin</code>
+  in <code>utterance_transformers</code> and <code>ovos-dialog-translation-plugin</code> in <code>dialog_transformers</code>.</li>
+<li><code>ovos_tts_transformer_FlashSR</code>: the key is <code>ovos-tts-transformer-FlashSR</code>.</li>
+<li><code>ovos_tts_transformer_NovaSR</code>: the key is <code>ovos-tts-transformer-NovaSR</code>.</li>
+</ul>
 <h2 id="ovos-dialog-normalizer-plugin">ovos-dialog-normalizer-plugin<a class="headerlink" href="#ovos-dialog-normalizer-plugin" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
@@ -2145,9 +2207,17 @@ home.</p>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-utterance-plugin-cancel">OpenVoiceOS/ovos-utterance-plugin-cancel</a></p>
 </li>
 <li>
-<p><strong>Description</strong>: looks at the end of the transcribed phrase and ignores it if it ends with "nevermind that", "cancel it", or "ignore that".</p>
+<p><strong>Description</strong>: looks at the end of the transcribed phrase and drops the utterance when it ends with a cancel phrase of the session language, for example "nevermind that", "cancel it" or "forget it". The <a href="https://github.com/OpenVoiceOS/ovos-utterance-plugin-cancel/tree/dev/ovos_utterance_plugin_cancel/locale"><code>cancel.voc</code> files</a> list the phrases.</p>
 </li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Install this plugin with <code>pip install -U --pre ovos-utterance-plugin-cancel</code>. The stable
+release registers its entry point in the group <code>ovos.utterance.transformer</code>. The plugin
+manager does not search that group, so the stable release does not load. The prerelease
+also keeps an utterance that starts with a phrase of the <code>cancel.blacklist</code> file, such as
+"say".</p>
+</div>
 <hr />
 <h2 id="ovos-audio-transformer-plugin-ggwave">ovos-audio-transformer-plugin-ggwave<a class="headerlink" href="#ovos-audio-transformer-plugin-ggwave" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2165,9 +2235,16 @@ home.</p>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-tts-transformer-sox-plugin">OpenVoiceOS/ovos-tts-transformer-sox-plugin</a></p>
 </li>
 <li>
-<p><strong>Description</strong>: A Text-to-Speech (TTS) transformer that uses SoX (Sound eXchange) for audio processing. The transformer applies various effects to the generated audio before playback.</p>
+<p><strong>Description</strong>: A Text-to-Speech (TTS) transformer that is intended to apply SoX (Sound eXchange) effects to the generated audio before playback.</p>
 </li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">The plugin applies no effects</p>
+<p>The module does not import <code>LOG</code> and <code>subprocess</code>, which its effect code uses. A configured
+effect raises an error, and the chain keeps the original audio. When the message context
+names no effect, the plugin can return no audio path, and the reply does not play. Do not
+enable this plugin.</p>
+</div>
 <hr />
 <h2 id="ovos_tts_transformer_flashsr">ovos_tts_transformer_FlashSR<a class="headerlink" href="#ovos_tts_transformer_flashsr" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2175,7 +2252,7 @@ home.</p>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos_tts_transformer_FlashSR">OpenVoiceOS/ovos_tts_transformer_FlashSR</a></p>
 </li>
 <li>
-<p><strong>Description</strong>: ONNX-based audio super-resolution TTS transformer (<code>FlashSRTTSTransformer</code>). It upsamples synthesized audio before playback, downloading its model from the Hugging Face Hub. Entry point <code>ovos-tts-transformer-FlashSR</code> under <code>opm.transformer.tts</code>. It is not published to PyPI.</p>
+<p><strong>Description</strong>: ONNX-based audio super-resolution TTS transformer (<code>FlashSRTTSTransformer</code>). It upsamples synthesized audio before playback, downloading its model from the Hugging Face Hub. Entry point <code>ovos-tts-transformer-FlashSR</code> under <code>opm.transformer.tts</code>. It is not published to PyPI. The package does not install from source: <code>setup.py</code> reads the version from <code>chatterbox_onnx/version.py</code>, which is not in the repository.</p>
 </li>
 </ul>
 <hr />
@@ -2190,7 +2267,7 @@ home.</p>
 </ul>
 <hr />
 <p><strong>Read next:</strong> <a href="../utterance-transformers/">Utterance Transformers</a>
-<strong>Related:</strong> <a href="../pipelines-overview/">Pipelines Overview</a> · <a href="../dialog-transformers/">Dialog Transformers</a> · <a href="../llm-transformers/">LLM Transformers</a></p>
+<strong>Related:</strong> <a href="../pipelines-overview/">Pipelines Overview</a> · <a href="../audio-transformers/">Audio Transformers</a> · <a href="../dialog-transformers/">Dialog Transformers</a> · <a href="../tts-transformers/">TTS Transformers</a> · <a href="../bidirectional-translation/">Bidirectional Translation</a> · <a href="../llm-transformers/">LLM Transformers</a></p>
 <hr />
 
 

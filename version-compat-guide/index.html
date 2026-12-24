@@ -1666,9 +1666,17 @@
 
 
 <h1 id="writing-version-compatible-skills-and-plugins">Writing Version-Compatible Skills and Plugins<a class="headerlink" href="#writing-version-compatible-skills-and-plugins" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the four techniques that keep one skill or plugin working across OVOS releases, and when to pin a floor instead
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/hotwords.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/hotwords.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-releases:constraints-testing.txt
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: updating-from-older-ovos.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>OVOS ships as a dozen independently versioned packages, not one product with one
+<p>OVOS ships as many independently versioned packages, not one product with one
 version number. If you maintain a skill or plugin that must run on more than one
 of those version combinations at once, use one of the four sanctioned ways to
 write that compatibility, with a worked example for each drawn from a real break
@@ -1677,14 +1685,14 @@ when to stop shimming and pin a dependency floor instead.</p>
 </div>
 <h2 id="when-to-bother">When to bother<a class="headerlink" href="#when-to-bother" title="Permanent link">&para;</a></h2>
 <p>Most authors should not carry compatibility code. If you publish a skill or plugin
-against the current <code>ovos-workshop</code>/<code>ovos-plugin-manager</code> API and pin a sane floor in
+against the current <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a>/<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a> API and pin a sane floor in
 <code>pyproject.toml</code>, that is enough. Write compatibility code only when you have a real
 reason to support more than one OVOS generation from the same codebase:</p>
 <ul>
 <li><strong>Distro-packaged older cores.</strong> raspOVOS images, Debian/Arch packages, or other
   fixed snapshots that lag behind the <code>testing</code> channel (see
   <a href="../release-channels/">Release Channels</a>) and cannot be bumped on demand.</li>
-<li><strong>A fleet you do not fully control.</strong> HiveMind satellites, community devices, or any
+<li><strong>A fleet you do not fully control.</strong> <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellites, community devices, or any
   install base where you cannot force every node to upgrade together.</li>
 <li><strong>A published plugin with many downstream users.</strong> A wake word or TTS plugin on PyPI
   gets installed against whatever core each user already runs. Breaking one generation
@@ -1698,10 +1706,11 @@ below.</p>
 <p>Use this when a symbol moved between packages or between modules inside the same
 package, and both the old and new location can be imported side by side without
 conflict. Try the new path first, fall back to the old one on <code>ImportError</code>.</p>
-<p><code>ovos-workshop</code> <code>5.0.0</code> (2025-06-07) moved <code>converse()</code> off <code>OVOSSkill</code> and into its own
+<p><code>ovos-workshop</code> <code>5.0.0</code> moved <code>converse()</code> off <code>OVOSSkill</code> and into its own
 base class, <code>ConversationalSkill</code>. Before <code>5.0.0</code>, a skill overrode <code>converse()</code> directly on
 <code>OVOSSkill</code>. From <code>5.0.0</code> on, the skill must subclass that base class or the override is
-silently never called by the pipeline (<code>ovos-workshop</code> <code>f725f5e</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/339" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #339">#339</a>):</p>
+silently never called by the pipeline (<code>ovos-workshop</code> <code>f725f5e</code>). See
+<a href="../migration-workshop-7/">Migrating to ovos-workshop 7.0.0</a>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">try</span><span class="p">:</span>
@@ -1716,22 +1725,27 @@ silently never called by the pipeline (<code>ovos-workshop</code> <code>f725f5e<
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="o">*</span><span class="n">_BASES</span><span class="p">):</span>
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>        <span class="c1"># only called when ConversationalSkill is present; harmless no-op otherwise</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>        <span class="c1"># never called before 5.0.0</span>
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>        <span class="k">return</span> <span class="kc">True</span>
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>        <span class="o">...</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="k">def</span> <span class="nf">can_answer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>        <span class="c1"># ovos-workshop 5.0.1 to 7.0.0 call this name</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">can_converse</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>        <span class="o">...</span>
 </span></code></pre></div>
-<p>The same pattern applies to the <code>ovos-utils</code> <code>0.1.0</code> gutting (released 2024-09-10; deletion commit <code>3a77617</code>, 2023-12-29),
-which deleted almost every helper that had accumulated in <code>ovos_utils</code> since the
+<p>The same pattern applies to <a href="https://github.com/OpenVoiceOS/ovos-utils"><code>ovos-utils</code></a> <code>0.1.0</code> (<code>3a77617</code>),
+which deleted many helpers that had accumulated in <code>ovos_utils</code> since the
 Mycroft era. For example <code>get_mycroft_bus</code>/<code>wait_for_reply</code> moved to
 <code>ovos_bus_client.util</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">try</span><span class="p">:</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="kn">from</span> <span class="nn">ovos_bus_client.util</span> <span class="kn">import</span> <span class="n">get_mycroft_bus</span><span class="p">,</span> <span class="n">wait_for_reply</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="c1"># pre-0.1.0 (before 2024-09-10): helpers still lived in ovos_utils</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="c1"># pre-0.1.0: helpers still lived in ovos_utils</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="kn">from</span> <span class="nn">ovos_utils.messagebus</span> <span class="kn">import</span> <span class="n">get_mycroft_bus</span><span class="p">,</span> <span class="n">wait_for_reply</span>
 </span></code></pre></div>
+<p>See <a href="../migration-ovos-utils-0-1/">Migrating to ovos-utils 0.1</a>.</p>
 <h3 id="b-version-gated-behavior">b. Version-gated behavior<a class="headerlink" href="#b-version-gated-behavior" title="Permanent link">&para;</a></h3>
 <p>Use this when the two generations cannot both exist as importable symbols at once, for
 example a renamed method on the same class, or a whole class that got deleted rather
@@ -1741,103 +1755,134 @@ than moved. Every OVOS package ships a <code>version.py</code> module with integ
 package that owns the break and branch on them. This needs no extra dependency and no
 string parsing.</p>
 <p><code>ConversationalSkill.can_answer</code> was renamed to <code>can_converse</code> in <code>ovos-workshop</code>
-<code>7.0.0</code> (<code>1fdd532</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/348" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #348">#348</a>), hours after the <code>can_answer</code> name shipped in <code>5.0.0</code> — both landed 2025-06-07.
-Define both names and delegate one to the other so callers on either generation find
-the method they expect:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.version</span> <span class="kn">import</span> <span class="n">VERSION_MAJOR</span> <span class="k">as</span> <span class="n">WORKSHOP_MAJOR</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">ConversationalSkill</span><span class="p">):</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>        <span class="k">return</span> <span class="kc">True</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="k">if</span> <span class="n">WORKSHOP_MAJOR</span> <span class="o">&lt;</span> <span class="mi">7</span><span class="p">:</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>        <span class="c1"># ovos-workshop 5.0.0-6.0.1 called this method can_answer</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>        <span class="k">def</span> <span class="nf">can_answer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">can_converse</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+<code>7.0.0</code> (<code>1fdd532</code>). The converse ping handler calls the new name from <code>7.0.1</code>, so
+releases <code>5.0.1</code> to <code>7.0.0</code> need <code>can_answer</code>. Define both names and delegate one to
+the other:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop</span> <span class="kn">import</span> <span class="n">version</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.converse</span> <span class="kn">import</span> <span class="n">ConversationalSkill</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">ConversationalSkill</span><span class="p">):</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>        <span class="k">return</span> <span class="kc">True</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>        <span class="o">...</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="k">if</span> <span class="p">(</span><span class="n">version</span><span class="o">.</span><span class="n">VERSION_MAJOR</span><span class="p">,</span> <span class="n">version</span><span class="o">.</span><span class="n">VERSION_MINOR</span><span class="p">,</span> <span class="n">version</span><span class="o">.</span><span class="n">VERSION_BUILD</span><span class="p">)</span> <span class="o">&lt;</span> <span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>        <span class="c1"># ovos-workshop 5.0.1 to 7.0.0 call this method can_answer</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>        <span class="k">def</span> <span class="nf">can_answer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">can_converse</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
 </span></code></pre></div>
-<p>For a break that landed inside a minor or build release, compare the tuple:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop</span> <span class="kn">import</span> <span class="n">version</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="k">if</span> <span class="p">(</span><span class="n">version</span><span class="o">.</span><span class="n">VERSION_MAJOR</span><span class="p">,</span> <span class="n">version</span><span class="o">.</span><span class="n">VERSION_MINOR</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="o">...</span>  <span class="c1"># post-break behavior</span>
-</span></code></pre></div>
-<p>The <code>CommonQuerySkill</code> removal is the sharper case: the class itself is gone in
-<code>ovos-workshop</code> as of <code>6382d0a</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/400" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #400">#400</a>, first shipped in <code>8.0.4a3</code>), so you cannot import
-it unconditionally even inside a <code>try</code>/<code>except</code> used only for typing. Prefer the
-modern <code>@common_query</code> decorator (<code>ovos_workshop.decorators.common_query</code>) when it
-exists, and only import the deprecated base class on cores old enough to still ship
-it:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">common_query</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">try</span><span class="p">:</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="kn">from</span> <span class="nn">ovos_workshop.skills.common_query_skill</span> <span class="kn">import</span> <span class="n">CommonQuerySkill</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">_HAS_LEGACY_CQS</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="c1"># dropped in ovos-workshop 6382d0a (2026-04-08), post-8.0.0 (first in 8.0.4a3)</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">CommonQuerySkill</span> <span class="o">=</span> <span class="n">OVOSSkill</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">_HAS_LEGACY_CQS</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="c1"># on modern cores the alias above is OVOSSkill; on cores that still ship it,</span>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="c1"># CommonQuerySkill extends OVOSSkill itself, so one base covers both</span>
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">CommonQuerySkill</span><span class="p">):</span>
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    <span class="nd">@common_query</span><span class="p">()</span>
-</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="k">def</span> <span class="nf">answer_common_query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterance</span><span class="p">,</span> <span class="n">lang</span><span class="p">):</span>
-</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>        <span class="c1"># modern cores dispatch through the decorator; on cores old enough to</span>
-</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>        <span class="c1"># still ship CommonQuerySkill, its own CQS_match_query_phrase/CQS_action</span>
-</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>        <span class="c1"># abstract methods must also be implemented for that path to fire</span>
-</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>        <span class="o">...</span>
+<p>Compare the whole tuple when a break lands in a minor or build release. A comparison of
+<code>VERSION_MAJOR</code> alone is enough only for a break at a major release.</p>
+<p>A deleted class does not always need a gate. The <code>CommonQuerySkill</code> class is not in
+<code>ovos-workshop</code> from <code>8.0.4a4</code> (<code>6382d0a</code>). The <code>@common_query</code> decorator
+(<code>ovos_workshop.decorators.common_query</code>) exists from <code>3.3.0</code>. A plain <code>OVOSSkill</code> with
+the decorator works on <code>3.3.0</code> and on every later release, so you need no shim. Declare
+<code>ovos-workshop&gt;=3.3.0</code>. The handler returns <code>(answer, confidence)</code> or <code>None</code>. The skill
+drops an answer with a confidence below <code>0.5</code>. See <a href="../common-query/">Common Query</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The removal of <code>CommonQuerySkill</code> is in prereleases. Stable <code>ovos-workshop</code> <code>8.0.0</code>
+ships the class.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">common_query</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="nd">@common_query</span><span class="p">()</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="k">def</span> <span class="nf">answer_common_query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterance</span><span class="p">,</span> <span class="n">lang</span><span class="p">):</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>        <span class="k">return</span> <span class="s2">&quot;The answer.&quot;</span><span class="p">,</span> <span class="mf">0.8</span>
 </span></code></pre></div>
 <h3 id="c-signature-both-ways-compat-for-plugin-authors">c. Signature both-ways compat for plugin authors<a class="headerlink" href="#c-signature-both-ways-compat-for-plugin-authors" title="Permanent link">&para;</a></h3>
 <p>Use this when a plugin template method's argument list changed. Give the parameter a
 default so the same method body satisfies both the old caller, which passes an
 argument, and the new caller, which calls with none.</p>
-<p><code>ovos-plugin-manager</code> <code>1.0.0</code> (<code>ce1c97b</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/314" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #314">#314</a>) changed the <code>HotWordEngine</code> contract:
-<code>found_wake_word(audio_data)</code> became <code>found_wake_word()</code>, with audio now fed
-separately through <code>update(chunk)</code>. Both <code>mycroft-classic-listener</code> (<code>19d9961</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/12" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #12">#12</a>,
-2026-01-09) and <code>ovos-simple-listener</code> (<code>34e2219</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/20" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #20">#20</a>, 2026-01-23) landed the
-caller-side change when they bumped to opm <code>2.0.0</code>, so a plugin still expecting one positional
-argument gets called with zero and raises <code>TypeError</code> on any updated listener:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.hotwords</span> <span class="kn">import</span> <span class="n">HotWordEngine</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">class</span> <span class="nc">MyWakeWordPlugin</span><span class="p">(</span><span class="n">HotWordEngine</span><span class="p">):</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="k">def</span> <span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>        <span class="c1"># opm 1.0.0+ callers feed audio here; older callers never call this,</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>        <span class="c1"># so buffer it yourself and fall back to accumulating in found_wake_word</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span> <span class="o">=</span> <span class="n">chunk</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="k">def</span> <span class="nf">found_wake_word</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>        <span class="c1"># opm 1.0.0+: called with no arguments, audio already fed via update()</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>        <span class="c1"># pre-1.0.0: called with the raw audio chunk directly</span>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>        <span class="n">chunk</span> <span class="o">=</span> <span class="n">audio_data</span> <span class="k">if</span> <span class="n">audio_data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_detect</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+<p><code>ovos-plugin-manager</code> <code>1.0.0</code> (<code>ce1c97b</code>) changed the <code>HotWordEngine</code> contract:
+<code>found_wake_word(frame_data)</code> became <code>found_wake_word()</code>, and the audio goes in through
+<code>update(chunk)</code>. <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a>
+changed its call in <code>0.4.1</code> (<code>b2322ee</code>).
+<a href="https://github.com/OpenVoiceOS/mycroft-classic-listener"><code>mycroft-classic-listener</code></a>
+(<code>19d9961</code>) and <a href="https://github.com/OpenVoiceOS/ovos-simple-listener"><code>ovos-simple-listener</code></a>
+(<code>34e2219</code>) changed their wake word call when they raised the floor to
+<code>ovos-plugin-manager&gt;=2.1.1</code>. A plugin that expects one positional argument gets zero
+arguments from these calls and raises <code>TypeError</code>. See
+<a href="../migration-opm-2/">Migrating Wake-word Plugins to the Split HotWordEngine Contract</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>mycroft-classic-listener</code> change is in prereleases. Stable
+<code>mycroft-classic-listener</code> <code>0.1.0</code> passes the audio buffer.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.hotwords</span> <span class="kn">import</span> <span class="n">HotWordEngine</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="k">class</span> <span class="nc">MyWakeWordPlugin</span><span class="p">(</span><span class="n">HotWordEngine</span><span class="p">):</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">()</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="k">def</span> <span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>        <span class="c1"># keep the last 3 seconds of 16 kHz, 16-bit mono audio</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>        <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span><span class="p">[:</span><span class="o">-</span><span class="mi">96000</span><span class="p">]</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="k">def</span> <span class="nf">found_wake_word</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>        <span class="c1"># with no argument, use the audio that came through update()</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>        <span class="c1"># older listeners pass one chunk or their own audio buffer</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>        <span class="c1"># use the longer of that audio and the audio from update()</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>        <span class="n">audio</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span><span class="p">)</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>        <span class="k">if</span> <span class="n">audio_data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">audio_data</span><span class="p">)</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">audio</span><span class="p">):</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>            <span class="n">audio</span> <span class="o">=</span> <span class="n">audio_data</span>
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>        <span class="n">detected</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_detect</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>  <span class="c1"># your model</span>
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>        <span class="k">if</span> <span class="n">detected</span><span class="p">:</span>
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>        <span class="k">return</span> <span class="n">detected</span>
+</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>
+</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>    <span class="k">def</span> <span class="nf">reset</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_buffer</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
 </span></code></pre></div>
 <h3 id="d-configdata-both-ways-compat">d. Config/data both-ways compat<a class="headerlink" href="#d-configdata-both-ways-compat" title="Permanent link">&para;</a></h3>
 <p>Use this when a config key or data-file schema was renamed and you cannot control
 whether every consumer on your fleet has upgraded yet. Read (or accept) both the old
 and the new key, preferring the new one.</p>
-<p>Persona files are the shipped example: solver-style handler lists used the key
-<code>"solvers"</code>. Newer configs use <code>"handlers"</code>, and <code>ovos-persona</code> accepts both so a
-persona JSON shared across a mixed fleet keeps working during migration (see
+<p><a href="../personas/">Persona files</a> are the shipped example: solver-style handler lists use the key
+<code>"solvers"</code>. <a href="https://github.com/OpenVoiceOS/ovos-persona"><code>ovos-persona</code></a> also reads
+<code>"handlers"</code>, so one persona JSON can carry both keys and work across a mixed fleet during
+migration (see
 <a href="../agent-plugin-walkthroughs/#migrating-a-solver-plugin-to-an-agent-engine">Agent Plugin Walkthroughs and Migration</a>):</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;MixedPersona&quot;</span><span class="p">,</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;my-new-chat-engine&quot;</span><span class="p">],</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="nt">&quot;solvers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-solver-failure-plugin&quot;</span><span class="p">]</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="p">}</span>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>handlers</code> key is in <code>ovos-persona</code> prereleases from <code>0.8.0a1</code>. Stable
+<code>ovos-persona</code> <code>0.7.1</code> reads only <code>solvers</code>.</p>
+</div>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;MixedPersona&quot;</span><span class="p">,</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;my-new-chat-engine&quot;</span><span class="p">],</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="nt">&quot;solvers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-solver-failure-plugin&quot;</span><span class="p">]</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>If you write code that loads persona files yourself instead of relying on
-<code>ovos-persona</code> to do it, read both keys and merge them, new key first:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">handlers</span> <span class="o">=</span> <span class="n">persona_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;handlers&quot;</span><span class="p">,</span> <span class="p">[])</span> <span class="o">+</span> <span class="n">persona_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;solvers&quot;</span><span class="p">,</span> <span class="p">[])</span>
+<p><code>ovos-persona</code> does not merge the two keys. When <code>handlers</code> is not empty, it ignores
+<code>solvers</code>. In the example, a release that reads <code>handlers</code> loads only
+<code>my-new-chat-engine</code>. A release that does not read <code>handlers</code> loads only the plugin in
+<code>solvers</code>. Put each fallback that the first release needs into <code>handlers</code>.</p>
+<p>If you write code that loads persona files yourself, use the same order:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">handlers</span> <span class="o">=</span> <span class="n">persona_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;handlers&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">persona_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;solvers&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
 </span></code></pre></div>
-<p>The OCP-to-<code>ovos-media</code> config split is the same pattern at the deployer-config level.
-<code>ovos-media</code> <code>89a50c0</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/19" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #19">#19</a>, 2024-03-29) renamed the config root key <code>OCP</code> to <code>media</code>
-and flipped the MPRIS toggle's polarity (<code>disable_mpris</code>, on by default, became
-<code>enable_mpris</code>, on unless set to <code>false</code>). Reading both root keys keeps a shared <code>mycroft.conf</code>
-working across mixed-version devices:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">media_cfg</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;media&quot;</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;OCP&quot;</span><span class="p">,</span> <span class="p">{}))</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">enable_mpris</span> <span class="o">=</span> <span class="n">media_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;enable_mpris&quot;</span><span class="p">,</span> <span class="ow">not</span> <span class="n">media_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;disable_mpris&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+<p>The OCP-to-<a href="../ovos-media/"><code>ovos-media</code></a> config split is the same pattern at the deployer-config level.
+<a href="https://github.com/OpenVoiceOS/ovos-media"><code>ovos-media</code></a> <code>89a50c0</code> renamed the config root key <code>OCP</code> to <code>media</code>.
+It also replaced <code>disable_mpris</code> with <code>enable_mpris</code>, which has the opposite polarity.
+From <code>ovos-media</code> <code>2.4.0a2</code>, MPRIS is on unless <code>enable_mpris</code> is <code>false</code>. From
+<code>0.0.1a20</code> to <code>2.4.0a1</code>, <code>ovos-media</code> starts MPRIS only when <code>enable_mpris</code> is <code>true</code>, so
+set the key on a mixed fleet. See <a href="../migration-ocp-to-media/">Migrating from OCP to ovos-media</a>.
+Reading both root keys keeps a shared <code>mycroft.conf</code> working across mixed-version devices:</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Every <code>ovos-media</code> release is a prerelease. No stable release of <code>ovos-media</code> exists.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">media_cfg</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;media&quot;</span><span class="p">,</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;OCP&quot;</span><span class="p">,</span> <span class="p">{}))</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">enable_mpris</span> <span class="o">=</span> <span class="n">media_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;enable_mpris&quot;</span><span class="p">,</span> <span class="ow">not</span> <span class="n">media_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;disable_mpris&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
 </span></code></pre></div>
 <h2 id="dependency-floor-discipline">Dependency-floor discipline<a class="headerlink" href="#dependency-floor-discipline" title="Permanent link">&para;</a></h2>
 <p>Every technique above adds branches you must test and maintain. Before reaching for
@@ -1847,48 +1892,57 @@ break</a>): active, then deprecated
 but functional with a warning, then dropped. If the break you are worried about is
 still in its deprecated-but-functional phase, you often do not need a shim at all,
 just a floor that excludes the versions before the replacement existed:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">[project]</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="s2">&quot;ovos-workshop&gt;=5.0.0&quot;</span><span class="p">,</span><span class="w">   </span><span class="c1"># ConversationalSkill base class required, no pre-5.0 shim</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="s2">&quot;ovos-plugin-manager&gt;=1.0.0&quot;</span><span class="p">,</span><span class="w">  </span><span class="c1"># found_wake_word() no-arg contract only</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="p">]</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[project]</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="s2">&quot;ovos-workshop&gt;=7.0.1&quot;</span><span class="p">,</span><span class="w">   </span><span class="c1"># ConversationalSkill with can_converse, no shim</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="s2">&quot;ovos-plugin-manager&gt;=1.0.0&quot;</span><span class="p">,</span><span class="w">  </span><span class="c1"># found_wake_word() no-arg contract only</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="p">]</span>
 </span></code></pre></div>
 <p>Shim when your users genuinely span both sides of a drop you cannot control (a distro
 snapshot, a fleet you do not own). Pin a floor when you control your own install
 target and would rather drop old-version support than carry branches forever. A floor
-is also the only honest choice once a technique above stops being possible, for
-example after <code>CommonQuerySkill</code> is fully removed and there is no import to fall back
-to.</p>
+is also the only choice when no technique above can work. One example is code that needs
+a feature that older releases do not have and that has no substitute.</p>
 <h2 id="testing-across-versions">Testing across versions<a class="headerlink" href="#testing-across-versions" title="Permanent link">&para;</a></h2>
 <p>Test every branch you ship, not just the current one. A compat shim with no test for
 its old-version branch is dead code with a false sense of safety.</p>
 <p>The manual's <a href="../release-channels/#choosing-a-release-channel">constraints files</a>
-pattern gives you a ready-made two-version CI matrix. Install against the <code>testing</code>
-channel for the current behavior and against a pinned older constraints snapshot (or
-an explicit old-version pin) for the legacy branch:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># .github/workflows/test-compat.yml</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Compat matrix</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">push</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pull_request</span><span class="p p-Indicator">]</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="nt">jobs</span><span class="p">:</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">  </span><span class="nt">test</span><span class="p">:</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="nt">strategy</span><span class="p">:</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">      </span><span class="nt">matrix</span><span class="p">:</span>
-</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">        </span><span class="nt">include</span><span class="p">:</span>
-</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">current</span>
-</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="w">            </span><span class="nt">constraints</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-testing.txt</span>
-</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">legacy</span>
-</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="w">            </span><span class="nt">constraints</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt</span>
-</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
-</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
-</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
-</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/setup-python@v5</span>
-</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a><span class="w">        </span><span class="nt">with</span><span class="p">:</span>
-</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a><span class="w">          </span><span class="nt">python-version</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;3.11&quot;</span>
-</span><span id="__span-10-19"><a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Install (${{ matrix.name }})</span>
-</span><span id="__span-10-20"><a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">uv pip install &quot;.[test]&quot; -c &quot;${{ matrix.constraints }}&quot;</span>
-</span><span id="__span-10-21"><a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Run tests</span>
-</span><span id="__span-10-22"><a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pytest test/</span>
+pattern gives you a ready-made CI matrix, with one cell for each release channel. The
+files come from <a href="https://github.com/OpenVoiceOS/ovos-releases"><code>ovos-releases</code></a>. Install
+against the <code>alpha</code> constraints, with prereleases allowed, for the newest releases.
+Install against <code>testing</code> and <code>stable</code> for older releases. These two files cap some
+packages, for example <code>ovos-workshop</code>. Remove a cell when its cap is below a floor that
+your package declares.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># .github/workflows/test-compat.yml</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Compat matrix</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">push</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pull_request</span><span class="p p-Indicator">]</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="nt">jobs</span><span class="p">:</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">  </span><span class="nt">test</span><span class="p">:</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">    </span><span class="nt">strategy</span><span class="p">:</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">      </span><span class="nt">matrix</span><span class="p">:</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">        </span><span class="nt">include</span><span class="p">:</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">alpha</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">            </span><span class="nt">constraints</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-alpha.txt</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="w">            </span><span class="nt">flags</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">--prerelease=allow</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">testing</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="w">            </span><span class="nt">constraints</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-testing.txt</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">stable</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="w">            </span><span class="nt">constraints</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt</span>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a><span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">astral-sh/setup-uv@v6</span>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a><span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a><span class="w">          </span><span class="nt">python-version</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;3.11&quot;</span>
+</span><span id="__span-9-22"><a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a><span class="w">          </span><span class="nt">activate-environment</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-9-23"><a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Install (${{ matrix.name }})</span>
+</span><span id="__span-9-24"><a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">uv pip install &quot;.[test]&quot; ${{ matrix.flags }} -c &quot;${{ matrix.constraints }}&quot;</span>
+</span><span id="__span-9-25"><a id="__codelineno-9-25" name="__codelineno-9-25" href="#__codelineno-9-25"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Run tests</span>
+</span><span id="__span-9-26"><a id="__codelineno-9-26" name="__codelineno-9-26" href="#__codelineno-9-26"></a><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pytest test/</span>
 </span></code></pre></div>
+<p>A channel cell tests only the releases that the channel resolves to. To test the branch
+for one old release, install that release with an explicit pin, for example
+<code>ovos-workshop==7.0.0</code>.</p>
 <p>Write one test per branch of every compat shim: one that asserts the new-path
 behavior when the modern symbol is importable, and one that asserts the fallback
 fires correctly when it is patched out or the modern symbol is absent. A shim that
@@ -1897,16 +1951,21 @@ support it claims to offer.</p>
 <h2 id="when-not-to-do-this">When NOT to do this<a class="headerlink" href="#when-not-to-do-this" title="Permanent link">&para;</a></h2>
 <p>Some breaks are not shimmable, and trying anyway produces code that looks safe and
 is not.</p>
-<p><strong>Wire behavior scheduled for removal.</strong> The <code>ovos-bus-client</code> legacy-topic namespace
-bridge (<code>modernize</code>/<code>emit_legacy</code>, both default ON from <code>e25ab12</code>, 2026-06-25) is
-scheduled for deletion by the open kill-switch
-<a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/272">ovos-bus-client#272</a>. After
-it merges, <code>MessageBusClient</code> speaks OVOS-MSG-1 spec topics only. Setting <code>emit_legacy</code>, <code>modernize</code> or
-<code>intent_reemit_blanket</code> to true in the environment or in the <code>websocket</code> config then raises
-<code>RuntimeError</code>.</p>
+<p><strong>Wire behavior scheduled for removal.</strong> The
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a> legacy-topic namespace
+bridge (<code>modernize</code>/<code>emit_legacy</code>, both default ON from <code>e25ab12</code>) is scheduled for
+deletion. <strong>Upcoming</strong>: after the deletion, <code>MessageBusClient</code> speaks OVOS-MSG-1 spec
+topics only. Setting <code>emit_legacy</code> or <code>modernize</code> to true in the environment or in the
+<code>websocket</code> config then raises <code>RuntimeError</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The bridge is in <code>ovos-bus-client</code> prereleases. Stable <code>ovos-bus-client</code> <code>1.5.0</code> has no
+bridge.</p>
+</div>
 <p>The bridge re-dispatches incoming messages on the <strong>receive</strong> side, and since bus-client
 2.8.3a1 a canonical emit of any mapped topic also puts a real, marked legacy twin frame on the
-wire by default (opt out with <code>OVOS_BUS_WIRE_LEGACY_TWINS</code> or <code>websocket.wire_legacy_twins</code>).
+wire by default. From 2.8.4a1 you can opt out: set <code>OVOS_BUS_WIRE_LEGACY_TWINS</code> or
+<code>websocket.wire_legacy_twins</code> to <code>false</code>.
 One canonical <code>emit()</code> is therefore <strong>two</strong> websocket messages on current defaults. See <a href="../bus-namespace-migration/">Bus
 Namespace Migration</a> and size bus traffic accordingly.</p>
 <p>There will be no client-side shim for this: migrate remote clients and
@@ -1915,11 +1974,10 @@ not write new code that shims legacy topic names. See <a href="../migration-bus-
 legacy-topic dual-emit and its removal</a>
 for the full migration path.</p>
 <p><strong>Pre-fork mycroft-core.</strong> The <code>MycroftSkill</code> compat metaclass that let classic
-Mycroft skills load under OVOS was removed in <code>ovos-workshop</code> <code>2d684a1</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/235" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #235">#235</a>,
-2024-10-15). There is no import-fallback or version gate that restores it, because the
-whole loading and initialization model changed, and it is not only a symbol location. If you are
-still carrying a skill written against <code>mycroft-core</code>, that is a port, not a compat
-shim. Follow <a href="../migrating-from-mycroft/">Migrating From Mycroft</a> instead.</p>
+Mycroft skills load under OVOS was removed in <code>ovos-workshop</code> <code>2d684a1</code>. There is no
+import-fallback or version gate that restores it, because the whole loading and
+initialization model changed, and it is not only a symbol location. If you are still
+carrying a skill written against <code>mycroft-core</code>, that is a port, not a compat shim. Follow <a href="../migrating-from-mycroft/">Migrating From Mycroft</a> instead.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../skill-best-practices/">Skill Design Best Practices</a>
 <strong>Related:</strong> <a href="../migrating-from-mycroft/">Migrating from Mycroft</a> · <a href="../skill-json/">Skill Metadata File</a> · <a href="../skill-runtime-requirements/">Runtime Requirements in OVOS</a> · <a href="../maturity/">Maturity Scale</a></p>

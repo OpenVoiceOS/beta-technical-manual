@@ -1589,6 +1589,14 @@
 
 
 <h1 id="openvoiceos-home-screen">OpenVoiceOS Home Screen<a class="headerlink" href="#openvoiceos-home-screen" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the resting screen, the homescreen manager and its bus messages, gui.idle_display_skill and the resting_screen_handler decorator.
+source: OpenVoiceOS/ovos-gui:ovos_gui/namespace.py, OpenVoiceOS/ovos-gui:ovos_gui/service.py, OpenVoiceOS/ovos-legacy-mycroft-gui-plugin:ovos_legacy_mycroft_gui/homescreen.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/idle_display_skill.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gui-adapters.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>The home screen (or "resting screen") is what a device with a display shows when it sits
@@ -1604,16 +1612,76 @@ backend rather than a skill. See the <a href="../glossary/">Glossary</a> for ter
 stable release contains the replacement.</p>
 </div>
 <p>The home screen is what a device with a display shows when it is idle: clock, date, weather,
-widgets, and so on. It is an ordinary <strong>skill</strong> that registers a <em>resting screen</em>. When the
-<a href="../gui-service/">GUI</a> namespace stack is empty, the configured homescreen skill is asked to
-display its idle page.</p>
+widgets, and so on. It is an ordinary <strong>skill</strong> that registers a <em>resting screen</em>.</p>
+<p>On <code>ovos-gui</code> 1.3.x, the configured homescreen skill is asked to display its idle page when it
+registers. It is also asked when a <code>homescreen.manager.show_active</code> message arrives, for example from
+a back action on the <a href="../gui-service/">GUI</a>. Its namespace then stays in the namespace stack. Thus its
+page shows again when the namespaces above it are removed.</p>
 <p>On the legacy stack (<code>ovos-gui</code> 1.3.x), <code>ovos-gui</code> tracks the configured homescreen via its
 <code>HomescreenManager</code> (<code>ovos_gui/homescreen.py</code>). The GUI-1 rework removes that file, and the
-legacy adapter plugin has its own <code>HomescreenManager</code>. The manager of <code>ovos-gui</code> 1.3.x only handles
+legacy adapter plugin has its own <code>HomescreenManager</code>, a data broker (see
+<a href="#configuration">Configuration</a>).</p>
+<p>The manager of <code>ovos-gui</code> 1.3.x only handles
 <strong>skill selection and lifecycle</strong>: which homescreen skill is active, registering or removing candidate
 homescreens, and asking the active one to display itself (<code>homescreen.manager.*</code> messages). It
 does <strong>not</strong> push clock, weather, or widget data over the bus. A homescreen skill fetches or
 computes whatever data it wants to show on its own.</p>
+<table>
+<thead>
+<tr>
+<th>Message (<code>ovos-gui</code> 1.3.x)</th>
+<th>Payload</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>homescreen.manager.add</code></td>
+<td><code>id</code></td>
+<td>A skill registers as a candidate. The configured one is asked to display</td>
+</tr>
+<tr>
+<td><code>homescreen.manager.remove</code></td>
+<td><code>id</code></td>
+<td>Removes a candidate</td>
+</tr>
+<tr>
+<td><code>homescreen.manager.list</code></td>
+<td>none</td>
+<td>The response has <code>homescreens</code></td>
+</tr>
+<tr>
+<td><code>homescreen.manager.get_active</code></td>
+<td>none</td>
+<td>The response has <code>homescreen</code>, the configured ID if that skill is registered</td>
+</tr>
+<tr>
+<td><code>homescreen.manager.set_active</code></td>
+<td><code>id</code></td>
+<td>Writes <code>gui.idle_display_skill</code> to the configuration</td>
+</tr>
+<tr>
+<td><code>homescreen.manager.disable_active</code></td>
+<td>none</td>
+<td>Sets <code>gui.idle_display_skill</code> to <code>null</code></td>
+</tr>
+<tr>
+<td><code>homescreen.manager.show_active</code></td>
+<td>none</td>
+<td>Asks the active homescreen to display</td>
+</tr>
+<tr>
+<td><code>homescreen.manager.activate.display</code></td>
+<td><code>homescreen_id</code></td>
+<td>The manager sends it. The skill with that ID displays its page</td>
+</tr>
+<tr>
+<td><code>homescreen.manager.reload.list</code></td>
+<td>none</td>
+<td>Skills register again</td>
+</tr>
+</tbody>
+</table>
 <h2 id="end-to-end-resting-screen-flow">End-to-end resting-screen flow<a class="headerlink" href="#end-to-end-resting-screen-flow" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>sequenceDiagram
     participant Skill as Homescreen skill
@@ -1622,21 +1690,31 @@ computes whatever data it wants to show on its own.</p>
 
     Skill-&gt;&gt;GUI: register as candidate homescreen
     Note over GUI: precondition: skill_id must match the configured idle_display_skill,&lt;br/&gt;otherwise it is registered but never asked to display
-    Note over GUI: namespace stack becomes empty (no active skill display)
-    GUI-&gt;&gt;Skill: ask configured idle_display_skill to display itself
+    Note over GUI: the skill registers, or homescreen.manager.show_active arrives (back action)
+    GUI-&gt;&gt;Skill: homescreen.manager.activate.display (homescreen_id)
     Skill-&gt;&gt;Skill: @resting_screen_handler builds page data
     Skill-&gt;&gt;GUI: gui.show_page (idle page + session data)
     GUI-&gt;&gt;Shell: forward page + data over the GUI protocol
     Shell-&gt;&gt;Shell: render idle/resting page (clock, weather, widgets)</code></pre>
-<p><em>Diagram: the homescreen skill registers with the HomescreenManager in ovos-gui, which shows the resting screen when no other page is active and returns to it when a skill releases the display.</em></p>
+<p><em>Diagram: the homescreen skill registers with the HomescreenManager in ovos-gui, which asks the configured skill to display its idle page. That page stays under the other namespaces and shows again when they are removed.</em></p>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p>Select a homescreen skill in <code>mycroft.conf</code> (or via <a href="../ovos-shell/">ovos-shell</a>):</p>
+<p>Select a homescreen skill in <code>mycroft.conf</code>, or send <code>homescreen.manager.set_active</code> to
+<code>ovos-gui</code> 1.3.x. The <a href="../config-reference/#8-gui">Configuration Reference</a> lists the <code>gui</code> keys.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;gui&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;idle_display_skill&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-homescreen.openvoiceos&quot;</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">}</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-gui</code> 1.6.0a1 and later have no <code>HomescreenManager</code>, do not load GUI extensions and do not
+read <code>gui.idle_display_skill</code>. Neither <code>ovos-gui</code> nor the adapter
+<code>ovos-legacy-mycroft-gui-plugin</code> handles the <code>homescreen.manager.*</code> messages. Thus a
+<code>@resting_screen_handler</code> method or an <code>IdleDisplaySkill</code> is not called. When the namespace stack
+of a session empties, <code>ovos-gui</code> calls <code>on_idle</code> on each <a href="../gui-adapters/">GUI adapter</a>. The
+adapter decides what the resting display shows.</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The <code>homescreen.data.*</code> / <code>homescreen.widget.*</code> messages below belong to
@@ -1683,7 +1761,7 @@ does not carry it.</p>
 </tr>
 <tr>
 <td><code>homescreen.data.examples</code></td>
-<td>on example registration, on <code>detach_skill</code>, and every <strong>900 s</strong> to rotate the list</td>
+<td>on example registration, on <code>detach_skill</code> of a skill that has examples and no app, and every <strong>900 s</strong> to rotate the list</td>
 <td><code>skill_examples</code>, <code>skill_info_enabled</code>, <code>skill_info_prefix</code></td>
 </tr>
 <tr>
@@ -1693,6 +1771,14 @@ does not carry it.</p>
 </tr>
 </tbody>
 </table>
+<p>The plugin reads three optional keys for the examples from a <code>homescreen</code> section of
+<code>mycroft.conf</code>. The default file does not have this section:</p>
+<ul>
+<li><code>examples_enabled</code> (default <code>true</code>). The value of <code>skill_info_enabled</code> is <code>true</code> when this key
+  is on and there is at least one example.</li>
+<li><code>examples_prefix</code> (default <code>false</code>) sets <code>skill_info_prefix</code>.</li>
+<li><code>randomize_examples</code> (default <code>true</code>) shuffles the list.</li>
+</ul>
 <h3 id="homescreenwidget"><code>homescreen.widget.*</code><a class="headerlink" href="#homescreenwidget" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1716,6 +1802,9 @@ does not carry it.</p>
 </tr>
 </tbody>
 </table>
+<p>The timer and alarm payloads are <code>count</code> plus the fields of the source <code>widget</code> object. The media
+payload is <code>enabled</code>, <code>widget</code> and <code>state</code> (<code>playing</code>, <code>paused</code> or <code>stopped</code>). The <code>widget</code> field
+holds the track info. It is empty after a player state change.</p>
 <h3 id="consumed-registration-lifecycle-events">Consumed registration / lifecycle events<a class="headerlink" href="#consumed-registration-lifecycle-events" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1735,7 +1824,7 @@ does not carry it.</p>
 </tr>
 <tr>
 <td><code>detach_skill</code></td>
-<td>Remove the skill from apps + examples, re-emit the affected messages</td>
+<td>Remove the skill from apps and examples. Re-emit <code>homescreen.data.apps</code> if the skill had an app, else <code>homescreen.data.examples</code> if it had examples</td>
 </tr>
 <tr>
 <td><code>mycroft.ready</code></td>
@@ -1743,19 +1832,25 @@ does not carry it.</p>
 </tr>
 </tbody>
 </table>
+<p>At start, the manager sends <code>homescreen.metadata.get</code>. Skills then send their examples and apps
+again.</p>
 </div>
 <h2 id="resting-faces">Resting Faces<a class="headerlink" href="#resting-faces" title="Permanent link">&para;</a></h2>
 <div class="admonition warning">
 <p class="admonition-title">The resting screen belongs to the render backend</p>
 <p>Per OVOS-GUI-1 §6.9, the home/resting screen is a <strong>render-backend concern, not a skill
 concern</strong>. Applications must not register a home or resting screen. The skill-side API
-below (<code>@resting_screen_handler</code>, <code>homescreen_app</code>, and the <code>IdleDisplaySkill</code> base class)
-works in <code>ovos-workshop</code> and carries no deprecation warning, but GUI-1 gives the resting
-display to the <a href="../gui-adapters/">GUI plugin / render backend</a>. It is documented here for
+below (<a href="../decorators/"><code>@resting_screen_handler</code> and <code>@homescreen_app</code></a>, and the
+<a href="../skill-classes/"><code>IdleDisplaySkill</code> base class</a>) works in
+<a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> and carries no deprecation
+warning, but GUI-1 gives the resting display to the
+<a href="../gui-adapters/">GUI plugin / render backend</a>. It is documented here for
 skills that use it. Do not build a new skill against it.</p>
 </div>
 <p>The resting face API lets skill authors extend their skills with customized idle screens.
 These screens display when there is no activity on the screen.</p>
+<p>A skill can have only one <code>@resting_screen_handler</code>. If it has more, only one is registered. To use
+the screen, set <code>gui.idle_display_skill</code> to the skill ID of that skill.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span> <span class="nn">requests</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
@@ -1832,9 +1927,15 @@ These screens display when there is no activity on the screen.</p>
 </span><span id="__span-2-51"><a id="__codelineno-2-51" name="__codelineno-2-51" href="#__codelineno-2-51"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">is_active</span> <span class="o">=</span> <span class="kc">False</span>
 </span><span id="__span-2-52"><a id="__codelineno-2-52" name="__codelineno-2-52" href="#__codelineno-2-52"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">cancel_all_repeating_events</span><span class="p">()</span>
 </span></code></pre></div>
+<p><strong>Source:</strong> <a href="https://github.com/OpenVoiceOS/ovos-gui">ovos-gui</a> ·
+<a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin">ovos-legacy-mycroft-gui-plugin</a> ·
+<a href="https://github.com/OpenVoiceOS/ovos-shell">ovos-shell</a> ·
+<a href="https://github.com/OpenVoiceOS/ovos-skill-homescreen">ovos-skill-homescreen</a> (the default
+homescreen skill. The repository is <a href="../deprecated-repos/">archived</a>) ·
+<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1</a></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../gui-adapters/">GUI Adapters</a>
-<strong>Related:</strong> <a href="../qt5-gui/">Qt5 GUI</a> · <a href="../ovos-shell/">OVOS Shell</a> · <a href="../skill-gui/">GUI Support (legacy, skills)</a></p>
+<strong>Related:</strong> <a href="../qt5-gui/">Qt5 GUI</a> · <a href="../ovos-shell/">OVOS Shell</a> · <a href="../skill-gui/">GUI Support (legacy, skills)</a> · <a href="../bus-events/">Bus Events</a></p>
 
 
 

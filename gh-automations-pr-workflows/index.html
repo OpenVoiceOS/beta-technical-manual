@@ -1687,7 +1687,7 @@
 <h1 id="reusable-workflow-reference-pr-workflows">Reusable Workflow Reference: PR Workflows<a class="headerlink" href="#reusable-workflow-reference-pr-workflows" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: index of the reusable PR workflows
-source: OpenVoiceOS/gh-automations:.github/workflows/build-tests.yml, OpenVoiceOS/gh-automations:.github/workflows/channel-compat.yml, OpenVoiceOS/gh-automations:.github/workflows/python-support.yml
+source: OpenVoiceOS/gh-automations:.github/workflows/build-tests.yml, OpenVoiceOS/gh-automations:.github/workflows/channel-compat.yml, OpenVoiceOS/gh-automations:.github/workflows/python-support.yml, OpenVoiceOS/gh-automations:.github/workflows/opm-check.yml, OpenVoiceOS/gh-automations:.github/workflows/license-check.yml, OpenVoiceOS/gh-automations:.github/workflows/repo-health.yml, OpenVoiceOS/gh-automations:.github/workflows/skill-check.yml, OpenVoiceOS/gh-automations:.github/workflows/locale-check.yml, OpenVoiceOS/gh-automations:.github/workflows/spec-lint.yml, OpenVoiceOS/gh-automations:.github/workflows/ovoscope.yml, OpenVoiceOS/gh-automations:.github/workflows/intent-case-tests.yml, OpenVoiceOS/gh-automations:.github/workflows/tts-intelligibility.yml, OpenVoiceOS/gh-automations:.github/workflows/golden-utterances.yml, OpenVoiceOS/gh-automations:.github/workflows/locale-lint.yml
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-pr-workflows.md
 see: gh-automations-overview.md
@@ -1695,22 +1695,24 @@ see: gh-automations-overview.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>An index of the shared workflows that check a pull request: build/install/test matrices, plugin (OPM) detection, license and repo-health checks, ovoscope skill tests, and the language-specific skill, locale, spec, intent-case, and TTS-intelligibility checks. Most post a section to the shared OVOS PR Checks comment (see the <a href="../gh-automations-pr-comment-scripts/#pr-checks-comment-pattern">PR Checks Comment Pattern</a>). For version-bump and release workflows, see <a href="../gh-automations-release-workflows/">Release Workflows</a>. For lint, coverage, security scans, and notifications, see <a href="../gh-automations-quality-workflows/">Quality Workflows</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
+<p>An index of the shared workflows that check a pull request. They cover build/install/test matrices, plugin (OPM) detection, licenses, and repository health. They run <a href="../testing-your-skill/">skill tests</a> with <a href="../ovoscope-overview/">ovoscope</a>, including golden-utterance runs. They also check skills, the locale build, locale lint, <a href="../spec-tooling/">specs</a>, intent cases, and TTS intelligibility. Most post a section to the shared OVOS PR Checks comment (see the <a href="../gh-automations-pr-comment-scripts/#pr-checks-comment-pattern">PR Checks Comment Pattern</a>). For version-bump and release workflows, see <a href="../gh-automations-release-workflows/">Release Workflows</a>. For lint, coverage, security scans, and notifications, see <a href="../gh-automations-quality-workflows/">Quality Workflows</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
 </div>
-<p>All reusable workflows are in <code>.github/workflows/</code> and are called via:</p>
+<p>All reusable workflows are in <code>.github/workflows/</code> of <a href="https://github.com/OpenVoiceOS/gh-automations">OpenVoiceOS/gh-automations</a> and are called via:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/&lt;name&gt;.yml@dev</span>
 </span></code></pre></div>
 <blockquote>
 <p><strong>Ref:</strong> Always use <code>@dev</code>.</p>
 </blockquote>
-<p>The individual workflows are listed once, in the
-<a href="../gh-automations-workflows/">Workflow Reference index</a>. The pull request ones are
-specified in detail on four topic pages:</p>
+<p>The <a href="../gh-automations-workflows/">Workflow Reference index</a> gives the purpose of each
+workflow that this manual documents, and the page that documents it. The gh-automations
+repository documents <a href="https://github.com/OpenVoiceOS/gh-automations/blob/dev/docs/workflow-reference.md#home-assistant-e2eyml"><code>home-assistant-e2e.yml</code></a>,
+which tests an integration against a real Home Assistant. Four topic pages specify the
+checks that this page indexes:</p>
 <ul>
 <li><a href="../gh-automations-build-checks/">Build Checks</a>: <code>build-tests.yml</code>, <code>channel-compat.yml</code>, and the deprecated <code>python-support.yml</code>.</li>
 <li><a href="../gh-automations-plugin-repo-checks/">Plugin, License, and Repo Checks</a>: <code>opm-check.yml</code>, <code>license-check.yml</code>, <code>repo-health.yml</code>.</li>
 <li><a href="../gh-automations-repo-skill-checks/">Skill and Locale Checks</a>: <code>skill-check.yml</code>, <code>locale-check.yml</code>, <code>spec-lint.yml</code>.</li>
-<li><a href="../gh-automations-skill-test-workflows/">Skill Test Workflows</a>: <code>ovoscope.yml</code>, <code>intent-case-tests.yml</code>, <code>tts-intelligibility.yml</code>.</li>
+<li><a href="../gh-automations-skill-test-workflows/">Skill Test Workflows</a>: <code>ovoscope.yml</code>, <code>intent-case-tests.yml</code>, <code>tts-intelligibility.yml</code>, <code>golden-utterances.yml</code>, <code>locale-lint.yml</code>.</li>
 </ul>
 <hr />
 <p><strong>Read next:</strong> <a href="../gh-automations-build-checks/">Build Checks</a>

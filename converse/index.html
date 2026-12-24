@@ -1750,6 +1750,14 @@
 
 
 <h1 id="converse">Converse<a class="headerlink" href="#converse" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the skill-side converse API (ConversationalSkill, conversational_intent, the active skill list)
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/converse_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: converse-pipeline.md
+-->
+
 <div class="admonition info">
 <p class="admonition-title">Which page do you want?</p>
 <p>Read on for the skill-side <code>converse()</code> API. <a href="../converse-pipeline/">Converse Pipeline</a>
@@ -1761,11 +1769,11 @@ the same handler? You don't need <code>converse()</code> at all — use <code>as
 </div>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Normally a skill answers one request and then forgets about you. "Converse" lets a skill stay in the conversation for a little while after it has spoken, so it can catch a quick follow-up like "yes", "no", "thanks", or "the red one" that only makes sense as a reply. This is the difference between a one-off answer and a short back-and-forth chat. See <a href="../converse-pipeline/">Converse Pipeline</a> for how this feature is implemented as a pipeline plugin inside <code>ovos-core</code>. New terms are explained in the <a href="../glossary/">Glossary</a>.</p>
+<p>Normally a skill answers one request and then forgets about you. "Converse" lets a skill stay in the conversation for a little while after it has spoken, so it can catch a quick follow-up like "yes", "no", "thanks", or "the red one" that only makes sense as a reply. This is the difference between a one-off answer and a short back-and-forth chat. See <a href="../converse-pipeline/">Converse Pipeline</a> for how this feature is implemented as a pipeline plugin inside <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a>. The skill API is in <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a>. New terms are explained in the <a href="../glossary/">Glossary</a>.</p>
 </div>
 <details class="info">
 <summary>📐 Formal specification</summary>
-<p>Converse is specified by <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/converse.md">OVOS-CONVERSE-1 — Active Handlers &amp; Interactive Response</a></strong> (a formal <a href="../architecture-specs/">architecture spec</a>). A skill that was active a short time ago stays on the session's <strong>converse-handler list</strong> (<code>session.converse_handlers</code>, called the <em>Active Skills List</em> below; <code>ovos-core</code> and <code>ovos-workshop</code> implement eligibility via the dispatch-recency field <code>session.active_handlers</code> instead — see <a href="../converse-pipeline/">Converse Pipeline</a> for the spec-vs-code mapping). The "wait for the next reply" feature (the response window) is the session field <code>session.response_mode</code>, delivered via the reserved <code>intent_name</code> <strong><code>response</code></strong>. Both <code>converse</code> and <code>response</code> are reserved names no skill may register. The list and the response window are <strong>session-resident state</strong> that rides every message. This is why session-aware skills behave correctly across satellites.</p>
+<p>Converse is specified by <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/converse.md">OVOS-CONVERSE-1 — Active Handlers &amp; Interactive Response</a></strong> (a formal <a href="../architecture-specs/">architecture spec</a>). A skill that was active a short time ago stays on the session's <strong>converse-handler list</strong> (<code>session.converse_handlers</code>, called the <em>Active Skills List</em> below). It is separate from <code>session.active_handlers</code>, the recency list that the stop cascade reads. See <a href="../converse-pipeline/">Converse Pipeline</a> for the mapping of spec names to code. The "wait for the next reply" feature (the response window) is the session field <code>session.response_mode</code>, delivered via the reserved <code>intent_name</code> <strong><code>response</code></strong>. Both <code>converse</code> and <code>response</code> are reserved names no skill may register. The list and the response window are <strong>session-resident state</strong> that rides every message. This is why session-aware skills behave correctly across satellites.</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant U as User
     participant P as Converse pipeline plugin
@@ -1776,33 +1784,34 @@ the same handler? You don't need <code>converse()</code> at all — use <code>as
     P-&gt;&gt;S: &lt;skill_id&gt;.converse.ping (legacy, per skill)
     S--&gt;&gt;P: ovos.converse.pong (or legacy skill.converse.pong)
     alt skill claims
-        P-&gt;&gt;O: Match(intent_name=converse)
-        O-&gt;&gt;S: dispatch match_type=converse:skill
+        P-&gt;&gt;O: Match(match_type=converse:skill)
+        O-&gt;&gt;P: dispatch converse:skill
+        P-&gt;&gt;S: &lt;skill_id&gt;.converse.request
     else no claim
         P-&gt;&gt;O: fall through to intent pipeline
     end</code></pre>
-<p><em>Diagram:</em> The sequence starts with a new user utterance and ends with the orchestrator dispatching to the skill if it claims the turn, or falling through to the intent pipeline if not.</p>
+<p><em>Diagram:</em> The sequence starts with a new user utterance. If the skill claims the turn, the orchestrator dispatches <code>converse:skill</code> and the converse plugin sends <code>&lt;skill_id&gt;.converse.request</code> to the skill. If not, the utterance falls through to the intent pipeline.</p>
 </details>
 <div class="admonition note">
 <p class="admonition-title"><code>stop</code> is a reserved name too</p>
-<p><code>stop</code> is a reserved <code>intent_name</code> alongside <code>converse</code> and <code>response</code>
-(<a href="https://github.com/OpenVoiceOS/ovos-core/pull/778">ovos-core#778</a>, STOP-1 §4). A match
-produced by the stop pipeline plugin also suppresses the <code>session.active_handlers</code> push,
-but through a different switch: converse, fallback, and common-query suppress it because
-the orchestrator knows those pipelines produce reserved names, while a stop match carries
-<code>IntentHandlerMatch.suppress_activation</code>, which additionally skips the <code>{skill_id}.activate</code>
-emit. See <a href="../life-of-an-utterance/">Life of an Utterance</a> for the two mechanisms and
-<a href="../intent-service/">Intent Service</a> for the pipeline-plugin side.</p>
+<p><code>stop</code> is a reserved <code>intent_name</code> alongside <code>converse</code> and <code>response</code> (OVOS-STOP-1 §2).
+Some dispatches do not push the skill onto <code>session.active_handlers</code> and send no
+<code>{skill_id}.activate</code>. <code>ovos-core</code> identifies a <code>stop</code> dispatch by its intent name. It
+identifies converse, <code>get_response()</code> and common-query dispatches by the pipeline that
+produced the match. A fallback dispatch does push the skill. A global stop pushes the stop
+plugin's own id. See <a href="../life-of-an-utterance/">Life of an Utterance</a> and
+<a href="../intent-service/">Intent Service</a>.</p>
 </div>
-<p><strong>What / why (beginners):</strong> <code>converse()</code> lets a skill keep listening after it has just spoken, without registering a new intent for every possible follow-up. Once your skill runs, it goes onto the <strong>Active Skills List</strong> for a few minutes. While it is there, every new utterance is offered to its <code>converse()</code> method before normal intent parsing. This is how you handle "yes / no / thanks / the red one" replies that only make sense right after your skill acted.</p>
-<p>Each <a href="../skill-design-guidelines/">Skill</a> may define a <code>converse()</code> method. This method is called any time the skill has been recently active and a new utterance is processed.</p>
-<p>The converse method expects a single argument, a standard <code>Message</code> object, the same object an intent handler receives.</p>
-<p>Converse methods must return a Boolean: <code>True</code> if the utterance was handled (it is consumed and intent parsing is skipped), otherwise <code>False</code>.</p>
+<p><strong>What / why (beginners):</strong> <code>converse()</code> lets a skill keep listening after it has just spoken, without registering a new intent for every possible follow-up. Once your skill runs, it goes onto the <strong>Active Skills List</strong> for a few minutes. While it is there, <code>ovos-core</code> asks its <code>can_converse()</code> method about each new utterance before normal intent parsing. When the answer is <code>True</code> and <code>ovos-core</code> chooses the skill, its <code>converse()</code> method receives the utterance. This is how you handle "yes / no / thanks / the red one" replies that only make sense right after your skill acted.</p>
+<p>Each <a href="../skill-design-guidelines/">Skill</a> that subclasses <code>ConversationalSkill</code> defines <code>can_converse()</code> and <code>converse()</code>. While the skill is active, <code>ovos-core</code> asks <code>can_converse()</code> about each new utterance that reaches the converse stage. <code>converse()</code> runs only when <code>can_converse()</code> returns <code>True</code> and <code>ovos-core</code> chooses this skill.</p>
+<p>The converse method expects a single argument, a standard <code>Message</code> object, the same object an intent handler receives. Name it <code>message</code>, because the skill passes it by name.</p>
+<p><code>ovos-core</code> consumes the utterance when it chooses the skill, before <code>converse()</code> runs. Intent parsing does not run, whatever <code>converse()</code> returns. Return <code>True</code> by convention.</p>
 <div class="admonition warning">
 <p class="admonition-title">Requires <code>ConversationalSkill</code></p>
 <p><code>converse()</code>, <code>activate()</code>, <code>deactivate()</code>, <code>handle_activate()</code>/<code>handle_deactivate()</code>, and
 <code>@conversational_intent</code> are <strong>not</strong> available on the plain <code>OVOSSkill</code> base class. Subclass
-<code>ConversationalSkill</code> (<code>from ovos_workshop.skills.converse import ConversationalSkill</code>) instead
+<a href="../skill-classes-reference/#conversationalskill"><code>ConversationalSkill</code></a>
+(<code>from ovos_workshop.skills.converse import ConversationalSkill</code>) instead
 to use any of these features.</p>
 </div>
 <div class="admonition note">
@@ -1813,7 +1822,7 @@ whitelist/blacklist — covered on <a href="../permissions/">Permissions &amp; A
 <code>converse()</code> never fires even though your skill is active, check that gate first.</p>
 </div>
 <h2 id="basic-usage">Basic usage<a class="headerlink" href="#basic-usage" title="Permanent link">&para;</a></h2>
-<p>This example extends the Ice Cream Skill built up earlier, adding a converse method to catch any brief statement of thanks that might directly follow an order.</p>
+<p>This example extends the Ice Cream Skill from <a href="../prompts/">Asking the User for Responses</a>, adding a converse method to catch any brief statement of thanks that might directly follow an order.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.converse</span> <span class="kn">import</span> <span class="n">ConversationalSkill</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
@@ -1826,14 +1835,16 @@ whitelist/blacklist — covered on <a href="../permissions/">Permissions &amp; A
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="k">def</span> <span class="nf">handle_request_icecream</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;welcome&#39;</span><span class="p">)</span>
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>        <span class="n">selection</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ask_selection</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">flavors</span><span class="p">,</span> <span class="s1">&#39;what.flavor&#39;</span><span class="p">)</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;coming_right_up&#39;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;flavor&#39;</span><span class="p">:</span> <span class="n">selection</span><span class="p">})</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">voc_match</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s1">&#39;utterances&#39;</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="s1">&#39;Thankyou&#39;</span><span class="p">)</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;you-are-welcome&quot;</span><span class="p">)</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>        <span class="k">return</span> <span class="kc">True</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>        <span class="k">if</span> <span class="n">selection</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>            <span class="k">return</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;coming_right_up&#39;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;flavor&#39;</span><span class="p">:</span> <span class="n">selection</span><span class="p">})</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">voc_match</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s1">&#39;utterances&#39;</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="s1">&#39;Thankyou&#39;</span><span class="p">)</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;you-are-welcome&quot;</span><span class="p">)</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>        <span class="k">return</span> <span class="kc">True</span>
 </span></code></pre></div>
 <p>In this example:</p>
 <ol>
@@ -1844,13 +1855,13 @@ whitelist/blacklist — covered on <a href="../permissions/">Permissions &amp; A
 <p>The skill is added to the system Active Skill list for up to 5 minutes.</p>
 </li>
 <li>
-<p>Any utterance OVOS receives triggers this skill's converse system while it is considered active — but <code>can_converse</code> is the gate that actually gets called first. It is abstract on <code>ConversationalSkill</code>, so a subclass that leaves it undefined raises <code>NotImplementedError</code> at ping time and <code>converse()</code> never fires. Any skill that overrides <code>converse()</code> must also override <code>can_converse</code>, as this example does.</p>
+<p>While the skill is considered active, <code>ovos-core</code> asks it about each new utterance. <code>can_converse</code> answers that question, before <code>converse()</code> can run. It is abstract on <code>ConversationalSkill</code>, so a skill that leaves it undefined never claims an utterance and <code>converse()</code> never runs. Any skill that overrides <code>converse()</code> must also override <code>can_converse</code>, as this example does.</p>
 </li>
 <li>
 <p>If the user follows up with a pleasantry such as "Hey Mycroft, thanks", <code>can_converse</code> matches this vocab against the <code>Thankyou.voc</code> file in the skill and returns <code>True</code>. ovos-core stops the pipeline and calls <code>converse()</code>, which speaks the contents of the <code>you-are-welcome.dialog</code> file. The intent parsing service never triggers.</p>
 </li>
 <li>
-<p>For any utterance that does not match, <code>can_converse</code> returns <code>False</code>. The utterance continues to other converse skills, and then to the intent parsing service.</p>
+<p>For any utterance that does not match, <code>can_converse</code> returns <code>False</code>. Another active skill can claim the utterance. If none does, normal intent parsing handles it.</p>
 </li>
 </ol>
 <div class="admonition warning">
@@ -1858,8 +1869,12 @@ whitelist/blacklist — covered on <a href="../permissions/">Permissions &amp; A
 <p>ovos-core stops the pipeline when <code>can_converse</code> returns <code>True</code>. It does not read the return value of <code>converse()</code>. Thus <code>return False</code> inside <code>converse()</code> does not pass the utterance on. Put every check that decides whether the skill handles the utterance in <code>can_converse</code>.</p>
 </div>
 <div class="admonition warning">
+<p class="admonition-title"><code>can_converse</code> must be fast</p>
+<p><code>ovos-core</code> waits at most 0.5 seconds for the answers of all active skills. A skill that answers later does not get the utterance. Do not make slow network or model calls in <code>can_converse</code>.</p>
+</div>
+<div class="admonition warning">
 <p class="admonition-title">Warning</p>
-<p>Skills that are not <a href="../session/">Session</a> aware may behave unpredictably with voice satellites. See the <a href="https://github.com/OpenVoiceOS/ovos-skill-parrot/">parrot skill</a> for an example.</p>
+<p>Skills that are not <a href="../session/">Session</a> aware may behave unpredictably with <a href="../satellites/">voice satellites</a> (see the <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind docs</a>). See the <a href="https://github.com/OpenVoiceOS/ovos-skill-parrot/">parrot skill</a> for an example.</p>
 </div>
 <h2 id="active-skill-list">Active Skill List<a class="headerlink" href="#active-skill-list" title="Permanent link">&para;</a></h2>
 <p>A Skill is considered active if it has been called in the last 5 minutes. This window is the
@@ -1873,43 +1888,53 @@ whitelist/blacklist — covered on <a href="../permissions/">Permissions &amp; A
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>  }
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>}
 </span></code></pre></div>
-<p>Note the nesting. <code>ConverseService</code> reads its config from <code>Configuration()["skills"]["converse"]</code>,
-so it prunes active skills by <code>skills.converse.timeout</code>. The default duration of
-<code>ConversationalSkill.activate()</code> reads the same key (300 s when it is missing). Per-skill overrides go
-in the sibling <code>skill_timeouts</code> mapping.</p>
-<p>Skills are called in order of when they were last active. For example, if a user speaks the following commands:</p>
+<p>Note the nesting. <code>ConverseService</code> reads <code>skills.converse</code> only when its own
+<code>intents.ovos-converse-pipeline-plugin</code> section is empty. If you set any key in that section,
+<code>ConverseService</code> ignores <code>skills.converse</code>, so keep the converse settings in one place (see
+<a href="../permissions/">Permissions &amp; Activation Control</a>). Per-skill overrides of the window go in the
+<code>skill_timeouts</code> mapping, next to <code>timeout</code>.</p>
+<p><code>ConversationalSkill.activate()</code> accepts a <code>duration_minutes</code> argument, but <code>ovos-core</code> does not
+read it. The window is always <code>timeout</code>, or the skill's <code>skill_timeouts</code> entry.</p>
+<p><code>ovos-core</code> asks all active skills at the same time. When more than one skill claims an utterance,
+the one that was active last gets it. A skill that waits for a <code>get_response()</code> answer is the
+exception: it gets the utterance without a poll.</p>
+<p>As an example, a user speaks the following commands:</p>
 <blockquote>
 <p>Hey Mycroft, set a timer for 10 minutes</p>
 <p>Hey Mycroft, what's the weather</p>
 </blockquote>
-<p>The utterance "what's the weather" is first sent to the Timer Skill's <code>converse()</code> method, then to the intent service for normal handling, where the Weather Skill is called.</p>
-<p>Because the Weather Skill was called, it is now added to the front of the Active Skills List. The next utterance received is directed to:</p>
-<ol>
+<p>For "what's the weather", <code>ovos-core</code> asks the Timer Skill's <code>can_converse()</code>. It returns <code>False</code>, so the utterance goes to normal intent parsing, which calls the Weather Skill.</p>
+<p>The Weather Skill is then at the front of the Active Skills List. For the next utterance, <code>ovos-core</code> asks both skills:</p>
+<ul>
 <li>
-<p><code>WeatherSkill.converse()</code></p>
+<p>If both return <code>True</code>, <code>WeatherSkill.converse()</code> runs.</p>
 </li>
 <li>
-<p><code>TimerSkill.converse()</code></p>
+<p>If only the Timer Skill returns <code>True</code>, <code>TimerSkill.converse()</code> runs.</p>
 </li>
 <li>
-<p>Normal intent parsing service</p>
+<p>If neither returns <code>True</code>, normal intent parsing handles the utterance.</p>
 </li>
-</ol>
+</ul>
 <p>When does a skill become active?</p>
 <ol>
 <li>
 <p><strong>Before</strong> an intent is called, the skill is <strong>activated</strong>.</p>
 </li>
 <li>
-<p>If a fallback <strong>returns True</strong> (to consume the utterance), the skill is <strong>activated</strong> right <strong>after</strong> the fallback.</p>
+<p>When a fallback skill is chosen, it is <strong>activated</strong> right <strong>before</strong> its fallback handler runs, whatever the handler returns.</p>
 </li>
 <li>
-<p>If converse <strong>returns True</strong> (to consume the utterance), the skill is <strong>reactivated</strong> right <strong>after</strong> converse.</p>
+<p>When a skill is chosen to converse or to receive a <code>get_response()</code> answer, its place on the list is <strong>refreshed</strong> right <strong>before</strong> the handler runs, whatever the handler returns.</p>
 </li>
 <li>
 <p>A skill can activate or deactivate itself at any time.</p>
 </li>
 </ol>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>session.converse_handlers</code>, <code>session.response_mode</code>, and the activation, selection and removal rules on this page describe prerelease <code>ovos-core</code>. Stable <code>ovos-core</code> 2.x keeps one list, <code>session.active_skills</code>, and sends only the per-skill <code>{skill_id}.converse.ping</code>. It activates a skill when it dispatches an intent or a converse match to it. It does not activate a fallback skill. When more than one skill claims an utterance, the skill that answers the ping first gets it, not the one that was active last. A global stop does not clear the list, and a list request does not remove expired skills.</p>
+</div>
 <h2 id="making-a-skill-active">Making a Skill Active<a class="headerlink" href="#making-a-skill-active" title="Permanent link">&para;</a></h2>
 <p>There are occasions where a user has not triggered a skill, but it should still be considered "Active".</p>
 <p>In the case of our Ice Cream Skill, we might have a function that runs when the customer's order is ready.
@@ -1924,30 +1949,24 @@ At this point, we also want to be responsive to the customer's thanks, so we cal
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="k">def</span> <span class="nf">handle_activate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">):</span>
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="sd">        Called when this skill is considered active by the intent service;</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="sd">        converse method will be called with every utterance.</span>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="sd">        Override this method to do any optional preparation.</span>
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="sd">        @param message: `{self.skill_id}.activate` Message</span>
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Skill has been activated&quot;</span><span class="p">)</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="sd">        Called when this skill is activated.</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="sd">        Override this method to do any optional preparation.</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="sd">        @param message: `{self.skill_id}.activate` Message</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Skill has been activated&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="deactivating-a-skill">Deactivating a Skill<a class="headerlink" href="#deactivating-a-skill" title="Permanent link">&para;</a></h2>
-<p><code>ovos-core</code> prunes the active skill list. Any skill not interacted with for longer than 5 minutes is deactivated.</p>
-<p>Individual skills may react to this event, to clean up state or, in some rare cases, to reactivate themselves.</p>
+<p><code>ovos-core</code> removes a skill from the Active Skills List when the skill was not active for more than <code>timeout</code> seconds (default <code>300</code>). A skill that waits for a <code>get_response()</code> answer stays on the list. The removal happens at the next utterance or list request. It sends no bus message, so <code>handle_deactivate()</code> does not run on a timeout. To keep a skill on the list longer, set <code>skills.converse.skill_timeouts</code>.</p>
+<p><code>handle_deactivate()</code> runs when a deactivation request removes the skill, for example after <code>self.deactivate()</code>. A global stop also clears the list without this call. Do not depend on <code>handle_deactivate()</code> to clean up after an abandoned conversation.</p>
+<p>A skill can react to an explicit deactivation to clean up state:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.converse</span> <span class="kn">import</span> <span class="n">ConversationalSkill</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">class</span> <span class="nc">AlwaysActiveSkill</span><span class="p">(</span><span class="n">ConversationalSkill</span><span class="p">):</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">class</span> <span class="nc">TidySkill</span><span class="p">(</span><span class="n">ConversationalSkill</span><span class="p">):</span>
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="k">def</span> <span class="nf">handle_deactivate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">):</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="sd">        Called when this skill is no longer considered active by the intent</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="sd">        service; converse method will not be called until skill is active again.</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="sd">        Override this method to do any optional cleanup.</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="sd">        @param message: `{self.skill_id}.deactivate` Message</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">activate</span><span class="p">()</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Skill was deactivated&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <p>A skill can also deactivate itself at any time.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
@@ -1961,9 +1980,13 @@ At this point, we also want to be responsive to the customer's thanks, so we cal
 </span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">deactivate</span><span class="p">()</span>
 </span></code></pre></div>
 <h2 id="conversational-intents">Conversational Intents<a class="headerlink" href="#conversational-intents" title="Permanent link">&para;</a></h2>
-<p>Skills can have extra intents valid while they are active. Those intents are internal and not part of the main intent system. For an active skill, its <code>@conversational_intent</code>-decorated handlers are checked first. Only if none of them match does the skill's own <code>converse()</code> method get a chance to run. Both happen before the utterance falls through to the normal Adapt/Padatious intent pipeline.</p>
-<p>The <code>@conversational_intent</code> decorator defines converse intent handlers.</p>
+<p>Skills can have extra intents valid while they are active. Those intents are internal and not part of the main intent system. They run only after <code>can_converse</code> returns <code>True</code> and <code>ovos-core</code> chooses the skill, so a skill with conversational intents must define <code>can_converse</code>. The skill then checks its <code>@conversational_intent</code> handlers first. If none of them matches, its <code>converse()</code> method runs. All of this happens before the utterance reaches the Adapt and Padatious pipeline.</p>
+<p>The <a href="../decorators/#conversational_intent"><code>@conversational_intent</code> decorator</a> defines converse intent handlers.</p>
 <p>These intents only trigger after an initial interaction. They are essentially follow-up questions.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>@conversational_intent</code> needs prerelease <code>ovos-workshop</code> (<code>pip install -U --pre ovos-workshop</code>). On stable <code>ovos-workshop</code>, a skill that uses the decorator fails to load. On the stable channel, check the utterance in <code>can_converse()</code> and handle it in <code>converse()</code>.</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.converse</span> <span class="kn">import</span> <span class="n">ConversationalSkill</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span><span class="p">,</span> <span class="n">conversational_intent</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
@@ -1979,34 +2002,48 @@ At this point, we also want to be responsive to the customer's thanks, so we cal
 </span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    <span class="k">def</span> <span class="nf">handle_followup_question</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>        <span class="n">fact2</span> <span class="o">=</span> <span class="s2">&quot;Dogs have a unique nose print,  making each one distinct and identifiable.&quot;</span>
 </span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="n">fact2</span><span class="p">)</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>        <span class="c1"># claim only the follow-up phrases; list them in AnotherOne.voc</span>
+</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">voc_match</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s1">&#39;utterances&#39;</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="s1">&#39;AnotherOne&#39;</span><span class="p">)</span>
+</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>
+</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>        <span class="c1"># runs when can_converse is True and no conversational intent matched</span>
+</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Ask me for another one&quot;</span><span class="p">)</span>
+</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>        <span class="k">return</span> <span class="kc">True</span>
 </span></code></pre></div>
 <blockquote>
 <p><strong>NOTE</strong>: Only works with <code>.intent</code> files. <a href="../adapt-pipeline/">Adapt</a>/keyword intents are NOT supported.</p>
+<p>Two skill settings control the match. <code>min_intent_conf</code> (default <code>0.5</code>) is the lowest confidence that triggers a conversational intent. <code>strict_intents</code> (default <code>false</code>) turns fuzzy matching off when it is <code>true</code>.</p>
 </blockquote>
-<p>A more complex example: a game skill that allows saving or exiting the game only during playback.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">class</span> <span class="nc">MyGameSkill</span><span class="p">(</span><span class="n">ConversationalSkill</span><span class="p">):</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;play.intent&quot;</span><span class="p">)</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="k">def</span> <span class="nf">handle_play</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">start_game</span><span class="p">(</span><span class="n">load_save</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<p>A more complex example: a game skill that allows saving or exiting the game only during playback. The <code>playing</code> attribute and the <code>start_game</code>, <code>exit_game</code>, <code>save_game</code> and <code>game_over</code> methods are the game's own code.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.converse</span> <span class="kn">import</span> <span class="n">ConversationalSkill</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span><span class="p">,</span> <span class="n">conversational_intent</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="k">class</span> <span class="nc">MyGameSkill</span><span class="p">(</span><span class="n">ConversationalSkill</span><span class="p">):</span>
 </span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="nd">@conversational_intent</span><span class="p">(</span><span class="s2">&quot;exit.intent&quot;</span><span class="p">)</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="k">def</span> <span class="nf">handle_exit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">exit_game</span><span class="p">()</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;play.intent&quot;</span><span class="p">)</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="k">def</span> <span class="nf">handle_play</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">start_game</span><span class="p">(</span><span class="n">load_save</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="nd">@conversational_intent</span><span class="p">(</span><span class="s2">&quot;save.intent&quot;</span><span class="p">)</span>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>    <span class="k">def</span> <span class="nf">handle_save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">save_game</span><span class="p">()</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="nd">@conversational_intent</span><span class="p">(</span><span class="s2">&quot;exit.intent&quot;</span><span class="p">)</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>    <span class="k">def</span> <span class="nf">handle_exit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">exit_game</span><span class="p">()</span>
 </span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    <span class="k">def</span> <span class="nf">handle_deactivate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">game_over</span><span class="p">()</span> <span class="c1"># user abandoned interaction</span>
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">playing</span>
-</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>
-</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>        <span class="c1"># can_converse returned True: handle the utterance fully</span>
-</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>        <span class="k">return</span> <span class="kc">True</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    <span class="nd">@conversational_intent</span><span class="p">(</span><span class="s2">&quot;save.intent&quot;</span><span class="p">)</span>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>    <span class="k">def</span> <span class="nf">handle_save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">save_game</span><span class="p">()</span>
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>    <span class="k">def</span> <span class="nf">handle_deactivate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">game_over</span><span class="p">()</span> <span class="c1"># runs on an explicit deactivation, not on a timeout</span>
+</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>
+</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">playing</span>
+</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>
+</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-6-26"><a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>        <span class="c1"># can_converse returned True: handle the utterance fully</span>
+</span><span id="__span-6-27"><a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a>        <span class="k">return</span> <span class="kc">True</span>
 </span></code></pre></div>
 <blockquote>
 <p><strong>NOTE</strong>: If these intents trigger, they are called <strong>INSTEAD</strong> of <code>converse</code>.</p>
@@ -2014,6 +2051,7 @@ At this point, we also want to be responsive to the customer's thanks, so we cal
 <hr />
 <p><strong>Read next:</strong> <a href="../session/">Session Aware Skills</a>
 <strong>Related:</strong> <a href="../permissions/">Permissions &amp; Activation Control</a> · <a href="../context/">Context</a> · <a href="../prompts/">Asking the User for Responses in OVOS Skills</a> · <a href="../fallbacks/">Fallback Skill</a></p>
+<p><strong>Recipes:</strong> <a href="../recipe-multi-turn-conversation/">Continuous conversation</a> · <a href="../recipe-conversational-game/">A voice game</a></p>
 
 
 

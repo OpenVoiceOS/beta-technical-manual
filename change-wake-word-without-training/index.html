@@ -1757,6 +1757,14 @@
 
 
 <h1 id="change-the-wake-word-without-training">Change the Wake Word Without Training<a class="headerlink" href="#change-the-wake-word-without-training" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: custom wake words with no training, with the WakeForge zero-shot engine and the Vosk plugin
+source: OpenVoiceOS/ovos-ww-plugin-wakeforge:ovos_ww_plugin_wakeforge/zeroshot.py, OpenVoiceOS/ovos-ww-plugin-vosk:ovos_ww_plugin_vosk/__init__.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/hotwords.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/wakewords.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: wake-word-plugins.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>You want the assistant to answer to a name you choose, like "Hey Jarvis" or "Hey Computer". Usually a custom wake word needs a trained model and many recordings. Two plugins skip that step: you type the wake word in the config and the assistant listens for it. WakePhoneHuBERT is the better choice. Vosk is simpler but works for fewer phrases.</p>
@@ -1765,7 +1773,7 @@
 <p>The <a href="https://huggingface.co/spaces/TigreGotico/wakephonehubert-space">WakePhoneHuBERT Space</a> runs the model in your web browser. Type a wake word, or its IPA phones, then say it into the microphone or upload a WAV file. The page marks each detection and shows the score, the phones it hears and the voice activity. The audio does not leave your device. Use it to check that a phrase works for your voice before you change your device.</p>
 <p>The <a href="https://huggingface.co/spaces/OpenVoiceOS/wakehubert-wakewords-space">WakeHuBERT wake words Space</a> does the same for the trained wake words in <a href="https://huggingface.co/OpenVoiceOS/wakehubert-wakewords">OpenVoiceOS/wakehubert-wakewords</a>. If your phrase is in that list, a trained model is more accurate than a zero-shot wake word. See <a href="../wake-word-plugins/">Wake-word Plugins</a>.</p>
 <h2 id="option-1-wakephonehubert">Option 1: WakePhoneHuBERT<a class="headerlink" href="#option-1-wakephonehubert" title="Permanent link">&para;</a></h2>
-<p><a href="https://huggingface.co/TigreGotico/wakephonehubert">WakePhoneHuBERT</a> is a small speech model that hears the sounds of speech, written as IPA phones. The zero-shot engine of <code>ovos-ww-plugin-wakeforge</code> compares those sounds with the phones of your wake word. You give the phones; no recordings and no training are necessary.</p>
+<p><a href="https://huggingface.co/TigreGotico/wakephonehubert">WakePhoneHuBERT</a> is a small speech model that hears the sounds of speech, written as IPA phones. The zero-shot engine of <a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge"><code>ovos-ww-plugin-wakeforge</code></a> compares those sounds with the phones of your wake word. You give the phones; no recordings and no training are necessary.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The zero-shot engine <code>ovos-ww-plugin-wakeforge-zeroshot</code> is in the prerelease channel of <code>ovos-ww-plugin-wakeforge</code> only. Install the plugin with <code>--pre</code>, as in step 1.</p>
@@ -1773,7 +1781,7 @@
 <ol>
 <li>
 <p>Install the plugin into the environment that OVOS runs in:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-ww-plugin-wakeforge
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-ww-plugin-wakeforge
 </span></code></pre></div>
 </li>
 <li>
@@ -1864,7 +1872,7 @@ no <code>ovos.service</code>. Restart <code>hivemind-satellite.service</code> in
 <ul>
 <li>Use at least six phones, ideally two words. "Hey Jarvis" has seven. Short single words are unreliable: train a model for them with <a href="https://github.com/TigreGotico/wakeforge">wakeforge</a>.</li>
 <li>Give more than one pronunciation as a list when people say the word in different ways: <code>"ipa": ["h eɪ dʒ ɑːɹ v ɪ s", "h eɪ dʒ ɑː v ɪ s"]</code>.</li>
-<li>Use phones that eSpeak NG gives. The default thresholds were set with eSpeak NG phones, on English speech. For other languages, check the scores in the Space and set <code>threshold</code>.</li>
+<li>Use phones that eSpeak NG gives. The default thresholds were set with eSpeak NG phones, on English speech. For other languages, test the wake word on your device and set <code>threshold</code> as <a href="#tune-it">Tune it</a> describes.</li>
 </ul>
 <h3 id="tune-it">Tune it<a class="headerlink" href="#tune-it" title="Permanent link">&para;</a></h3>
 <table>
@@ -1889,7 +1897,7 @@ no <code>ovos.service</code>. Restart <code>hivemind-satellite.service</code> in
 <tr>
 <td><code>confirm_blocks</code></td>
 <td><code>2</code></td>
-<td>How many 80 ms windows in a row must reach the threshold. A higher value gives fewer false activations</td>
+<td>How many scores in a row must reach the threshold. The engine scores the last 1.5 seconds of audio every 80 ms. A higher value gives fewer false activations</td>
 </tr>
 <tr>
 <td><code>debounce_sec</code></td>
@@ -1898,49 +1906,61 @@ no <code>ovos.service</code>. Restart <code>hivemind-satellite.service</code> in
 </tr>
 </tbody>
 </table>
-<p>The default threshold is −0.05 for each phone above three, and it stops at −0.29 from nine phones. Use the Space to see the scores your voice gets, then set <code>threshold</code> between your scores and the scores of other speech.</p>
-<p>Two listener features also cut false activations with any wake-word engine. The pre-wake VAD gate sends audio to the engine only when someone speaks: see <a href="../ww-verifier/#pre-wake-vad">Pre-Wake VAD</a> and the blog post <a href="https://blog.openvoiceos.org/posts/2025-11-06-prewake-vad">OVOS Just Got a Noise Filter</a>. Verifier plugins check each detection after the engine fires: see <a href="../ww-verifier/">Wake-word Verifiers</a> and <a href="../answer-only-your-voice/">Make OVOS Answer Only Your Voice</a>.</p>
+<p>The default threshold is −0.05 for each phone above three, and it stops at −0.29 from nine phones. Do not copy a score or a threshold from the Space. The Space divides the score by the number of phones. The plugin divides it by the number of audio frames in the match.</p>
+<p>To tune the plugin, change <code>threshold</code> in small steps on your device. Move it nearer to 0 if other speech fires the wake word. Move it away from 0 if the plugin misses your voice.</p>
+<p>The pre-wake VAD gate of the listener also cuts false activations with any wake-word engine. It sends audio to the engine only when someone speaks: see <a href="../ww-verifier/#pre-wake-vad">Pre-Wake VAD</a> and the blog post <a href="https://blog.openvoiceos.org/posts/2025-11-06-prewake-vad">OVOS Just Got a Noise Filter</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Verifier plugins check each detection after the engine fires. Only a prerelease of <code>ovos-dinkum-listener</code>, 0.6.0a1 or later, loads them. Install it with <code>pip install -U --pre ovos-dinkum-listener</code>. See <a href="../ww-verifier/">Wake-word Verifiers</a> and <a href="../answer-only-your-voice/">Make OVOS Answer Only Your Voice</a>.</p>
+</div>
 <h2 id="option-2-vosk">Option 2: Vosk<a class="headerlink" href="#option-2-vosk" title="Permanent link">&para;</a></h2>
-<p><code>ovos-ww-plugin-vosk</code> runs the Vosk speech recognizer on short pieces of audio and compares the text with your wake word.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-vosk"><code>ovos-ww-plugin-vosk</code></a> runs the Vosk speech recognizer on short pieces of audio and compares the text with your wake word.</p>
 <ol>
 <li>
 <p>Install the plugin:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-ww-plugin-vosk
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-ww-plugin-vosk
 </span></code></pre></div>
 </li>
 <li>
-<p>Add the wake word to <code>~/.config/mycroft/mycroft.conf</code>. Set <code>time_between_checks</code> to 3:</p>
+<p>Add the wake word to <code>~/.config/mycroft/mycroft.conf</code>:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;wake_word&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;hey_jarvis&quot;</span><span class="w"> </span><span class="p">},</span>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="nt">&quot;hotwords&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nt">&quot;hey_jarvis&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-ww-plugin-vosk&quot;</span><span class="p">,</span>
 </span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">      </span><span class="nt">&quot;samples&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;hey jarvis&quot;</span><span class="p">],</span>
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">      </span><span class="nt">&quot;time_between_checks&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
-</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">      </span><span class="nt">&quot;listen&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="p">}</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">      </span><span class="nt">&quot;listen&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="p">}</span>
 </span></code></pre></div>
 </li>
 <li>
-<p>Restart OVOS and say the wake word. The first start downloads the small Vosk model for your language, about 41 MB for English.</p>
+<p>Restart OVOS and say the wake word. If the plugin has a model for your language, the first start downloads it. The English model is about 41 MB.</p>
 </li>
 </ol>
 <div class="admonition warning">
-<p class="admonition-title">Set the check interval, keep the default rule</p>
-<p>Version 0.1.10 transcribes only the audio that arrived since its last check. With the default <code>time_between_checks</code> of 1 second, a two-word phrase is often cut across two checks: in the measurement below (0.1.10) it detected 1 of 7 voices. With 3 seconds, it detected 6 of 7. Version 0.1.13a1 and later transcribe a rolling window of the last <code>window_seconds</code> (default 2) at each check, which reduces this fault. The measurement below was not repeated on that version.</p>
-<p>When <code>samples</code> is set and <code>full_vocab</code> is <code>false</code>, which is the default, the plugin limits the recognizer to the words of your phrase. Most speech then comes out as some of those words. The default rule, <code>equals</code>, needs the full phrase and nothing else, so this does little harm. With <code>"rule": "contains"</code>, a transcript that holds the phrase anywhere fires the wake word. In the measurement below, that rule gave about 1100 false activations an hour. Use <code>contains</code> only with <code>"full_vocab": true</code>.</p>
+<p class="admonition-title">Alpha channel only</p>
+<p>The rolling audio window is in the prerelease channel of <code>ovos-ww-plugin-vosk</code> only, from 0.1.13a1. <code>pip install --pre</code> installs such a version if the plugin is not installed yet. If it is already installed, upgrade it with <code>pip install -U --pre ovos-ww-plugin-vosk</code>. Without <code>-U</code>, pip keeps the installed version. At each check, it transcribes the last <code>window_seconds</code> of audio (default 2, maximum 3). The default <code>time_between_checks</code> is 1 second, so each window overlaps the one before it. Keep that default. If you set <code>time_between_checks</code> to 3, the window also becomes 3 seconds. The windows then do not overlap, and a phrase that falls across two checks can be missed.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">On version 0.1.10, set the check interval to 3</p>
+<p>The stable version, 0.1.10, transcribes only the audio that arrived since its last check. With the default <code>time_between_checks</code> of 1 second, a two-word phrase is often cut across two checks. Set <code>"time_between_checks": 3</code> in the hotword block. In the measurement below, the default detected 1 of 7 voices and the value 3 detected 6 of 7. A phrase that falls across two checks can still be missed.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Keep the default rule</p>
+<p>When <code>full_vocab</code> is <code>false</code>, which is the default, the recognizer can write only the words in <code>samples</code> and the mark <code>[unk]</code>, which stands for other words. Without <code>samples</code>, it uses the words of the hotword name. Other speech then comes out as <code>[unk]</code>, as some of those words, or as a mix of the two. The default rule, <code>equals</code>, needs a full sample and nothing else, so this does little harm.</p>
+<p>The plugin also adds <code>[unk]</code>, the Vosk mark for other words, to the samples that it matches. With the rule <code>contains</code>, <code>starts</code> or <code>ends</code>, speech without your phrase can therefore fire the wake word. With <code>contains</code>, a transcript that holds your phrase among other words also fires. In the measurement below, <code>contains</code> gave about 1100 false activations an hour. Use <code>contains</code> only with <code>"full_vocab": true</code>.</p>
 </div>
 <p><strong>What Vosk needs and which phrases work:</strong></p>
 <ul>
 <li>Every word of the phrase must be in the vocabulary of the Vosk model. A made-up name cannot be detected.</li>
-<li>The plugin listens only for the words in <code>samples</code>. Add the ways the recognizer writes your phrase, for example <code>["hey computer", "a computer"]</code>. Set <code>"debug": true</code> and set the listener log level to <code>DEBUG</code> to see the text in the listener log.</li>
-<li>On 0.1.10, a phrase that falls across two checks can be missed, even with <code>time_between_checks</code> at 3.</li>
-<li>Vosk works in each language that has a Vosk model.</li>
+<li>With <code>full_vocab</code> set to <code>false</code>, the plugin listens only for the words in <code>samples</code>. Add the ways the recognizer writes your phrase, for example <code>["hey computer", "a computer"]</code>. Set <code>"debug": true</code> and set the listener log level to <code>DEBUG</code> to see the text in the listener log.</li>
+<li>The plugin downloads a model by itself only for the languages in its <a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-vosk/blob/dev/ovos_ww_plugin_vosk/__init__.py"><code>lang2modelurl</code> table</a>. The table does not match the language codes for Chinese (<code>zh</code>), Greek (<code>el</code>) and Vietnamese (<code>vi</code>).</li>
+<li>For these three languages, or a language that is not in the table, set <code>model</code> in the hotword block. Give the URL or the local path of a Vosk model. Without it, the wake word does not load.</li>
 </ul>
 <h2 id="how-they-compare">How they compare<a class="headerlink" href="#how-they-compare" title="Permanent link">&para;</a></h2>
-<p>The table shows one measurement of each engine with the config above, with <code>ovos-ww-plugin-wakeforge</code> 0.18.0a1 and <code>ovos-ww-plugin-vosk</code> 0.1.10. The audio was fed as the listener feeds it, in 4096-byte chunks.</p>
+<p>The table shows one measurement of each engine, with <code>ovos-ww-plugin-wakeforge</code> 0.18.0a1 and <code>ovos-ww-plugin-vosk</code> 0.1.10. Each engine used its config above. Each Vosk row names the settings that differ from that config. The audio was fed as the listener feeds it, in 4096-byte chunks.</p>
 <ul>
 <li><strong>Detections:</strong> "hey jarvis" and "hey computer", each spoken by 7 synthetic neural voices (US, UK, Australian and Indian English), with 1 second of silence before and after.</li>
 <li><strong>False activations:</strong> 1 hour of English read speech that does not contain the wake word (LibriSpeech dev-other, 545 files).</li>

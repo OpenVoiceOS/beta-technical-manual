@@ -1895,13 +1895,20 @@
 
 
 <h1 id="screens-on-ovos-today">Screens on OVOS<a class="headerlink" href="#screens-on-ovos-today" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the state of the OVOS screen stack, the Mark 2 screen on the alpha channel and the GUI adapter rework.
+source: OpenVoiceOS/ovos-gui:ovos_gui/service.py, OpenVoiceOS/ovos-gui:pyproject.toml, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/gui.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/gui.py, OpenVoiceOS/ovos-legacy-mycroft-gui-plugin:ovos_legacy_mycroft_gui/page.py, OpenVoiceOS/ovos-legacy-mycroft-gui-plugin:pyproject.toml, OpenVoiceOS/ovos-installer:utils/common.sh, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/gui.yml, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/templates/pip.conf.j2, OpenVoiceOS/ovos-installer:ansible/roles/ovos_installer/defaults/main.yml, OpenVoiceOS/ovos-releases:constraints-alpha.txt
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gui-adapters.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>OVOS is voice-first, but some devices (notably the <strong>Mark 2</strong>) also have a screen.
+<p>OVOS is voice-first, but some devices (notably the <a href="../mark2/"><strong>Mark 2</strong></a>) also have a screen.
 The screen software that exists is old, deprecated, and best described as
-"just barely working". It stays alive only so existing Mark 2 devices don't go dark. A
-ground-up replacement is in the alpha releases.
-Every other GUI page links here for the state of GUI on OVOS.</p>
+"just barely working". It stays only for devices that have it, such as the Mark 2. A
+ground-up replacement is in the <a href="../release-channels/">alpha releases</a>.</p>
 </div>
 <h2 id="the-honest-verdict">The honest verdict<a class="headerlink" href="#the-honest-verdict" title="Permanent link">&para;</a></h2>
 <p>There is <strong>no generally usable OVOS GUI</strong>. The only screen stack that actually
@@ -1909,8 +1916,13 @@ runs is the <strong>legacy Qt5 stack</strong>: <a href="../ovos-shell/"><code>ov
 <a href="../qt5-gui/"><code>mycroft-gui-qt5</code></a>, talking over the <a href="../gui-protocol/">legacy GUI protocol</a> to
 <a href="../gui-service/"><code>ovos-gui</code></a>. That stack is <strong>deprecated upstream</strong> (Qt5 itself gets no
 updates) and treated as <strong>broken</strong>, in the sense that no active development happens
-on it. It stays around solely so devices that already have it (Mark 2s shipped via the
-<a href="../ovos-installer/"><code>ovos-installer</code></a>) keep a working screen.</p>
+on it. It stays only for devices that have it, such as a Mark 2.</p>
+<p>Source repositories: <a href="https://github.com/OpenVoiceOS/ovos-gui">ovos-gui</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-gui-api-client">ovos-gui-api-client</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-installer">ovos-installer</a>, and the archived
+<a href="https://github.com/OpenVoiceOS/ovos-shell">ovos-shell</a> and
+<a href="https://github.com/OpenVoiceOS/mycroft-gui-qt5">mycroft-gui-qt5</a>.</p>
 <p>A ground-up replacement, the <strong>GUI adapter rework</strong>, follows the spec <strong>OVOS-GUI-1</strong>. No stable
 release contains the rework, so do not plan a product around it. See
 <a href="../gui-adapters/">GUI Adapter Plugins</a> for the technical design.</p>
@@ -1924,9 +1936,10 @@ adapters and send display events to them. Neither OVOS adapter is on PyPI.</p>
 <ul>
 <li>Voice must remain the primary interface. Treat any screen as a bonus, never a
   requirement, since the display stack can vanish or be swapped without warning.</li>
-<li>If you need a screen, use the legacy path: <code>ovos-shell</code> +
-  <code>mycroft-gui-qt5</code>, installed automatically by the <a href="../ovos-installer/"><code>ovos-installer</code></a>.
-  Do not invest in new QML pages against this stack — it will not gain new capability.</li>
+<li>If you need a screen, use the legacy path: <code>ovos-shell</code> + <code>mycroft-gui-qt5</code>. The
+  <a href="../ovos-installer/"><code>ovos-installer</code></a> builds both on a Mark 2 or a DevKit with Debian Trixie,
+  when you keep its GUI feature selected. Do not invest in new QML pages against this stack — it
+  will not gain new capability.</li>
 <li>Do not ship a product on the adapter/rework APIs. They are in alpha releases only, and their
   shape can change before a stable release. To try them, write an adapter as
   <a href="../gui-adapters/#writing-a-custom-adapter">GUI Adapter Plugins</a> shows.</li>
@@ -1936,7 +1949,9 @@ adapters and send display events to them. Neither OVOS adapter is on PyPI.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>With <code>ovos-gui</code> 1.6.0a1 or later, a Qt screen uses the adapter
-<code>ovos-legacy-mycroft-gui-plugin</code>. See
+<code>ovos-legacy-mycroft-gui-plugin</code>. The installer puts a Mark 2 or a DevKit on the alpha
+channel. There it installs <code>ovos-gui</code> 1.6.x, which has no display server, and it does not
+install the adapter. Do the steps in
 <a href="#a-mark-2-on-the-alpha-channel">A Mark 2 on the alpha channel</a>.</p>
 </div>
 <h2 id="a-mark-2-on-the-alpha-channel">A Mark 2 on the alpha channel<a class="headerlink" href="#a-mark-2-on-the-alpha-channel" title="Permanent link">&para;</a></h2>
@@ -1950,24 +1965,31 @@ each display type is in an adapter. Voice does not depend on a display.</p>
 <p>To show the installed version on the device, run this command:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>~/.venvs/ovos/bin/pip<span class="w"> </span>show<span class="w"> </span>ovos-gui
 </span></code></pre></div>
-<p><code>ovos-gui</code> versions below 1.6 have the Qt WebSocket server built in. This command installs
-the newest of these versions. An installer run can install 1.6.x again.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>~/.venvs/ovos/bin/pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-gui&lt;1.6&quot;</span>
+<p><code>ovos-gui</code> versions below 1.6 have the Qt WebSocket server built in. The installer sets a
+constraints file in the virtual environment. On the alpha channel, this file requires
+<code>ovos-gui</code> 1.6.0a3 or later. The command below ignores the pip configuration files for one run
+and installs the newest version below 1.6. An installer run can install 1.6.x again.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>env<span class="w"> </span>-u<span class="w"> </span>PIP_CONSTRAINT<span class="w"> </span><span class="nv">PIP_CONFIG_FILE</span><span class="o">=</span>/dev/null<span class="w"> </span>~/.venvs/ovos/bin/pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-gui&lt;1.6&quot;</span>
 </span></code></pre></div>
 <p>From <code>ovos-gui</code> 1.6.0a1, the Qt screen uses the adapter <code>ovos-legacy-mycroft-gui-plugin</code>.
-This adapter has the WebSocket server on port 18181 that <code>ovos-shell</code> connects to, and the
-<code>HomescreenManager</code>. The adapter has no PyPI release. Install the <code>dev</code> branch of its
+This adapter has the WebSocket server on port 18181 that <code>ovos-shell</code> connects to. It does
+not show a <a href="../homescreen/">homescreen</a> skill. The adapter has no PyPI release. Install the <code>dev</code> branch of its
 <a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin">source repository</a> into the
 environment of <code>ovos-gui</code> (<code>~/.venvs/ovos</code>). The default branch, <code>master</code>, requires
-<code>ovos-plugin-manager&lt;3.0.0</code>, so do not install it. Also install the <code>ovos-date-parser</code> package,
-which the adapter imports.</p>
+<code>ovos-plugin-manager&lt;3.0.0</code>, so do not install it.</p>
 <p>After you change the packages, restart OVOS:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
 </span></code></pre></div>
+<p>With performance tuning on a Raspberry Pi, the installer makes system services instead. Then
+run <code>sudo systemctl restart ovos.service</code>.</p>
 <p>With the adapter installed, the log of the GUI service shows
 <code>Loaded GUI adapter plugin: ovos-legacy-mycroft-gui</code>.</p>
-<p>The adapter sends page addresses such as <code>SYSTEM:Text.qml</code>. The Qt client must be a version
-that resolves them. See <a href="../gui-adapters/#built-in-adapters">Built-in adapters</a>.</p>
+<p>The adapter sends page addresses such as <code>SYSTEM:Text.qml</code>. The default branches of
+<code>mycroft-gui-qt5</code> (which the installer builds),
+<a href="https://github.com/OpenVoiceOS/mycroft-gui-qt6"><code>mycroft-gui-qt6</code></a> and <code>ovos-shell</code> have no
+code for them. Thus these clients cannot show the pages of the adapter. For a screen that
+shows pages, use <code>ovos-gui</code> below 1.6, as the command above shows. See
+<a href="../gui-adapters/#built-in-adapters">Built-in adapters</a>.</p>
 </div>
 <h2 id="tracked-rework">Tracked rework<a class="headerlink" href="#tracked-rework" title="Permanent link">&para;</a></h2>
 <p>No stable release contains the GUI adapter rework.</p>
@@ -2000,7 +2022,7 @@ that resolves them. See <a href="../gui-adapters/#built-in-adapters">Built-in ad
 <tr>
 <td>Qt adapter (<code>ovos-legacy-mycroft-gui-plugin</code>)</td>
 <td>Source only</td>
-<td>A PyPI release, <a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/10">the <code>ovos-date-parser</code> dependency</a>, and a Qt client that can find the pages of the adapter</td>
+<td>A PyPI release, and a Qt client that can find the pages of the adapter</td>
 </tr>
 <tr>
 <td>ag-ui adapter (<code>ovos-gui-plugin-ag-ui</code>) for browser frontends</td>
@@ -2030,7 +2052,7 @@ that resolves them. See <a href="../gui-adapters/#built-in-adapters">Built-in ad
 <tr>
 <td>Legacy protocol</td>
 <td>Deprecated</td>
-<td>The Qt-WebSocket messages (<code>gui.value.set</code>, <code>gui.page.show</code>, …) between skills and screen clients</td>
+<td>The Qt WebSocket messages (<code>mycroft.session.set</code>, <code>mycroft.gui.list.insert</code>, …) between the GUI server and screen clients. Skills send bus messages such as <code>gui.value.set</code> and <code>gui.page.show</code></td>
 <td><a href="../gui-protocol/">GUI Protocol</a></td>
 </tr>
 <tr>
@@ -2059,7 +2081,7 @@ that resolves them. See <a href="../gui-adapters/#built-in-adapters">Built-in ad
 </tr>
 <tr>
 <td>Adapter rework (OVOS-GUI-1)</td>
-<td>Alpha releases only, no adapter on PyPI</td>
+<td>Alpha releases only, no OVOS adapter on PyPI</td>
 <td>Planned replacement: skills declare <code>SYSTEM_*</code> templates, interchangeable render backends draw them</td>
 <td><a href="../gui-adapters/">GUI Adapter Plugins</a></td>
 </tr>

@@ -1491,7 +1491,7 @@
 <h1 id="observability">Observability<a class="headerlink" href="#observability" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: what monitoring OVOS offers and how to build fleet alerts
-source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py, OpenVoiceOS/ovos-utils:ovos_utils/log_parser.py
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py, OpenVoiceOS/ovos-utils:ovos_utils/log_parser.py, OpenVoiceOS/ovos-utils:ovos_utils/prometheus.py, OpenVoiceOS/ovos-core:ovos_core/__main__.py, OpenVoiceOS/ovos-core:ovos_core/_metrics.py, OpenVoiceOS/ovos-skill-boot-finished:__init__.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/observability.md
 see: production-operations.md
@@ -1499,64 +1499,111 @@ see: production-operations.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>OVOS has no built-in metrics endpoint or dashboard. Day-to-day debugging leans on a
+<p>OVOS has no built-in dashboard. Day-to-day debugging leans on a
 live bus monitor and logs, and fleet-wide alerting is something you build yourself on top
 of the <a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">readiness probe</a>.</p>
 </div>
 <h2 id="observability-what-exists-and-what-doesnt">Observability: what exists and what doesn't<a class="headerlink" href="#observability-what-exists-and-what-doesnt" title="Permanent link">&para;</a></h2>
 <div class="admonition warning">
-<p class="admonition-title">There is no built-in metrics endpoint</p>
-<p>OVOS does not expose a Prometheus-style <code>/metrics</code> endpoint or any built-in dashboard. The
-closest thing is usage-metric uploads, and those are <strong>explicitly opt-in</strong>: disabled by
-default, with nothing sent anywhere unless you deliberately configure an endpoint (see the
-<code>open_data.intent_urls</code> list in the default <code>mycroft.conf</code>, empty by default, and
-<a href="../ecosystem-index/"><code>ovos-opendata-server</code></a> if you want to run your own collector). That
-is a telemetry pipeline you opt into, not an operational metrics/monitoring system.</p>
+<p class="admonition-title">Alpha channel only</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> 3.7.5a4 and later has a Prometheus
+metrics endpoint that is off by default. A stable release does not have it. Install the release
+that has it with <code>pip install -U --pre ovos-core</code>. Set these environment variables for the
+service:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>OVOS_METRICS_ENABLED=true
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>OVOS_METRICS_HOST=127.0.0.1
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>OVOS_METRICS_PORT=9474
+</span></code></pre></div>
+<p>Scrape <code>GET /metrics</code>. It gives latency histograms for the stages of utterance processing and
+intent matching. <code>ovos-core</code> records no error counters. <code>ovos-core</code> and <code>ovos-intent-service</code>
+each start the endpoint for their own process. The audio and listener services do not.</p>
+<p>The endpoint has no authentication. Do not bind it to <code>0.0.0.0</code> on a network that you do not
+trust. A scrape from another machine needs an authenticating reverse proxy, or another
+<code>OVOS_METRICS_HOST</code> with a firewall rule that limits access. To see latency across a fleet,
+scrape each device with Prometheus. The metric names and example queries are in
+<a href="https://github.com/OpenVoiceOS/ovos-core/blob/dev/docs/performance-metrics.md">Performance metrics</a>.</p>
 </div>
+<p>Intent-data upload is <strong>opt-in</strong>. <code>ovos-core</code> sends intent data only to the URLs in the
+<code>open_data.intent_urls</code> list in <code>mycroft.conf</code>, which is empty by default. <code>ovos-installer</code> adds a
+URL to that list if you accept its usage telemetry prompt (see
+<a href="../privacy-security/">Privacy &amp; Security</a>). To run your own
+collector, see <a href="https://github.com/OpenVoiceOS/ovos-opendata-server"><code>ovos-opendata-server</code></a>.</p>
 <p>For day-to-day, per-device debugging, use:</p>
 <ul>
-<li><strong><code>ovos-busmon</code></strong>: a browser-based web UI (FastAPI + Server-Sent Events) that streams the live message traffic on a
-  device's bus in real time. The fastest way to see whether wake word → STT → intent → TTS is actually firing.</li>
-<li><strong><code>ovos-logs</code></strong> (see <a href="../production-operations/#log-locations-and-shipping-them-out">Production Operations: log locations</a>) for historical logs.</li>
-<li>The <a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">readiness probe</a> as a synthetic check you
-  can run from outside the device (cron, a monitoring agent, a CI job) on a schedule.</li>
+<li><strong><a href="https://github.com/OpenVoiceOS/ovos-busmon"><code>ovos-busmon</code></a></strong>
+  (<a href="../troubleshooting-bus/">install and use</a>): a browser-based web UI (FastAPI + Server-Sent Events)
+  that streams the live message traffic on a device's bus in real time. The fastest way to see
+  whether wake word → STT → intent → TTS is actually firing.</li>
+<li><strong><a href="../cli-tools/#reading-the-logs-ovos-logs"><code>ovos-logs</code></a></strong>, from
+  <a href="https://github.com/OpenVoiceOS/ovos-utils"><code>ovos-utils</code></a>, for historical logs (see
+  <a href="../production-operations/#log-locations-and-shipping-them-out">Production Operations: log locations</a>).</li>
+<li>The <a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">readiness probe</a> as a
+  synthetic check that runs on the device on a schedule (a <code>systemd</code> timer, <code>cron</code>, or a local
+  monitoring agent). The messagebus has no authentication. It listens on <code>127.0.0.1</code> only by
+  default, but a <code>containers</code> install of <code>ovos-installer</code> binds it to <code>0.0.0.0</code> (see
+  <a href="../privacy-security/">Privacy &amp; Security</a>). Do not open it to the network for a remote probe
+  (see <a href="../production-hardening/">Production Hardening</a>).</li>
 </ul>
-<p>OVOS has no supported way to scrape per-request latency or error rates across a fleet.
-If you need that, build it on top of the bus messages yourself.</p>
+<p>OVOS has no built-in metric for error rates. If you need error rates across a fleet, build them
+from the logs or the bus messages.</p>
 <h3 id="building-fleet-wide-alerting-yourself">Building fleet-wide alerting yourself<a class="headerlink" href="#building-fleet-wide-alerting-yourself" title="Permanent link">&para;</a></h3>
-<p>Since there is no push-based metrics endpoint, fleet alerting has to be built the other way
-around. Something outside each device polls its
-<a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">readiness probe</a> on a schedule and reports a
-non-zero exit to whatever already pages you. A <code>systemd</code> timer wrapping the probe script from
-<a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">Production Operations</a> is enough to get started:</p>
-<div class="language-ini highlight"><span class="filename">~/.config/systemd/user/ovos-alert.service</span><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[Unit]</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="na">Description</span><span class="o">=</span><span class="s">Check OVOS readiness and alert on failure</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">[Service]</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="na">Type</span><span class="o">=</span><span class="s">oneshot</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="na">ExecStart</span><span class="o">=</span><span class="s">/bin/sh -c &#39;/usr/local/bin/ovos-ready-probe || /usr/local/bin/notify-monitoring-agent &quot;ovos not ready&quot;&#39;</span>
+<p>For readiness alerts, run the
+<a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">readiness probe</a> on each
+device on a schedule. Report each failure to the system that already pages you. A <code>systemd</code> timer
+that runs the probe script from
+<a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">Production Operations</a> is
+enough to get started.</p>
+<div class="admonition warning">
+<p class="admonition-title">Turn off the ready sound and dialog first</p>
+<p>Each successful probe makes
+<a href="https://github.com/OpenVoiceOS/ovos-skill-boot-finished"><code>ovos-skill-boot-finished</code></a> emit
+<code>mycroft.ready</code>. With its default settings, the device then plays a sound and speaks a ready
+message on each timer run. Set these two keys in
+<code>~/.config/mycroft/skills/ovos-skill-boot-finished.openvoiceos/settings.json</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;speak_ready&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">&quot;ready_sound&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="p">}</span>
 </span></code></pre></div>
-<div class="language-ini highlight"><span class="filename">~/.config/systemd/user/ovos-alert.timer</span><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[Unit]</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="na">Description</span><span class="o">=</span><span class="s">Run the OVOS readiness check every 5 minutes</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">[Timer]</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="na">OnBootSec</span><span class="o">=</span><span class="s">5min</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="na">OnUnitActiveSec</span><span class="o">=</span><span class="s">5min</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="k">[Install]</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="na">WantedBy</span><span class="o">=</span><span class="s">timers.target</span>
+<p>A skill that runs in its own <code>ovos-skill-launcher</code> process also reloads on each
+<code>mycroft.ready</code>. To prevent this, probe <code>mycroft.skills.is_ready</code> instead. That probe checks
+only <code>ovos-core</code> (see
+<a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">Production Operations</a>).</p>
+</div>
+<div class="language-ini highlight"><span class="filename">~/.config/systemd/user/ovos-alert.service</span><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[Unit]</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="na">Description</span><span class="o">=</span><span class="s">Check OVOS readiness and alert on failure</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">[Service]</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="na">Type</span><span class="o">=</span><span class="s">oneshot</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="na">ExecStart</span><span class="o">=</span><span class="s">/bin/sh -c &#39;/usr/local/bin/ovos-ready-probe || /usr/local/bin/notify-monitoring-agent &quot;ovos not ready&quot;&#39;</span>
 </span></code></pre></div>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>ovos-alert.timer
+<div class="language-ini highlight"><span class="filename">~/.config/systemd/user/ovos-alert.timer</span><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[Unit]</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="na">Description</span><span class="o">=</span><span class="s">Run the OVOS readiness check every 5 minutes</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">[Timer]</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="na">OnBootSec</span><span class="o">=</span><span class="s">5min</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="na">OnUnitActiveSec</span><span class="o">=</span><span class="s">5min</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="k">[Install]</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="na">WantedBy</span><span class="o">=</span><span class="s">timers.target</span>
+</span></code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>ovos-alert.timer
 </span></code></pre></div>
 <p><code>notify-monitoring-agent</code> above is a stand-in for whatever already collects failures on your
-fleet: a <code>curl</code> to a Healthchecks.io/Cronitor-style dead-man's-switch URL, a call into your
-monitoring agent's CLI, an email, a webhook. The same pattern works as a plain <code>cron</code> entry
+fleet: your monitoring agent's CLI, an email, or a webhook. The same pattern works as a plain
+<code>cron</code> entry
 (<code>*/5 * * * * /usr/local/bin/ovos-ready-probe || /usr/local/bin/notify-monitoring-agent ...</code>) on a
-system without <code>systemd --user</code> timers. This is something you build, not something OVOS ships.
+system without <code>systemd --user</code> timers.</p>
+<p>A timer on the device cannot report that the device is off. To cover that case, use a
+dead-man's switch (Healthchecks.io or Cronitor, for example). Send it a ping when the probe
+succeeds. The service alerts you when the pings stop:</p>
+<div class="language-ini highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="na">ExecStart</span><span class="o">=</span><span class="s">/bin/sh -c &#39;/usr/local/bin/ovos-ready-probe &amp;&amp; curl -fsS -m 10 https://example.invalid/your-ping-url&#39;</span>
+</span></code></pre></div>
+<p>This is something you build, not something OVOS ships.
 But it is the whole shape of a working readiness alert: schedule the probe, act on its exit code.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../privacy-security/">Privacy &amp; Security</a>
-<strong>Related:</strong> <a href="../production-operations/">Production Operations</a> · <a href="../production-hardening/">Production Hardening</a> · <a href="../ecosystem-index/">Ecosystem Index</a></p>
+<strong>Related:</strong> <a href="../production-operations/">Production Operations</a> · <a href="../production-hardening/">Production Hardening</a> · <a href="../troubleshooting-bus/">Watching the Bus: ovos-busmon</a> · <a href="../cli-tools/">Command-line Tools</a> · <a href="../ecosystem-index/">Ecosystem Index</a></p>
 
 
 

@@ -1542,6 +1542,14 @@
 
 
 <h1 id="test-your-skill">Test Your Skill<a class="headerlink" href="#test-your-skill" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the first ovoscope end-to-end test of a skill, fixtures, the ovoscope CLI and CI
+source: OpenVoiceOS/ovoscope:ovoscope/__init__.py, OpenVoiceOS/ovoscope:ovoscope/pytest_plugin.py, OpenVoiceOS/ovoscope:ovoscope/cli.py, OpenVoiceOS/ovoscope:ovoscope/diff.py, OpenVoiceOS/ovoscope:pyproject.toml, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-skill-naptime:test/end2end/test_wakeup_context_gate.py, OpenVoiceOS/gh-automations:.github/workflows/ovoscope.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovoscope-overview.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>This tutorial continues <a href="../first-skill/">Your First Skill</a>, and picks up right after it: the
@@ -1558,27 +1566,31 @@ still fail the moment a real user talks to it. The intent phrasing might not act
 dialog file might have a typo, or the entry point might not point at the right class.</p>
 <p>An <strong>end-to-end (E2E) test</strong> catches these by running a small, in-process copy of OVOS, sending it a
 real utterance, and checking what comes back out. This is the same journey a spoken command takes,
-minus the microphone. <code>ovoscope</code> is the tool the OVOS project itself uses for this. Every skill
+minus the microphone. <a href="https://github.com/OpenVoiceOS/ovoscope"><code>ovoscope</code></a> is the tool the OVOS project itself uses for this. Every skill
 accepted into the ecosystem is expected to ship at least one.</p>
 <h2 id="step-1-install-ovoscope">Step 1: Install ovoscope<a class="headerlink" href="#step-1-install-ovoscope" title="Permanent link">&para;</a></h2>
 <p>Activate the same environment you installed the skill into in <a href="../first-skill/">Your First Skill</a>,
 the venv or container you ran <code>pip install -e .</code> in. <code>ovoscope</code> needs to be importable
 alongside the skill and OVOS itself, not just present somewhere on the machine.</p>
-<p><code>ovoscope</code> is a test dependency of the skill you built in <a href="../first-skill/">Your First Skill</a>.</p>
+<p><code>ovoscope</code> is a test dependency. The skill from <a href="../first-skill/">Your First Skill</a> does not need it
+to run, only to be tested.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>OVOS ships its current work as prereleases, and one of the packages ovoscope needs,
-<code>ovos-spec-tools</code>, has no stable release at all, so ovoscope installs from the prerelease
-channel alone. The stable channel resolves an older combination that cannot run these
-tests.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovoscope
+<p>This page describes the <code>ovoscope</code> prerelease, so the install needs <code>--pre</code>. Two packages that it
+needs, <code>ovos-core</code> 3.x and <code>ovos-spec-tools</code>, have no stable release. The stable <code>ovoscope</code>
+release is older. It does not have the <code>golden</code>, <code>generate</code> and <code>known-misroutes</code> subcommands of
+Step 5.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovoscope
 </span></code></pre></div>
+<p><code>ovoscope</code> requires <code>ovos-core[plugins]&gt;=3.0.1a1</code>. If the environment holds an older
+<code>ovos-core</code>, this command upgrades it. To keep the assistant unchanged, make a separate virtual
+environment for the tests. Install your skill and <code>ovoscope</code> there.</p>
 </div>
 <p>For a real skill repository, list it under a <code>[project.optional-dependencies]</code> "test" extra in
-<code>pyproject.toml</code> instead of installing it loose, so <code>pip install -e .[test]</code> pulls in everything a
-contributor needs:</p>
+<code>pyproject.toml</code> instead of installing it loose, so <code>pip install -U --pre -e .[test]</code> pulls in
+everything a contributor needs:</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[project.optional-dependencies]</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">test</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovoscope&quot;</span><span class="p">]</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">test</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovoscope&gt;=1.17.0a1&quot;</span><span class="p">]</span>
 </span></code></pre></div>
 <p><code>padacioso</code> is a dependency of <code>ovos-workshop</code>, which <code>ovos-core</code> depends on, so no separate
 package is needed to test against it.</p>
@@ -1624,9 +1636,17 @@ cause; look at the intent file or the skill's dispatch handler instead.</p>
 </span><span id="__span-2-30"><a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>        <span class="s2">&quot;Hey — how can I help?&quot;</span><span class="p">,</span>
 </span><span id="__span-2-31"><a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>    <span class="p">}</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Use your own skill id</p>
+<p><code>SKILL_ID</code> must be the entry-point key in your <code>pyproject.toml</code>. If you replaced <code>youruser</code> or
+the skill name in <a href="../first-skill/">Your First Skill</a>, change it here, in Step 4 and in Step 5.
+<code>ovoscope</code> raises no error for an id that no installed package provides. It loads no skill. This
+test then fails with "expected the skill to speak". The silence test of Step 4 passes, although
+it tests nothing.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">Why <code>ovos-padacioso-pipeline-plugin</code>, not Adapt?</p>
-<p><code>Hello.intent</code> is an exact-match intent file (one example phrase per line), the format shared
+<p><code>Hello.intent</code> is a template intent file (one example phrase per line), the format shared
 by Padacioso, Padatious, and m2v. That's a different matcher from Adapt's keyword grammar.
 <code>session.pipeline</code> tells OVOS which intent engines to try, and in which order. It has to
 include the engine that actually understands your intent file, or the utterance is never
@@ -1643,6 +1663,9 @@ method then receives a ready <code>MiniCroft</code> loaded with exactly those sk
 per class, with no <code>setUp</code>/<code>tearDown</code> boilerplate. The fixture reads <code>skill_ids</code> from the
 test class, so a bare module-level <code>test_*(minicroft)</code> function silently gets a MiniCroft
 with <strong>zero</strong> skills loaded.
+Pass the fixture to the test object:
+<code>End2EndTest(minicroft=minicroft, skill_ids=self.skill_ids, ...)</code>. Without <code>minicroft=</code>,
+<code>execute()</code> boots and stops a second <code>MiniCroft</code> of its own.
 The example above builds everything by hand so you can see what is actually happening; once
 you understand it, the fixture is the leaner way to write most tests.</p>
 </div>
@@ -1660,10 +1683,12 @@ A real run looks like this (trimmed of the framework's own deprecation-warning n
 </span></code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">First run is slow, and that's normal</p>
-<p>The bulk of that ~70s is <code>ovoscope</code> spinning up a full in-process <code>SkillManager</code> and loading
-<strong>every</strong> intent-pipeline plugin installed on the machine (Adapt, Padacioso, Padatious, and any
-others you have), not just the one your test needs. On a machine with only the pipeline
-plugins your skill actually depends on, startup is much faster. On a shared box where
+<p><code>ovoscope</code> boots an in-process <code>SkillManager</code> and waits for the intent engines to train before
+it sends your utterance. It loads the pipeline plugins of its default set: stop, converse,
+Adapt, Padatious, Padacioso and fallback. It blacklists every other installed pipeline plugin.
+<code>session.pipeline</code> in your test does not change what is loaded. To load a different set, pass
+<code>default_pipeline=</code> to <code>get_minicroft()</code> and give that instance to
+<code>End2EndTest(minicroft=...)</code>. Then call <code>stop()</code> on the instance yourself. On a shared box where
 several people run tests at once (a classroom, a CI runner), the runs compete for CPU —
 stagger them, or budget a couple of minutes per person.</p>
 </div>
@@ -1722,8 +1747,8 @@ leaking a raw traceback to the user. <code>ovos-skill-my-first</code> has no suc
 there is nothing further to add here for this particular skill.</p>
 </div>
 <h2 id="step-5-fixtures-and-the-ovoscope-cli">Step 5: Fixtures and the <code>ovoscope</code> CLI<a class="headerlink" href="#step-5-fixtures-and-the-ovoscope-cli" title="Permanent link">&para;</a></h2>
-<p><code>ovoscope</code> also ships a standalone CLI (<code>ovoscope --help</code>) for working with fixtures: recorded
-bus-message sequences you can replay without writing a pytest file:</p>
+<p><code>ovoscope</code> also ships a standalone CLI (<code>ovoscope --help</code>). Several subcommands work with fixtures:
+recorded bus-message sequences you can replay without writing a pytest file.</p>
 <table>
 <thead>
 <tr>
@@ -1738,7 +1763,7 @@ bus-message sequences you can replay without writing a pytest file:</p>
 </tr>
 <tr>
 <td><code>ovoscope run FIXTURE</code></td>
-<td>Replay a saved fixture and exit non-zero if it no longer matches.</td>
+<td>Replay a saved fixture and exit 1 if the replay does not match it.</td>
 </tr>
 <tr>
 <td><code>ovoscope diff A B</code></td>
@@ -1749,68 +1774,94 @@ bus-message sequences you can replay without writing a pytest file:</p>
 <td>Schema-validate one or more fixture files.</td>
 </tr>
 <tr>
-<td><code>ovoscope coverage</code></td>
-<td>Scan a workspace for which behaviors have E2E test coverage.</td>
+<td><code>ovoscope coverage WORKSPACE</code></td>
+<td>Scan a folder of repositories and report which of the OVOS skill and plugin packages it recognizes have end-to-end tests in <code>test/end2end/</code> or <code>tests/end2end/</code>.</td>
 </tr>
 <tr>
 <td><code>ovoscope bus-coverage</code></td>
 <td>Run fixtures and report which bus message types were exercised.</td>
 </tr>
+<tr>
+<td><code>ovoscope golden</code></td>
+<td>Run golden-utterance rows through a real intent service and exit 1 on any miss.</td>
+</tr>
+<tr>
+<td><code>ovoscope generate</code></td>
+<td>Draft golden-utterance rows from the <code>.intent</code> and <code>.entity</code> files of a skill.</td>
+</tr>
+<tr>
+<td><code>ovoscope known-misroutes</code></td>
+<td>Write the list of requests that m2v routes wrong in an end-to-end suite.</td>
+</tr>
 </tbody>
 </table>
+<p>See the <a href="https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/cli.md">CLI reference</a> for the flags
+of each subcommand.</p>
 <p>A fixture is just the saved output of an <code>End2EndTest</code>. <code>End2EndTest.from_message()</code> runs the
-utterance through a real <code>MiniCroft</code>, captures <em>every</em> message that comes back, and hands you a
-test object whose <code>.save(path)</code> writes that captured sequence to JSON. This is what <code>ovoscope
-record</code> does internally:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># test/record_hello_fixture.py — one-off script, not a pytest file</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.session</span> <span class="kn">import</span> <span class="n">Session</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="kn">from</span> <span class="nn">ovoscope</span> <span class="kn">import</span> <span class="n">End2EndTest</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="p">(</span><span class="s2">&quot;test-1&quot;</span><span class="p">)</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">session</span><span class="o">.</span><span class="n">pipeline</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;ovos-padacioso-pipeline-plugin&quot;</span><span class="p">]</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">utterance</span> <span class="o">=</span> <span class="n">Message</span><span class="p">(</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="s2">&quot;recognizer_loop:utterance&quot;</span><span class="p">,</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    <span class="p">{</span><span class="s2">&quot;utterances&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;hello&quot;</span><span class="p">],</span> <span class="s2">&quot;lang&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">},</span>
-</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>    <span class="p">{</span><span class="s2">&quot;session&quot;</span><span class="p">:</span> <span class="n">session</span><span class="o">.</span><span class="n">serialize</span><span class="p">(),</span> <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;destination&quot;</span><span class="p">:</span> <span class="s2">&quot;B&quot;</span><span class="p">},</span>
-</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="p">)</span>
-</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="n">test</span> <span class="o">=</span> <span class="n">End2EndTest</span><span class="o">.</span><span class="n">from_message</span><span class="p">(</span>
-</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>    <span class="n">utterance</span><span class="p">,</span>
-</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>    <span class="p">[</span><span class="s2">&quot;my-first.youruser&quot;</span><span class="p">],</span>
-</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>    <span class="n">timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
-</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>    <span class="n">default_pipeline</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;ovos-padacioso-pipeline-plugin&quot;</span><span class="p">],</span>
-</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="p">)</span>
-</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a><span class="n">test</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">&quot;test/fixtures/hello.json&quot;</span><span class="p">)</span>
+utterance through a real <code>MiniCroft</code>, captures the messages that come back until
+<code>ovos.utterance.handled</code>, and hands you a test object whose <code>.save(path)</code> writes that captured
+sequence to JSON. By default the capture drops four GUI topics, <code>ovos.skills.settings_changed</code> and
+<code>mycroft.skills.trained</code>. This is what <code>ovoscope record</code> does internally.</p>
+<p>Create the fixture folder first, because <code>save()</code> and <code>ovoscope record --output</code> do not create it:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>test/fixtures
+</span></code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># test/record_hello_fixture.py — one-off script, not a pytest file</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.session</span> <span class="kn">import</span> <span class="n">Session</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="kn">from</span> <span class="nn">ovoscope</span> <span class="kn">import</span> <span class="n">End2EndTest</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="p">(</span><span class="s2">&quot;test-1&quot;</span><span class="p">)</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="n">session</span><span class="o">.</span><span class="n">pipeline</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;ovos-padacioso-pipeline-plugin&quot;</span><span class="p">]</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="n">utterance</span> <span class="o">=</span> <span class="n">Message</span><span class="p">(</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="s2">&quot;recognizer_loop:utterance&quot;</span><span class="p">,</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="p">{</span><span class="s2">&quot;utterances&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;hello&quot;</span><span class="p">],</span> <span class="s2">&quot;lang&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">},</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="p">{</span><span class="s2">&quot;session&quot;</span><span class="p">:</span> <span class="n">session</span><span class="o">.</span><span class="n">serialize</span><span class="p">(),</span> <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;destination&quot;</span><span class="p">:</span> <span class="s2">&quot;B&quot;</span><span class="p">},</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="p">)</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="n">test</span> <span class="o">=</span> <span class="n">End2EndTest</span><span class="o">.</span><span class="n">from_message</span><span class="p">(</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>    <span class="n">utterance</span><span class="p">,</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>    <span class="p">[</span><span class="s2">&quot;my-first.youruser&quot;</span><span class="p">],</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>    <span class="n">timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>    <span class="n">default_pipeline</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;ovos-padacioso-pipeline-plugin&quot;</span><span class="p">],</span>
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a><span class="p">)</span>
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a><span class="n">test</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">&quot;test/fixtures/hello.json&quot;</span><span class="p">)</span>
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;saved OK&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Running it produces a fixture with the full 11-message sequence for this interaction:
 <code>recognizer_loop:utterance</code>, <code>my-first.youruser.activate</code>, <code>ovos.intent.matched</code>,
 <code>ovos.intent.handler.start</code>, the matched intent event (<code>my-first.youruser:Hello</code>),
 <code>mycroft.skill.handler.start</code>, <code>ovos.utterance.speak</code>, <code>recognizer_loop:audio_output_start</code>,
 <code>mycroft.skill.handler.complete</code>, <code>ovos.intent.handler.complete</code>, and <code>ovos.utterance.handled</code>.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>$ python3 test/record_hello_fixture.py
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>saved OK
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>$ python3 test/record_hello_fixture.py
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>saved OK
 </span></code></pre></div>
 <p>Validate its shape, then replay it:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>ovoscope<span class="w"> </span>validate<span class="w"> </span>test/fixtures/hello.json
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>ovoscope<span class="w"> </span>validate<span class="w"> </span>test/fixtures/hello.json
 </span></code></pre></div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>[validate] OK  test/fixtures/hello.json
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>[validate] OK  test/fixtures/hello.json
 </span></code></pre></div>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>ovoscope<span class="w"> </span>run<span class="w"> </span>test/fixtures/hello.json<span class="w"> </span>-v
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>ovoscope<span class="w"> </span>run<span class="w"> </span>test/fixtures/hello.json<span class="w"> </span>-v
 </span></code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">A recorded fixture can be non-deterministic: watch for timestamps</p>
-<p>Replaying the fixture above with <code>ovoscope run</code> reliably reports a mismatch. This is not
-because anything is actually broken. It happens because the session's <code>active_handlers</code>
-records a Unix timestamp (<em>when the skill activated</em>) at capture time, and that timestamp is
-different every time you re-run it:
-<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>[run] FAIL: ❌ message context mismatch for key &#39;session&#39; - expected
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>&#39;...activated_at&#39;: 1784823640.9039652...&#39; | got &#39;...activated_at&#39;: 1784823715.739504...&#39;
+<p>A replay of the fixture above with <code>ovoscope run</code> reports a mismatch, although nothing is
+broken. <code>run</code> compares the data and the context of every message. The session's
+<code>active_handlers</code> records a Unix timestamp (<em>when the skill activated</em>) at capture time, and
+that timestamp is different every time you re-run it:
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>[run] FAIL: ❌ message context mismatch for key &#39;session&#39; - expected
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>&#39;...activated_at&#39;: 1784823640.9039652...&#39; | got &#39;...activated_at&#39;: 1784823715.739504...&#39;
 </span></code></pre></div>
-Timestamps, request IDs, and anything else that legitimately changes between runs will do this
-to any fixture that captures full message context. Compare only the fields you actually care
-about instead of the whole context. Either give <code>End2EndTest</code> a narrower <code>expected_messages</code> list and call
-<code>execute()</code> in a pytest test (as in Steps 2-4), or use <code>ovoscope diff</code> with the
-default (context-skipping) comparison rather than <code>--include-context</code> when comparing fixtures.</p>
+The data of <code>ovos.utterance.speak</code> can also change. It holds the line of <code>hello.dialog</code> that
+OVOS picked at record time.</p>
+<p>To replay without the data and context comparison, add these lines before <code>test.save(...)</code>:
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">test</span><span class="o">.</span><span class="n">test_msg_data</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="n">test</span><span class="o">.</span><span class="n">test_msg_context</span> <span class="o">=</span> <span class="kc">False</span>
+</span></code></pre></div>
+<code>ovoscope run</code> reads both switches from the fixture. It still compares the message count, types,
+order and routing. <code>ovoscope diff</code> skips the context by default but compares the data. It
+reports a different dialog line as a difference.</p>
+<p>To check selected fields, give <code>End2EndTest</code> the same message sequence in <code>expected_messages</code>.
+Put in each message only the data and context keys that you want to check. <code>End2EndTest</code>
+compares the messages by position and checks only the keys that each expected message holds.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title"><code>ovoscope record</code> from the command line</p>
@@ -1829,24 +1880,30 @@ between utterances. The registry only ever stores the <code>"default"</code> ses
 snapshot in every message's <code>context["session"]</code>, and update that same object itself
 between turns from whatever the skill's own reply reported. Do not expect any server-side
 store to remember or merge a named session's state for you.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.session</span> <span class="kn">import</span> <span class="n">Session</span><span class="p">,</span> <span class="n">SessionManager</span>
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="p">(</span><span class="s2">&quot;test-1&quot;</span><span class="p">)</span>
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="c1"># turn 1</span>
-</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="n">bus</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">make_utterance_message</span><span class="p">(</span><span class="s2">&quot;book a table&quot;</span><span class="p">,</span> <span class="n">session</span><span class="o">=</span><span class="n">session</span><span class="p">))</span>
-</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="n">reply</span> <span class="o">=</span> <span class="n">wait_for_reply</span><span class="p">()</span>  <span class="c1"># your test&#39;s own capture/wait helper</span>
-</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>
-</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="c1"># read what the skill actually changed off the reply&#39;s own session carrier,</span>
-</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="c1"># or off SessionManager.get(reply) for the message the skill handled</span>
-</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="o">.</span><span class="n">deserialize</span><span class="p">(</span><span class="n">reply</span><span class="o">.</span><span class="n">context</span><span class="p">[</span><span class="s2">&quot;session&quot;</span><span class="p">])</span>
-</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>
-</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a><span class="c1"># turn 2: reuse the session object you just updated</span>
-</span><span id="__span-13-14"><a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a><span class="n">bus</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">make_utterance_message</span><span class="p">(</span><span class="s2">&quot;yes&quot;</span><span class="p">,</span> <span class="n">session</span><span class="o">=</span><span class="n">session</span><span class="p">))</span>
+<p><code>End2EndTest</code> does this for you. Give <code>source_message</code> a list of utterance messages. Put the
+<code>session</code> in the context of the first message, and leave <code>"session"</code> out of the context of each
+later one. Before <code>ovoscope</code> sends a later message, it copies the session of the last captured
+message into it.</p>
+<p>The code below shows the same steps by hand. <code>bus</code>, <code>make_utterance_message</code> and <code>wait_for_reply</code>
+stand for your own helpers.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.session</span> <span class="kn">import</span> <span class="n">Session</span><span class="p">,</span> <span class="n">SessionManager</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="p">(</span><span class="s2">&quot;test-1&quot;</span><span class="p">)</span>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="c1"># turn 1</span>
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="n">bus</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">make_utterance_message</span><span class="p">(</span><span class="s2">&quot;book a table&quot;</span><span class="p">,</span> <span class="n">session</span><span class="o">=</span><span class="n">session</span><span class="p">))</span>
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="n">reply</span> <span class="o">=</span> <span class="n">wait_for_reply</span><span class="p">()</span>  <span class="c1"># your test&#39;s own capture/wait helper</span>
+</span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>
+</span><span id="__span-15-9"><a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a><span class="c1"># read what the skill actually changed off the reply&#39;s own session carrier,</span>
+</span><span id="__span-15-10"><a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a><span class="c1"># or off SessionManager.get(reply) for the message the skill handled</span>
+</span><span id="__span-15-11"><a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a><span class="n">session</span> <span class="o">=</span> <span class="n">Session</span><span class="o">.</span><span class="n">deserialize</span><span class="p">(</span><span class="n">reply</span><span class="o">.</span><span class="n">context</span><span class="p">[</span><span class="s2">&quot;session&quot;</span><span class="p">])</span>
+</span><span id="__span-15-12"><a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a>
+</span><span id="__span-15-13"><a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a><span class="c1"># turn 2: reuse the session object you just updated</span>
+</span><span id="__span-15-14"><a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a><span class="n">bus</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">make_utterance_message</span><span class="p">(</span><span class="s2">&quot;yes&quot;</span><span class="p">,</span> <span class="n">session</span><span class="o">=</span><span class="n">session</span><span class="p">))</span>
 </span></code></pre></div>
-<p><a href="https://github.com/OpenVoiceOS/ovos-skill-naptime/blob/dev/test/end2end/test_intents_en_us.py">ovos-skill-naptime's end-to-end tests</a>
-follow exactly this pattern: each test builds its own <code>Session</code>, stamps it onto the
-outgoing <code>Message</code>, and asserts against what the skill emitted back.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-skill-naptime/blob/dev/test/end2end/test_wakeup_context_gate.py">ovos-skill-naptime's context-gate test</a>
+follows this pattern. It takes the session from the <code>ovos.utterance.handled</code> message of the first
+turn and sends it with the second utterance.</p>
 <h2 id="an-observer-on-the-skills-own-fakebus-only-hears-one-spelling">An observer on the skill's own FakeBus only hears one spelling<a class="headerlink" href="#an-observer-on-the-skills-own-fakebus-only-hears-one-spelling" title="Permanent link">&para;</a></h2>
 <div class="admonition note">
 <p class="admonition-title">Subscribe to the canonical intent topic</p>
@@ -1864,43 +1921,44 @@ real bus connection would hear both spellings; a shared <code>FakeBus</code> doe
 </div>
 <h2 id="step-6-wire-it-into-ci">Step 6: Wire it into CI<a class="headerlink" href="#step-6-wire-it-into-ci" title="Permanent link">&para;</a></h2>
 <p>Add a workflow that runs the test suite on every pull request:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Skill End-to-End Tests (ovoscope)</span>
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nt">on</span><span class="p">:</span>
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w">  </span><span class="nt">pull_request</span><span class="p">:</span>
-</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="w">    </span><span class="nt">branches</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">dev</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">master</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">main</span><span class="p p-Indicator">]</span>
-</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w">  </span><span class="nt">workflow_dispatch</span><span class="p">:</span>
-</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>
-</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="nt">jobs</span><span class="p">:</span>
-</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="w">  </span><span class="nt">test</span><span class="p">:</span>
-</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
-</span><span id="__span-14-11"><a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a><span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
-</span><span id="__span-14-12"><a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
-</span><span id="__span-14-13"><a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/setup-python@v5</span>
-</span><span id="__span-14-14"><a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a><span class="w">        </span><span class="nt">with</span><span class="p">:</span>
-</span><span id="__span-14-15"><a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a><span class="w">          </span><span class="nt">python-version</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;3.11&#39;</span>
-</span><span id="__span-14-16"><a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Install skill + test deps</span>
-</span><span id="__span-14-17"><a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pip install -e .[test]</span>
-</span><span id="__span-14-18"><a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Run ovoscope end-to-end tests</span>
-</span><span id="__span-14-19"><a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
-</span><span id="__span-14-20"><a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a><span class="w">          </span><span class="no">export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1</span>
-</span><span id="__span-14-21"><a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a><span class="w">          </span><span class="no">pytest test/ -v</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Skill End-to-End Tests (ovoscope)</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="nt">on</span><span class="p">:</span>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="w">  </span><span class="nt">pull_request</span><span class="p">:</span>
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="w">    </span><span class="nt">branches</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">dev</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">master</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">main</span><span class="p p-Indicator">]</span>
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="w">  </span><span class="nt">workflow_dispatch</span><span class="p">:</span>
+</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>
+</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a><span class="nt">jobs</span><span class="p">:</span>
+</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a><span class="w">  </span><span class="nt">test</span><span class="p">:</span>
+</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a><span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a><span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+</span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
+</span><span id="__span-16-13"><a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/setup-python@v5</span>
+</span><span id="__span-16-14"><a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a><span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-16-15"><a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a><span class="w">          </span><span class="nt">python-version</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;3.11&#39;</span>
+</span><span id="__span-16-16"><a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Install skill + test deps</span>
+</span><span id="__span-16-17"><a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pip install -U --pre -e .[test]</span>
+</span><span id="__span-16-18"><a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Run ovoscope end-to-end tests</span>
+</span><span id="__span-16-19"><a id="__codelineno-16-19" name="__codelineno-16-19" href="#__codelineno-16-19"></a><span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+</span><span id="__span-16-20"><a id="__codelineno-16-20" name="__codelineno-16-20" href="#__codelineno-16-20"></a><span class="w">          </span><span class="no">export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1</span>
+</span><span id="__span-16-21"><a id="__codelineno-16-21" name="__codelineno-16-21" href="#__codelineno-16-21"></a><span class="w">          </span><span class="no">pytest test/ -v</span>
 </span></code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">A shared workflow already exists</p>
 <p>Rather than maintaining this yaml by hand in every skill repo, official OVOS skills call a
 shared, reusable ovoscope workflow instead.
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nt">jobs</span><span class="p">:</span>
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nt">ovoscope</span><span class="p">:</span>
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/ovoscope.yml@dev</span>
-</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">    </span><span class="nt">secrets</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inherit</span>
-</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
-</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w">      </span><span class="nt">python_version</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;3.11&#39;</span>
-</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="w">      </span><span class="nt">install_extras</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;test&#39;</span>
-</span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="w">      </span><span class="nt">test_path</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;test&#39;</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nt">jobs</span><span class="p">:</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">  </span><span class="nt">ovoscope</span><span class="p">:</span>
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/ovoscope.yml@dev</span>
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="w">    </span><span class="nt">secrets</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inherit</span>
+</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="w">      </span><span class="nt">python_version</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;3.11&#39;</span>
+</span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="w">      </span><span class="nt">install_extras</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;test&#39;</span>
+</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a><span class="w">      </span><span class="nt">test_path</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;test&#39;</span>
 </span></code></pre></div>
-See <a href="../gh-automations-workflows/">GH-Automations Workflows</a> for the full set of shared CI
-building blocks and what each input configures.</p>
+See <a href="../gh-automations-skill-test-workflows/#ovoscopeyml"><code>ovoscope.yml</code></a> for what each input
+configures, and <a href="../gh-automations-workflows/">GH-Automations Workflows</a> for the full set of
+shared CI building blocks.</p>
 </div>
 <hr />
 <p><strong>Read next:</strong> <a href="../ovoscope-overview/">Testing Skills with <code>ovoscope</code></a>

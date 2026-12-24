@@ -1345,21 +1345,27 @@
     </span>
   </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#direction-2-music-assistant-loads-out-of-tree-providers" class="md-nav__link">
+    <nav class="md-nav" aria-label="Direction 1: OVOS plays media through Music Assistant">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#install-and-configure" class="md-nav__link">
     <span class="md-ellipsis">
-      Direction 2: Music Assistant loads out-of-tree providers
+      Install and configure
     </span>
   </a>
   
 </li>
+        
+      </ul>
+    </nav>
+  
+</li>
       
         <li class="md-nav__item">
-  <a href="#direction-3-music-assistant-streams-to-an-ovos-device" class="md-nav__link">
+  <a href="#direction-2-music-assistant-streams-to-an-ovos-device" class="md-nav__link">
     <span class="md-ellipsis">
-      Direction 3: Music Assistant streams to an OVOS device
+      Direction 2: Music Assistant streams to an OVOS device
     </span>
   </a>
   
@@ -1456,21 +1462,27 @@
     </span>
   </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#direction-2-music-assistant-loads-out-of-tree-providers" class="md-nav__link">
+    <nav class="md-nav" aria-label="Direction 1: OVOS plays media through Music Assistant">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#install-and-configure" class="md-nav__link">
     <span class="md-ellipsis">
-      Direction 2: Music Assistant loads out-of-tree providers
+      Install and configure
     </span>
   </a>
   
 </li>
+        
+      </ul>
+    </nav>
+  
+</li>
       
         <li class="md-nav__item">
-  <a href="#direction-3-music-assistant-streams-to-an-ovos-device" class="md-nav__link">
+  <a href="#direction-2-music-assistant-streams-to-an-ovos-device" class="md-nav__link">
     <span class="md-ellipsis">
-      Direction 3: Music Assistant streams to an OVOS device
+      Direction 2: Music Assistant streams to an OVOS device
     </span>
   </a>
   
@@ -1495,11 +1507,20 @@
 
 
 <h1 id="ovos-music-assistant">OVOS &amp; Music Assistant<a class="headerlink" href="#ovos-music-assistant" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the two directions between OVOS and Music Assistant, with their install steps and permissions
+source: OpenVoiceOS/ovos-media-provider-mass:ovos_media_provider_mass/__init__.py, OpenVoiceOS/ovos-media-plugin-mass:ovos_media_plugin_mass/autoconfigure.py, OpenVoiceOS/ovos-media-plugin-mass:ovos_media_plugin_mass/media.py, OpenVoiceOS/ovos-media-plugin-mass:ovos_media_plugin_mass/audio.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-media:ovos_media/player/handlers.py, JarbasHiveMind/hivemind-homeassistant:docs/permissions.md, JarbasHiveMind/hivemind-homeassistant:tests/entities.json, JarbasHiveMind/HiveMind-core:hivemind_core/scripts.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovos-media.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>OVOS and <a href="https://music-assistant.io/">Music Assistant</a> (MA) are two different
-open-source projects. OVOS can use an MA server as a media backend, and a HiveMind
-satellite can expose itself as a playback endpoint MA can stream to. There is no
+open-source projects. OVOS can use an MA server as a media backend. An OVOS device that
+runs <a href="https://github.com/JarbasHiveMind/HiveMind-core"><code>hivemind-core</code></a> can also be a
+playback endpoint that MA streams to, through Home Assistant. There is no
 single combined install; pick the direction that matches what you want.</p>
 </div>
 <table>
@@ -1517,14 +1538,9 @@ single combined install; pick the direction that matches what you want.</p>
 <td>Both pieces public and on PyPI as alpha releases (see below)</td>
 </tr>
 <tr>
-<td><strong>MA loads out-of-tree providers</strong></td>
-<td>A Music Assistant server loads community-maintained providers not shipped with MA itself</td>
-<td><a href="https://github.com/TigreGotico/music-assistant-plugin-manager"><code>music-assistant-plugin-manager</code></a>, public and on PyPI</td>
-</tr>
-<tr>
 <td><strong>MA streams to an OVOS device</strong></td>
-<td>Music Assistant sees an OVOS-powered device as a playback endpoint, browses its library, and streams to it</td>
-<td>Via <code>hivemind-media-player</code> + Home Assistant's Music Assistant integration; see below</td>
+<td>Music Assistant sees an OVOS-powered device as a playback endpoint, and streams music from the Music Assistant library to it</td>
+<td>Via <code>hivemind-core</code> on the device, the <a href="https://github.com/JarbasHiveMind/hivemind-homeassistant"><code>hivemind-homeassistant</code></a> integration, and MA's <a href="https://music-assistant.io/player-support/home-assistant/">Home Assistant player support</a>; see below</td>
 </tr>
 </tbody>
 </table>
@@ -1541,66 +1557,116 @@ single combined install; pick the direction that matches what you want.</p>
   delegate to the Music Assistant queue API (see
   <a href="../ovos-media-compat/">Legacy Compatibility</a>).</li>
 </ul>
-<p><code>ovos-skill-music-assistant</code>, the OCP skill both of the above replace, is <strong>archived</strong>.
+<p><a href="https://github.com/OpenVoiceOS/ovos-skill-music-assistant"><code>ovos-skill-music-assistant</code></a>,
+the OCP skill that <code>ovos-media-provider-mass</code> replaces, is <strong>archived</strong>.
 Install <code>ovos-media-provider-mass</code> and <code>ovos-media-plugin-mass</code> instead. See
 <a href="../ovos-media/#mediaprovider-plugins-replace-ocp-skills">MediaProvider plugins</a> for the
 full replacement table.</p>
-<h2 id="direction-2-music-assistant-loads-out-of-tree-providers">Direction 2: Music Assistant loads out-of-tree providers<a class="headerlink" href="#direction-2-music-assistant-loads-out-of-tree-providers" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/TigreGotico/music-assistant-plugin-manager"><code>music-assistant-plugin-manager</code></a>
-(<code>pip install --pre music-assistant-plugin-manager</code>, since every release is a
-prerelease) is independent of OVOS: it loads
-community-maintained providers into a Music Assistant server via its
-<code>music-assistant-community</code> wrapper command. Use it to run MA providers that aren't
-shipped with MA itself, regardless of whether you also use OVOS.</p>
-<h2 id="direction-3-music-assistant-streams-to-an-ovos-device">Direction 3: Music Assistant streams to an OVOS device<a class="headerlink" href="#direction-3-music-assistant-streams-to-an-ovos-device" title="Permanent link">&para;</a></h2>
+<h3 id="install-and-configure">Install and configure<a class="headerlink" href="#install-and-configure" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Run these packages on an OVOS stack from the alpha channel.
+<code>ovos-media-plugin-mass</code> needs <code>ovos-plugin-manager</code> 3.2.4a1 or later. The stable
+<code>ovos-core</code> and <code>ovos-audio</code> accept only releases below 3.</p>
+<p>Both Music Assistant packages need Python 3.12 or later. Install them into the environment
+that runs <code>ovos-core</code> and the media service (<code>ovos-audio</code> or <code>ovos-media</code>). The OCP pipeline
+must be release 1.5.8a1 or later, which loads MediaProvider plugins and accepts
+<code>ovos-plugin-manager</code> 3.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-ocp-pipeline-plugin&gt;=1.5.8a1&quot;</span><span class="w"> </span>ovos-media-provider-mass<span class="w"> </span>ovos-media-plugin-mass
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>ovos-mass-autoconfigure<span class="w"> </span>--url<span class="w"> </span>http://&lt;ma-host&gt;:8095<span class="w"> </span>--token<span class="w"> </span>&lt;token&gt;
+</span></code></pre></div>
+</div>
+<p><code>ovos-mass-autoconfigure</code> writes the playback settings to <code>mycroft.conf</code>:</p>
+<ul>
+<li><code>ovos-media</code> gets one backend for each MA player, except the <code>builtin_player</code> players.
+  Only the default player is active.</li>
+<li>The legacy <code>ovos-audio</code> service gets a backend for the default player only.</li>
+</ul>
+<p>If the server has more than one player, the command asks for the default. You can also give
+it with <code>--default</code>.</p>
+<p>The command does not configure the search half. Add the server to the OCP pipeline
+configuration:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;ovos-ocp-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">&quot;media_providers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">        </span><span class="nt">&quot;music_assistant&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">          </span><span class="nt">&quot;url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://&lt;ma-host&gt;:8095&quot;</span><span class="p">,</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">          </span><span class="nt">&quot;token&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&lt;token&gt;&quot;</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">        </span><span class="p">}</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="p">}</span>
+</span></code></pre></div>
+<p><code>url</code> is required. Without it, the search returns no results. Music Assistant 2.7 and later
+also needs the token.</p>
+<h2 id="direction-2-music-assistant-streams-to-an-ovos-device">Direction 2: Music Assistant streams to an OVOS device<a class="headerlink" href="#direction-2-music-assistant-streams-to-an-ovos-device" title="Permanent link">&para;</a></h2>
 <div class="admonition info">
 <p class="admonition-title">Via Home Assistant, not a direct OVOS↔MA link</p>
 <p>This path goes through Home Assistant: <strong>Home Assistant is the HiveMind client</strong>,
 not the OVOS device. It connects to whatever runs <code>hivemind-core</code> on the OVOS side
 and drives it as an admin, so it can trigger playback on the device's real
 <code>"default"</code> session rather than an isolated one. Music Assistant then sees the
-resulting HA entity as a playback endpoint. There is no direct
-HiveMind↔Music-Assistant protocol.</p>
+resulting HA entity as a playback endpoint. On this path, HiveMind and
+Music Assistant do not connect to each other directly.</p>
 </div>
 <p>The OVOS side runs <code>hivemind-core</code> plus whatever agent answers <code>ovos.common_play.*</code>,
 since it's the same bus messages regardless of what runs behind it. Two options:</p>
 <ul>
-<li>A full <strong><a href="../hivemind-agents/"><code>hivemind-ovos-agent-plugin</code></a></strong> node: a complete
+<li>A full <strong><a href="https://github.com/JarbasHiveMind/hivemind-ovos-agent-plugin"><code>hivemind-ovos-agent-plugin</code></a></strong>
+  node (<a href="../hivemind-agents/">Remote agents</a>): a complete
   <code>ovos-core</code> install exposed over HiveMind. Heavier, but you get the whole assistant,
   not just playback.</li>
 <li><strong><a href="https://github.com/JarbasHiveMind/hivemind-media-player"><code>hivemind-player-protocol</code></a></strong>:
   a lighter HiveMind agent plugin for when you only want playback and don't want to run
-  full <code>ovos-core</code>. It embeds <a href="../ovos-media/"><code>ovos-media</code></a> for playback and uses <code>ovos-audio</code> only for TTS, and its status query does not report real player state.</li>
+  full <code>ovos-core</code>. It embeds <a href="../ovos-media/"><code>ovos-media</code></a> for playback and uses <code>ovos-audio</code> only for TTS.</li>
 </ul>
+<p>For the full assistant, follow
+<a href="../hivemind-agents/#quickstart-expose-an-ovos-install">Expose an OVOS install</a>. For the
+playback-only device, install the server and the player. You need Python 3.11 or later.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Install with <code>--pre</code>. <code>hivemind-player-protocol</code> has only prereleases, and its
+requirements conflict with those of the stable <code>hivemind-core</code>.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>hivemind-core<span class="w"> </span><span class="s2">&quot;hivemind-player-protocol[extras]&quot;</span><span class="w"> </span><span class="s2">&quot;ovos-phal-plugin-alsa&gt;=0.1.9a1&quot;</span>
+</span></code></pre></div>
+</div>
+<p>The <code>extras</code> set installs the VLC playback plugin and <code>ovos-PHAL</code>.
+<code>ovos-phal-plugin-alsa</code> is the PHAL plugin that handles the volume messages. Then do these
+steps:</p>
+<ol>
+<li>Select the player as the agent, as
+   <a href="../hivemind-agents/#a-remote-media-renderer-hivemind-player-agent-plugin">A remote media renderer</a>
+   shows.</li>
+<li>Configure TTS and the playback backend, as the
+   <a href="https://github.com/JarbasHiveMind/hivemind-media-player"><code>hivemind-media-player</code> README</a>
+   shows.</li>
+<li>Start the server with <code>hivemind-core listen</code>.</li>
+</ol>
 <p>Home Assistant needs an <strong>admin</strong> client to reach the device's real <code>"default"</code> session
 instead of an isolated one translated away from it (see
-<a href="../hivemind-agents/#session-isolation-between-clients">Session isolation between clients</a>):</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>hivemind-core<span class="w"> </span>add-client<span class="w"> </span>--name<span class="w"> </span>home-assistant<span class="w"> </span>--admin<span class="w"> </span><span class="nb">true</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.play&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.pause&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.resume&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.stop&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.next&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.previous&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;speak&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.status&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.player.status&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.track_info&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.get_track_length&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.get_track_position&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;ovos.common_play.playlist.queue&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="k">for</span><span class="w"> </span>t<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nb">set</span><span class="w"> </span>get<span class="w"> </span>increase<span class="w"> </span>decrease<span class="w"> </span>mute<span class="w"> </span>unmute<span class="p">;</span><span class="w"> </span><span class="k">do</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">  </span>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span><span class="s2">&quot;mycroft.volume.</span><span class="nv">$t</span><span class="s2">&quot;</span><span class="w"> </span>&lt;NODE_ID&gt;
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="k">done</span>
-</span></code></pre></div>
+<a href="../hivemind-agents/#session-isolation-between-clients">Session isolation between clients</a>).
+The server also refuses each message type that you do not allow, from an admin too.</p>
+<p>On the server, create the client with one <code>--allow</code> option for each message type. Copy the
+command from
+<a href="https://github.com/JarbasHiveMind/hivemind-homeassistant/blob/dev/docs/permissions.md#add-the-client">Permissions</a>.
+That command covers each device type of the integration. The Media Player type sends no
+skills status, listener or GUI messages, so you can remove those <code>--allow</code> lines. To remove
+a control, such as reboot or SSH, do not allow its type.</p>
+<p>In Home Assistant 2024.6.0 or later, add
+<code>https://github.com/JarbasHiveMind/hivemind-homeassistant</code> to HACS as a custom repository of
+category <em>Integration</em>. Install <strong>HiveMind</strong>, and restart Home Assistant.</p>
 <p><a href="https://github.com/JarbasHiveMind/hivemind-homeassistant"><code>hivemind-homeassistant</code></a>
-connects to <code>hivemind-core</code> with those credentials and, once you pick "Media Player" as
-the device type in the HA config flow, exposes it as a <code>media_player</code> entity plus a
-<code>notify</code> entity for TTS. Once that entity exists, Music Assistant (running as its own
-Home Assistant integration) treats it like any other media player: it can browse your
-library and stream to the device without further OVOS-side configuration.</p>
+connects to <code>hivemind-core</code> with the access key and password of that client. Once you pick
+"Media Player" as the device type in the HA config flow, it exposes the device as a
+<code>media_player</code> entity plus a <code>notify</code> entity for TTS.</p>
+<p>Once that entity exists, set up the Music Assistant side. See
+<a href="https://music-assistant.io/player-support/home-assistant/">Home Assistant players</a> in the
+Music Assistant documentation. Music Assistant can then browse your library and stream to the
+device. No more configuration is necessary on the OVOS side.</p>
 <hr />
-<p><strong>Related:</strong> <a href="../ovos-media/">ovos-media</a> · <a href="../hivemind-agents/">HiveMind</a> · <a href="../home-assistant/">Home Assistant</a></p>
+<p><strong>Related:</strong> <a href="../ovos-media/">ovos-media</a> · <a href="../media-plugins/#ovos-media-plugin-mass">Media plugins</a> · <a href="../hivemind-agents/">HiveMind</a> · <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a> · <a href="../home-assistant/">Home Assistant</a></p>
 
 
 

@@ -1386,6 +1386,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#set-the-order-in-mycroftconf" class="md-nav__link">
+    <span class="md-ellipsis">
+      Set the order in mycroft.conf
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1699,6 +1708,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#set-the-order-in-mycroftconf" class="md-nav__link">
+    <span class="md-ellipsis">
+      Set the order in mycroft.conf
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1719,8 +1737,8 @@
 
 <h1 id="migrating-audio-transformer-priority-values">Migrating Audio-Transformer Priority Values<a class="headerlink" href="#migrating-audio-transformer-priority-values" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
-covers: the ascending priority order of audio transformers
-source: OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/transformers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py
+covers: the ascending priority order of audio transformers, and the config section and order list that control the chain
+source: OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/transformers.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-core:ovos_core/transformers.py, OpenVoiceOS/ovos-audio:ovos_audio/transformers.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/migration-audio-transformer-order.md
 see: audio-transformers.md
@@ -1728,36 +1746,27 @@ see: audio-transformers.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Deployers running more than one audio-transformer plugin are affected.
-<code>ovos-dinkum-listener</code> fixed its transformer chain to run in ascending
-<code>priority</code> order, matching the spec, instead of the descending order
-it used before. Fix it by inverting any <code>priority</code> values you assigned
-under the old order.</p>
+<p>This page is for a deployer who runs more than one audio-transformer plugin.
+<a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a> 0.8.1a1 and later run these plugins from the lowest <code>priority</code> number to the highest.
+Releases before 0.8.1a1 use the opposite order.
+If order matters, set an <code>order</code> list in the <code>audio_transformers</code> section of <code>mycroft.conf</code>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The ascending order and the <code>order</code> list are in prerelease versions only.
+The stable releases <code>ovos-dinkum-listener</code> 0.5.0, <code>ovos-core</code> 2.1.1 and <code>ovos-audio</code> 1.2.0 run the highest <code>priority</code> number first.
+<code>ovos-dinkum-listener</code> 0.5.0 loads only the plugins that are in the <code>listener.audio_transformers</code> section, but the plugins read their settings from the top-level <code>audio_transformers</code> section.
+To install a listener that has the ascending order and the <code>order</code> list, run <code>pip install -U --pre "ovos-dinkum-listener&gt;=0.8.2a2"</code>.</p>
 </div>
 <h3 id="audio-transformer-chain-order-flip">Audio-transformer chain-order flip<a class="headerlink" href="#audio-transformer-chain-order-flip" title="Permanent link">&para;</a></h3>
-<p>The transformer chain had been running in the opposite order from what
-its own docstring claimed for some time: plugins sorted by <code>priority</code>
-descending, highest number first, while the OVOS-TRANSFORM-1 spec and
-<code>ovos-core</code>'s own transformer chains expected ascending order. Fixing it
-meant a deployment with more than one active audio transformer plugin
-could see its processing order silently invert after the upgrade, with no
-error to signal the change, only a chain now running its stages in the
-reverse sequence from before.</p>
-<p><code>ovos-dinkum-listener</code>'s <code>AudioTransformersService</code> sorted plugins by
-<code>priority</code> <strong>descending</strong> (highest number ran first) with a docstring that
-said the opposite of what the OVOS-TRANSFORM-1 spec expects. <code>1fd909f</code>
-(<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/236" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #236">#236</a>, 2026-06-28) dropped <code>reverse=True</code>: the chain now runs in
-<strong>ascending</strong> priority order (lowest number first, highest last), matching
-<code>OVOS-TRANSFORM-1 §4</code> and the ordering <code>ovos-core</code> already used for its own
-transformer chains.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># old: priority=1 ran LAST (reverse=True)</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># new: priority=1 runs FIRST (ascending)</span>
-</span></code></pre></div>
-<p>If you assigned <code>priority</code> values assuming the old descending order,
-invert them: old <code>priority=P</code> behaved like new <code>priority=(100-P)</code> in
-relative terms. Any deployment with more than one active
-<code>listener.audio_transformers</code> plugin where order matters can see a silent
-behavior change after upgrading past this commit (ovos-dinkum-listener <code>1fd909f</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/236" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #236">#236</a>).</p>
+<p><code>ovos-dinkum-listener</code> 0.8.1a1 and later run the audio-transformer chain in <strong>ascending</strong> <code>priority</code> order.
+The lowest number runs first.
+<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1 §4</a> requires this order.
+Releases before 0.8.1a1 run the highest number first.
+An upgrade can thus reverse the sequence of your plugins, and no error message shows the difference.</p>
+<p>The other transformer chains have the same difference.
+If order matters in the utterance, metadata, intent, dialog or TTS chain, examine its configuration too.
+See <a href="../transformer-plugins/">Transformer Plugins</a>.</p>
 <p>Lifecycle:</p>
 <table>
 <thead>
@@ -1770,16 +1779,73 @@ behavior change after upgrading past this commit (ovos-dinkum-listener <code>1fd
 </thead>
 <tbody>
 <tr>
-<td>Descending <code>priority</code> sort (<code>reverse=True</code>)</td>
-<td>before <code>1fd909f</code> (2026-06-28)</td>
+<td>Highest <code>priority</code> first, audio chain</td>
+<td><code>ovos-dinkum-listener</code> before 0.8.1a1</td>
 <td>n/a</td>
-<td><code>1fd909f</code></td>
+<td>0.8.1a1</td>
+</tr>
+<tr>
+<td>Highest <code>priority</code> first, utterance, metadata and intent chains</td>
+<td><code>ovos-core</code> before 2.5.5a2</td>
+<td>n/a</td>
+<td>2.5.5a2</td>
+</tr>
+<tr>
+<td>Highest <code>priority</code> first, dialog and TTS chains</td>
+<td><code>ovos-audio</code> before 2.1.1a2</td>
+<td>n/a</td>
+<td>2.1.1a2</td>
 </tr>
 </tbody>
 </table>
+<h3 id="set-the-order-in-mycroftconf">Set the order in <code>mycroft.conf</code><a class="headerlink" href="#set-the-order-in-mycroftconf" title="Permanent link">&para;</a></h3>
+<p>The configuration section that the listener reads depends on its release:</p>
+<table>
+<thead>
+<tr>
+<th><code>ovos-dinkum-listener</code> release</th>
+<th>Section that it reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Before 0.8.2a2</td>
+<td><code>listener.audio_transformers</code> selects the plugins to load. Each plugin reads its settings from the top-level <code>audio_transformers</code> section.</td>
+</tr>
+<tr>
+<td>0.8.2a2 to 0.10.0a1</td>
+<td>Both sections. For the same key, the top-level <code>audio_transformers</code> value wins.</td>
+</tr>
+<tr>
+<td>0.10.1a1 and later</td>
+<td>Top-level <code>audio_transformers</code></td>
+</tr>
+</tbody>
+</table>
+<p>With 0.10.1a1 or later, put the plugin entries in the top-level <code>audio_transformers</code> section.
+Plugins that are configured only in <code>listener.audio_transformers</code> do not load.</p>
+<p>To set the chain order, add an <code>order</code> list to the <code>audio_transformers</code> section.
+The list wins over plugin priorities.
+A loaded plugin that is not in the list does not run.
+The <code>order</code> list needs <code>ovos-dinkum-listener</code> 0.8.2a2 or later.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;audio_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;order&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">      </span><span class="s2">&quot;ovos-audio-transformer-plugin-bandpass&quot;</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">      </span><span class="s2">&quot;ovos-audio-transformer-plugin-speechbrain-langdetect&quot;</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="p">],</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="nt">&quot;ovos-audio-transformer-plugin-bandpass&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="nt">&quot;ovos-audio-transformer-plugin-speechbrain-langdetect&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>A <code>priority</code> key in a plugin entry has an effect only if the plugin code reads it.
+The <a href="https://github.com/OpenVoiceOS/ovos-audio-transformer-plugin-bandpass">band-pass</a>, <a href="https://github.com/OpenVoiceOS/ovos-audio-transformer-plugin-speechbrain-langdetect">SpeechBrain language detection</a> and <a href="https://github.com/OpenVoiceOS/ovos-audio-transformer-plugin-ggwave">ggwave</a> plugins set <code>priority</code> 10 in code.
+Use an <code>order</code> list to set the sequence of these plugins.
+If your own plugin code sets <code>priority</code>, reverse the relative order of your values.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../updating-from-older-ovos/">Updating From Older OVOS</a>
-<strong>Related:</strong> <a href="../updating-deployers/">For Device &amp; Fleet Operators</a> · <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a></p>
+<strong>Related:</strong> <a href="../audio-transformers/">Audio Transformers</a> · <a href="../transformer-plugins/">Transformer Plugins</a> · <a href="../updating-deployers/">For Device &amp; Fleet Operators</a> · <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a></p>
 
 
 

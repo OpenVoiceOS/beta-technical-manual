@@ -1443,6 +1443,15 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#known-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      Known limits
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1625,6 +1634,15 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#known-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      Known limits
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1649,6 +1667,14 @@
 
 
 <h1 id="wyoming-wake-word-bridge">Wyoming Wake-word Bridge<a class="headerlink" href="#wyoming-wake-word-bridge" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The Wyoming wake word server for OVOS plugins: events, command line flags, mycroft.conf keys, zeroconf and known limits.
+source: OpenVoiceOS/wyoming-ovos-wakeword:wyoming_ovos_wakeword/__main__.py, OpenVoiceOS/wyoming-ovos-wakeword:pyproject.toml, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/wakewords.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: wyoming-bridges.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p><code>wyoming-ovos-wakeword</code> is one of the three <a href="../wyoming-bridges/">Wyoming Bridges</a>: it exposes
@@ -1660,6 +1686,15 @@ bridges and the shared background on the Wyoming protocol.</p>
 <h2 id="wake-word-bridge-wyoming-ovos-wakeword">Wake-word Bridge (<code>wyoming-ovos-wakeword</code>)<a class="headerlink" href="#wake-word-bridge-wyoming-ovos-wakeword" title="Permanent link">&para;</a></h2>
 <p>Exposes any OVOS wake-word plugin as a Wyoming wake-word detection server.
 Supports <strong>multiple simultaneous wake-word models</strong> loaded on demand per client session.</p>
+<p>The source code is in
+<a href="https://github.com/OpenVoiceOS/wyoming-ovos-wakeword">OpenVoiceOS/wyoming-ovos-wakeword</a>.
+To run the server in a container, see
+<a href="https://github.com/OpenVoiceOS/ovos-wyoming-docker">OpenVoiceOS/ovos-wyoming-docker</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the alpha releases of <code>wyoming-ovos-wakeword</code>. The stable release is
+older and behaves differently. To get an alpha release, install with <code>pip install -U --pre wyoming-ovos-wakeword</code>.</p>
+</div>
 <h3 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Wyoming client                   wyoming-ovos-wakeword              OVOS plugin layer
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>(Home Assistant,           ┌────────────────────────────────┐
@@ -1670,7 +1705,7 @@ Supports <strong>multiple simultaneous wake-word models</strong> loaded on deman
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>                           │                                │
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a> Detect([names]) ─────────►   .active_detectors = names     │
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>                           │   .load_wakewords(names) ──────►  OVOSWakeWordFactory
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>                           │                                │  .create_hotword(name, cfg)
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>                           │                                │  .create_hotword(name)
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a> AudioStart  ─────────────►   reset all active models       │
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a> AudioChunk* ─────────────►   HotWordEngine.update(chunk)   │
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>                           │   HotWordEngine.found_wake_word()│
@@ -1682,7 +1717,9 @@ Supports <strong>multiple simultaneous wake-word models</strong> loaded on deman
 <p><strong><code>OVOSWakeWordEventHandler</code></strong></p>
 <p>One instance per client connection. Maintains a dict of loaded <code>HotWordEngine</code> instances,
 keyed by wake-word name (lazy-loaded on first use). The connection is persistent. The
-handler keeps running (<code>return True</code>) for continuous detection.</p>
+handler keeps running (<code>return True</code>) for continuous detection. If an event causes an error,
+for example an unknown hotword name in <code>Detect</code>, the server sends a Wyoming <code>Error</code> event and
+closes the connection.</p>
 <table>
 <thead>
 <tr>
@@ -1693,15 +1730,15 @@ handler keeps running (<code>return True</code>) for continuous detection.</p>
 <tbody>
 <tr>
 <td><code>Describe</code></td>
-<td>Send <code>Info</code> with all configured hotwords from <code>mycroft.conf["hotwords"]</code></td>
+<td>Send <code>Info</code> with each hotword of <code>mycroft.conf["hotwords"]</code> that is not disabled and has an installed plugin</td>
 </tr>
 <tr>
 <td><code>Detect</code></td>
-<td>Update <code>active_detectors</code>, lazy-load requested models</td>
+<td>Update <code>active_detectors</code>, lazy-load requested models. Without names, use the default wake word</td>
 </tr>
 <tr>
 <td><code>AudioStart</code></td>
-<td>Reset <code>_detection = False</code>, call <code>model.reset()</code> on all active models</td>
+<td>Clear the audio buffer, the timestamp and the record of reported wake words, load missing engines, call <code>reset()</code> on each active engine</td>
 </tr>
 <tr>
 <td><code>AudioChunk</code></td>
@@ -1713,12 +1750,20 @@ handler keeps running (<code>return True</code>) for continuous detection.</p>
 </tr>
 </tbody>
 </table>
+<p>The server converts the audio to 16 kHz, 16-bit, mono. It gives the audio to the engines in
+blocks of 128 ms. It reports each wake word at most once in two seconds of audio.
+<code>Detection.timestamp</code> is the length of the audio since <code>AudioStart</code>, in milliseconds.</p>
 <h3 id="lazy-model-loading">Lazy model loading<a class="headerlink" href="#lazy-model-loading" title="Permanent link">&para;</a></h3>
 <p>Models are loaded the first time they are requested. Once loaded, they are cached for
-the lifetime of the connection. All hotwords in <code>mycroft.conf["hotwords"]</code> are available.
+the lifetime of the connection. The server lists each hotword of <code>mycroft.conf["hotwords"]</code>
+that is not disabled and has an installed plugin (see <a href="#configuration">Configuration</a>).
 Clients select which to activate with the <code>Detect</code> event.</p>
 <h3 id="running">Running<a class="headerlink" href="#running" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>wyoming-ovos-wakeword
+<p>You need Python 3.11 or later. The server does not install a wake word plugin, so install one
+in the same environment. The default OVOS configuration uses
+<a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-onnx"><code>ovos-ww-plugin-precise-onnx</code></a>
+for the wake word <code>hey_mycroft</code>.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>wyoming-ovos-wakeword<span class="w"> </span>ovos-ww-plugin-precise-onnx
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>wyoming-ovos-wakeword<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7893
 </span></code></pre></div>
 <table>
@@ -1774,13 +1819,16 @@ Clients select which to activate with the <code>Detect</code> event.</p>
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>wyoming-ovos-wakeword<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7893<span class="w"> </span>--zeroconf<span class="w"> </span>my-ovos-wakeword
 </span></code></pre></div>
 <blockquote>
-<p>Zeroconf requires a <code>tcp://</code> URI.</p>
+<p><code>--zeroconf</code> requires a <code>tcp://</code> URI and the <code>zeroconf</code> package:
+<code>pip install "wyoming[zeroconf]"</code>. The default service name is <code>ovos-ww-plugin</code>.</p>
 </blockquote>
 <h3 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h3>
-<p>Configuration is read entirely from <code>mycroft.conf</code>:</p>
+<p>The wake words come from <code>mycroft.conf</code>, through the OVOS
+<a href="../config/">configuration stack</a>. Your entries merge with the default configuration, which
+defines more hotwords.</p>
 <ul>
 <li>
-<p><code>mycroft.conf["listener"]["wake_word"]</code>: default active wake-word name (if no <code>Detect</code> event is sent)</p>
+<p><code>mycroft.conf["listener"]["wake_word"]</code>: default active wake-word name (if no <code>Detect</code> event is sent, or <code>Detect</code> has no names)</p>
 </li>
 <li>
 <p><code>mycroft.conf["hotwords"]</code>: dict of all configured hotword definitions</p>
@@ -1792,30 +1840,32 @@ Clients select which to activate with the <code>Detect</code> event.</p>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="p">},</span>
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="nt">&quot;hotwords&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="nt">&quot;hey_mycroft&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-ww-plugin-precise-lite&quot;</span><span class="p">,</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://github.com/OpenVoiceOS/precise-lite-models/raw/master/wakewords/en/hey_mycroft.tflite&quot;</span><span class="p">,</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">      </span><span class="nt">&quot;expected_duration&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">      </span><span class="nt">&quot;trigger_level&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">      </span><span class="nt">&quot;sensitivity&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">      </span><span class="nt">&quot;listen&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">    </span><span class="nt">&quot;hey_mycroft_vosk&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-ww-plugin-vosk&quot;</span><span class="p">,</span>
-</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">      </span><span class="nt">&quot;samples&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;hey mycroft&quot;</span><span class="p">],</span>
-</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">      </span><span class="nt">&quot;rule&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;fuzzy&quot;</span><span class="p">,</span>
-</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="w">      </span><span class="nt">&quot;listen&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="w">    </span><span class="nt">&quot;wake_up&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-ww-plugin-vosk&quot;</span><span class="p">,</span>
-</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="w">      </span><span class="nt">&quot;rule&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;fuzzy&quot;</span><span class="p">,</span>
-</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="w">      </span><span class="nt">&quot;samples&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;wake up&quot;</span><span class="p">],</span>
-</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="w">      </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
-</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="w">      </span><span class="nt">&quot;wakeup&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="p">}</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-ww-plugin-precise-onnx&quot;</span><span class="p">,</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://github.com/OpenVoiceOS/precise-lite-models/raw/master/wakewords/en/hey_mycroft.onnx&quot;</span><span class="p">,</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">      </span><span class="nt">&quot;trigger_level&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">      </span><span class="nt">&quot;sensitivity&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">      </span><span class="nt">&quot;listen&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">    </span><span class="nt">&quot;hey_mycroft_vosk&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-ww-plugin-vosk&quot;</span><span class="p">,</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">      </span><span class="nt">&quot;samples&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;hey mycroft&quot;</span><span class="p">],</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">      </span><span class="nt">&quot;rule&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;fuzzy&quot;</span><span class="p">,</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">      </span><span class="nt">&quot;listen&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="w">    </span><span class="nt">&quot;wake_up_vosk&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-ww-plugin-vosk&quot;</span><span class="p">,</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">      </span><span class="nt">&quot;rule&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;fuzzy&quot;</span><span class="p">,</span>
+</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="w">      </span><span class="nt">&quot;samples&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;wake up&quot;</span><span class="p">],</span>
+</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="w">      </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
+</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="w">      </span><span class="nt">&quot;wakeup&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>All configured hotwords are advertised via <code>Describe</code>/<code>Info</code> and are selectable by name.</p>
+<p>The server lists a hotword in <code>Info</code> when the entry does not have <code>"active": false</code>. The
+plugin of the entry, or the plugin of an entry in its <code>fallback_ww</code> chain, must also be
+installed. Clients select a listed hotword by name. The <code>languages</code> value of each model is the
+<code>lang</code> of the entry, or the global <code>lang</code>.</p>
 <h3 id="wyoming-message-flow">Wyoming message flow<a class="headerlink" href="#wyoming-message-flow" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Client → Describe
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Server → Info(wake=[WakeProgram(models=[WakeModel(name=&quot;hey_mycroft&quot;, phrase=&quot;Hey Mycroft&quot;), ...])])
@@ -1824,16 +1874,25 @@ Clients select which to activate with the <code>Detect</code> event.</p>
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>Client → AudioStart(rate=16000, width=2, channels=1)
 </span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>       → AudioChunk (raw PCM bytes)
 </span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>       → AudioChunk ...
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>       → AudioStop
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>Server → Detection(name=&quot;hey_mycroft&quot;)   ← if detected
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>       | NotDetected                      ← if not detected
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>Server → Detection(name=&quot;hey_mycroft&quot;, timestamp=...)   ← during the stream, when the engine detects the wake word
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>Client → AudioChunk ...
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>       → AudioStop
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>Server → NotDetected                                    ← only if no wake word was detected
 </span></code></pre></div>
 <h3 id="zeroconf-mdns-discovery">Zeroconf / mDNS Discovery<a class="headerlink" href="#zeroconf-mdns-discovery" title="Permanent link">&para;</a></h3>
-<p>When <code>--zeroconf</code> is passed, the bridge awaits
-<code>wyoming.zeroconf.register_server(name=..., port=..., host=...)</code> directly to announce itself on the local
-network. Home Assistant and other Wyoming clients can discover the service automatically
-without manual IP configuration.</p>
+<p>When you pass <code>--zeroconf</code>, the server announces itself on the local network with
+<code>HomeAssistantZeroconf</code> from the <code>wyoming</code> library. When <code>--uri</code> has the address <code>0.0.0.0</code> or
+<code>::</code>, the server announces the address of the computer. Home Assistant and other Wyoming
+clients can then discover the service without manual IP configuration.</p>
+<h3 id="known-limits">Known limits<a class="headerlink" href="#known-limits" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Home Assistant shows the plugin of a wake word and not its name. For example, it shows
+  <code>wake-word via ovos-ww-plugin-precise-onnx</code> for <code>hey_mycroft</code>. See
+  <a href="https://github.com/OpenVoiceOS/wyoming-ovos-wakeword/issues/22">wyoming-ovos-wakeword#22</a>.</li>
+<li><code>ovos-ww-plugin-precise-onnx</code> misses some speech with blocks of 128 ms, the size that the
+  server gives it. See
+  <a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-onnx/issues/30">ovos-ww-plugin-precise-onnx#30</a>.</li>
+</ul>
 <hr />
 <p><strong>Read next:</strong> <a href="../wyoming-bridges/">Wyoming Bridges</a>
 <strong>Related:</strong> <a href="../wake-word-plugins/">Wake-word Plugins</a> · <a href="../home-assistant/">Home Assistant</a> · <a href="../plugin-manager/">Plugin Manager</a></p>

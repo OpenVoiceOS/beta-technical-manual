@@ -1252,9 +1252,9 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#the-ovos-utils-010-gutting-2024-09" class="md-nav__link">
+  <a href="#what-ovos-utils-010-removed" class="md-nav__link">
     <span class="md-ellipsis">
-      The ovos-utils 0.1.0 gutting (2024-09)
+      What ovos-utils 0.1.0 removed
     </span>
   </a>
   
@@ -1691,9 +1691,9 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#the-ovos-utils-010-gutting-2024-09" class="md-nav__link">
+  <a href="#what-ovos-utils-010-removed" class="md-nav__link">
     <span class="md-ellipsis">
-      The ovos-utils 0.1.0 gutting (2024-09)
+      What ovos-utils 0.1.0 removed
     </span>
   </a>
   
@@ -1720,7 +1720,7 @@
 <h1 id="migrating-off-ovos-utils-010">Migrating Off ovos-utils 0.1.0<a class="headerlink" href="#migrating-off-ovos-utils-010" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: replacements for names that ovos-utils 0.1.0 removed
-source: OpenVoiceOS/ovos-utils:ovos_utils/fakebus.py, OpenVoiceOS/ovos-utils:ovos_utils/events.py, OpenVoiceOS/ovos-utils:ovos_utils/messagebus.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/util/__init__.py, OpenVoiceOS/ovos-config:ovos_config/config.py, OpenVoiceOS/ovos-workshop:ovos_workshop/permissions.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/skills.py
+source: OpenVoiceOS/ovos-utils:ovos_utils/fakebus.py, OpenVoiceOS/ovos-utils:ovos_utils/events.py, OpenVoiceOS/ovos-utils:ovos_utils/messagebus.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/util/__init__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py, OpenVoiceOS/ovos-config:ovos_config/config.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/intents.py, OpenVoiceOS/ovos-gui-api-client:ovos_gui_api_client/__init__.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/skills.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/migration-ovos-utils-0-1.md
 see: updating-skills.md
@@ -1728,26 +1728,18 @@ see: updating-skills.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Any code that imports from <code>ovos_utils</code> written before late 2024 is
-affected. <code>ovos-utils</code> <code>0.1.0</code> deleted almost every helper the package
-had carried since the Mycroft era. Fix it by moving each import to its
-new home using the table below.</p>
+<p>Code that imports Mycroft-era helpers from <code>ovos_utils</code>, as the <code>0.0.x</code>
+releases provide them, is affected.
+<a href="https://github.com/OpenVoiceOS/ovos-utils"><code>ovos-utils</code></a> <code>0.1.0</code> removed
+most of these helpers. Move each import to its new home with the table
+below.</p>
 </div>
-<h3 id="the-ovos-utils-010-gutting-2024-09">The ovos-utils 0.1.0 gutting (2024-09)<a class="headerlink" href="#the-ovos-utils-010-gutting-2024-09" title="Permanent link">&para;</a></h3>
-<p>A decade of accumulated helpers, inherited all the way back from the
-Mycroft era, disappeared in a single release: <code>ovos-utils</code> 0.1.0 cut the
-bulk of the package under the stated goal of removing "ALL dead code." From the
-outside this meant imports breaking across the ecosystem the moment a
-project bumped past the alpha stream, with no single traceback pointing at
-the cause since the deleted symbols were scattered across messagebus,
-configuration, intents, skills, and sound helpers alike. A cycle of
-<code>@deprecated</code>/<code>log_deprecation</code> shims had named each symbol's new home
-before the cut landed, and a couple of straggler shims survived the mass
-deletion only to be swept away later.</p>
-<p><code>ovos-utils</code> 0.1.0 deleted almost everything that had accumulated in the
-package since the Mycroft era (10,709 deleted lines, PR body: "remove ALL
-dead code"). If you have any code importing from <code>ovos_utils</code> written
-before late 2024, check it against this table.</p>
+<h3 id="what-ovos-utils-010-removed">What ovos-utils 0.1.0 removed<a class="headerlink" href="#what-ovos-utils-010-removed" title="Permanent link">&para;</a></h3>
+<p><code>ovos-utils</code> <code>0.1.0</code> removed most of the Mycroft-era helpers from the package.
+These include messagebus, configuration, intent, skill and sound helpers. The
+<code>0.1.0</code> alphas from <code>0.1.0a3</code> on do not have them. <code>ovos-utils</code> <code>0.0.38</code> logs a
+deprecation warning for most of these names. If your code imports from
+<code>ovos_utils</code> and targets a <code>0.0.x</code> release, compare it with this table.</p>
 <table>
 <thead>
 <tr>
@@ -1761,35 +1753,47 @@ before late 2024, check it against this table.</p>
 <td><code>ovos_bus_client.util.*</code></td>
 </tr>
 <tr>
-<td><code>messagebus.dig_for_message</code>, <code>.FakeMessage</code>, <code>.Message</code>, <code>.FakeBus</code></td>
+<td><code>messagebus.listen_for_message</code>, <code>.listen_once_for_message</code>, <code>.send_binary_data_message</code>, <code>.send_binary_file_message</code></td>
+<td><code>ovos_bus_client.util.*</code></td>
+</tr>
+<tr>
+<td><code>messagebus.dig_for_message</code>, <code>.FakeMessage</code>, <code>.FakeBus</code></td>
 <td><code>ovos_utils.fakebus</code></td>
 </tr>
 <tr>
-<td><code>messagebus.EventContainer</code></td>
-<td><code>ovos_utils.events.EventContainer</code></td>
+<td><code>messagebus.Message</code></td>
+<td><code>ovos_bus_client.message.Message</code> (<code>ovos_utils.fakebus.Message</code> is a deprecated alias)</td>
+</tr>
+<tr>
+<td><code>messagebus.EventContainer</code>, <code>.create_wrapper</code>, <code>.get_handler_name</code></td>
+<td><code>ovos_utils.events</code></td>
+</tr>
+<tr>
+<td><code>messagebus.merge_dict</code></td>
+<td><code>ovos_utils.json_helper.merge_dict</code></td>
 </tr>
 <tr>
 <td><code>messagebus.BusService</code>, <code>.BusFeedProvider</code>, <code>.BusQuery</code>, <code>.BusFeedConsumer</code></td>
 <td>removed, no replacement</td>
 </tr>
 <tr>
-<td><code>enclosure.api.EnclosureApi</code></td>
-<td><code>ovos_bus_client.apis.enclosure.EnclosureAPI</code></td>
+<td><code>enclosure.api.EnclosureAPI</code></td>
+<td><code>ovos_gui_api_client.EnclosureAPI</code>, from <a href="https://github.com/OpenVoiceOS/ovos-gui-api-client">ovos-gui-api-client</a>. In a skill, use <code>self.enclosure</code></td>
 </tr>
 <tr>
-<td><code>enclosure.mark1.*</code> (Mark1 eyes/faceplate/animations)</td>
-<td>removed, no replacement in this repo. <code>ovos-PHAL-plugin-mk1</code> carries the eyes/faceplate/mouth handling instead</td>
+<td><code>enclosure.mark1.*</code> (Mark1 eyes, faceplate, animations)</td>
+<td><code>ovos_mark1.eyes</code> and <code>ovos_mark1.faceplate</code>, from <a href="https://github.com/OpenVoiceOS/ovos-mark1-utils">ovos-mark1-utils</a> (see <a href="../mark1/">Mark 1</a>). On the device, <a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1">ovos-PHAL-plugin-mk1</a> handles the <code>enclosure.*</code> messages</td>
 </tr>
 <tr>
 <td><code>configuration.*</code> (<code>get_default_lang</code>, <code>find_user_config</code>, <code>read_mycroft_config</code>, ...)</td>
-<td><code>ovos_config.config.*</code> / <code>ovos_config.locations</code> / <code>ovos_config.locale</code></td>
+<td><code>ovos_config.Configuration()</code> (replaces <code>read_mycroft_config</code>), <code>ovos_config.config</code> (<code>update_mycroft_config</code>), <code>ovos_config.locations</code>, <code>ovos_config.locale</code>, <code>ovos_config.meta</code> (<code>get_ovos_config</code>, <code>get_xdg_base</code>, <code>set_xdg_base</code>, <code>get_config_filename</code>, <code>set_config_filename</code>, <code>set_default_config</code>), <code>ovos_config.models</code> (<code>LocalConf</code>) (see <a href="../config/">Configuration</a>)</td>
 </tr>
 <tr>
 <td><code>fingerprinting.*</code> (<code>detect_platform</code>, <code>is_mycroft_core</code>, ...)</td>
 <td>removed, no direct successor</td>
 </tr>
 <tr>
-<td><code>intents.IntentServiceInterface</code></td>
+<td><code>intents.IntentServiceInterface</code>, <code>.Intent</code>, <code>.IntentBuilder</code></td>
 <td><code>ovos_workshop.intents</code></td>
 </tr>
 <tr>
@@ -1806,7 +1810,7 @@ before late 2024, check it against this table.</p>
 </tr>
 <tr>
 <td><code>ovos_service_api.OVOSApiService</code></td>
-<td><code>ovos_backend_client.api.BaseApi</code></td>
+<td>removed, no replacement. OpenVoiceOS has no backend service (see <a href="../deprecated-repos/">Deprecated repositories</a>)</td>
 </tr>
 <tr>
 <td><code>skills.blacklist_skill</code>, <code>.whitelist_skill</code></td>
@@ -1826,37 +1830,79 @@ before late 2024, check it against this table.</p>
 </tr>
 <tr>
 <td><code>skills.audioservice.AudioServiceInterface</code></td>
-<td>OCP (<code>OCPInterface</code>)</td>
+<td><code>ovos_bus_client.apis.ocp.OCPInterface</code>. In a skill, use <code>self.audio_service</code></td>
 </tr>
 <tr>
 <td><code>skills.locations.*</code></td>
 <td><code>ovos_plugin_manager.skills</code></td>
 </tr>
 <tr>
-<td><code>skills.settings.*</code> (backend upload, folder-local settings)</td>
+<td><code>skills.settings.settings2meta</code>, <code>.PrivateSettings</code></td>
+<td><code>ovos_workshop.settings</code></td>
+</tr>
+<tr>
+<td><code>skills.settings.*</code>, other names (backend upload, folder-local settings)</td>
 <td>removed, no replacement</td>
 </tr>
 <tr>
-<td><code>sound.play_acknowledge_sound</code> and friends</td>
-<td>emit the bus message <code>mycroft.audio.play_sound</code> instead</td>
+<td><code>sound.play_acknowledge_sound</code>, <code>.play_listening_sound</code>, <code>.play_end_listening_sound</code>, <code>.play_error_sound</code>, <code>.play_wav</code>, <code>.play_mp3</code>, <code>.play_ogg</code></td>
+<td>emit the bus message <code>mycroft.audio.play_sound</code> with <code>{"uri": path}</code>. The function <code>ovos_utils.sound.play_audio</code> stays</td>
+</tr>
+<tr>
+<td><code>sound.is_speaking</code>, <code>.wait_while_speaking</code></td>
+<td><code>SessionManager.is_speaking</code> and <code>.wait_while_speaking</code>, in <code>ovos_bus_client.session</code></td>
 </tr>
 <tr>
 <td><code>sound.record</code></td>
-<td>use <code>ovos-dinkum-listener</code> in recording mode</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener">ovos-dinkum-listener</a> in <a href="../speech-service/">recording mode</a>. Emit <code>recognizer_loop:state.set</code> with <code>{"state": "recording", "recording_name": name}</code>. Emit <code>recognizer_loop:record_stop</code> to stop</td>
 </tr>
 <tr>
 <td><code>sound.alsa.AlsaControl</code></td>
-<td><code>ovos_phal_plugin_alsa.AlsaVolumeControlPlugin</code></td>
+<td><code>ovos_PHAL_plugin_alsa.AlsaControl</code>, from <a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-alsa">ovos-PHAL-plugin-alsa</a>. To change the volume from a skill or a service, send the <code>mycroft.volume.*</code> bus messages</td>
+</tr>
+<tr>
+<td><code>sound.pulse.PulseAudio</code></td>
+<td><code>ovos_PHAL_plugin_pulseaudio.PulseAudio</code>, from <a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-pulseaudio">ovos-PHAL-plugin-pulseaudio</a></td>
+</tr>
+<tr>
+<td><code>gui.GUIInterface</code></td>
+<td><code>ovos_bus_client.apis.gui.GUIInterface</code>, which has <code>show_page</code>, <code>show_pages</code> and <code>ui_directories</code>. <code>ovos_gui_api_client.GUIInterface</code> shows page templates only: it has no <code>show_page</code> method and no <code>ui_directories</code> argument. In a skill, use <code>self.gui</code></td>
+</tr>
+<tr>
+<td><code>gui.GUIWidgets</code>, <code>.extend_about_data</code></td>
+<td><code>ovos_bus_client.apis.gui</code></td>
 </tr>
 <tr>
 <td><code>gui.GUITracker</code>, <code>.GUIPlaybackStatus</code></td>
-<td>removed without replacement (<code>ovos-utils</code> <code>3a77617</code>, 2023-12-29)</td>
+<td>removed, no replacement</td>
+</tr>
+<tr>
+<td><code>resolve_resource_file</code>, <code>resolve_ovos_resource_file</code> (from the <code>ovos_utils</code> root)</td>
+<td><code>ovos_utils.file_utils</code></td>
+</tr>
+<tr>
+<td><code>get_ip</code>, <code>get_external_ip</code>, <code>is_connected</code>, <code>is_connected_dns</code>, <code>is_connected_http</code> (from the <code>ovos_utils</code> root)</td>
+<td><code>ovos_utils.network_utils</code></td>
 </tr>
 </tbody>
 </table>
+<p>Repositories for the import paths in the table:
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client">ovos-bus-client</a> ·
+<a href="https://github.com/OpenVoiceOS/ovos-config">ovos-config</a> ·
+<a href="https://github.com/OpenVoiceOS/ovos-workshop">ovos-workshop</a> ·
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a></p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The specification name of the play-sound topic is <code>ovos.audio.play_sound</code>.
+A prerelease <code>ovos-bus-client</code> bridges this name and
+<code>mycroft.audio.play_sound</code> (see
+<a href="../bus-namespace-migration/">Bus namespace migration</a>). On a stable
+install, use <code>mycroft.audio.play_sound</code>.</p>
+</div>
 <p>Migration action:</p>
-<p>Old, before <code>0.1.0</code> — none of these imports work any more (the <code>ovos_utils.messagebus</code>
-module still exists as a deprecated shim, but it no longer exports these two functions):</p>
+<p>Old code, for a <code>0.0.x</code> release. These imports fail on <code>0.1.0</code> and later. The
+<code>ovos_utils.messagebus</code> module exists, but it does not export these two
+functions:</p>
 <!-- docs-check: skip-next -->
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_utils.messagebus</span> <span class="kn">import</span> <span class="n">get_mycroft_bus</span><span class="p">,</span> <span class="n">wait_for_reply</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span> <span class="nn">ovos_utils.configuration</span> <span class="kn">import</span> <span class="n">read_mycroft_config</span>
@@ -1864,7 +1910,7 @@ module still exists as a deprecated shim, but it no longer exports these two fun
 </span></code></pre></div>
 <p>New, <code>0.1.0</code> and later:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.util</span> <span class="kn">import</span> <span class="n">get_mycroft_bus</span><span class="p">,</span> <span class="n">wait_for_reply</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span> <span class="nn">ovos_config.config</span> <span class="kn">import</span> <span class="n">read_mycroft_config</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span> <span class="nn">ovos_config</span> <span class="kn">import</span> <span class="n">Configuration</span>  <span class="c1"># config = Configuration(), replaces read_mycroft_config()</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span> <span class="nn">ovos_workshop.permissions</span> <span class="kn">import</span> <span class="n">blacklist_skill</span>
 </span></code></pre></div>
 <p>Lifecycle:</p>
@@ -1878,31 +1924,25 @@ module still exists as a deprecated shim, but it no longer exports these two fun
 </thead>
 <tbody>
 <tr>
-<td>Active</td>
-<td>any tag before <code>V0.1.0</code></td>
-<td>mycroft-core-derived helpers, no shims</td>
+<td>Deprecated, the old names work</td>
+<td><code>0.0.38</code></td>
+<td>Most old names log a deprecation warning that names the replacement</td>
 </tr>
 <tr>
-<td>Deprecated but functional</td>
-<td><code>80a2f7c</code> (2023-12-29) through the <code>0.1.0</code> alpha stream (<code>0.1.0a2</code>..<code>0.1.0a32</code>, with gaps)</td>
-<td><code>@deprecated</code>/<code>log_deprecation</code> shims naming the replacement</td>
-</tr>
-<tr>
-<td>Dropped</td>
-<td><code>V0.1.0</code> (2024-09-10; the mass deletion landed earlier in <code>3a77617</code>, 2023-12-29)</td>
-<td>(ovos-utils <code>3a77617</code>)</td>
+<td>Removed</td>
+<td><code>0.1.0a3</code> and later (first stable release: <code>0.1.0</code>)</td>
+<td>The package does not have the old names, except the <code>messagebus</code> re-exports below</td>
 </tr>
 </tbody>
 </table>
-<p>The <code>ovos_utils.messagebus</code> shim module itself had a bumpy exit: deleted in <code>9c1fd55</code>
-(<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/304" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #304">#304</a>), then restored the same day for backwards compatibility (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/306" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #306">#306</a>, first shipped in
-<code>0.5.2</code>, with a follow-up in <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/308" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #308">#308</a>). It still ships as a deprecated re-export of
-<code>dig_for_message</code> / <code>Message</code> / <code>FakeMessage</code> / <code>FakeBus</code> from <code>ovos_utils.fakebus</code>,
-warning on import. The functions shown above (<code>get_mycroft_bus</code>, <code>wait_for_reply</code>) are
-<strong>not</strong> in it: those moved to <code>ovos_bus_client.util</code> for good.</p>
+<p><code>ovos_utils.messagebus</code> is a deprecated module. It re-exports
+<code>dig_for_message</code>, <code>Message</code>, <code>FakeMessage</code> and <code>FakeBus</code> from
+<code>ovos_utils.fakebus</code>. From <code>0.5.2</code> on, it warns on import. <code>ovos-utils</code> <code>0.5.1</code>
+does not have this module. The module does not export <code>get_mycroft_bus</code> or
+<code>wait_for_reply</code>. Import those from <code>ovos_bus_client.util</code>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../updating-from-older-ovos/">Updating From Older OVOS</a>
-<strong>Related:</strong> <a href="../updating-skills/">For Skill Maintainers</a> · <a href="../updating-plugins/">For Plugin Maintainers</a> · <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a></p>
+<strong>Related:</strong> <a href="../updating-skills/">For Skill Maintainers</a> · <a href="../updating-plugins/">For Plugin Maintainers</a> · <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a> · <a href="../migration-ocp-to-media/">Migrating OCP Config to ovos-media</a></p>
 
 
 

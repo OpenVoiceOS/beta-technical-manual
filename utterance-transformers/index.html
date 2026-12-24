@@ -1792,6 +1792,14 @@
 
 
 <h1 id="utterance-transformers">Utterance Transformers<a class="headerlink" href="#utterance-transformers" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the utterance transformer chain, its configuration, the utterance plugins and how to write one
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/text_transformers.py, OpenVoiceOS/ovos-core:ovos_core/transformers.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-utterance-normalizer:ovos_utterance_normalizer/__init__.py, OpenVoiceOS/ovos-utterance-corrections-plugin:ovos_utterance_corrections_transformer/__init__.py, OpenVoiceOS/ovos-utterance-plugin-cancel:ovos_utterance_plugin_cancel/__init__.py, OpenVoiceOS/ovos-bidirectional-translation-plugin:ovos_bidirectional_translation_plugin/__init__.py, OpenVoiceOS/ovos-transcription-validator-plugin:ovos_transcription_validator/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: transformer-plugins.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>An "utterance" is simply the text of what you said, once the assistant has transcribed your speech into words. These plugins get to fix and tidy that text <em>before</em> the assistant tries to understand it — for example correcting misheard words, smoothing out the phrasing, or handling more than one language — so it matches your request more reliably. See <a href="../transformer-plugins/">Transformer Plugins</a> and the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
@@ -1815,10 +1823,19 @@
 </li>
 </ol>
 <p>This sequence ensures that any necessary preprocessing is applied to the user's input, improving the reliability of intent matching.</p>
-<p>Utterance transformers register under the <code>opm.transformer.text</code> entry-point group and subclass <code>UtteranceTransformer</code> from <code>ovos_plugin_manager.templates.transformers</code>. They are loaded and chained by <code>UtteranceTransformersService</code> in <code>ovos-core</code>.</p>
+<p>Utterance transformers register under the <code>opm.transformer.text</code> entry-point group and subclass <code>UtteranceTransformer</code> from <code>ovos_plugin_manager.templates.transformers</code> (<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>). The first stable release of <code>ovos-plugin-manager</code> that searches this group is 2.1.0. Versions 1.0.3 and earlier search only the older group <code>neon.plugin.text</code>, and the stable channel has version 0.9. Version 2.1.0 and later versions search the two groups. <a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> loads and chains them with <code>UtteranceTransformersService</code>.</p>
 <hr />
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p>A transformer is only loaded if its plugin name appears under the <code>utterance_transformers</code> section of your <code>mycroft.conf</code>; an empty <code>{}</code> is enough to enable it. Set <code>"active": false</code> to load-skip it. When several are active they run sorted by <code>priority</code> (lowest first), each operating on the output of the previous. An optional <code>"order"</code> list of plugin names in the same section overrides priority ordering entirely: plugins listed there run in that exact order (and are enabled even without their own config entry), while any loaded plugin absent from the list is not run.</p>
+<p>A transformer loads only if its plugin name is in the <code>utterance_transformers</code> section of the merged configuration. An empty <code>{}</code> is enough. The <a href="https://github.com/OpenVoiceOS/ovos-config/blob/dev/ovos_config/mycroft.conf">default configuration</a> already lists <code>ovos-utterance-normalizer</code> and <code>ovos-utterance-corrections-plugin</code>. Each of them loads when its package is installed. To disable one, set <code>"active": false</code> in its entry in your <code>mycroft.conf</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease default also lists <code>ovos-utterance-cancel-plugin</code>. On a testing install, add that entry yourself. A stable install does not load the prerelease of this plugin, also with the entry.</p>
+</div>
+<p>When several are active they run sorted by <code>priority</code> (lowest first), each operating on the output of the previous. An optional <code>"order"</code> list of plugin names in the same section overrides priority ordering entirely: plugins listed there run in that exact order (and are enabled even without their own config entry), while any loaded plugin absent from the list is not run.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Only the prerelease channel runs the chain in ascending <code>priority</code> order and reads the <code>order</code> list. A stable or testing install runs the chain in descending order, so a higher number runs first.</p>
+</div>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>&quot;utterance_transformers&quot;: {
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  &quot;plugin_name&quot;: {
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    // plugin-specific configuration
@@ -1831,18 +1848,25 @@
 <h3 id="ovos-utterance-normalizer-plugin"><strong>OVOS Utterance Normalizer Plugin</strong><a class="headerlink" href="#ovos-utterance-normalizer-plugin" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
-<p><strong>Purpose</strong>: Standardizes user input by expanding contractions, converting numbers to words, and removing unnecessary punctuation.</p>
+<p><strong>Purpose</strong>: Gives the intent engines more candidate utterances. For each utterance it makes one with the contractions expanded, one as received, and one normalized, with number words written as digits. It removes punctuation from the start and the end of each candidate, and removes duplicates.</p>
 </li>
 <li>
 <p><strong>Example</strong>:</p>
 <ul>
 <li>
-<p>Input: <code>"I'm 5 years old."</code></p>
+<p>Input: <code>["turn the volume to fifty"]</code></p>
 </li>
 <li>
-<p>Output: <code>"I am five years old"</code></p>
+<p>Output: <code>["turn the volume to fifty", "turn the volume to 50"]</code></p>
 </li>
 </ul>
+</li>
+<li>
+<p>Number words change only in some languages. The stable release changes them in Azerbaijani, Catalan, English, German, Portuguese, Russian and Ukrainian. The <a href="https://github.com/OpenVoiceOS/ovos-utterance-normalizer/blob/dev/docs/configuration.md">configuration page</a> lists the settings.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease reads numbers in a <a href="https://github.com/OpenVoiceOS/ovos-utterance-normalizer/blob/dev/docs/languages.md">different, longer list of languages</a>. Azerbaijani is not in that list.</p>
+</div>
 </li>
 <li>
 <p><strong>Installation</strong>:</p>
@@ -1864,24 +1888,25 @@
 <h3 id="ovos-utterance-corrections-plugin"><strong>OVOS Utterance Corrections Plugin</strong><a class="headerlink" href="#ovos-utterance-corrections-plugin" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
-<p><strong>Purpose</strong>: Applies predefined corrections to common misrecognitions or user-defined replacements to improve intent matching.</p>
+<p><strong>Purpose</strong>: Applies the replacements that you write, to correct text that the speech engine often gets wrong. The plugin ships no corrections.</p>
 </li>
 <li>
-<p><strong>Features</strong>:</p>
+<p><strong>Features</strong>: write each file as a JSON object of <code>"heard": "meant"</code> pairs in <code>~/.local/share/mycroft/</code>.</p>
 <ul>
 <li>
-<p>Full utterance replacements via <code>corrections.json</code></p>
+<p><code>corrections.json</code>: whole utterances, with fuzzy match. After a match, the plugin applies no other rule.</p>
 </li>
 <li>
-<p>Word-level replacements via <code>word_corrections.json</code></p>
+<p><code>regex_corrections.json</code>: regular expression and replacement.</p>
 </li>
 <li>
-<p>Regex-based pattern replacements via <code>regex_corrections.json</code></p>
+<p><code>word_corrections.json</code>: whole words.</p>
 </li>
 </ul>
+<p>The plugin reads the files when it loads, so restart <code>ovos-core</code> after a change.</p>
 </li>
 <li>
-<p><strong>Example</strong>:</p>
+<p><strong>Example</strong>, with <code>{"shalter": "schalter"}</code> in <code>word_corrections.json</code>:</p>
 <ul>
 <li>
 <p>Input: <code>"shalter is a switch"</code></p>
@@ -1901,9 +1926,16 @@
 <li><strong>Configuration</strong>:</li>
 </ul>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>&quot;utterance_transformers&quot;: {
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>  &quot;ovos-utterance-corrections-plugin&quot;: {}
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>}
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>  // this entry loads the plugin
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>  &quot;ovos-utterance-corrections-plugin&quot;: {},
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>  // the plugin reads its settings from this entry
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>  &quot;ovos-utterance-corrections&quot;: {
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    &quot;thresh&quot;: 0.85,
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    &quot;ignore_case&quot;: true
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>  }
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>}
 </span></code></pre></div>
+<p>The plugin name and the name of the settings entry are different. <code>thresh</code> is the minimum similarity (0 to 1) for a match in <code>corrections.json</code>. <code>ignore_case</code> applies to the regex and word rules. A log warning can say that <code>ovos-utterance-corrections</code> is not installed. The warning has no effect on the plugin.</p>
 <ul>
 <li><strong>Source</strong>: <a href="https://github.com/OpenVoiceOS/ovos-utterance-corrections-plugin">GitHub Repository</a></li>
 </ul>
@@ -1920,16 +1952,23 @@
 <p>Input: <code>"Hey Mycroft, can you tell me the... umm... oh, nevermind that"</code></p>
 </li>
 <li>
-<p>Output: <em>Utterance is discarded; no action taken</em></p>
+<p>Output: <em>The utterance is discarded and no skill runs. <code>ovos-core</code> plays the cancel sound (<code>sounds.cancel</code>, default <code>snd/cancel.mp3</code>) and emits <code>ovos.utterance.cancelled</code>.</em></p>
 </li>
 </ul>
+</li>
+<li>
+<p>The cancel phrase must be at the end of the utterance. The <a href="https://github.com/OpenVoiceOS/ovos-utterance-plugin-cancel/tree/dev/ovos_utterance_plugin_cancel/locale"><code>cancel.voc</code> files</a> list the phrases.</p>
 </li>
 <li>
 <p><strong>Installation</strong>:</p>
 </li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-utterance-plugin-cancel
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-utterance-plugin-cancel
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Install this plugin with <code>--pre</code>. The stable release registers its entry point in the group <code>ovos.utterance.transformer</code>. The plugin manager does not search that group, so the stable release does not load. The prerelease does not cancel an utterance that starts with a phrase from its <code>cancel.blacklist</code> file, such as "say" or "define".</p>
+</div>
 <ul>
 <li><strong>Configuration</strong> (the installed package is <code>ovos-utterance-plugin-cancel</code>, but its registered plugin name is <code>ovos-utterance-cancel-plugin</code>):</li>
 </ul>
@@ -1972,7 +2011,7 @@
 <p><strong>Installation</strong>:</p>
 </li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>-U<span class="w"> </span>ovos-bidirectional-translation-plugin
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-bidirectional-translation-plugin
 </span></code></pre></div>
 <ul>
 <li><strong>Configuration</strong> (the utterance half registers under the entry-point name <code>ovos-utterance-translation-plugin</code>):</li>
@@ -1983,7 +2022,7 @@
 </span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    }
 </span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>}
 </span></code></pre></div>
-<p>This block alone does not make an English-only skill answer. <a href="../bidirectional-translation/#set-it-up">Bidirectional Translation</a> has the full configuration.</p>
+<p>This block alone does not make an English-only skill answer. The plugin also needs a language detection plugin and a translation plugin. Reply translation needs <code>ovos-dialog-translation-plugin</code> in <code>dialog_transformers</code>. <a href="../bidirectional-translation/#set-it-up">Bidirectional Translation</a> has the full configuration.</p>
 <ul>
 <li><strong>Source</strong>: <a href="https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin">GitHub Repository</a></li>
 </ul>
@@ -1999,6 +2038,12 @@
 <p>This plugin makes a network call per utterance (to the configured LLM endpoint), so
 it trades latency for robustness against noisy STT.</p>
 </div>
+<p>Without an <code>api_url</code> setting, the plugin sends each transcription to the public server <code>https://llama.smartgic.io/v1</code> (model <code>qwen2.5:7b</code>). Set <code>api_url</code> to your own server to keep the text on your network.</p>
+<p><code>mode</code> is <code>ignore</code> (default: drop the utterance) or <code>reprompt</code> (ask the user to say it again). <code>ovos-core</code> treats a rejected utterance as cancelled, so it plays the cancel sound. <code>error_sound</code> (default <code>false</code>) adds an error sound in <code>ignore</code> mode. If the request fails, the utterance passes unchanged. The <a href="https://github.com/OpenVoiceOS/ovos-transcription-validator-plugin#configuration">README</a> describes more settings. Put them in the <code>ovos-transcription-validator</code> entry, as shown below, and not in the entry that the README example uses.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The spoken question of <code>reprompt</code> and the sound of <code>error_sound</code> work only on a prerelease install. A stable or testing install does not connect utterance transformers to the messagebus. There, the plugin cancels the utterance in the two modes, and the user hears only the cancel sound.</p>
+</div>
 <ul>
 <li><strong>Installation</strong>:</li>
 </ul>
@@ -2008,11 +2053,19 @@ it trades latency for robustness against noisy STT.</p>
 <li><strong>Configuration</strong>:</li>
 </ul>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>&quot;utterance_transformers&quot;: {
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  &quot;ovos-transcription-validator-plugin&quot;: {}
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>}
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  // this entry loads the plugin
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>  &quot;ovos-transcription-validator-plugin&quot;: {},
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  // the plugin reads its settings from this entry
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>  &quot;ovos-transcription-validator&quot;: {
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>    &quot;api_url&quot;: &quot;https://llm.example.com/v1&quot;,
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>    &quot;api_key&quot;: &quot;YOUR_KEY&quot;,
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>    &quot;model&quot;: &quot;qwen2.5:7b&quot;
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>  }
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>}
 </span></code></pre></div>
+<p>The plugin name and the name of the settings entry are different. The plugin does not read its settings from the <code>ovos-transcription-validator-plugin</code> entry. A log warning can say that <code>ovos-transcription-validator</code> is not installed. The warning has no effect on the plugin.</p>
 <ul>
-<li><strong>Source</strong>: <a href="https://github.com/TigreGotico/ovos-transcription-validator-plugin">GitHub Repository</a></li>
+<li><strong>Source</strong>: <a href="https://github.com/OpenVoiceOS/ovos-transcription-validator-plugin">GitHub Repository</a></li>
 </ul>
 <hr />
 <h2 id="writing-your-own-utterance-transformer">Writing your own Utterance Transformer<a class="headerlink" href="#writing-your-own-utterance-transformer" title="Permanent link">&para;</a></h2>
@@ -2041,8 +2094,24 @@ and the loader never supplies it: it inspects the constructor and calls
 which case the plugin reads its own section from <code>Configuration()</code>. Either way a plugin must
 override <code>__init__</code> to supply its own <code>name</code>, as shown above, and must pass <code>name</code>, <code>priority</code>,
 and <code>config</code> through to <code>super().__init__()</code> so the base class still sees them.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A stable or testing install calls <code>plug()</code> for every plugin, without a <code>config</code> argument.
+The plugin then reads the configuration section of its <code>name</code>.</p>
+</div>
+<p>Use the entry-point name as <code>name</code>, so that the plugin reads the same section that loads it.</p>
 <p>The second return value is <em>additional</em> context that gets merged into the message context, not a
 replacement for it.</p>
+<p>To cancel the utterance, return <code>[], {"canceled": True, "cancel_reason": "&lt;reason&gt;", "cancel_word": "&lt;word&gt;"}</code>.
+<code>ovos-core</code> then does not run the intent pipeline. A stable or testing install of <code>ovos-core</code>
+needs the <code>cancel_word</code> string to complete the cancellation. If <code>transform()</code> raises an exception,
+the chain logs a warning and continues.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease install stops the chain at a cancellation. It also ignores a pair
+whose second item is not a <code>dict</code>. A stable or testing install keeps the utterances of such a pair
+and ignores only the second item. All channels ignore a return value that is not a pair.</p>
+</div>
 <h3 id="config-driven-priority">Config-driven priority<a class="headerlink" href="#config-driven-priority" title="Permanent link">&para;</a></h3>
 <p>The loader passes only the plugin's config block into <code>__init__</code>, not a separate <code>priority</code>
 argument. To let a deployment override priority from <code>mycroft.conf</code> instead of the hard-coded
@@ -2115,7 +2184,7 @@ from the <code>Configuration()</code> singleton, which touches the on-disk confi
 </ol>
 <hr />
 <p><strong>Read next:</strong> <a href="../intent-transformers/">Intent Transformers</a>
-<strong>Related:</strong> <a href="../transformer-plugins/">Transformers Overview</a> · <a href="../lang-selection/">Language Selection</a> · <a href="../bidirectional-translation/">Bidirectional Translation</a></p>
+<strong>Related:</strong> <a href="../transformer-plugins/">Transformers Overview</a> · <a href="../transformer-plugin-development/">Writing a Transformer Plugin</a> · <a href="../lang-selection/">Language Selection</a> · <a href="../bidirectional-translation/">Bidirectional Translation</a></p>
 
 
 

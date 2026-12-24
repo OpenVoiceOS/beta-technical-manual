@@ -1709,6 +1709,14 @@
 
 
 <h1 id="gui-adapter-plugins">GUI Adapter Plugins<a class="headerlink" href="#gui-adapter-plugins" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: GUI adapter plugins (opm.gui_adapter), the AbstractGUIPlugin handlers and hooks, router dispatch and adapter configuration.
+source: OpenVoiceOS/ovos-gui:ovos_gui/namespace.py, OpenVoiceOS/ovos-gui:ovos_gui/page_dispatch.py, OpenVoiceOS/ovos-gui:ovos_gui/service.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/gui.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/gui.py, OpenVoiceOS/ovos-gui-api-client:ovos_gui_api_client/__init__.py, OpenVoiceOS/ovos-legacy-mycroft-gui-plugin:ovos_legacy_mycroft_gui/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gui-status.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>For developers: the prerelease design for how OVOS draws things on a screen, the planned replacement for the deprecated GUI. The idea: instead of OVOS talking to one kind of screen directly, it sends a generic "show this weather card" message. Small plugins called <strong>adapters</strong> translate that into whatever the actual display is (a touchscreen, a web browser, even a terminal). Several adapters can run at once, so the same content shows on multiple screens. No stable release contains it. See the <a href="../gui-protocol/">GUI Protocol</a> for the legacy screen and the <a href="../glossary/">Glossary</a> for terms.</p>
@@ -1717,7 +1725,8 @@
 <p class="admonition-title">Alpha channel only</p>
 <p>The router, the adapter base class and the adapter loader are in alpha releases only. The
 router runs there, and it loads each installed adapter. For a Qt screen, the adapter is
-<code>ovos-legacy-mycroft-gui-plugin</code> (see <a href="#built-in-adapters">Built-in adapters</a>).</p>
+<a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin"><code>ovos-legacy-mycroft-gui-plugin</code></a>
+(see <a href="#built-in-adapters">Built-in adapters</a>).</p>
 <p>A stable install has the <a href="../gui-service/">legacy GUI</a>. There is no generally usable OVOS GUI.
 For the screen of a <strong>Mark 2</strong>, see <a href="../gui-status/">Screens on OVOS</a>.</p>
 <table>
@@ -1731,17 +1740,17 @@ For the screen of a <strong>Mark 2</strong>, see <a href="../gui-status/">Screen
 <tbody>
 <tr>
 <td>Router</td>
-<td><code>ovos-gui</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a></td>
 <td>1.6.0a1. Use 1.6.1a1 or later: these versions always install a plugin manager that has the loader</td>
 </tr>
 <tr>
 <td><code>AbstractGUIPlugin</code> and <code>OVOSGUIAdapterFactory</code></td>
-<td><code>ovos-plugin-manager</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a></td>
 <td>3.3.0a1</td>
 </tr>
 <tr>
 <td>Template-based <code>GUIInterface</code> for applications</td>
-<td><code>ovos-gui-api-client</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-gui-api-client"><code>ovos-gui-api-client</code></a></td>
 <td>0.1.0 is the first stable release</td>
 </tr>
 <tr>
@@ -1779,10 +1788,12 @@ stack 30 seconds after its last page request.</p>
 <p class="admonition-title">Adapters can add their own extra functionality (optional)</p>
 <p>Beyond rendering the standard display templates, a GUI adapter plugin <strong>may define its own
 extra bus event listeners</strong>. This exposes additional, <strong>optional</strong> capabilities that skills can
-choose to use. Examples include <strong>Mark 1 events / faceplate control</strong> (the
-<a href="../mark1/">Mark 1</a> faceplate becomes such an adapter), <strong>home screens</strong>, and <strong>custom QML</strong>.
+choose to use. Examples include <strong>Mark 1 faceplate control</strong>, <strong>home screens</strong>, and <strong>custom QML</strong>.
 These are opt-in. A skill works without them, but can adopt the extra functionality offered
 by whichever adapter(s) are installed.</p>
+<p>The router gives most <code>enclosure.eyes.*</code> and <code>enclosure.mouth.*</code> messages of the
+<a href="../mark1/">Mark 1</a> to <code>on_status_event</code>. It does not give <code>enclosure.mouth.display_image</code>, the
+message of <code>mouth_display_png()</code>. No OVOS faceplate adapter exists.</p>
 </div>
 <h2 id="entry-point">Entry point<a class="headerlink" href="#entry-point" title="Permanent link">&para;</a></h2>
 <p>Adapters are discovered via the <code>opm.gui_adapter</code> entry-point group:</p>
@@ -1884,7 +1895,7 @@ list.</p>
 <tr>
 <td><code>handle_show_media_player</code></td>
 <td><code>SYSTEM_media_player</code></td>
-<td><code>ocp_title</code>, <code>ocp_artist</code>, <code>ocp_playback_state</code>, <code>ocp_playlist</code>. <code>show_media_player()</code> of <code>ovos-gui-api-client</code> sends these names. The spec names the same values with the prefix <code>media_</code></td>
+<td><code>ocp_title</code>, <code>ocp_artist</code>, <code>ocp_album</code>, <code>ocp_image</code>, <code>ocp_uri</code>, <code>ocp_position</code>, <code>ocp_duration</code>, <code>ocp_playback_state</code>, <code>ocp_playlist</code>, <code>ocp_search_results</code>, <code>ocp_playlist_position</code>. <code>show_media_player()</code> of <code>ovos-gui-api-client</code> sends these names. The spec names the same values with the prefix <code>media_</code></td>
 </tr>
 <tr>
 <td><code>handle_show_clock</code></td>
@@ -1961,7 +1972,8 @@ cannot reach the methods. <code>SYSTEM_media_player</code> is the media template
 <p>The router calls handlers and hooks one after the other, so a slow one delays all adapters. Do
 not wait for a user, a network or a disk in them. Use a thread.</p>
 <p>From <code>ovos-plugin-manager</code> 3.3.0a1, <code>on_idle</code> of the base class takes no <code>session_id</code>. The router
-reads the signature of your method: it passes the <code>session_id</code> when your method accepts one.</p>
+reads the signature of your method: it passes the <code>session_id</code> when your method accepts one.
+Do not pass the <code>session_id</code> to <code>super().on_idle()</code>.</p>
 <h3 id="dispatch">Dispatch<a class="headerlink" href="#dispatch" title="Permanent link">&para;</a></h3>
 <p>A <code>gui.page.show</code> request holds a list of page names and the index of the active one. The router
 calls one hook for each request. The first name selects the hook, and the hook gets the active
@@ -2004,7 +2016,9 @@ connected:</p>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_my_connected_clients</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span>
 </span></code></pre></div>
 <h2 id="built-in-adapters">Built-in adapters<a class="headerlink" href="#built-in-adapters" title="Permanent link">&para;</a></h2>
-<p>Neither OVOS adapter is on PyPI.</p>
+<p>No adapter comes inside <code>ovos-gui</code>, and neither OVOS adapter is on PyPI.
+<code>ovos-gui-plugin-ag-ui</code> requires <code>ovos-plugin-manager&lt;3.0.0</code>. Thus it cannot be installed beside
+<code>ovos-gui</code> 1.6.1a1 or later.</p>
 <table>
 <thead>
 <tr>
@@ -2033,13 +2047,12 @@ connected:</p>
 <p class="admonition-title">Alpha channel only</p>
 <p>To use the Qt adapter, install the <code>dev</code> branch of its
 <a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin">source repository</a> into the
-environment of <code>ovos-gui</code>, with the <code>ovos-date-parser</code> package that it imports.</p>
+environment of <code>ovos-gui</code>.</p>
 <p>The <code>gui</code> extra of <code>ovos-gui</code> names the Qt adapter, which has no PyPI release. Thus
-<code>pip install --pre "ovos-gui[gui]"</code> installs <code>ovos-gui</code> 1.5.4a1, which has no router. Install
+<code>pip install -U --pre "ovos-gui[gui]"</code> installs <code>ovos-gui</code> 1.5.4a1, which has no router. Install
 <code>ovos-gui</code> without the extra.</p>
 </div>
-<p>The Qt adapter on its <code>dev</code> branch needs the <code>ovos-date-parser</code> package beside it. Its known
-limits are:</p>
+<p>The known limits of the Qt adapter are:</p>
 <table>
 <thead>
 <tr>
@@ -2053,10 +2066,6 @@ limits are:</p>
 <td>These clients cannot find the page</td>
 </tr>
 <tr>
-<td>It does not declare <code>ovos-date-parser</code> (<a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/10">issue 10</a>)</td>
-<td>Without that package, the router logs an error and runs with no display</td>
-</tr>
-<tr>
 <td>Its default branch, <code>master</code>, requires <code>ovos-plugin-manager&lt;3.0.0</code></td>
 <td>That branch cannot be installed beside <code>ovos-gui</code> 1.6.1a1 or later</td>
 </tr>
@@ -2064,20 +2073,27 @@ limits are:</p>
 <td>It has no <code>any_client_connected</code> method (<a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/11">issue 11</a>)</td>
 <td><code>gui.status.request</code> answers <code>false</code> with a client connected</td>
 </tr>
+<tr>
+<td>It does not send <code>mycroft.session.delete</code></td>
+<td>A key that a skill removes with <code>null</code> stays on the client while the namespace stays on the stack</td>
+</tr>
 </tbody>
 </table>
-<p>The Qt adapter keeps one display stack for all its clients. Each satellite runs its own
-<code>ovos-gui</code>.</p>
+<p>The Qt adapter keeps one display stack for all its clients. A
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">satellite</a> that shows skill pages
+runs its own <code>ovos-gui</code>.</p>
 <div class="admonition note">
 <p class="admonition-title">The Qt adapter calls the routing key <code>site_id</code></p>
 <p>The methods of <code>ovos-legacy-mycroft-gui-plugin</code> take <code>site_id</code> where the base class takes
 <code>session_id</code>. The router passes the value by position, so the adapter gets the <code>session_id</code>.
 A Qt client selects its session with the <code>site_id</code> field of its <code>mycroft.gui.connected</code>
-message. The default is <code>"default"</code>.</p>
+message. The default is <code>"default"</code>. The adapter does not use that value as the session of
+the bus messages that it makes from client events, so <code>ovos-gui</code> applies them to the default
+session.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title"><code>pyhtmx-gui-client</code> is a client, not an adapter</p>
-<p>The <code>pyhtmx-gui-client</code> repo (not on PyPI, console script <code>pyhtmx-gui</code>)
+<p>The <a href="https://github.com/OpenVoiceOS/pyhtmx-gui-client"><code>pyhtmx-gui-client</code></a> repo (not on PyPI, console script <code>pyhtmx-gui</code>)
 is <strong>not</strong> a GUI adapter plugin. It ships no <code>AbstractGUIPlugin</code> subclass and no
 <code>opm.gui_adapter</code> entry point. It is a standalone FastAPI/uvicorn GUI <em>client</em> whose
 <code>GUIClient</code> connects as a WebSocket client to the legacy <code>ovos-gui</code> protocol
@@ -2131,7 +2147,7 @@ environment (see <a href="#built-in-adapters">Built-in adapters</a>).</p>
 <li>
 <p>Install the alpha packages and your adapter:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-gui<span class="w"> </span>ovos-messagebus<span class="w"> </span>ovos-gui-api-client
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>.
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>.
 </span></code></pre></div>
 </li>
 <li>
@@ -2206,10 +2222,11 @@ to both. The <code>gui</code> object here is the <code>GUIInterface</code> of <c
 </span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>       ├──→ LegacyMycoftGuiPlugin.handle_show_weather(…)   → Qt client
 </span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>       └──→ TerminalGUIPlugin.handle_show_weather(…)       → terminal
 </span></code></pre></div>
-<p>Each adapter gets the event, one after the other.</p>
+<p>Each adapter gets the event, one after the other. When a display hook of one adapter raises an
+exception, the router or the base class logs it. The other adapters still get the event.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../agents-overview/">Agents Overview</a>
-<strong>Related:</strong> <a href="../gui-protocol/">GUI Protocol</a> · <a href="../homescreen/">Home Screen</a> · <a href="../plugin-manager/">Plugin Manager</a></p>
+<strong>Related:</strong> <a href="../gui-protocol/">GUI Protocol</a> · <a href="../homescreen/">Home Screen</a> · <a href="../plugin-manager/">Plugin Manager</a> · <a href="../gui-status/">Screens on OVOS</a> · <a href="../skill-gui/">Skill GUI Support</a></p>
 
 
 

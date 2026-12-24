@@ -1751,7 +1751,7 @@
 <h1 id="a-skill-with-a-settings-ui-declare-edit-read-react">A skill with a settings UI: declare, edit, read, react<a class="headerlink" href="#a-skill-with-a-settings-ui-declare-edit-read-react" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: declare, edit, read and react to skill settings
-source: OpenVoiceOS/ovos-workshop:ovos_workshop/settings.py, OscillateLabsLLC/ovos-skill-config-tool:README.md
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-utils:ovos_utils/file_utils.py, OpenVoiceOS/ovos-config:ovos_config/meta.py, TigreGotico/json_database:json_database/__init__.py, OscillateLabsLLC/ovos-skill-config-tool:ovos_skill_config/main.py, OscillateLabsLLC/ovos-skill-config-tool:ovos_skill_config/settingsmeta.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/recipe-settings-ui.md
 see: skill-settings-meta.md
@@ -1759,24 +1759,36 @@ see: skill-settings-meta.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>You wire a <code>settingsmeta.yaml</code> field to a browser-based settings editor and an <code>OVOSSkill</code>'s own <code>settings_change_callback</code>, so a user can change a value with no terminal and no hand-edited JSON.</p>
+<p>You wire a <code>settingsmeta.json</code> field to a browser-based settings editor and an <code>OVOSSkill</code>'s own <code>settings_change_callback</code>, so a user can change a value with no terminal and no hand-edited JSON.</p>
 </div>
 <p><strong>When you'd want this:</strong> a user should be able to change a skill's settings from a
 browser, with no terminal and no hand-edited JSON, and the skill should pick up the
 change immediately.</p>
-<p>Three parts wire together: a <code>settingsmeta.yaml</code> field declaration, a settings-editing
-UI that reads and writes it, and the skill's own code that reads the stored value and
-reacts when it changes.</p>
-<p><code>settingsmeta.yaml</code>, next to the skill's <code>__init__.py</code>:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">skillMetadata</span><span class="p">:</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">sections</span><span class="p">:</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Greeter&quot;</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">      </span><span class="nt">fields</span><span class="p">:</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;volume&quot;</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">          </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;number&quot;</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">          </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Reply</span><span class="nv"> </span><span class="s">volume</span><span class="nv"> </span><span class="s">(0-100)&quot;</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50</span>
+<p>Three parts wire together: a <code>settingsmeta.json</code> field declaration, a settings-editing
+UI that shows that field and saves its value, and the skill's own code that reads the
+stored value and reacts when it changes.</p>
+<p><code>settingsmeta.json</code> goes in the settings folder of the skill, next to <code>settings.json</code>.
+By default, that folder is <code>~/.config/mycroft/skills/&lt;skill_id&gt;/</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;skillMetadata&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;sections&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">      </span><span class="p">{</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Greeter&quot;</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">        </span><span class="nt">&quot;fields&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">          </span><span class="p">{</span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;volume&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;number&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;label&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Reply volume (0-100)&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;value&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">}</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">        </span><span class="p">]</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="p">]</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">}</span>
 </span></code></pre></div>
+<p>The web UI below reads only this JSON file, in this folder. It does not read a
+<code>settingsmeta.yaml</code> file or a file in the skill package.
+<a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> does not copy the file to
+this folder, so put it there yourself. The <code>XDG_CONFIG_HOME</code> and
+<code>OVOS_CONFIG_BASE_FOLDER</code> environment variables change the folder. If OVOS sets one of
+them, set the same value for the web UI.</p>
+<p>The skill code, in <code>__init__.py</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
@@ -1794,32 +1806,54 @@ reacts when it changes.</p>
 </span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="k">def</span> <span class="nf">handle_greet</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;greeting&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;volume&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">volume</span><span class="p">})</span>
 </span></code></pre></div>
-<p>Restart the skill (or all of OVOS) so it picks up the new <code>settingsmeta.yaml</code> field.
-Then install and run the community web UI to edit the value from a browser instead of
-a text editor:</p>
+<p>Run the skill one time, so that it writes <code>settings.json</code>, and put <code>settingsmeta.json</code>
+next to that file. The web UI reads the form each time it loads the page. Then install and
+run the community web UI to edit the value from a browser instead of a text editor:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-skill-config-tool
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ovos-skill-config-tool
 </span></code></pre></div>
-<p>Open <code>http://&lt;device-ip&gt;:8000</code>, find the skill by name, and change "Reply volume".
-Saving writes the new value to the skill's <code>settings.json</code>. The running skill notices
-the change and calls <code>on_settings_changed()</code> without a restart.</p>
+<div class="admonition danger">
+<p class="admonition-title">Change the default password</p>
+<p>The web UI listens on all network interfaces and asks for a login. The default is
+<code>ovos</code> / <code>ovos</code>. The UI shows and edits the settings of all skills, API keys included.
+Before you start it, set <code>OVOS_CONFIG_USERNAME</code> and <code>OVOS_CONFIG_PASSWORD</code>. To allow
+only the device itself, set <code>CONFIG_HOST=127.0.0.1</code>.</p>
+</div>
+<p>Open <code>http://&lt;device-ip&gt;:8000</code>, or <code>http://localhost:8000</code> on the device itself. Log in,
+find the skill by name, and change "Reply volume". Saving writes the new value to the
+skill's <code>settings.json</code>. With <code>json_database</code> 0.10, the running skill notices the change
+and calls <code>on_settings_changed()</code> without a restart.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>json_database</code> 1.0.4a1 or later where the web UI runs, the UI saves a temporary
+file and renames it over <code>settings.json</code>. The OVOS file watcher does not react to a
+rename, so the running skill does not call <code>on_settings_changed()</code>. Stop the skill,
+save the value in the web UI, and start the skill again. The skill can write its own
+settings when it stops, so a value that you save before the stop can be lost. A stable
+install has <code>json_database</code> 0.10.</p>
+</div>
 <h3 id="moving-parts">Moving parts<a class="headerlink" href="#moving-parts" title="Permanent link">&para;</a></h3>
 <ul>
-<li><code>settingsmeta.yaml</code> only declares the field for a UI to render; it does not create or
+<li><code>settingsmeta.json</code> only declares the field for a UI to render; it does not create or
   validate the key by itself. See <a href="../skill-settings-meta/">Skill Settings Meta</a> for the
   full field-type table.</li>
 <li><code>self.settings.get("volume", 50)</code> reads the stored value, falling back to <code>50</code> if the
   key is absent (e.g. before any UI has ever saved a value). See <a href="../skill-settings/#accessing-settings">Skill
   Settings</a>.</li>
 <li><code>self.settings_change_callback</code>, assigned in <code>initialize()</code>, is called with no
-  arguments whenever <code>settings.json</code> changes on disk (the file watcher) or a remote
+  arguments when the file watcher sees a write to <code>settings.json</code>, or a remote
   settings backend pushes an update for this skill. See <a href="../skill-settings/#change-callback">Skill Settings: Change
   Callback</a>.</li>
+<li><code>OVOSSkill</code> comes from <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a>.
+  The file watcher is in <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a>, which
+  watches the <code>settings.json</code> files and sends <code>ovos.skills.settings_changed</code> on the bus.</li>
 <li><a href="https://github.com/OscillateLabsLLC/ovos-skill-config-tool"><code>ovos-skill-config-tool</code></a>
   is the community web UI referenced above. It edits the same <code>settings.json</code> the skill
   itself reads; it does not talk to the skill process directly. See <a href="../skill-settings/#web-based-settings-ui-community">Skill Settings:
   Web-Based Settings UI</a> for
-  installation and default credentials.</li>
+  installation and default credentials, and
+  <a href="../cli-tools/#configuring-skill-settings-from-a-browser-ovos-skill-config-tool">CLI Tools</a>
+  for the command.</li>
 </ul>
 <hr />
 <p><strong>Read next:</strong> <a href="../skill-cookbook/">Skill Cookbook</a>

@@ -723,6 +723,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#rolling-back-a-container-install" class="md-nav__link">
+    <span class="md-ellipsis">
+      Rolling back a container install
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1437,6 +1446,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#rolling-back-a-container-install" class="md-nav__link">
+    <span class="md-ellipsis">
+      Rolling back a container install
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1458,7 +1476,7 @@
 <h1 id="rolling-back-an-ovos-upgrade">Rolling Back an OVOS Upgrade<a class="headerlink" href="#rolling-back-an-ovos-upgrade" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: pin or roll back one package or a whole install
-source: OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/constraints.yml, OpenVoiceOS/OpenVoiceOS:constraints-stable.txt
+source: OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/venv.yml, OpenVoiceOS/ovos-installer:ansible/roles/ovos_containers/tasks/composer.yml, OpenVoiceOS/ovos-docker:README.md, OpenVoiceOS/ovos-releases:constraints-testing.txt
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/release-rollback.md
 see: staged-upgrades.md
@@ -1473,36 +1491,52 @@ back, or pin or roll back just one package.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Installed with <code>ovos-installer</code>? Know your method first</p>
-<p>The <code>pip</code>/<code>uv pip</code> commands here apply to the <strong><code>virtualenv</code></strong> install method, run inside
-that venv (activate it first — <code>systemctl --user cat ovos-core.service</code> reveals its path
-from that unit's <code>ExecStart</code>; the umbrella <code>ovos.service</code> is a no-op meta unit). On a <strong><code>containers</code></strong> install, roll back by pinning the previous
-image tag and re-running <code>docker compose up -d</code>, or
-<a href="../ovos-installer-scenarios/">re-run the installer</a> — it detects the existing install and
-offers only your current method.</p>
+<p>The <code>uv pip</code> commands here apply to the <strong><code>virtualenv</code></strong> install method of
+<a href="../ovos-installer/"><code>ovos-installer</code></a>. Run them inside that venv. Activate it first:
+<code>source ~/.venvs/ovos/bin/activate</code>.</p>
+<p>The activate script of that venv sets <code>UV_CONSTRAINT</code> to the constraints file of your
+channel, from <a href="https://github.com/OpenVoiceOS/ovos-releases">ovos-releases</a>. That file
+rejects a version below the channel floor. So start each rollback command with
+<code>env -u UV_CONSTRAINT</code>.</p>
+<p>To restart one component, restart its own unit, for example <code>ovos-listener.service</code>. The
+umbrella <code>ovos.service</code> restarts all the OVOS units except <code>ovos-phal-admin.service</code>.
+That one is always a system unit: restart it with
+<code>sudo systemctl restart ovos-phal-admin.service</code>. If you enabled tuning on a
+Raspberry Pi, the installer made system units: use <code>sudo systemctl restart</code> without
+<code>--user</code>. On macOS, use <code>ovos restart &lt;name&gt;</code>, for example <code>ovos restart ovos-listener</code>.</p>
+<p>On a <strong><code>containers</code></strong> install, see
+<a href="#rolling-back-a-container-install">Rolling back a container install</a>.</p>
 </div>
 <hr />
 <h2 id="pinning-or-rolling-back-a-single-package">Pinning or rolling back a single package<a class="headerlink" href="#pinning-or-rolling-back-a-single-package" title="Permanent link">&para;</a></h2>
 <p>The <a href="#rolling-back">freeze/force-reinstall pattern</a> below rolls back your <em>entire</em>
 environment. If only one package regressed, you don't need the sledgehammer. Pin
 just that package instead:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-stt-plugin-whisper==&lt;old-version&gt;&quot;</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>env<span class="w"> </span>-u<span class="w"> </span>UV_CONSTRAINT<span class="w"> </span>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-stt-plugin-whisper==&lt;old-version&gt;&quot;</span>
 </span></code></pre></div>
-<p>That pin lives only in the installed environment. The next reinstall from a constraints
-file overwrites it with whatever range the channel allows. If you use a local constraints
-file (see <a href="../release-channels/#offline-and-mirrored-installs">Release Channels: Offline and mirrored
+<p>That pin lives only in the installed environment. A later upgrade of the package, for example
+with <code>uv pip install --upgrade</code>, replaces it with a newer version that the channel allows.</p>
+<p>A re-run of <code>ovos-installer</code> upgrades the packages that it installs, so it replaces a pin on
+one of them. The installer does not read your own constraints file. Pin such a package again
+after you re-run the installer.</p>
+<p>If you use a local constraints file (see <a href="../release-channels/#offline-and-mirrored-installs">Release Channels: Offline and mirrored
 installs</a>), record the pin there in the
-same step, so it survives:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;ovos-stt-plugin-whisper==&lt;old-version&gt;&quot;</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>~/ovos-constraints.txt
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>~/ovos-constraints.txt<span class="w"> </span><span class="s2">&quot;ovos-stt-plugin-whisper==&lt;old-version&gt;&quot;</span>
+same step.</p>
+<p>A copy of a channel file can already have a line for the package. A resolver applies all the
+lines of one package together, so remove that line before you add the pin:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>sed<span class="w"> </span>-i.bak<span class="w"> </span><span class="s1">&#39;/^ovos-stt-plugin-whisper[&lt;&gt;=!~]/d&#39;</span><span class="w"> </span>~/ovos-constraints.txt
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;ovos-stt-plugin-whisper==&lt;old-version&gt;&quot;</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>~/ovos-constraints.txt
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>env<span class="w"> </span>-u<span class="w"> </span>UV_CONSTRAINT<span class="w"> </span>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>~/ovos-constraints.txt<span class="w"> </span><span class="s2">&quot;ovos-stt-plugin-whisper==&lt;old-version&gt;&quot;</span>
 </span></code></pre></div>
 <p>Either way, you need to know what the old, working version was. Get it from your frozen
 snapshot with <code>grep ovos-stt-plugin-whisper /etc/ovos/known-good-&lt;date&gt;.txt</code> (see <a href="#rolling-back">Rolling
 Back</a> below), or, if you didn't freeze one, from <code>uv pip show
 ovos-stt-plugin-whisper</code> run <em>before</em> you upgraded.</p>
-<p>Pinning the package alone isn't enough. The process that already loaded the old, broken
-version keeps running it in memory until it restarts. Restart whichever service loads that
-package (e.g. <code>systemctl --user restart ovos-listener.service</code> for an STT plugin)
-before you consider the rollback complete.</p>
+<p>Pinning the package alone is not enough. A process that already loaded the broken version
+keeps it in memory until it restarts. Restart the service that loads that package before you
+consider the rollback complete.</p>
+<p>For a Speech-to-Text (STT) plugin, run <code>systemctl --user restart ovos-listener.service</code>. With
+system units, run <code>sudo systemctl restart ovos-listener.service</code>.</p>
 <div class="admonition note">
 <p class="admonition-title">A release channel isn't a maturity guarantee</p>
 <p>Picking the <code>stable</code> channel bounds <em>versions</em>, not the maturity of every plugin that
@@ -1513,7 +1547,7 @@ channel" does and doesn't promise.</p>
 <hr />
 <h2 id="rolling-back">Rolling Back<a class="headerlink" href="#rolling-back" title="Permanent link">&para;</a></h2>
 <p>Constraints files bound a channel's versions, but they don't record what <em>you</em> actually had
-installed before an upgrade. Before upgrading anything you care about, freeze what's currently working:</p>
+installed before an upgrade. Before you upgrade anything that you care about, freeze the working set:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>sudo<span class="w"> </span>install<span class="w"> </span>-d<span class="w"> </span>-o<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$USER</span><span class="s2">&quot;</span><span class="w"> </span>/etc/ovos<span class="w">          </span><span class="c1"># once per device</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>uv<span class="w"> </span>pip<span class="w"> </span>freeze<span class="w"> </span>&gt;<span class="w"> </span>/etc/ovos/known-good-<span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span>.txt
 </span></code></pre></div>
@@ -1521,10 +1555,13 @@ installed before an upgrade. Before upgrading anything you care about, freeze wh
 <a href="../staged-upgrades/#staged-upgrades-and-rollback">Staged Upgrades and Rollback</a> uses for a
 fleet. Keep it out of your home directory: a rollback is often needed exactly when the
 account, the venv, or the whole home directory is what went wrong.</p>
-<p>If an upgrade misbehaves, <code>pip</code>/<code>uv</code> won't downgrade a package on their own just because a
-newer constraints file changed. An ordinary <code>install</code> call treats an already-satisfied
-requirement as nothing to do. Force the reinstall of the exact frozen versions instead:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--force-reinstall<span class="w"> </span>-r<span class="w"> </span>/etc/ovos/known-good-&lt;date&gt;.txt
+<p>To go back to the frozen set, install the frozen file. <code>--force-reinstall</code> installs each
+listed package again, which also repairs damaged files:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>env<span class="w"> </span>-u<span class="w"> </span>UV_CONSTRAINT<span class="w"> </span>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--force-reinstall<span class="w"> </span>-r<span class="w"> </span>/etc/ovos/known-good-&lt;date&gt;.txt
+</span></code></pre></div>
+<p>This command does not remove a package that the upgrade added. To remove those packages too,
+sync the venv to the file. <code>sync</code> uninstalls each package that the file does not list:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>env<span class="w"> </span>-u<span class="w"> </span>UV_CONSTRAINT<span class="w"> </span>uv<span class="w"> </span>pip<span class="w"> </span>sync<span class="w"> </span>/etc/ovos/known-good-&lt;date&gt;.txt
 </span></code></pre></div>
 <p>See <a href="../staged-upgrades/#staged-upgrades-and-rollback">Staged Upgrades and Rollback</a>
 for the same pattern applied across a fleet of devices rather than one machine. If the
@@ -1533,14 +1570,50 @@ skill's <code>settings.json</code> was also damaged, see the <a href="../backup-
 recipe</a> instead.</p>
 <div class="admonition tip">
 <p class="admonition-title">Moving to a newer OS image</p>
-<p>Flashing a fresh OS image (a new raspOVOS release, a new Raspberry Pi OS build) wipes
-the disk. Back up <code>mycroft.conf</code> and each skill's <code>settings.json</code> first, following the
-<a href="../backup-restore/#backup-recipe">backup and restore recipe</a>, then restore them
-onto the new image the same way.</p>
+<p>Flashing a fresh OS image (a <a href="https://github.com/OpenVoiceOS/raspOVOS">raspOVOS</a> release,
+a Raspberry Pi OS build) wipes the disk. Back up first with the
+<a href="../backup-restore/#backup-recipe">backup and restore recipe</a>. The recipe writes to your
+home directory, so copy the backup directory to a different machine or drive before you
+flash. If you use <code>/etc/mycroft/mycroft.conf</code>, copy that file too. Then restore onto the
+new image.</p>
 </div>
 <hr />
+<h2 id="rolling-back-a-container-install">Rolling back a container install<a class="headerlink" href="#rolling-back-a-container-install" title="Permanent link">&para;</a></h2>
+<p>Each channel image also has a dated tag, <code>&lt;channel&gt;-YYYYMMDD</code>. The
+<a href="https://github.com/OpenVoiceOS/ovos-docker#tags">ovos-docker tag table</a> describes it as an
+immutable copy of a channel tag, for rollbacks.</p>
+<p>A build can rebuild only some images, so not every image has a tag for every date. A weekly
+rebuild starts on Monday (UTC) for each channel and builds all the OpenVoiceOS images, so
+start with a Monday date.</p>
+<p>The installer puts the compose files in <code>/tmp/ovos-docker/compose</code> and runs them as the
+project <code>ovos</code>. A <code>satellite</code> install is different: it runs
+<a href="https://github.com/JarbasHiveMind/hivemind-docker">hivemind-docker</a> as the project
+<code>hivemind</code>, from <code>/tmp/hivemind-docker/compose</code>.</p>
+<p>The steps below are for the other profiles, with Docker. They do not cover a Podman install.</p>
+<p>List the compose files of the project, then set the dated tag in <code>.env</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>ls
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">cd</span><span class="w"> </span>/tmp/ovos-docker/compose
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>sudo<span class="w"> </span>sed<span class="w"> </span>-i<span class="w"> </span><span class="s2">&quot;s/^VERSION=.*/VERSION=&#39;testing-YYYYMMDD&#39;/&quot;</span><span class="w"> </span>.env
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>docker<span class="w"> </span>compose<span class="w"> </span>-p<span class="w"> </span>ovos<span class="w"> </span>-f<span class="w"> </span>docker-compose.yml<span class="w"> </span>-f<span class="w"> </span>docker-compose.skills.yml<span class="w"> </span>pull
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>docker<span class="w"> </span>compose<span class="w"> </span>-p<span class="w"> </span>ovos<span class="w"> </span>-f<span class="w"> </span>docker-compose.yml<span class="w"> </span>-f<span class="w"> </span>docker-compose.skills.yml<span class="w"> </span>up<span class="w"> </span>-d
+</span></code></pre></div>
+<p>Replace <code>testing-YYYYMMDD</code> with your channel and date. In both <code>docker compose -p</code> commands,
+give one <code>-f</code> for each file that <code>docker compose ls</code> shows. If <code>pull</code> reports a missing tag,
+use a different date.</p>
+<p>A <code>server</code> or <code>listener</code> install also runs
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> images,
+<code>hivemind-listener</code> and <code>hivemind-cli</code>. Their dated tags do not always match the dates of the
+OpenVoiceOS images, so pick a date that both sets of images have.</p>
+<p>A plain <code>up -d</code> starts every service in the files that you give. The installer can start only
+a part of <code>docker-compose.skills-extra.yml</code>: the Home Assistant skill, or the other extra
+skills. If you give that file, remove each container that you did not have before with
+<code>docker rm -f &lt;container&gt;</code>.</p>
+<p>A re-run of the installer is not a rollback. It sets <code>VERSION</code> back to the channel and pulls
+the newest images. If <code>/tmp</code> was cleared, for example by a reboot, re-run the installer to get
+the compose files back. Then set the dated tag again.</p>
+<hr />
 <p><strong>Read next:</strong> <a href="../release-channels/">Release Channels</a>
-<strong>Related:</strong> <a href="../production-operations/">Production Operations</a> · <a href="../maturity/">Maturity Scale</a> · <a href="../release-channels/#offline-and-mirrored-installs">Offline and mirrored installs</a></p>
+<strong>Related:</strong> <a href="../production-operations/">Production Operations</a> · <a href="../maturity/">Maturity Scale</a> · <a href="../release-channels/#offline-and-mirrored-installs">Offline and mirrored installs</a> · <a href="../docker-deployment/">Docker deployment</a> · <a href="../ovos-installer/">ovos-installer</a> (<a href="https://github.com/OpenVoiceOS/ovos-installer">repository</a>) · <a href="../updating-deployers/">Updating from older OVOS: config changes</a></p>
 
 
 

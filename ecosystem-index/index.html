@@ -1135,22 +1135,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#phal-plugins-19" class="md-nav__link">
+  <a href="#phal-plugins-21" class="md-nav__link">
     <span class="md-ellipsis">
-      PHAL plugins (19)
+      PHAL plugins (21)
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#media-ocp-plugins-30" class="md-nav__link">
+  <a href="#media-ocp-plugins-29" class="md-nav__link">
     <span class="md-ellipsis">
-      Media / OCP plugins (30)
+      Media / OCP plugins (29)
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Media / OCP plugins (30)">
+    <nav class="md-nav" aria-label="Media / OCP plugins (29)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1204,9 +1204,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#hardware-os-images-12" class="md-nav__link">
+  <a href="#hardware-os-images-16" class="md-nav__link">
     <span class="md-ellipsis">
-      Hardware / OS images (12)
+      Hardware / OS images (16)
     </span>
   </a>
   
@@ -1641,22 +1641,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#phal-plugins-19" class="md-nav__link">
+  <a href="#phal-plugins-21" class="md-nav__link">
     <span class="md-ellipsis">
-      PHAL plugins (19)
+      PHAL plugins (21)
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#media-ocp-plugins-30" class="md-nav__link">
+  <a href="#media-ocp-plugins-29" class="md-nav__link">
     <span class="md-ellipsis">
-      Media / OCP plugins (30)
+      Media / OCP plugins (29)
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Media / OCP plugins (30)">
+    <nav class="md-nav" aria-label="Media / OCP plugins (29)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1710,9 +1710,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#hardware-os-images-12" class="md-nav__link">
+  <a href="#hardware-os-images-16" class="md-nav__link">
     <span class="md-ellipsis">
-      Hardware / OS images (12)
+      Hardware / OS images (16)
     </span>
   </a>
   
@@ -1773,11 +1773,28 @@
 
 
 <h1 id="ovos-repository-index">OVOS Repository Index<a class="headerlink" href="#ovos-repository-index" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the public repositories of the OpenVoiceOS GitHub organization, by category, with what each one does and what loads it
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-core:ovos_core/transformers.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-persona:ovos_persona/solvers.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: deprecated-repos.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>OVOS is a large ecosystem of small, focused repositories: core services, plus hundreds of swappable <a href="../plugins-index/">plugins</a> and <a href="../skills-overview/">skills</a>. The map below lists every <strong>public</strong> repository in the <a href="https://github.com/OpenVoiceOS">OpenVoiceOS GitHub organization</a>, grouped by what it does. For each one: why it exists, what it does, and which part of the stack consumes it. Archived repositories that the page still lists are marked <strong>Archived.</strong> See <a href="../deprecated-repos/">Deprecated &amp; Legacy Repositories</a>.</p>
+<p>OVOS is a large ecosystem of small, focused repositories: core services, plus hundreds of swappable <a href="../plugins-index/">plugins</a> and <a href="../skills-overview/">skills</a>. The map below lists <strong>public</strong>, non-archived repositories in the <a href="https://github.com/OpenVoiceOS">OpenVoiceOS GitHub organization</a>, grouped by what it does. For each one: why it exists, what it does, and which part of the stack consumes it. The page also lists some archived repositories, marked <strong>Archived.</strong> See <a href="../deprecated-repos/">Deprecated &amp; Archived Repositories</a>.</p>
 </div>
-<p>For the current list and count of public, non-archived repositories in the <a href="https://github.com/OpenVoiceOS"><code>OpenVoiceOS</code></a> organization, run <code>gh repo list OpenVoiceOS --no-archived</code>. Browse them by category below. Click any name to open it on GitHub. Entries marked ⚠️ are experimental or pre-release. Read the repository's own README before you adopt them.</p>
+<p>To list every public, non-archived repository in the <a href="https://github.com/OpenVoiceOS"><code>OpenVoiceOS</code></a> organization, run <code>gh repo list OpenVoiceOS --visibility public --no-archived --limit 1000</code>. Browse them by category below. Click any name to open it on GitHub. Entries marked ⚠️ are experimental or pre-release. Read the repository's own README before you adopt them. An entry names the <code>opm.*</code> group of a plugin. The stable release of some plugins registers under the legacy name of that group (<code>mycroft.plugin.*</code>, <code>neon.plugin.*</code> or <code>ovos.plugin.*</code>), and the plugin manager loads it as the same plugin type, unless the entry says otherwise.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>These packages have no stable release. Install them with <code>pip install -U --pre &lt;name&gt;</code>: <code>ovos-control-panel</code>, <code>ovos-google-translate-plugin</code>, <code>ovos-localize</code>, <code>ovos-markov-pipeline-plugin</code>, <code>ovos-media</code>, <code>ovos-media-classifier</code>, <code>ovos-media-plugin-cli</code>, <code>ovos-media-plugin-ffplay</code>, <code>ovos-media-plugin-mass</code>, <code>ovos-media-plugin-mplayer</code>, <code>ovos-media-plugin-mpv</code>, <code>ovos-media-plugin-vlc</code>, <code>ovos-messagebus-chat-plugin</code>, <code>ovos-microphone-plugin-pyaudio</code>, <code>ovos-PHAL-plugin-app-launcher</code>, <code>ovos-PHAL-plugin-gpsd</code>, <code>ovos-phal-plugin-sj201-leds</code>, <code>ovos-PHAL-plugin-tools</code>, <code>ovos-PHAL-sensors</code>, <code>ovos-plugin-linguonnx</code>, <code>ovos-qdrant-embeddings-plugin</code>, <code>ovos-spec-tools</code>, <code>ovos-stt-plugin-azure</code>, <code>ovos-tts-plugin-beepspeak</code>, <code>ovos-tts-plugin-omnivoice</code>, <code>ovos-voice-embeddings-plugin</code>, <code>ovos-wikipedia-plugin</code>, <code>ovos-wolfram-alpha-plugin</code>, <code>ovos-ww-plugin-efficientword-net</code>, <code>ovos-ww-plugin-local-wake</code>, <code>ovos-ww-plugin-microwakeword</code> and <code>ovos-ww-verifier-plugin-speaker</code>.</p>
+<p>No stable <code>ovos-persona</code> release loads chat or retrieval plugins from the <code>opm.agents.*</code> groups. To use such a plugin in a persona, install <code>ovos-persona</code> with <code>--pre</code> too.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Not on PyPI</p>
+<p>These packages have no PyPI release. Install them from their repository: <code>ovos-coreferee-plugin</code>, <code>ovos-legacy-mycroft-gui-plugin</code>, <code>ovos-PHAL-plugin-termux</code>, <code>ovos-stt-plugin-coreml</code>, <code>ovos-tts-transformer-audiosr</code>, <code>ovos_tts_transformer_FlashSR</code>, <code>ovos_tts_transformer_NovaSR</code>, <code>ovos-vad-plugin-vadonnx</code> and <code>ovos-ww-plugin-wakewordlab</code>.</p>
+</div>
 <details class="note">
 <summary>Alphabetical index (all repos)</summary>
 <table>
@@ -1795,6 +1812,11 @@
 <td><a href="#meta-infrastructure-other-components-47">Meta &amp; infrastructure / other components</a></td>
 </tr>
 <tr>
+<td><a href="https://github.com/OpenVoiceOS/aiy-bonnet-dkms">aiy-bonnet-dkms</a></td>
+<td>⚠️ Linux 6.12 DKMS drivers for the Google AIY Vision Bonnet, with patterns for its LED and...</td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
+</tr>
+<tr>
 <td><a href="https://github.com/OpenVoiceOS/architecture">architecture</a></td>
 <td>Formal, implementation-agnostic specifications for the voice-OS application binary...</td>
 <td><a href="#meta-infrastructure-other-components-47">Meta &amp; infrastructure / other components</a></td>
@@ -1807,7 +1829,7 @@
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/buildroot">buildroot</a></td>
 <td>Buildroot is a simple, efficient and easy-to-use tool to generate embedded Linux systems...</td>
-<td><a href="#hardware-os-images-12">Hardware / OS images</a></td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/DrQA">DrQA</a></td>
@@ -1831,7 +1853,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/linha-fina">linha-fina</a></td>
-<td>An SVM-based intent engine that can add or remove intents at runtime without retraining...</td>
+<td>An SVM-based intent engine that adds and removes intents at run time without retraining...</td>
 <td><a href="#meta-infrastructure-other-components-47">Meta &amp; infrastructure / other components</a></td>
 </tr>
 <tr>
@@ -1841,7 +1863,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/mycroft-classic-listener">mycroft-classic-listener</a></td>
-<td>The original Mycroft-core listener, updated to run on top of current OVOS packages. Kept...</td>
+<td>The original Mycroft-core listener, adapted to run on OVOS packages. Kept...</td>
 <td><a href="#meta-infrastructure-other-components-47">Meta &amp; infrastructure / other components</a></td>
 </tr>
 <tr>
@@ -1850,9 +1872,19 @@
 <td><a href="#meta-infrastructure-other-components-47">Meta &amp; infrastructure / other components</a></td>
 </tr>
 <tr>
+<td><a href="https://github.com/OpenVoiceOS/mycroft-mark1-dkms">mycroft-mark1-dkms</a></td>
+<td>⚠️ Linux DKMS drivers for the Mycroft Mark 1: eyes, mouth, button and audio...</td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
+</tr>
+<tr>
 <td><a href="https://github.com/OpenVoiceOS/mycroft-mark1-firmware">mycroft-mark1-firmware</a></td>
 <td>This repository holds the code run on the Arduino within a Mycroft unit. It manages the...</td>
-<td><a href="#hardware-os-images-12">Hardware / OS images</a></td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/mycroft-sj201-dkms">mycroft-sj201-dkms</a></td>
+<td>⚠️ Linux DKMS drivers for the SJ201 board of the Mycroft Mark II: LED ring, microphones and...</td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/nebulento">nebulento</a></td>
@@ -1917,7 +1949,7 @@
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-buildroot">ovos-buildroot</a></td>
 <td>A minimalistic Linux OS bringing the open source voice assistant ovos-core to embedded,...</td>
-<td><a href="#hardware-os-images-12">Hardware / OS images</a></td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-bus-client">ovos-bus-client</a></td>
@@ -1956,7 +1988,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a></td>
-<td>OpenVoiceOS is an open-source platform for smart speakers and other voice-centric...</td>
+<td>The skills and intents service. It loads the skills, matches each utterance to an intent...</td>
 <td><a href="#core-services-libraries-20">Core services &amp; libraries</a></td>
 </tr>
 <tr>
@@ -1966,17 +1998,17 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-datasets">ovos-datasets</a></td>
-<td>All datasets released under the Creative Commons Attribution-ShareAlike 4.0 International...</td>
+<td>Text datasets for OVOS: OCP entities, media types and sentences, utterance tags...</td>
 <td><a href="#datasets-models-3">Datasets &amp; Models</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-date-parser">ovos-date-parser</a></td>
-<td>Multilingual parsing, extraction and formatting of human date, time and duration...</td>
+<td>Parse and format dates, times and durations. To read them, call chronologia...</td>
 <td><a href="#core-services-libraries-20">Core services &amp; libraries</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ddg-plugin">ovos-ddg-plugin</a></td>
-<td>A DuckDuckGo Instant Answers solver plugin. Registers as a common-query / solver plugin,...</td>
+<td>A DuckDuckGo Instant Answers plugin. Registers a retrieval engine...</td>
 <td><a href="#meta-infrastructure-other-components-47">Meta &amp; infrastructure / other components</a></td>
 </tr>
 <tr>
@@ -1991,7 +2023,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-docker">ovos-docker</a></td>
-<td>Please follow the dedicated documentation.</td>
+<td>Dockerfiles, Buildx Bake configuration and compose files for the OVOS container images...</td>
 <td><a href="#tooling-ci-17">Tooling &amp; CI</a></td>
 </tr>
 <tr>
@@ -2021,7 +2053,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-eot-plugin-cuelight">ovos-eot-plugin-cuelight</a></td>
-<td>End-of-turn plugin that wraps CueLight, an English-only turn detector that gives a new...</td>
+<td>⚠️ Experimental. An end-of-turn plugin that wraps CueLight, an English-only turn...</td>
 <td><a href="#vad-plugins-5">VAD plugins</a></td>
 </tr>
 <tr>
@@ -2051,13 +2083,13 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-gui-api-client">ovos-gui-api-client</a></td>
-<td>A template defines what kind of information is being presented, not how it looks. The...</td>
+<td>The client library for GUI and enclosure messages. <code>GUIInterface</code> sends GUI data as page...</td>
 <td><a href="#core-services-libraries-20">Core services &amp; libraries</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-hardware-helpers">ovos-hardware-helpers</a></td>
 <td>A small library to help with specific hardware.</td>
-<td><a href="#hardware-os-images-12">Hardware / OS images</a></td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-hierarchical-knn-pipeline">ovos-hierarchical-knn-pipeline</a></td>
@@ -2066,18 +2098,18 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-hivemind-pipeline-plugin">ovos-hivemind-pipeline-plugin</a></td>
-<td>When in doubt, ask a smarter OVOS install.</td>
+<td>Sends an utterance that reaches it in the pipeline to a remote HiveMind server...</td>
 <td><a href="#pipeline-intent-plugins-11">Pipeline / Intent plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-i2c-detection">ovos-i2c-detection</a></td>
 <td>A small repo containing auto-detection scripts for i2c devices.</td>
-<td><a href="#hardware-os-images-12">Hardware / OS images</a></td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-i2csound">ovos-i2csound</a></td>
 <td>Script for i2c HAT detection and configuration on a Raspberry Pi.</td>
-<td><a href="#hardware-os-images-12">Hardware / OS images</a></td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-installer">ovos-installer</a></td>
@@ -2091,7 +2123,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-lang-detector-classics-plugin">ovos-lang-detector-classics-plugin</a></td>
-<td>Provides plugins for the following packages:.</td>
+<td>Language detectors built on CLD2, CLD3, fastlang and langdetect, plus a voting detector...</td>
 <td><a href="#translation-plugins-7">Translation plugins</a></td>
 </tr>
 <tr>
@@ -2120,14 +2152,9 @@
 <td><a href="#pipeline-intent-plugins-11">Pipeline / Intent plugins</a></td>
 </tr>
 <tr>
-<td><a href="https://github.com/OpenVoiceOS/ovos-ma-player">ovos-ma-player</a></td>
-<td>A Music Assistant PlayerProvider that drives a local OVOS instance through the OCP messagebus...</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
-</tr>
-<tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-mark1-utils">ovos-mark1-utils</a></td>
 <td>small library to interact with a Mycroft Mark1 faceplate via the messagebus.</td>
-<td><a href="#hardware-os-images-12">Hardware / OS images</a></td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-markov-pipeline-plugin">ovos-markov-pipeline-plugin</a></td>
@@ -2137,111 +2164,111 @@
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media">ovos-media</a></td>
 <td><strong>Work in progress</strong> - pre-release software, under active development and not yet...</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-classifier">ovos-media-classifier</a></td>
 <td>a self-describing, pluggable media-intent classifier, deployed as a dependency of ovos-ocp-pipeline-plugin...</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast">ovos-media-plugin-chromecast</a></td>
 <td>chromecast plugin for ovos-audio and ovos-media.</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-cli">ovos-media-plugin-cli</a></td>
 <td>A generic command-line playback backend: it shells out to any CLI media player, or...</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-ffplay">ovos-media-plugin-ffplay</a></td>
 <td>A playback backend plugin wrapping ffplay (the FFmpeg player). Loaded by ovos-media (or...</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-mass">ovos-media-plugin-mass</a></td>
 <td>Music Assistant playback backend. It controls Music Assistant players and plays the...</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-mplayer">ovos-media-plugin-mplayer</a></td>
 <td>Mplayer plugin for ovos-media.</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-mpv">ovos-media-plugin-mpv</a></td>
 <td>An audio/video backend plugin that drives the MPV media player, with play/pause/stop/seek...</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-spotify">ovos-media-plugin-spotify</a></td>
 <td>spotify plugin for ovos-audio and ovos-media.</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-vlc">ovos-media-plugin-vlc</a></td>
 <td>vlc plugin for ovos-media.</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-provider-bandcamp">ovos-media-provider-bandcamp</a></td>
 <td>OVOS MediaProvider plugin for Bandcamp (replaces ovos-skill-bandcamp).</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-provider-local">ovos-media-provider-local</a></td>
 <td>OVOS MediaProvider plugin for locally stored media files.</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-provider-mass">ovos-media-provider-mass</a></td>
 <td>OVOS MediaProvider plugin for Music Assistant (replaces ovos-skill-music-assistant).</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-provider-news">ovos-media-provider-news</a></td>
 <td>OVOS MediaProvider plugin for broadcast news feeds (replaces ovos-skill-news).</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-provider-pyradios">ovos-media-provider-pyradios</a></td>
 <td>OVOS MediaProvider plugin for radio-browser/pyradios (replaces ovos-skill-pyradios).</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-provider-somafm">ovos-media-provider-somafm</a></td>
 <td>OVOS MediaProvider plugin for SomaFM (replaces ovos-skill-somafm).</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-provider-soundcloud">ovos-media-provider-soundcloud</a></td>
 <td>OVOS MediaProvider plugin for SoundCloud (replaces ovos-skill-soundcloud).</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-provider-spotify">ovos-media-provider-spotify</a></td>
 <td>OVOS MediaProvider plugin for Spotify (replaces the search half of ovos-skill-spotify).</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-provider-tunein">ovos-media-provider-tunein</a></td>
 <td>OVOS MediaProvider plugin for TuneIn (replaces ovos-skill-tunein).</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-provider-youtube">ovos-media-provider-youtube</a></td>
 <td>OVOS MediaProvider plugin for YouTube (replaces ovos-skill-youtube).</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-provider-youtube-music">ovos-media-provider-youtube-music</a></td>
 <td>OVOS MediaProvider plugin for YouTube Music (replaces ovos-skill-youtube-music).</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-memory-plugins">ovos-memory-plugins</a></td>
-<td>Give your OpenVoiceOS persona a memory. Used by ovos-persona and the Common...</td>
+<td>Give your OpenVoiceOS persona a memory. Loaded by ovos-persona as the memory of a persona.</td>
 <td><a href="#agent-engine-plugins-10">Agent Engine plugins</a></td>
 </tr>
 <tr>
@@ -2276,48 +2303,48 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-number-parser">ovos-number-parser</a></td>
-<td>Convert numbers between digits and spoken words, in 40 languages, with one small...</td>
+<td>Convert numbers between digits and spoken words. To do this, call numtag...</td>
 <td><a href="#core-services-libraries-20">Core services &amp; libraries</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin">ovos-ocp-audio-plugin</a></td>
 <td>OVOS Common Play is a full-fledged voice media player packaged as a mycroft audio plugin.</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ocp-bandcamp-plugin">ovos-ocp-bandcamp-plugin</a></td>
 <td>allows OCP to play bandcamp urls, streams will be extracted at playback time.</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ocp-files-plugin">ovos-ocp-files-plugin</a></td>
 <td>Packaging of the audio-metadata library for OVOS, adding MP4 support and a maintained...</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ocp-m3u-plugin">ovos-ocp-m3u-plugin</a></td>
-<td>allows OCP to play .pls and .m3u urls as playlists.</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td>allows OCP to play .m3u playlist urls.</td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ocp-news-plugin">ovos-ocp-news-plugin</a></td>
 <td>allows OCP to play urls for some news providers, this plugin will extract the real stream...</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin">ovos-ocp-pipeline-plugin</a></td>
 <td>OVOS plugin for specialized media handling.</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ocp-rss-plugin">ovos-ocp-rss-plugin</a></td>
 <td>allows OCP to play rss feeds, the plugin will extract the first playable stream.</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ocp-youtube-plugin">ovos-ocp-youtube-plugin</a></td>
 <td>allows OCP to play youtube urls.</td>
-<td><a href="#media-ocp-plugins-30">Media / OCP plugins</a></td>
+<td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-openai-plugin">ovos-openai-plugin</a></td>
@@ -2326,7 +2353,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-opendata-server">ovos-opendata-server</a></td>
-<td>A FastAPI service for collecting anonymized OVOS usage metrics and data with an...</td>
+<td>An optional FastAPI server that receives opt-in telemetry from OVOS devices...</td>
 <td><a href="#core-services-libraries-20">Core services &amp; libraries</a></td>
 </tr>
 <tr>
@@ -2341,7 +2368,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin">ovos-padatious-pipeline-plugin</a></td>
-<td>An efficient and agile neural network intent parser, implemented in pure numpy with a...</td>
+<td>An efficient and agile neural network intent parser.</td>
 <td><a href="#pipeline-intent-plugins-11">Pipeline / Intent plugins</a></td>
 </tr>
 <tr>
@@ -2356,103 +2383,113 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-persona-server">ovos-persona-server</a></td>
-<td>A single HTTP server that exposes one OVOS Persona as eight concurrent API surfaces - so...</td>
+<td>A single HTTP server that exposes one or more OVOS personas as eight concurrent API...</td>
 <td><a href="#agent-engine-plugins-10">Agent Engine plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL">ovos-PHAL</a></td>
 <td>Plugin based Hardware Abstraction Layer.</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-alsa">ovos-PHAL-plugin-alsa</a></td>
 <td>controls system volume with alsa.</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-app-launcher">ovos-PHAL-plugin-app-launcher</a></td>
 <td>PHAL plugin for OpenVoiceOS that handles OS-level desktop application management on...</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-camera">ovos-PHAL-plugin-camera</a></td>
 <td>This plugin allows users to interact with cameras using OpenCV or libcamera, take...</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-connectivity-events">ovos-PHAL-plugin-connectivity-events</a></td>
 <td>Monitors network state and exposes it via messagebus.</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-dkms-patterns">ovos-PHAL-plugin-dkms-patterns</a></td>
+<td>⚠️ Shows the listener states on the pattern LEDs of the DKMS drivers for the SJ201, Mark 1...</td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-dotstar">ovos-PHAL-plugin-dotstar</a></td>
 <td>PHAL plugin driving DotStar-type LEDs on ReSpeaker 2/4/6/8-mic HATs and the Adafruit...</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-gpsd">ovos-PHAL-plugin-gpsd</a></td>
 <td>Exposes location readings from the <code>gpsd</code> daemon (USB/serial GPS receivers) to the...</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-hotkeys">ovos-PHAL-plugin-hotkeys</a></td>
 <td>plugin for Keyboard hotkeys, define key combos to trigger bus events.</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-ipgeo">ovos-PHAL-plugin-ipgeo</a></td>
 <td>Autoconfigure default location based on ip address via ip-api.com.</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1">ovos-PHAL-plugin-mk1</a></td>
 <td>handles integration with the Mycroft Mark1 hardware.</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk2-v6-fan-control">ovos-PHAL-plugin-mk2-v6-fan-control</a></td>
-<td>PHAL plugin controlling the cooling fan on the Mycroft Mark II v6 development kit.</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><strong>Archived.</strong> PHAL plugin controlling the cooling fan on the Mycroft Mark II v6 development kit.</td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-info">ovos-PHAL-plugin-network-info</a></td>
+<td>⚠️ A placeholder for a PHAL plugin that reports the IP addresses and Wi-Fi network of the...</td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager">ovos-PHAL-plugin-network-manager</a></td>
 <td>Provides the network-management interface for NetworkManager-based systems, using <code>nmcli</code>...</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-oauth">ovos-PHAL-plugin-oauth</a></td>
 <td>Early-stage - bridges the <code>oauth.*</code> bus messages so a skill can register an OAuth...</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-pulseaudio">ovos-PHAL-plugin-pulseaudio</a></td>
 <td>controls system volume with pulseaudio.</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-system">ovos-PHAL-plugin-system</a></td>
 <td>Provides system specific commands to OVOS. The dbus interface for this plugin is not yet...</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-termux">ovos-PHAL-plugin-termux</a></td>
 <td>A PHAL plugin that translates volume, vibration and camera bus messages into <code>termux-api</code>...</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-tools">ovos-PHAL-plugin-tools</a></td>
 <td>A PHAL (Platform / Hardware Abstraction Layer) service provider that exposes all...</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-wallpaper-manager">ovos-PHAL-plugin-wallpaper-manager</a></td>
 <td>This PHAL plugin provides a central wallpaper management interface for homescreens and...</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-sensors">ovos-PHAL-sensors</a></td>
 <td>Expose sensor data from your OVOS device to various systems.</td>
-<td><a href="#phal-plugins-19">PHAL plugins</a></td>
+<td><a href="#phal-plugins-21">PHAL plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-plugin-arena">ovos-plugin-arena</a></td>
@@ -2471,7 +2508,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-pydantic-models">ovos-pydantic-models</a></td>
-<td>Typed Pydantic v2 models for every message that flows over the OVOS messagebus. Core...</td>
+<td>Typed Pydantic v2 models for the messages of the OVOS messagebus, for message validation...</td>
 <td><a href="#core-services-libraries-20">Core services &amp; libraries</a></td>
 </tr>
 <tr>
@@ -2621,7 +2658,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-skill-moviemaster">ovos-skill-moviemaster</a></td>
-<td>OVOS skill to query IMDB about movies.</td>
+<td>OVOS skill to query The Movie Database (TMDb) about movies.</td>
 <td><a href="#skills-53">Skills</a></td>
 </tr>
 <tr>
@@ -2631,7 +2668,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-skill-news">ovos-skill-news</a></td>
-<td><strong>Archived.</strong> News Streams catalog; see <a href="https://github.com/OpenVoiceOS/ovos-media-provider-news">ovos-media-provider-news</a>.</td>
+<td><strong>Deprecated.</strong> News Streams catalog; see <a href="https://github.com/OpenVoiceOS/ovos-media-provider-news">ovos-media-provider-news</a>.</td>
 <td><a href="#skills-53">Skills</a></td>
 </tr>
 <tr>
@@ -2656,7 +2693,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-skill-pyradios">ovos-skill-pyradios</a></td>
-<td><strong>Archived.</strong> OCP skill for Pyradios, a client for the Radio Browser API; see <a href="https://github.com/OpenVoiceOS/ovos-media-provider-pyradios">ovos-media-provider-pyradios</a>.</td>
+<td><strong>Deprecated.</strong> OCP skill for Pyradios, a client for the Radio Browser API; see <a href="https://github.com/OpenVoiceOS/ovos-media-provider-pyradios">ovos-media-provider-pyradios</a>.</td>
 <td><a href="#skills-53">Skills</a></td>
 </tr>
 <tr>
@@ -2671,7 +2708,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-skill-somafm">ovos-skill-somafm</a></td>
-<td><strong>Archived.</strong> OCP skill for SomaFM; see <a href="https://github.com/OpenVoiceOS/ovos-media-provider-somafm">ovos-media-provider-somafm</a>.</td>
+<td><strong>Deprecated.</strong> OCP skill for SomaFM; see <a href="https://github.com/OpenVoiceOS/ovos-media-provider-somafm">ovos-media-provider-somafm</a>.</td>
 <td><a href="#skills-53">Skills</a></td>
 </tr>
 <tr>
@@ -2721,12 +2758,12 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-skill-wikipedia">ovos-skill-wikipedia</a></td>
-<td>Wikipedia skill for OpenVoiceOS. Adds a voice interface on top of ovos-wikipedia-plugin,...</td>
+<td>Wikipedia skill for OpenVoiceOS. Adds a voice interface for Wikipedia search and retrieval.</td>
 <td><a href="#skills-53">Skills</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-skill-wolfie">ovos-skill-wolfie</a></td>
-<td>Wolfram Alpha skill for OpenVoiceOS. Adds a voice interface on top of...</td>
+<td>Wolfram Alpha skill for OpenVoiceOS. Adds a voice interface for Wolfram Alpha queries.</td>
 <td><a href="#skills-53">Skills</a></td>
 </tr>
 <tr>
@@ -2736,7 +2773,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-skill-wordnet">ovos-skill-wordnet</a></td>
-<td>WordNet skill for OpenVoiceOS. Adds a voice interface on top of ovos-wordnet-plugin,...</td>
+<td>WordNet skill for OpenVoiceOS. Adds a voice interface for WordNet lookups.</td>
 <td><a href="#skills-53">Skills</a></td>
 </tr>
 <tr>
@@ -2746,12 +2783,12 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-skill-youtube-music">ovos-skill-youtube-music</a></td>
-<td><strong>Archived.</strong> Youtube Music OCP Skill; see <a href="https://github.com/OpenVoiceOS/ovos-media-provider-youtube-music">ovos-media-provider-youtube-music</a>.</td>
+<td><strong>Deprecated.</strong> Youtube Music OCP Skill; see <a href="https://github.com/OpenVoiceOS/ovos-media-provider-youtube-music">ovos-media-provider-youtube-music</a>.</td>
 <td><a href="#skills-53">Skills</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/OVOS-skills-store">OVOS-skills-store</a></td>
-<td>The community skill store: a curated list where OVOS developers submit and discover...</td>
+<td>A community list where developers submit skills. It publishes a JSON feed...</td>
 <td><a href="#meta-infrastructure-other-components-47">Meta &amp; infrastructure / other components</a></td>
 </tr>
 <tr>
@@ -2761,7 +2798,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-solver-failure-plugin">ovos-solver-failure-plugin</a></td>
-<td>Extreme fallback, just complains it does not have a brain. Used by ovos-persona and the...</td>
+<td>Extreme fallback, just complains it does not have a brain. Loaded by ovos-persona...</td>
 <td><a href="#agent-engine-plugins-10">Agent Engine plugins</a></td>
 </tr>
 <tr>
@@ -2782,12 +2819,12 @@
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-start">ovos-start</a></td>
 <td>The web setup wizard at start.openvoiceos.org: the user picks language, device and voice...</td>
-<td><a href="#hardware-os-images-12">Hardware / OS images</a></td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-start-launcher">ovos-start-launcher</a></td>
 <td>The device-side launcher of OVOS Start. Its <code>v2.sh</code> script checks the wizard choices, starts...</td>
-<td><a href="#hardware-os-images-12">Hardware / OS images</a></td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-azure">ovos-stt-plugin-azure</a></td>
@@ -2877,7 +2914,7 @@
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-systemd">ovos-systemd</a></td>
 <td>A legacy, unmaintained set of example systemd unit files written for the old...</td>
-<td><a href="#hardware-os-images-12">Hardware / OS images</a></td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-technical-manual">ovos-technical-manual</a></td>
@@ -2926,7 +2963,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-azure">ovos-tts-plugin-azure</a></td>
-<td>This TTS service for OpenVoiceOS requires a subscription to Microsoft Azure and the...</td>
+<td>Text-to-speech through Microsoft Azure. Needs an Azure Speech resource and its API key...</td>
 <td><a href="#tts-plugins-18">TTS plugins</a></td>
 </tr>
 <tr>
@@ -2986,7 +3023,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-polly">ovos-tts-plugin-polly</a></td>
-<td>Requires Amazon access key.</td>
+<td>Text-to-speech through Amazon Polly. Needs an Amazon Web Services access key.</td>
 <td><a href="#tts-plugins-18">TTS plugins</a></td>
 </tr>
 <tr>
@@ -3011,12 +3048,12 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-tts-transformer-sox-plugin">ovos-tts-transformer-sox-plugin</a></td>
-<td>This repository contains a Python package for a Text-to-Speech (TTS) transformer that...</td>
+<td>A TTS transformer that applies SoX (Sound eXchange) effects to the generated audio...</td>
 <td><a href="#tts-plugins-18">TTS plugins</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-typed-slots-transformer">ovos-typed-slots-transformer</a></td>
-<td>⚠️ Early-stage. A typed-slots transformer plugin that marks number, date, duration and color...</td>
+<td>⚠️ Early-stage. A typed-slots transformer that marks <code>number</code>, <code>date</code>, <code>duration</code>...</td>
 <td><a href="#transformer-plugins-8">Transformer plugins</a></td>
 </tr>
 <tr>
@@ -3046,7 +3083,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-vad-plugin-noise">ovos-vad-plugin-noise</a></td>
-<td>simple VAD plugin extracted from the old ovos-listener. Registers under <code>opm.VAD</code>; loaded...</td>
+<td>simple VAD plugin extracted from the old ovos-listener. Loaded by ovos-dinkum-listener...</td>
 <td><a href="#vad-plugins-5">VAD plugins</a></td>
 </tr>
 <tr>
@@ -3061,7 +3098,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-vad-plugin-webrtcvad">ovos-vad-plugin-webrtcvad</a></td>
-<td>WebRTC VAD plugin for OpenVoiceOS. Registers under <code>opm.VAD</code>; loaded by...</td>
+<td>WebRTC VAD plugin for OpenVoiceOS. Loaded by ovos-dinkum-listener to decide when speech...</td>
 <td><a href="#vad-plugins-5">VAD plugins</a></td>
 </tr>
 <tr>
@@ -3131,7 +3168,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge">ovos-ww-plugin-wakeforge</a></td>
-<td>Wake-word plugin that runs models made with wakeforge. The models download from Hugging Face...</td>
+<td>Wake-word plugin that runs models made with wakeforge. The stable release ships ready models in...</td>
 <td><a href="#wake-word-plugins-11">Wake-word plugins</a></td>
 </tr>
 <tr>
@@ -3156,7 +3193,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-YesNo-plugin">ovos-YesNo-plugin</a></td>
-<td>A heuristic yes/no answer classifier for OpenVoiceOS. Used by skills that need to...</td>
+<td>A heuristic yes/no answer classifier for OpenVoiceOS. Skills use it to interpret a...</td>
 <td><a href="#meta-infrastructure-other-components-47">Meta &amp; infrastructure / other components</a></td>
 </tr>
 <tr>
@@ -3191,17 +3228,17 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/palavreado">palavreado</a></td>
-<td>A dead-simple keyword-based intent parser positioned as a drop-in replacement for Adapt....</td>
+<td>A keyword-based intent parser, an alternative to Adapt.</td>
 <td><a href="#meta-infrastructure-other-components-47">Meta &amp; infrastructure / other components</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/pi-gen">pi-gen</a></td>
-<td>A mirror of the official tool used to build Raspberry Pi OS images (formerly Raspbian)....</td>
+<td>A fork of the official tool that builds Raspberry Pi OS images (formerly Raspbian)....</td>
 <td><a href="#meta-infrastructure-other-components-47">Meta &amp; infrastructure / other components</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/precise-lite-models">precise-lite-models</a></td>
-<td><strong>Archived</strong>, see <a href="../deprecated-repos/">Deprecated repositories</a>. Free models for usage with precise-lite. Registers under <code>opm.wake_word</code>; loaded by...</td>
+<td><strong>Archived</strong>, see <a href="../deprecated-repos/">Deprecated repositories</a>. Free wake-word model files for precise-lite. It is not a plugin...</td>
 <td><a href="#wake-word-plugins-11">Wake-word plugins</a></td>
 </tr>
 <tr>
@@ -3217,12 +3254,12 @@
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/raspOVOS">raspOVOS</a></td>
 <td>raspOVOS is the flagship OpenVoiceOS experience for the Raspberry Pi: ready-to-flash...</td>
-<td><a href="#hardware-os-images-12">Hardware / OS images</a></td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/raspovos-audio-setup">raspovos-audio-setup</a></td>
 <td>Automatic audio configuration for Raspberry Pi devices running OpenVoiceOS.</td>
-<td><a href="#hardware-os-images-12">Hardware / OS images</a></td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/renovate-config">renovate-config</a></td>
@@ -3230,8 +3267,13 @@
 <td><a href="#meta-infrastructure-other-components-47">Meta &amp; infrastructure / other components</a></td>
 </tr>
 <tr>
+<td><a href="https://github.com/OpenVoiceOS/respeaker-2mic-dkms">respeaker-2mic-dkms</a></td>
+<td>⚠️ Linux 6.12 DKMS driver for the Seeed ReSpeaker 2-Mic Pi HAT: LED patterns, button and...</td>
+<td><a href="#hardware-os-images-16">Hardware / OS images</a></td>
+</tr>
+<tr>
 <td><a href="https://github.com/OpenVoiceOS/rpi-linux">rpi-linux</a></td>
-<td>A mirror of the Raspberry Pi Foundation's Linux kernel source tree. Used to build the...</td>
+<td>A fork of the Raspberry Pi Foundation's Linux kernel source tree. ovos-buildroot takes...</td>
 <td><a href="#meta-infrastructure-other-components-47">Meta &amp; infrastructure / other components</a></td>
 </tr>
 <tr>
@@ -3266,7 +3308,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/wyoming-ovos-wakeword">wyoming-ovos-wakeword</a></td>
-<td>expose OVOS wake-word plugins via wyoming for usage with the Home Assistant Voice PE. Registers under...</td>
+<td>A Wyoming server that exposes OVOS wake-word plugins, for use with Home Assistant Voice PE...</td>
 <td><a href="#wake-word-plugins-11">Wake-word plugins</a></td>
 </tr>
 </tbody>
@@ -3277,41 +3319,59 @@
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-control-panel">ovos-control-panel</a></strong></dt>
 <dd>A local web UI that runs on an OVOS device. It shows device health, changes settings, installs skills and plugins, and makes backups, with no cloud account or internet connection.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-simple-listener">ovos-simple-listener</a></strong></dt>
-<dd>A small alternative to ovos-dinkum-listener. It combines wake-word detection, VAD and STT plugins. Built for hivemind-listener and hivemind-mic-satellite, and a compact reference for use of OVOS audio plugins in other applications.</dd>
+<dd>A small alternative to ovos-dinkum-listener. It combines wake-word detection, VAD and STT plugins, and it is a compact reference for use of OVOS audio plugins in other applications. The <a href="https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol">hivemind-audio-binary-protocol</a> plugin of <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> uses it.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ui-enclosure-protocol">ovos-ui-enclosure-protocol</a></strong></dt>
-<dd>The consumer/listener half of the legacy Mark 1 hardware-enclosure protocol: it defines <code>EnclosureProtocolListener</code>, a mix-in that wires the <code>enclosure.*</code> bus messages (LED eyes, mouth/faceplate, system LEDs) to overridable handlers. The producer half (<code>EnclosureAPI</code>, used by skills as <code>self.enclosure</code>) lives in ovos-gui-api-client; loaded by hardware enclosure plugins such as ovos-PHAL-plugin-mk1.</dd>
+<dd>
+<p>The consumer/listener half of the legacy Mark 1 hardware-enclosure protocol: it defines <code>EnclosureProtocolListener</code>, a mix-in that wires the <code>enclosure.*</code> bus messages (LED eyes, mouth/faceplate, system LEDs) to overridable handlers. The producer half (<code>EnclosureAPI</code>) lives in ovos-gui-api-client. A hardware enclosure plugin can inherit the mix-in. <a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1">ovos-PHAL-plugin-mk1</a> does not import this package. It gets its <code>enclosure.*</code> command subscriptions from the <code>PHALPlugin</code> base class of ovos-plugin-manager.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In the prerelease (<code>pip install -U --pre ovos-ui-enclosure-protocol</code>), <code>EnclosureProtocolListener</code> is not a mix-in. A plugin creates an instance and passes one callback for each message that it handles.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-audio">ovos-audio</a></strong></dt>
 <dd>The "mouth" of the OVOS assistant: it handles text-to-speech generation and audio playback of the resulting speech. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-bus-client">ovos-bus-client</a></strong></dt>
-<dd>A Python client for the OVOS messagebus. Connect to OVOS, emit messages, and react to system events. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
+<dd>A Python client for the OVOS messagebus. Connect to OVOS, emit messages, and react to system events. Core runtime component of the OVOS stack. Other services and skills import it directly.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-color-parser">ovos-color-parser</a></strong></dt>
-<dd>Turn natural-language color descriptions into color objects, and color objects back into names, in 23 languages. Pure Python, zero network, no ML model — just bundled wordlists and color math. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
+<dd>Turn natural-language color descriptions into color objects, and color objects back into names. Pure Python, zero network, no ML model — just bundled wordlists and color math. Its <a href="https://github.com/OpenVoiceOS/ovos-color-parser">README</a> lists the languages. Core runtime component of the OVOS stack. Other services and skills import it directly.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-config">ovos-config</a></strong></dt>
-<dd>helper package to interact with mycroft config. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
+<dd>helper package to interact with mycroft config. Core runtime component of the OVOS stack. Other services and skills import it directly.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a></strong></dt>
-<dd>OpenVoiceOS is an open-source platform for smart speakers and other voice-centric devices. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
+<dd>The skills and intents service. It loads the skills, matches each utterance to an intent through an ordered pipeline, and sends the match to the skill that handles it. Core runtime component of the OVOS stack. See <a href="../core/">ovos-core Internals</a>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-date-parser">ovos-date-parser</a></strong></dt>
-<dd>Multilingual parsing, extraction and formatting of human date, time and duration expressions — a two-way bridge between machine timestamps and the way people actually speak and write about time. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
+<dd>Parse and format dates, times and durations. To read them, call <a href="https://github.com/TigreGotico/chronologia">chronologia</a>, with <code>extract_timespans</code> and <code>extract_duration</code>. ovos-date-parser writes them as words with its <code>nice_*</code> functions. Core runtime component of the OVOS stack. Other services and skills import it directly. See <a href="../date-parser/">Dates &amp; Time</a>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener">ovos-dinkum-listener</a></strong></dt>
 <dd>The OVOS speech-recognition daemon: it owns the microphone, wake-word detection, voice-activity detection and STT, and emits the recognized utterance onto the messagebus for the intent service to handle. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-gui">ovos-gui</a></strong></dt>
 <dd>GUI messagebus service, manages GUI state and implements the gui protocol. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-gui-api-client">ovos-gui-api-client</a></strong></dt>
-<dd>A template defines what kind of information is being presented, not how it looks. The display layer (Qt/web/terminal/etc.) owns all rendering decisions. Skills own only the semantic data they provide. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
+<dd>
+<p>The client library for GUI and enclosure messages. <code>GUIInterface</code> sends GUI data as page templates, and <code>EnclosureAPI</code> sends <code>enclosure.*</code> messages. A template defines what kind of information is being presented, not how it looks. The display layer (Qt/web/terminal/etc.) owns all rendering decisions. Skills own only the semantic data they provide. Core runtime component of the OVOS stack. Other services and skills import it directly.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>ovos-workshop</code> prerelease builds <code>self.enclosure</code> from this package. A stable <code>ovos-workshop</code> release imports <code>EnclosureAPI</code> from ovos-bus-client.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-lang-parser">ovos-lang-parser</a></strong></dt>
-<dd>Map spoken and written language names to standard IETF/BCP-47 language codes — and back — in many languages, offline, with a two-function API. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
+<dd>Map spoken and written language names to standard IETF/BCP-47 language codes — and back — in many languages, offline, with a two-function API. Core runtime component of the OVOS stack. Other services and skills import it directly.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-messagebus">ovos-messagebus</a></strong></dt>
 <dd>messagebus service, the nervous system of OpenVoiceOS. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-number-parser">ovos-number-parser</a></strong></dt>
-<dd>Convert numbers between digits and spoken words, in 40 languages, with one small dependency-light library. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
+<dd>
+<p>Convert numbers between digits and spoken words. To do this, call <a href="https://github.com/TigreGotico/numtag">numtag</a>: <code>tag_numbers</code> reads numbers, and <code>spell</code> writes a value as words in many of its languages. ovos-number-parser stays for existing callers. See its <a href="https://github.com/OpenVoiceOS/ovos-number-parser/blob/dev/docs/languages.md">language support table</a>. Core runtime component of the OVOS stack. Other services and skills import it directly.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>numtag has no stable release. Install it with <code>pip install -U --pre numtag</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-opendata-server">ovos-opendata-server</a></strong></dt>
-<dd>A FastAPI service for collecting anonymized OVOS usage metrics and data with an interactive Streamlit dashboard for visualization. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
+<dd>An optional FastAPI server that receives opt-in telemetry from OVOS devices: wake-word audio, STT utterances and intent matches. <code>ovos-core</code> does not anonymize the text of the utterances that it sends. The server publishes the data as open datasets and has a web dashboard. A device sends nothing unless its user turns this on.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a></strong></dt>
-<dd>OPM can be used to load and create plugins for the OpenVoiceOS ecosystem! Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
+<dd>OPM can be used to load and create plugins for the OpenVoiceOS ecosystem! Core runtime component of the OVOS stack. Other services and skills import it directly.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-pydantic-models">ovos-pydantic-models</a></strong></dt>
-<dd>Typed Pydantic v2 models for every message that flows over the OVOS messagebus. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
+<dd>Typed Pydantic v2 models for the messages of the OVOS messagebus, for message validation and type checking. <a href="https://github.com/OpenVoiceOS/ovoscope">ovoscope</a> can use it through its <code>pydantic</code> extra.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-utils">ovos-utils</a></strong></dt>
-<dd>collection of simple utilities for use across the mycroft ecosystem. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
+<dd>collection of simple utilities for use across the mycroft ecosystem. Core runtime component of the OVOS stack. Other services and skills import it directly.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-workshop">ovos-workshop</a></strong></dt>
 <dd>Base classes, decorators, and helpers for building skills and applications for OpenVoiceOS. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.</dd>
 </dl>
@@ -3326,7 +3386,7 @@ to by the intent service once installed on a device.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-audio-recording">ovos-skill-audio-recording</a></strong></dt>
 <dd>Record audio to file, requires ovos-dinkum-listener.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-bandcamp">ovos-skill-bandcamp</a></strong></dt>
-<dd>Bandcamp skill for your hipster music needs.</dd>
+<dd><strong>Archived.</strong> Replaced by the MediaProvider plugin <a href="https://github.com/OpenVoiceOS/ovos-media-provider-bandcamp">ovos-media-provider-bandcamp</a>. See <a href="../deprecated-repos/">Deprecated &amp; Archived Repositories</a>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-boot-finished">ovos-skill-boot-finished</a></strong></dt>
 <dd>The Finished Booting skill provides notifications when OpenVoiceOS (OVOS) has fully started and all core services are ready. Notifications can be spoken, played as a sound, or simply logged, based on the user's preferences.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-camera">ovos-skill-camera</a></strong></dt>
@@ -3338,7 +3398,7 @@ to by the intent service once installed on a device.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-confucius-quotes">ovos-skill-confucius-quotes</a></strong></dt>
 <dd>Quote from Confucius.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-count">ovos-skill-count</a></strong></dt>
-<dd>CountSkill is a simple skill for Open Voice OS (OVOS) that counts from 1 to any user-specified number — or even infinitely — speaking each number aloud. It supports both cardinal and ordinal formats and works offline thanks to ovos-number-parser.</dd>
+<dd>CountSkill is a simple skill for Open Voice OS (OVOS) that counts from 1 to any user-specified number — or even infinitely — speaking each number aloud. It supports both cardinal and ordinal formats and works offline.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-date-time">ovos-skill-date-time</a></strong></dt>
 <dd>Get the time, date, day of the week.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-days-in-history">ovos-skill-days-in-history</a></strong></dt>
@@ -3370,15 +3430,15 @@ to by the intent service once installed on a device.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-laugh">ovos-skill-laugh</a></strong></dt>
 <dd>Makes your voice assistant laugh like a maniac.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-local-media">ovos-skill-local-media</a></strong></dt>
-<dd>File Browser For Open Voice OS.</dd>
+<dd><strong>Archived.</strong> Replaced by the MediaProvider plugin <a href="https://github.com/OpenVoiceOS/ovos-media-provider-local">ovos-media-provider-local</a>. See <a href="../deprecated-repos/">Deprecated &amp; Archived Repositories</a>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-mark1-ctrl">ovos-skill-mark1-ctrl</a></strong></dt>
 <dd>Controls the enclosure api vocally.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-moviemaster">ovos-skill-moviemaster</a></strong></dt>
-<dd>OVOS skill to query IMDB about movies.</dd>
+<dd>OVOS skill to query The Movie Database (TMDb) about movies.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-naptime">ovos-skill-naptime</a></strong></dt>
 <dd>Put the assistant to sleep when you don't want to be disturbed.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-news">ovos-skill-news</a></strong></dt>
-<dd>News Streams catalog.</dd>
+<dd><strong>Deprecated.</strong> Replaced by the MediaProvider plugin <a href="https://github.com/OpenVoiceOS/ovos-media-provider-news">ovos-media-provider-news</a>. See <a href="#mediaprovider-plugins">MediaProvider plugins</a>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-number-facts">ovos-skill-number-facts</a></strong></dt>
 <dd>Facts about numbers.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-parrot">ovos-skill-parrot</a></strong></dt>
@@ -3388,23 +3448,23 @@ to by the intent service once installed on a device.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-pokepedia">ovos-skill-pokepedia</a></strong></dt>
 <dd>A child-friendly OpenVoiceOS (OVOS) skill that allows users to query Pokémon data via voice commands. The skill interfaces with the public PokeAPI to retrieve stats, types, moves, and abilities, and provides simplified battle predictions.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-pyradios">ovos-skill-pyradios</a></strong></dt>
-<dd>OCP skill for Pyradios, a client for the Radio Browser API.</dd>
+<dd><strong>Deprecated.</strong> Replaced by the MediaProvider plugin <a href="https://github.com/OpenVoiceOS/ovos-media-provider-pyradios">ovos-media-provider-pyradios</a>. See <a href="#mediaprovider-plugins">MediaProvider plugins</a>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-randomness">ovos-skill-randomness</a></strong></dt>
 <dd>A skill for all kinds of chance - make a choice, roll a die, flip a coin, pick between two choices, etc.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-screenshot">ovos-skill-screenshot</a></strong></dt>
 <dd>Take screenshots by voice.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-somafm">ovos-skill-somafm</a></strong></dt>
-<dd>OCP skill for SomaFM.</dd>
+<dd><strong>Deprecated.</strong> Replaced by the MediaProvider plugin <a href="https://github.com/OpenVoiceOS/ovos-media-provider-somafm">ovos-media-provider-somafm</a>. See <a href="#mediaprovider-plugins">MediaProvider plugins</a>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-soundcloud">ovos-skill-soundcloud</a></strong></dt>
-<dd>soundcloud skill for OCP.</dd>
+<dd><strong>Archived.</strong> Replaced by the MediaProvider plugin <a href="https://github.com/OpenVoiceOS/ovos-media-provider-soundcloud">ovos-media-provider-soundcloud</a>. See <a href="../deprecated-repos/">Deprecated &amp; Archived Repositories</a>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-speedtest">ovos-skill-speedtest</a></strong></dt>
 <dd>Ask OVOS to run a simple speedtest.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-spelling">ovos-skill-spelling</a></strong></dt>
 <dd>Let OVOS help you spell words.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-spotify">ovos-skill-spotify</a></strong></dt>
-<dd>OCP skill for spotify.</dd>
+<dd><strong>Archived.</strong> Replaced by the MediaProvider plugin <a href="https://github.com/OpenVoiceOS/ovos-media-provider-spotify">ovos-media-provider-spotify</a>. See <a href="../deprecated-repos/">Deprecated &amp; Archived Repositories</a>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-tunein">ovos-skill-tunein</a></strong></dt>
-<dd>OCP skill for TuneIn.</dd>
+<dd><strong>Archived.</strong> Replaced by the MediaProvider plugin <a href="https://github.com/OpenVoiceOS/ovos-media-provider-tunein">ovos-media-provider-tunein</a>. See <a href="../deprecated-repos/">Deprecated &amp; Archived Repositories</a>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-volume">ovos-skill-volume</a></strong></dt>
 <dd>Control the volume of your system.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-wallpapers">ovos-skill-wallpapers</a></strong></dt>
@@ -3414,20 +3474,38 @@ to by the intent service once installed on a device.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-wikihow">ovos-skill-wikihow</a></strong></dt>
 <dd>How to do nearly everything.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-wikipedia">ovos-skill-wikipedia</a></strong></dt>
-<dd>Wikipedia skill for OpenVoiceOS. Adds a voice interface on top of ovos-wikipedia-plugin, which handles all Wikipedia search and retrieval.</dd>
+<dd>
+<p>Wikipedia skill for OpenVoiceOS. Adds a voice interface for Wikipedia search and retrieval.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease (<code>pip install -U --pre ovos-skill-wikipedia</code>) uses ovos-wikipedia-plugin for Wikipedia search and article retrieval. The stable release uses a different package, <code>ovos-wikipedia-solver</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-wolfie">ovos-skill-wolfie</a></strong></dt>
-<dd>Wolfram Alpha skill for OpenVoiceOS. Adds a voice interface on top of ovos-wolfram-alpha-plugin, which handles all Wolfram Alpha queries.</dd>
+<dd>
+<p>Wolfram Alpha skill for OpenVoiceOS. Adds a voice interface for Wolfram Alpha queries.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease (<code>pip install -U --pre ovos-skill-wolfie</code>) uses ovos-wolfram-alpha-plugin for all Wolfram Alpha queries. The stable release uses a different package, <code>ovos-wolfram-alpha-solver</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-word-of-the-day">ovos-skill-word-of-the-day</a></strong></dt>
 <dd>Get Word of the Day from Dictionary.com., Dicionário Priberam, Portal das Palabras or RodaMots.cat.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-wordnet">ovos-skill-wordnet</a></strong></dt>
-<dd>WordNet skill for OpenVoiceOS. Adds a voice interface on top of ovos-wordnet-plugin, which handles all WordNet lookups, intent detection, and translation.</dd>
+<dd>
+<p>WordNet skill for OpenVoiceOS. Adds a voice interface for WordNet lookups.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease (<code>pip install -U --pre ovos-skill-wordnet</code>) uses ovos-wordnet-plugin for all WordNet lookups and for the translation of definitions. The stable release has its own WordNet solver in the skill.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-youtube">ovos-skill-youtube</a></strong></dt>
-<dd>simple youtube skill for better-cps.</dd>
+<dd><strong>Archived.</strong> Replaced by the MediaProvider plugin <a href="https://github.com/OpenVoiceOS/ovos-media-provider-youtube">ovos-media-provider-youtube</a>. See <a href="../deprecated-repos/">Deprecated &amp; Archived Repositories</a>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-skill-youtube-music">ovos-skill-youtube-music</a></strong></dt>
-<dd>Youtube Music OCP Skill.</dd>
+<dd><strong>Deprecated.</strong> Replaced by the MediaProvider plugin <a href="https://github.com/OpenVoiceOS/ovos-media-provider-youtube-music">ovos-media-provider-youtube-music</a>. See <a href="#mediaprovider-plugins">MediaProvider plugins</a>.</dd>
 </dl>
 <h2 id="stt-plugins-17">STT plugins (17)<a class="headerlink" href="#stt-plugins-17" title="Permanent link">&para;</a></h2>
-<p>Each registers under the <code>opm.stt</code> entry-point group and is loaded by ovos-dinkum-listener (or ovos-stt-server) when selected as the active speech-to-text engine, unless noted otherwise.</p>
+<p>Each registers under the <code>opm.stt</code> entry-point group and is loaded by ovos-dinkum-listener (or ovos-stt-server) when selected as the active speech-to-text engine, unless noted otherwise. See <a href="../stt-plugins/">STT plugins</a>.</p>
 <dl>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-azure">ovos-stt-plugin-azure</a></strong></dt>
 <dd>OpenVoiceOS plugin for Microsoft Azure.</dd>
@@ -3454,7 +3532,7 @@ to by the intent service once installed on a device.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-wav2vec2">ovos-stt-plugin-wav2vec2</a></strong></dt>
 <dd>OVOS plugin for Wav2Vec2.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-whisper">ovos-stt-plugin-whisper</a></strong></dt>
-<dd>STT plugin that runs Whisper models through the <code>transformers</code> library, optionally on a GPU. Registers under <code>opm.stt</code>; loaded by ovos-dinkum-listener or ovos-stt-server when selected as the speech-to-text engine.</dd>
+<dd>STT plugin that runs Whisper models through the <code>transformers</code> library, optionally on a GPU. Registers under the legacy <code>mycroft.plugin.stt</code> group, which the plugin manager loads as an STT plugin; loaded by ovos-dinkum-listener or ovos-stt-server when selected as the speech-to-text engine.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-whisper-lm">ovos-stt-plugin-whisper-lm</a></strong></dt>
 <dd>OpenVoiceOS STT plugin for Whisper-LM-transformers, KenLM and Large language model integration with Whisper ASR models implemented in Hugging Face library.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-whispercpp">ovos-stt-plugin-whispercpp</a></strong></dt>
@@ -3465,7 +3543,7 @@ to by the intent service once installed on a device.</p>
 <dd>A client-side STT plugin that forwards audio to a remote ovos-stt-server instance over HTTP instead of running recognition locally. Registers under the <code>opm.stt</code> entry-point group; loaded by ovos-dinkum-listener when configured to use a remote STT server.</dd>
 </dl>
 <h2 id="tts-plugins-18">TTS plugins (18)<a class="headerlink" href="#tts-plugins-18" title="Permanent link">&para;</a></h2>
-<p>Most register under the <code>opm.tts</code> entry-point group and are loaded by ovos-audio (or ovos-tts-server) when selected as the active text-to-speech engine, unless noted otherwise.</p>
+<p>Most register under the <code>opm.tts</code> entry-point group and are loaded by ovos-audio (or ovos-tts-server) when selected as the active text-to-speech engine, unless noted otherwise. See <a href="../tts-plugins/">TTS plugins</a>.</p>
 <dl>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-omnivoice">ovos-tts-plugin-omnivoice</a></strong></dt>
 <dd>A TTS plugin wrapping OmniVoice, a massively multilingual (600+ language) zero-shot text-to-speech model with no fixed speaker catalog, supporting auto voice selection, free-text voice design, and short-clip voice cloning. Registers under <code>opm.tts</code>; loaded by ovos-audio when selected as the active TTS engine.</dd>
@@ -3474,7 +3552,13 @@ to by the intent service once installed on a device.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-ahotts">ovos-tts-plugin-ahotts</a></strong></dt>
 <dd>OVOS TTS plugin for AhoTTS.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-azure">ovos-tts-plugin-azure</a></strong></dt>
-<dd>This TTS service for OpenVoiceOS requires a subscription to Microsoft Azure and the creation of a Speech resource (.</dd>
+<dd>
+<p>Text-to-speech through Microsoft Azure. Needs an Azure Speech resource and its API key. Registers under <code>opm.tts</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This plugin has no stable release. Install it with <code>pip install -U --pre ovos-tts-plugin-azure</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-beepspeak">ovos-tts-plugin-beepspeak</a></strong></dt>
 <dd>OpenVoiceOS R2D2 TTS plugin.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-coqui">ovos-tts-plugin-coqui</a></strong></dt>
@@ -3496,15 +3580,22 @@ to by the intent service once installed on a device.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-pico">ovos-tts-plugin-pico</a></strong></dt>
 <dd>OpenVoiceOS TTS plugin for PicoTTS.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-polly">ovos-tts-plugin-polly</a></strong></dt>
-<dd>Requires Amazon access key.</dd>
+<dd>Text-to-speech through Amazon Polly. Needs an Amazon Web Services access key.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-tts-server">ovos-tts-server</a></strong></dt>
 <dd>Wraps any OVOS TTS plugin as a standalone microservice — a small, stateless FastAPI app that exposes text-to-speech over HTTP, so TTS can run off-device. Called over HTTP by ovos-tts-server-plugin (or any client speaking its API) instead of loading a TTS plugin in-process.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-tts-server-plugin">ovos-tts-server-plugin</a></strong></dt>
 <dd>A client-side TTS plugin that forwards text to a remote ovos-tts-server instance over HTTP instead of synthesizing speech locally. Registers under the <code>opm.tts</code> entry-point group; loaded by ovos-audio when configured to use a remote TTS server.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-tts-transformer-sox-plugin">ovos-tts-transformer-sox-plugin</a></strong></dt>
-<dd>This repository contains a Python package for a Text-to-Speech (TTS) transformer that uses SoX (Sound eXchange) for audio processing. The transformer applies various effects to the generated audio before playback.</dd>
+<dd>
+<p>A TTS transformer that applies SoX (Sound eXchange) effects to the generated audio before playback. It is not a TTS engine: it registers under <code>opm.transformer.tts</code>, and ovos-audio loads it. See <a href="../tts-transformers/">TTS transformers</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This plugin has no stable release. Install it with <code>pip install -U --pre ovos-tts-transformer-sox-plugin</code>.</p>
+</div>
+</dd>
 </dl>
 <h2 id="wake-word-plugins-11">Wake-word plugins (11)<a class="headerlink" href="#wake-word-plugins-11" title="Permanent link">&para;</a></h2>
+<p>See <a href="../wake-word-plugins/">Wake-word plugins</a>.</p>
 <dl>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-efficientword-net">ovos-ww-plugin-efficientword-net</a></strong></dt>
 <dd>Few-shot wake-word plugin built on EfficientWord-Net: give it 4 or more recordings of the wake word and it detects that word without training, by comparing audio embeddings. It needs only <code>onnxruntime</code> and <code>numpy</code> and ships the quantized model. Registers under <code>opm.wake_word</code>.</dd>
@@ -3521,28 +3612,42 @@ to by the intent service once installed on a device.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-vosk">ovos-ww-plugin-vosk</a></strong></dt>
 <dd>Mycroft wake-word plugin for Vosk. Registers under <code>opm.wake_word</code>; loaded by ovos-dinkum-listener when configured as the active wake-word engine.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge">ovos-ww-plugin-wakeforge</a></strong></dt>
-<dd>Wake-word plugin that runs models made with wakeforge. The models download from Hugging Face on first use. Registers under <code>opm.wake_word</code>; loaded by ovos-dinkum-listener.</dd>
+<dd>Wake-word plugin that runs models made with wakeforge. The stable release ships ready models in the package. Registers under <code>opm.wake_word</code>; loaded by ovos-dinkum-listener.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-wakewordlab">ovos-ww-plugin-wakewordlab</a></strong></dt>
 <dd>OVOS wake-word plugin using wakewordlab — compact neural wake-word detection with Silero VAD pre-filtering. Registers under <code>opm.wake_word</code>; loaded by ovos-dinkum-listener when configured as the active wake-word engine.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/precise-lite-models">precise-lite-models</a></strong></dt>
-<dd><strong>Archived.</strong> Free models for usage with precise-lite. Registers under <code>opm.wake_word</code>; loaded by ovos-dinkum-listener when configured as the active wake-word engine.</dd>
+<dd><strong>Archived.</strong> Free wake-word model files for precise-lite. It is not a plugin. The <a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-onnx">ovos-ww-plugin-precise-onnx</a> plugin runs ONNX Precise models.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/wyoming-ovos-wakeword">wyoming-ovos-wakeword</a></strong></dt>
-<dd>expose OVOS wake-word plugins via wyoming for usage with the Home Assistant Voice PE. Registers under <code>opm.wake_word</code>; loaded by ovos-dinkum-listener when configured as the active wake-word engine.</dd>
+<dd>A Wyoming server that exposes OVOS wake-word plugins, for use with Home Assistant Voice PE. It reads the <code>hotwords</code> section of <code>mycroft.conf</code>. See <a href="../wyoming-wakeword-bridge/">Wyoming Wake-word Bridge</a>.</dd>
 </dl>
 <h2 id="vad-plugins-5">VAD plugins (5)<a class="headerlink" href="#vad-plugins-5" title="Permanent link">&para;</a></h2>
+<p>See <a href="../vad-plugins/">VAD plugins</a>.</p>
 <dl>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-eot-plugin-cuelight">ovos-eot-plugin-cuelight</a></strong></dt>
-<dd>End-of-turn plugin that wraps CueLight, an English-only turn detector that gives a new end-of-turn probability every 20 ms of audio. A listener uses it to end a voice command when the user finishes speaking. Registers under <code>opm.end_of_turn</code>.</dd>
+<dd>⚠️ Experimental. An end-of-turn plugin that wraps CueLight, an English-only turn detector. It registers under <code>opm.end_of_turn</code>, a plugin type that <code>ovos-plugin-manager</code> does not have, so no OVOS listener loads it. It is not on PyPI.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-vad-plugin-noise">ovos-vad-plugin-noise</a></strong></dt>
-<dd>simple VAD plugin extracted from the old ovos-listener. Registers under <code>opm.VAD</code>; loaded by ovos-dinkum-listener to decide when speech starts and stops.</dd>
+<dd>
+<p>simple VAD plugin extracted from the old ovos-listener. Loaded by ovos-dinkum-listener to decide when speech starts and stops.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable <code>ovos-plugin-manager</code> does not find the stable release of this plugin. The prerelease (<code>pip install -U --pre ovos-vad-plugin-noise</code>) registers under <code>opm.VAD</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-vad-plugin-silero">ovos-vad-plugin-silero</a></strong></dt>
 <dd>Silero Voice Activity Detection (VAD) plugin. Registers under <code>opm.VAD</code>; loaded by ovos-dinkum-listener to decide when speech starts and stops.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-vad-plugin-vadonnx">ovos-vad-plugin-vadonnx</a></strong></dt>
 <dd>VAD plugin that exposes every model of vadonnx; the <code>model</code> config key selects one. All models run on ONNX Runtime without PyTorch. Registers under <code>opm.VAD</code>; loaded by ovos-dinkum-listener.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-vad-plugin-webrtcvad">ovos-vad-plugin-webrtcvad</a></strong></dt>
-<dd>WebRTC VAD plugin for OpenVoiceOS. Registers under <code>opm.VAD</code>; loaded by ovos-dinkum-listener to decide when speech starts and stops.</dd>
+<dd>
+<p>WebRTC VAD plugin for OpenVoiceOS. Loaded by ovos-dinkum-listener to decide when speech starts and stops.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable <code>ovos-plugin-manager</code> does not find the stable release of this plugin. The prerelease (<code>pip install -U --pre ovos-vad-plugin-webrtcvad</code>) registers under <code>opm.VAD</code>.</p>
+</div>
+</dd>
 </dl>
 <h2 id="microphone-plugins-4">Microphone plugins (4)<a class="headerlink" href="#microphone-plugins-4" title="Permanent link">&para;</a></h2>
+<p>See <a href="../mic-plugins/">Microphone plugins</a>.</p>
 <dl>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-microphone-plugin-alsa">ovos-microphone-plugin-alsa</a></strong></dt>
 <dd>OpenVoiceOS Microphone plugin. Registers under <code>opm.microphone</code>; loaded by ovos-dinkum-listener as the audio input source.</dd>
@@ -3554,30 +3659,55 @@ to by the intent service once installed on a device.</p>
 <dd>Open Voice OS microphone plugin for python-sounddevice library. Registers under <code>opm.microphone</code>; loaded by ovos-dinkum-listener as the audio input source.</dd>
 </dl>
 <h2 id="agent-engine-plugins-10">Agent Engine plugins (10)<a class="headerlink" href="#agent-engine-plugins-10" title="Permanent link">&para;</a></h2>
+<p>See <a href="../agent-plugins/">Agent engines</a>.</p>
 <dl>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-a2a-agent-plugin">ovos-a2a-agent-plugin</a></strong></dt>
-<dd>An OVOS ChatEngine plugin that lets an ovos-persona delegate its reasoning to any external agent that speaks the Agent2Agent (A2A) protocol. It registers one plugin, <code>ovos-a2a-solver</code>, in the <code>opm.agents.chat</code> entry-point group. ovos-persona loads it as a persona handler.</dd>
+<dd>
+<p>An OVOS ChatEngine plugin that lets an ovos-persona delegate its reasoning to any external agent that speaks the Agent2Agent (A2A) protocol. It registers one plugin, <code>ovos-a2a-solver</code>, in the <code>opm.agents.chat</code> entry-point group. ovos-persona loads it as a persona handler.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This plugin has no stable release, and only the <code>ovos-persona</code> prerelease loads the <code>opm.agents.chat</code> group. Install both with <code>pip install -U --pre ovos-persona ovos-a2a-solver-plugin</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-agentic-loop">ovos-agentic-loop</a></strong></dt>
-<dd>Agent-loop ChatEngine plugins for OVOS. Implements eight agentic reasoning patterns (ReAct, Native-ToolCall, Plan-and-Execute, Reflexion, Self-Ask, Chain-of-Thought, CRITIC, Tree-of-Thoughts), six built-in toolboxes, SKILL.md integration, and AGENTS.md context management — all as standard OPM plugins. Used by ovos-persona and the Common Query/fallback pipelines (via Agent Engines) to answer free-form questions or drive agentic behavior.</dd>
+<dd>
+<p>Agent-loop ChatEngine plugins for OVOS. Implements eight agentic reasoning patterns (ReAct, Native-ToolCall, Plan-and-Execute, Reflexion, Self-Ask, Chain-of-Thought, CRITIC, Tree-of-Thoughts), six built-in toolboxes, SKILL.md integration, and AGENTS.md context management — all as standard OPM plugins. Loaded by ovos-persona, which answers free-form questions with it.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>These plugins register under <code>opm.agents.chat</code>. Only the <code>ovos-persona</code> prerelease loads that group. The Native-ToolCall pattern is not in the stable <code>ovos-agentic-loop</code> release. Install both with <code>pip install -U --pre ovos-persona ovos-agentic-loop</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-flashrank-reranker-plugin">ovos-flashrank-reranker-plugin</a></strong></dt>
 <dd>Reranker plugins built on FlashRank. As a multiple-choice solver, it picks the best answer from a list of candidates, and the common query framework can use it to rank skill answers. It can also extract the most relevant sentence from a passage.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-memory-plugins">ovos-memory-plugins</a></strong></dt>
-<dd>Give your OpenVoiceOS persona a memory. Used by ovos-persona and the Common Query/fallback pipelines (via Agent Engines) to answer free-form questions or drive agentic behavior.</dd>
+<dd>
+<p>Give your OpenVoiceOS persona a memory. Loaded by ovos-persona as the memory of a persona.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This package has no stable release, and no stable <code>ovos-persona</code> release loads memory plugins. Install both with <code>pip install -U --pre ovos-persona ovos-memory-plugins</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-persona">ovos-persona</a></strong></dt>
-<dd>The persona pipeline (the <code>PersonaService</code> class) brings multi-persona management to OpenVoiceOS (OVOS), enabling interactive conversations with virtual assistants. 🎙️ With personas, you can customize how queries are handled by assigning specific solvers to each persona. Used by ovos-persona and the Common Query/fallback pipelines (via Agent Engines) to answer free-form questions or drive agentic behavior.</dd>
+<dd>The persona pipeline (the <code>PersonaService</code> class) brings multi-persona management to OpenVoiceOS (OVOS), enabling interactive conversations with virtual assistants. 🎙️ With personas, you can customize how queries are handled by assigning specific solvers to each persona.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-persona-server">ovos-persona-server</a></strong></dt>
-<dd>A single HTTP server that exposes one OVOS Persona as eight concurrent API surfaces — so any LLM client (OpenAI SDK, LangChain, Ollama tools, Anthropic SDK, Google Gemini SDK, Cohere SDK, HuggingFace TGI client, AWS Bedrock client, or any A2A agent) can talk to your OVOS persona without changes. Used by ovos-persona and the Common Query/fallback pipelines (via Agent Engines) to answer free-form questions or drive agentic behavior.</dd>
+<dd>
+<p>A single HTTP server that exposes one or more OVOS personas as eight concurrent API surfaces — so any LLM client (OpenAI SDK, LangChain, Ollama tools, Anthropic SDK, Google Gemini SDK, Cohere SDK, HuggingFace TGI client, AWS Bedrock client, or any A2A agent) can talk to your OVOS persona without changes.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable release serves one persona through the OpenAI and Ollama APIs only. The eight API surfaces and more than one persona need <code>pip install -U --pre ovos-persona-server</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-solver-BM25-plugin">ovos-solver-BM25-plugin</a></strong></dt>
-<dd>Solver plugins that retrieve answers from a corpus of documents with the BM25 algorithm. They give a lightweight baseline for question answering, summarization and reranking. Registers under <code>opm.solver.question</code> and <code>opm.solver.summarization</code>.</dd>
+<dd>Solver plugins that retrieve answers from a corpus of documents with the BM25 algorithm. They give a lightweight baseline for question answering, summarization and reranking. Registers under the <code>opm.solver.question</code>, <code>opm.solver.summarization</code>, <code>opm.solver.reading_comprehension</code> and <code>opm.solver.multiple_choice</code> groups.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-solver-failure-plugin">ovos-solver-failure-plugin</a></strong></dt>
-<dd>Extreme fallback, just complains it does not have a brain. Used by ovos-persona and the Common Query/fallback pipelines (via Agent Engines) to answer free-form questions or drive agentic behavior.</dd>
+<dd>Extreme fallback, just complains it does not have a brain. Loaded by ovos-persona, which answers free-form questions with it.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-solver-plugin-aiml">ovos-solver-plugin-aiml</a></strong></dt>
-<dd>A rule-based chatbot answer engine for OVOS, using AIML pattern matching. Used by ovos-persona and the Common Query/fallback pipelines (via Agent Engines) to answer free-form questions or drive agentic behavior.</dd>
+<dd>A rule-based chatbot answer engine for OVOS, using AIML pattern matching. Loaded by ovos-persona, which answers free-form questions with it.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-solver-plugin-rivescript">ovos-solver-plugin-rivescript</a></strong></dt>
-<dd>A rule-based chatbot answer engine for OVOS, using RiveScript pattern matching. Used by ovos-persona and the Common Query/fallback pipelines (via Agent Engines) to answer free-form questions or drive agentic behavior.</dd>
+<dd>A rule-based chatbot answer engine for OVOS, using RiveScript pattern matching. Loaded by ovos-persona, which answers free-form questions with it.</dd>
 </dl>
-<h2 id="phal-plugins-19">PHAL plugins (19)<a class="headerlink" href="#phal-plugins-19" title="Permanent link">&para;</a></h2>
-<p>Each is a PHAL (Platform/Hardware Abstraction Layer) plugin, loaded by ovos-PHAL to bridge hardware or OS-level events onto the messagebus.</p>
+<h2 id="phal-plugins-21">PHAL plugins (21)<a class="headerlink" href="#phal-plugins-21" title="Permanent link">&para;</a></h2>
+<p>Each is a PHAL (Platform/Hardware Abstraction Layer) plugin, loaded by ovos-PHAL to bridge hardware or OS-level events onto the messagebus. See <a href="../phal/">PHAL</a>.</p>
 <dl>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-PHAL">ovos-PHAL</a></strong></dt>
 <dd>Plugin based Hardware Abstraction Layer.</dd>
@@ -3589,10 +3719,12 @@ to by the intent service once installed on a device.</p>
 <dd>This plugin allows users to interact with cameras using OpenCV or libcamera, take snapshots, and serve video streams over HTTP. It also provides methods for handling camera operations via messagebus events.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-connectivity-events">ovos-PHAL-plugin-connectivity-events</a></strong></dt>
 <dd>Monitors network state and exposes it via messagebus.</dd>
+<dt><strong><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-dkms-patterns">ovos-PHAL-plugin-dkms-patterns</a></strong></dt>
+<dd>⚠️ Shows the listener states on the pattern LEDs of the DKMS drivers for the SJ201, Mark 1, AIY and ReSpeaker 2-Mic boards. It plays a sound on the wake word when the driver has a buzzer. It is not on PyPI.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-dotstar">ovos-PHAL-plugin-dotstar</a></strong></dt>
 <dd>PHAL plugin driving DotStar-type LEDs on ReSpeaker 2/4/6/8-mic HATs and the Adafruit VoiceBonnet.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-gpsd">ovos-PHAL-plugin-gpsd</a></strong></dt>
-<dd>Exposes location readings from the <code>gpsd</code> daemon (USB/serial GPS receivers) to the assistant. Warning: the released version imports a symbol removed from <code>ovos-utils</code> and fails to load; a fix is pending upstream review.</dd>
+<dd>Exposes location readings from the <code>gpsd</code> daemon (USB/serial GPS receivers) to the assistant.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-hotkeys">ovos-PHAL-plugin-hotkeys</a></strong></dt>
 <dd>plugin for Keyboard hotkeys, define key combos to trigger bus events.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-ipgeo">ovos-PHAL-plugin-ipgeo</a></strong></dt>
@@ -3600,7 +3732,9 @@ to by the intent service once installed on a device.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1">ovos-PHAL-plugin-mk1</a></strong></dt>
 <dd>handles integration with the Mycroft Mark1 hardware.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk2-v6-fan-control">ovos-PHAL-plugin-mk2-v6-fan-control</a></strong></dt>
-<dd>PHAL plugin controlling the cooling fan on the Mycroft Mark II v6 development kit.</dd>
+<dd><strong>Archived.</strong> PHAL plugin controlling the cooling fan on the Mycroft Mark II v6 development kit.</dd>
+<dt><strong><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-info">ovos-PHAL-plugin-network-info</a></strong></dt>
+<dd>⚠️ A placeholder for a PHAL plugin that reports the IP addresses and Wi-Fi network of the device. The default branch holds only a license file.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager">ovos-PHAL-plugin-network-manager</a></strong></dt>
 <dd>Provides the network-management interface for NetworkManager-based systems, using <code>nmcli</code> for all communication with NetworkManager.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-oauth">ovos-PHAL-plugin-oauth</a></strong></dt>
@@ -3618,8 +3752,8 @@ to by the intent service once installed on a device.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-PHAL-sensors">ovos-PHAL-sensors</a></strong></dt>
 <dd>Expose sensor data from your OVOS device to various systems.</dd>
 </dl>
-<h2 id="media-ocp-plugins-30">Media / OCP plugins (30)<a class="headerlink" href="#media-ocp-plugins-30" title="Permanent link">&para;</a></h2>
-<p>Unless noted otherwise, these are part of the OVOS Common Play (OCP) media stack; loaded by ovos-media (or the legacy ovos-audio service) to resolve or play a given media type.</p>
+<h2 id="media-ocp-plugins-29">Media / OCP plugins (29)<a class="headerlink" href="#media-ocp-plugins-29" title="Permanent link">&para;</a></h2>
+<p>Unless noted otherwise, these are part of the OVOS Common Play (OCP) media stack; loaded by ovos-media (or the legacy ovos-audio service) to resolve or play a given media type. See <a href="../media-plugins/">Media playback plugins</a>.</p>
 <h3 id="mediaprovider-plugins">MediaProvider plugins<a class="headerlink" href="#mediaprovider-plugins" title="Permanent link">&para;</a></h3>
 <p>These register under the <code>opm.media.provider</code> plugin type (see <a href="../ovos-media/">ovos-media</a>). The OCP pipeline calls <code>search()</code> on them directly, in-process, taking over the catalog/search half of the OCP skill each one names.</p>
 <div class="admonition note">
@@ -3629,11 +3763,12 @@ to by the intent service once installed on a device.</p>
 calls <code>search()</code> on it in-process. Set <code>media_providers.enabled</code> to <code>false</code> in the OCP
 pipeline config to turn this off.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>No MediaProvider plugin has a stable release, and no stable <code>ovos-ocp-pipeline-plugin</code>
+release loads them. Install both with <code>pip install -U --pre &lt;name&gt;</code>.</p>
+</div>
 <dl>
-<dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ma-player">ovos-ma-player</a></strong></dt>
-<dd>A Music Assistant PlayerProvider that drives a local OVOS instance through the OCP messagebus protocol: Music Assistant resolves a stream URL and hands it to OCP, and OCP state changes flow back to Music Assistant.</dd>
-<dt><strong><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-mass">ovos-media-plugin-mass</a></strong></dt>
-<dd>Music Assistant playback backend. It controls Music Assistant players and plays the <code>library://&lt;type&gt;/&lt;id&gt;</code> URIs from the Music Assistant catalog. One package serves both the legacy ovos-audio service and the ovos-media service.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-media-provider-bandcamp">ovos-media-provider-bandcamp</a></strong></dt>
 <dd>MediaProvider plugin for Bandcamp, replacing <a href="https://github.com/OpenVoiceOS/ovos-skill-bandcamp">ovos-skill-bandcamp</a>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-media-provider-local">ovos-media-provider-local</a></strong></dt>
@@ -3659,8 +3794,16 @@ pipeline config to turn this off.</p>
 </dl>
 <h3 id="playback-backends-and-legacy-ocp-plugins">Playback backends and legacy OCP plugins<a class="headerlink" href="#playback-backends-and-legacy-ocp-plugins" title="Permanent link">&para;</a></h3>
 <dl>
+<dt><strong><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-mass">ovos-media-plugin-mass</a></strong></dt>
+<dd>Music Assistant playback backend. It controls Music Assistant players and plays the <code>library://&lt;type&gt;/&lt;id&gt;</code> URIs from the Music Assistant catalog. One package serves both the legacy ovos-audio service and the ovos-media service.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-media-classifier">ovos-media-classifier</a></strong></dt>
-<dd>A self-describing, pluggable media-intent classifier that decides what kind of media a request wants ("play some music", "watch an anime") so the OCP pipeline can route it to the right provider. Registers under the <code>opm.media.classifier</code> entry point; deployed as a hard dependency of <code>ovos-ocp-pipeline-plugin</code> (not loaded by the <code>ovos-media</code> daemon itself).</dd>
+<dd>
+<p>A self-describing, pluggable media-intent classifier that decides what kind of media a request wants ("play some music", "watch an anime") so the OCP pipeline can route it to the right provider. Registers under the <code>opm.media.classifier</code> entry point; not loaded by the <code>ovos-media</code> daemon itself.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>ovos-ocp-pipeline-plugin</code> prerelease (<code>pip install -U --pre ovos-ocp-pipeline-plugin</code>) installs this classifier as a dependency. A stable <code>ovos-ocp-pipeline-plugin</code> release does not use it.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-mpv">ovos-media-plugin-mpv</a></strong></dt>
 <dd>An audio/video backend plugin that drives the MPV media player, with play/pause/stop/seek controls and volume management. Loaded by ovos-media (or the legacy ovos-audio service) when MPV is configured as the active playback backend.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-ffplay">ovos-media-plugin-ffplay</a></strong></dt>
@@ -3684,7 +3827,7 @@ pipeline config to turn this off.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ocp-files-plugin">ovos-ocp-files-plugin</a></strong></dt>
 <dd>Packaging of the audio-metadata library for OVOS, adding MP4 support and a maintained PyPI release; used to read audio file tags.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ocp-m3u-plugin">ovos-ocp-m3u-plugin</a></strong></dt>
-<dd>allows OCP to play .pls and .m3u urls as playlists.</dd>
+<dd>allows OCP to play .m3u playlist urls. The plugin returns the first stream URL in the playlist.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ocp-news-plugin">ovos-ocp-news-plugin</a></strong></dt>
 <dd>allows OCP to play urls for some news providers, this plugin will extract the real stream at playback time.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin">ovos-ocp-pipeline-plugin</a></strong></dt>
@@ -3695,12 +3838,18 @@ pipeline config to turn this off.</p>
 <dd>allows OCP to play youtube urls.</dd>
 </dl>
 <h2 id="translation-plugins-7">Translation plugins (7)<a class="headerlink" href="#translation-plugins-7" title="Permanent link">&para;</a></h2>
-<p>Unless noted otherwise, these register under <code>opm.lang.translate</code> / <code>opm.lang.detect</code> and are used wherever OVOS needs to detect or translate free text, including skills and transformer plugins.</p>
+<p>Unless noted otherwise, these register under <code>opm.lang.translate</code> / <code>opm.lang.detect</code> and are used wherever OVOS needs to detect or translate free text, including skills and transformer plugins. See <a href="../translation-plugins/">Translation plugins</a>.</p>
 <dl>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-google-translate-plugin">ovos-google-translate-plugin</a></strong></dt>
 <dd>The plugin is used in a wider context to translate utterances/texts on demand (e.g. from solvers and ovos-bidirectional-translation-plugin).</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-lang-detector-classics-plugin">ovos-lang-detector-classics-plugin</a></strong></dt>
-<dd>Provides plugins for the following packages:.</dd>
+<dd>
+<p>Language detectors built on CLD2, CLD3, fastlang and langdetect, plus a voting detector that averages their predictions.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This plugin has no stable release. Install it with <code>pip install -U --pre ovos-lang-detector-classics-plugin</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-lang-detector-fasttext-plugin">ovos-lang-detector-fasttext-plugin</a></strong></dt>
 <dd>fasttext-language-identification is the companion language detector for the NLLB model.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-plugin-linguonnx">ovos-plugin-linguonnx</a></strong></dt>
@@ -3713,10 +3862,10 @@ pipeline config to turn this off.</p>
 <dd>A client-side translation/language-detection plugin that forwards text to a remote ovos-translate-server instance over HTTP.</dd>
 </dl>
 <h2 id="pipeline-intent-plugins-11">Pipeline / Intent plugins (11)<a class="headerlink" href="#pipeline-intent-plugins-11" title="Permanent link">&para;</a></h2>
-<p>Unless noted otherwise, these register under <code>opm.pipeline</code> and are loaded by ovos-core's intent service to match utterances to skills.</p>
+<p>Unless noted otherwise, these register under <code>opm.pipeline</code> and are loaded by ovos-core's intent service to match utterances to skills. See <a href="../pipelines-overview/">Pipelines</a>.</p>
 <dl>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-good-manners-pipeline-plugin">ovos-good-manners-pipeline-plugin</a></strong></dt>
-<dd>⚠️ Being rewritten from a Mycroft skill. A pipeline plugin that observes each utterance without matching it: it detects polite phrases and foul language with per-language vocabulary files, then speaks a compliment after a streak of polite requests or a reprimand after foul language, once the utterance is handled. Each session keeps its own streak. Place it first in the <code>opm.pipeline</code> list of ovos-core's intent service.</dd>
+<dd>⚠️ Being rewritten from a Mycroft skill. A pipeline plugin that observes each utterance without matching it: it detects polite phrases and foul language with per-language vocabulary files, then speaks a compliment after a streak of polite requests or a reprimand after foul language, once the utterance is handled. Each session keeps its own streak. Add <code>ovos-good-manners-pipeline-plugin</code> as the first item of <code>intents.pipeline</code> in <code>mycroft.conf</code>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-markov-pipeline-plugin">ovos-markov-pipeline-plugin</a></strong></dt>
 <dd>An intent pipeline plugin that trains one word-level Markov chain per intent and picks the intent whose model has the lowest perplexity for a given utterance, sitting between pattern-matchers (Adapt, padacioso) and trained classifiers (Padatious) in modeling approach.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/intent-test-set">intent-test-set</a></strong></dt>
@@ -3728,23 +3877,35 @@ pipeline config to turn this off.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-hierarchical-knn-pipeline">ovos-hierarchical-knn-pipeline</a></strong></dt>
 <dd>An intent matching pipeline for OpenVoiceOS (OVOS), powered by a two-stage hierarchical k-NN classifier backed by IBM Granite embeddings and a FAISS index.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-hivemind-pipeline-plugin">ovos-hivemind-pipeline-plugin</a></strong></dt>
-<dd>When in doubt, ask a smarter OVOS install.</dd>
+<dd>
+<p>Sends an utterance that reaches it in the pipeline to a remote <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> server (hivemind-core), which answers with its own skills or agent.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable release does not complete the connection to hivemind-core. Install the prerelease with <code>pip install -U --pre ovos-hivemind-pipeline-plugin</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-m2v-pipeline">ovos-m2v-pipeline</a></strong></dt>
 <dd>An intent matching pipeline for OpenVoiceOS (OVOS), powered by the Model2Vec model for intent classification.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin">ovos-padatious-pipeline-plugin</a></strong></dt>
-<dd>An efficient and agile neural network intent parser, implemented in pure numpy with a FANN-compatible model format.</dd>
+<dd>
+<p>An efficient and agile neural network intent parser.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease (<code>pip install -U --pre ovos-padatious</code>) is implemented in pure numpy with a FANN-compatible model format. The stable release needs the native FANN library through the <code>fann2</code> package.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-tool-adapters">ovos-tool-adapters</a></strong></dt>
 <dd>Bridges MCP (Model Context Protocol) and UTCP (Universal Tool Calling Protocol) servers into the OVOS agentic loop as standard ToolBox plugins.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/padatious_cache">padatious_cache</a></strong></dt>
 <dd>Pre-trained Padatious intent classifiers to significantly accelerate the first boot and skill loading of OpenVoiceOS.</dd>
 </dl>
 <h2 id="transformer-plugins-8">Transformer plugins (8)<a class="headerlink" href="#transformer-plugins-8" title="Permanent link">&para;</a></h2>
-<p>Unless noted otherwise, these register under an <code>opm.transformer.*</code> group and are loaded by ovos-core or ovos-audio to hook into a stage of the pipeline (text, metadata, dialog, or TTS-audio).</p>
+<p>Unless noted otherwise, these register under an <code>opm.transformer.*</code> group to hook into a stage of the pipeline. ovos-dinkum-listener loads the audio transformers. ovos-core loads the text, metadata and intent transformers. ovos-audio loads the dialog and TTS transformers. See <a href="../transformer-plugins/">Transformer plugins</a>.</p>
 <dl>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-audio-transformer-plugin-bandpass">ovos-audio-transformer-plugin-bandpass</a></strong></dt>
 <dd>An audio transformer that band-pass filters captured speech before STT, attenuating energy outside a configurable range (the telephone band, 300–3400 Hz, by default) to strip non-phonetic rumble and hiss. Registers under <code>opm.transformer.audio</code>; loaded by ovos-dinkum-listener before the STT stage.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-transcription-validator-plugin">ovos-transcription-validator-plugin</a></strong></dt>
-<dd>An utterance transformer that asks an OpenAI-compatible LLM (OpenAI API, Ollama or a custom server) to check each STT transcription, and filters out garbled, nonsensical or incomplete utterances before skills see them.</dd>
+<dd>An utterance transformer that asks an OpenAI-compatible LLM (OpenAI API, Ollama or a custom server) to check each STT transcription, and filters out garbled, nonsensical or incomplete utterances before skills see them. It registers under the legacy <code>neon.plugin.text</code> group, which the plugin manager loads as an utterance transformer.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-tts-transformer-audiosr">ovos-tts-transformer-audiosr</a></strong></dt>
 <dd>An engine-agnostic TTS transformer that upscales the waveform from any TTS plugin to 48 kHz just before playback, recovering high-frequency detail lost by low-sample-rate voices without retraining. Registers under <code>opm.transformer.tts</code>; loaded by ovos-audio after the TTS stage and before playback.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-audio-transformer-plugin-ggwave">ovos-audio-transformer-plugin-ggwave</a></strong></dt>
@@ -3752,19 +3913,31 @@ pipeline config to turn this off.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-audio-transformer-plugin-speechbrain-langdetect">ovos-audio-transformer-plugin-speechbrain-langdetect</a></strong></dt>
 <dd>spoken language detector for ovos.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-typed-slots-transformer">ovos-typed-slots-transformer</a></strong></dt>
-<dd>⚠️ Early-stage. A typed-slots transformer plugin that marks number, date, duration and color spans in an utterance with the OVOS parsers, as OVOS-TRANSFORM-1 §3.7 describes. The repository holds only a license so far.</dd>
+<dd>
+<p>⚠️ Early-stage. A typed-slots transformer that marks <code>number</code>, <code>date</code>, <code>duration</code>, <code>color</code> and <code>language</code> spans in the candidate utterances, as OVOS-TRANSFORM-1 §3.7 describes. It reads numbers with <a href="https://github.com/TigreGotico/numtag">numtag</a> and dates with <a href="https://github.com/TigreGotico/chronologia">chronologia</a>. It registers under <code>opm.transformer.typed_slots</code>, and ovos-core loads it.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This plugin has no stable release, and no stable <code>ovos-core</code> release loads typed-slots transformers.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos_tts_transformer_FlashSR">ovos_tts_transformer_FlashSR</a></strong></dt>
 <dd>Audio super-resolution for OpenVoiceOS speech synthesis. FlashSR upsamples the audio produced by any TTS plugin from 16 kHz to 48 kHz just before playback, recovering high-frequency detail that low-sample-rate voices discard. The result is brighter, less muffled speech without retraining or replacing your existing voice.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos_tts_transformer_NovaSR">ovos_tts_transformer_NovaSR</a></strong></dt>
 <dd>Audio super-resolution for OpenVoiceOS speech synthesis. NovaSR upsamples the audio produced by any TTS plugin from 16 kHz to 48 kHz just before playback, recovering high-frequency detail that low-sample-rate voices discard. The result is brighter, less muffled speech without retraining or replacing your existing voice.</dd>
 </dl>
-<h2 id="hardware-os-images-12">Hardware / OS images (12)<a class="headerlink" href="#hardware-os-images-12" title="Permanent link">&para;</a></h2>
+<h2 id="hardware-os-images-16">Hardware / OS images (16)<a class="headerlink" href="#hardware-os-images-16" title="Permanent link">&para;</a></h2>
 <p>Unless noted otherwise, these are consumed by device images and build tooling (raspOVOS, ovos-buildroot) rather than by the runtime software stack directly.</p>
 <dl>
+<dt><strong><a href="https://github.com/OpenVoiceOS/aiy-bonnet-dkms">aiy-bonnet-dkms</a></strong></dt>
+<dd>⚠️ Linux 6.12 DKMS drivers for the Google AIY Vision Bonnet, with patterns for its LED and buzzer. Install it from the repository: raspOVOS, ovos-buildroot and ovos-installer do not.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/buildroot">buildroot</a></strong></dt>
 <dd>Buildroot is a simple, efficient and easy-to-use tool to generate embedded Linux systems through cross-compilation.</dd>
+<dt><strong><a href="https://github.com/OpenVoiceOS/mycroft-mark1-dkms">mycroft-mark1-dkms</a></strong></dt>
+<dd>⚠️ Linux DKMS drivers for the Mycroft Mark 1: eyes, mouth, button and audio. Install them from the repository: raspOVOS, ovos-buildroot and ovos-installer do not.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/mycroft-mark1-firmware">mycroft-mark1-firmware</a></strong></dt>
 <dd>This repository holds the code run on the Arduino within a Mycroft unit. It manages the eyes, the mouth, and the button. The code is written entirely in C++ with Arduino's standard library.</dd>
+<dt><strong><a href="https://github.com/OpenVoiceOS/mycroft-sj201-dkms">mycroft-sj201-dkms</a></strong></dt>
+<dd>⚠️ Linux DKMS drivers for the SJ201 board of the Mycroft Mark II: LED ring, microphones and amplifier, with systemd boot units and a PHAL plugin for the ring. <a href="../ovos-installer/">ovos-installer</a> builds the drivers on a Mark II.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-buildroot">ovos-buildroot</a></strong></dt>
 <dd>A minimalistic Linux OS bringing the open source voice assistant ovos-core to embedded, low-spec headless and/or small (touch)screen devices.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-hardware-helpers">ovos-hardware-helpers</a></strong></dt>
@@ -3781,15 +3954,17 @@ pipeline config to turn this off.</p>
 <dd>The device-side launcher of OVOS Start. Its <code>v2.sh</code> script checks the wizard choices, starts ovos-installer and sends progress and error-report links back to the wizard.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-systemd">ovos-systemd</a></strong></dt>
 <dd>A legacy, unmaintained set of example systemd unit files written for the old <code>mycroft-core</code>
-stack (predating OVOS's own systemd packaging). It is not wired into the current OVOS
-install paths — the <a href="../ovos-installer/"><code>ovos-installer</code></a> and <a href="../install-raspovos/">raspOVOS</a>
-each ship their own current systemd units instead; see
+stack (predating OVOS's own systemd packaging). It is not part of any OVOS
+install path. The <a href="../ovos-installer/"><code>ovos-installer</code></a> and <a href="../install-raspovos/">raspOVOS</a>
+each ship their own systemd units; see
 <a href="../production-operations/#keep-services-running-systemd-units">Production Operations</a> for
-real, current examples.</dd>
+examples.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/raspOVOS">raspOVOS</a></strong></dt>
 <dd>raspOVOS is the flagship OpenVoiceOS experience for the Raspberry Pi: ready-to-flash images that turn a Pi into a voice assistant.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/raspovos-audio-setup">raspovos-audio-setup</a></strong></dt>
 <dd>Automatic audio configuration for Raspberry Pi devices running OpenVoiceOS.</dd>
+<dt><strong><a href="https://github.com/OpenVoiceOS/respeaker-2mic-dkms">respeaker-2mic-dkms</a></strong></dt>
+<dd>⚠️ Linux 6.12 DKMS driver for the Seeed ReSpeaker 2-Mic Pi HAT: LED patterns, button and audio codec. Install it from the repository: raspOVOS, ovos-buildroot and ovos-installer do not.</dd>
 </dl>
 <h2 id="tooling-ci-17">Tooling &amp; CI (17)<a class="headerlink" href="#tooling-ci-17" title="Permanent link">&para;</a></h2>
 <p>Unless noted otherwise, these are standalone developer or operator tools, not a runtime dependency of the OVOS stack.</p>
@@ -3801,7 +3976,7 @@ real, current examples.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-busmon">ovos-busmon</a></strong></dt>
 <dd>Live monitor, capture, and injection tool for the OpenVoiceOS messagebus. Stream every bus message to a browser, filter by type (glob), inspect payloads, export captures as JSONL, and inject messages directly from the UI.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-docker">ovos-docker</a></strong></dt>
-<dd>Please follow the dedicated documentation.</dd>
+<dd>Dockerfiles, Buildx Bake configuration and compose files for the OVOS container images. See its <a href="https://openvoiceos.github.io/ovos-docker/">documentation</a> and <a href="../docker-deployment/">Running OVOS in Containers</a>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-docker-stt">ovos-docker-stt</a></strong></dt>
 <dd>Docker/Podman compose files that run an OVOS STT plugin as a standalone speech-to-text container service.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-docker-tts">ovos-docker-tts</a></strong></dt>
@@ -3833,7 +4008,7 @@ real, current examples.</dd>
 <p>These are consumed by training or benchmarking pipelines and plugin test suites; none are loaded at runtime.</p>
 <dl>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-datasets">ovos-datasets</a></strong></dt>
-<dd>All datasets released under the Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) license.</dd>
+<dd>Text datasets for OVOS: OCP entities, media types and sentences, utterance tags, coreference data and world names. Licensed CC BY-SA 4.0.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ww-community-dataset">ovos-ww-community-dataset</a></strong></dt>
 <dd>Wake-word training data provided by the OpenVoiceOS/Mycroft Community.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/voices_demo">voices_demo</a></strong></dt>
@@ -3861,7 +4036,7 @@ on, and assets used across projects.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/beta-technical-manual">beta-technical-manual</a></strong></dt>
 <dd>The beta technical manual: the working copy of the developer documentation, kept in step with the code and validated against source. Maintainers sync its content into ovos-technical-manual by hand.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/DrQA">DrQA</a></strong></dt>
-<dd>A PyTorch implementation of the "Reading Wikipedia to Answer Open-Domain Questions" paper, mirrored for reference. Not consumed by any current OVOS component; kept as a historical reference for open-domain question answering research.</dd>
+<dd>A PyTorch implementation of the "Reading Wikipedia to Answer Open-Domain Questions" paper, mirrored for reference. No OVOS component consumes it; kept as a historical reference for open-domain question answering research.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-coreferee-plugin">ovos-coreferee-plugin</a></strong></dt>
 <dd>Coreference resolution plugin built on spaCy and coreferee. It rewrites text so pronouns point to their referents, for example "call Mom. tell her to buy eggs" becomes "call Mom. tell Mom to buy eggs". It also extracts semantic triples, and helps intent parsers and knowledge solvers.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-document-chunkers">ovos-document-chunkers</a></strong></dt>
@@ -3869,7 +4044,7 @@ on, and assets used across projects.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-persona-marketplace">ovos-persona-marketplace</a></strong></dt>
 <dd>A gallery of ready-made persona configurations for ovos-persona. Users preview and copy a persona's JSON, or send it to a nearby device over sound with ovos-skill-ggwave.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/OVOS-skills-store">OVOS-skills-store</a></strong></dt>
-<dd>The community skill store: a curated list where OVOS developers submit and discover third-party skills. Read by skill-installer tooling and the skill-store GUI to populate the list of installable skills.</dd>
+<dd>A community list where developers submit skills. It publishes a JSON feed, <a href="https://openvoiceos.github.io/OVOS-skills-store/skills.json">skills.json</a>, that third-party interfaces can read. The OVOS skill installer does not read it.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/OpenVoiceOS">OpenVoiceOS</a></strong></dt>
 <dd>The organization's release tracker — high-level release notes across the ecosystem's many repositories. Reference only; no runtime component consumes it.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-voice-embeddings-plugin">ovos-voice-embeddings-plugin</a></strong></dt>
@@ -3879,31 +4054,70 @@ on, and assets used across projects.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/architecture">architecture</a></strong></dt>
 <dd>Formal, implementation-agnostic specifications for the voice-OS application binary interface — intent template grammar, locale resource formats, and the interfaces skills and pipelines must honor. Consumed as the reference spec by <a href="https://github.com/OpenVoiceOS/ovos-spec-tools">ovos-spec-tools</a> and by pipeline/skill authors checking conformance.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/kw-template-matcher">kw-template-matcher</a></strong></dt>
-<dd>A standalone template-expansion and fuzzy-matching utility: it expands templates with slots, optional phrases, and alternatives, then matches free text against them with confidence scoring. Used for prototyping NLU/intent grammars; not itself wired into an OVOS pipeline entry point.</dd>
+<dd>A standalone template-expansion and fuzzy-matching utility: it expands templates with slots, optional phrases, and alternatives, then matches free text against them with confidence scoring. Used for prototyping NLU/intent grammars. It also registers an <a href="../intent-transformers/">intent transformer</a> (<code>opm.transformer.intent</code>, <code>ovos-keyword-template-matcher</code>). It is not a pipeline matcher. Its PyPI name is <code>keyword-template-matcher</code>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/linha-fina">linha-fina</a></strong></dt>
-<dd>An SVM-based intent engine that can add or remove intents at runtime without retraining from scratch. Used as a benchmarking baseline for pipeline plugins rather than a production matcher.</dd>
+<dd>
+<p>An SVM-based intent engine that adds and removes intents at run time without retraining the whole set. It registers two <code>opm.pipeline</code> plugins: flat and domain. None is in the default pipeline.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease (<code>pip install -U --pre linha-fina</code>) also registers a hierarchical pipeline plugin.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/message_spec">message_spec</a></strong></dt>
 <dd>Reference material describing OVOS messagebus message shapes. Superseded in practice by <a href="https://github.com/OpenVoiceOS/ovos-pydantic-models">ovos-pydantic-models</a>, which is the actively maintained, machine-readable version of the same specification.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/mycroft-classic-listener">mycroft-classic-listener</a></strong></dt>
-<dd>The original Mycroft-core listener, updated to run on top of current OVOS packages. Kept as a simpler alternative to ovos-dinkum-listener and as a historical reference to the classic Mark 1 implementation; not the default listener.</dd>
+<dd>The original Mycroft-core listener, adapted to run on OVOS packages. Kept as a simpler alternative to ovos-dinkum-listener and as a historical reference to the classic Mark 1 implementation; not the default listener.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/mycroft-gui-qt6">mycroft-gui-qt6</a></strong></dt>
 <dd>A Qt6 port of the Qt5 Mycroft GUI client, aiming for full feature parity. Acts as a GUI client that connects to ovos-gui over the <a href="../gui-protocol/">GUI protocol</a>; used on devices such as the Mycroft Mark II that render a native Qt interface.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/nebulento">nebulento</a></strong></dt>
 <dd>A lightweight fuzzy-matching intent parser built on rapidfuzz. Available as an alternative intent-matching engine; not wired into the default OVOS pipeline stack.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-YesNo-plugin">ovos-YesNo-plugin</a></strong></dt>
-<dd>A heuristic yes/no answer classifier for OpenVoiceOS. Used by skills that need to interpret a freeform confirmation response (skills call it directly rather than through an OPM entry-point group).</dd>
+<dd>
+<p>A heuristic yes/no answer classifier for OpenVoiceOS. Skills use it to interpret a freeform confirmation response. It registers under <code>opm.agents.yesno</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ask_yesno</code> in ovos-workshop loads this plugin through that group by default. The
+<code>skills.ask_yesno_plugin</code> key in <code>mycroft.conf</code> selects a different plugin. A stable
+<code>ovos-workshop</code> release does not use this plugin and does not have this key. It calls the
+classifier of a different package, <code>ovos-solver-yes-no-plugin</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin">ovos-bidirectional-translation-plugin</a></strong></dt>
-<dd>⚠️ Early-stage — bundles an utterance-transformer and a dialog-transformer plugin that together let OVOS understand a request in one language and reply in the user's own language. Registers under <code>opm.transformer.text</code> / <code>opm.transformer.dialog</code>; loaded by ovos-core's transformer pipeline when enabled. See <a href="../bidirectional-translation/">Bidirectional Translation</a> for the design.</dd>
+<dd>
+<p>⚠️ Early-stage — bundles an utterance-transformer and a dialog-transformer plugin that together let OVOS understand a request in one language and reply in the user's own language. It registers an utterance transformer, which ovos-core loads, and a dialog transformer under <code>opm.transformer.dialog</code>, which ovos-audio loads, when enabled. The stable release registers the utterance transformer under the legacy <code>neon.plugin.text</code> group, which the plugin manager loads as an utterance transformer. See <a href="../bidirectional-translation/">Bidirectional Translation</a> for the design.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease (<code>pip install -U --pre ovos-bidirectional-translation-plugin</code>) registers the utterance transformer under <code>opm.transformer.text</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-chromadb-embeddings-plugin">ovos-chromadb-embeddings-plugin</a></strong></dt>
 <dd>A ChromaDB-backed vector-store plugin implementing the <code>EmbeddingsDB</code> interface. Loaded by persona/memory components (such as ovos-memory-plugins' RAG backend) that need a persistent embeddings store.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ddg-plugin">ovos-ddg-plugin</a></strong></dt>
-<dd>A DuckDuckGo Instant Answers solver plugin. Registers as a common-query / solver plugin, used by ovos-persona and the common-query pipeline to answer general-knowledge questions.</dd>
+<dd>
+<p>A DuckDuckGo Instant Answers plugin. Registers a retrieval engine (<code>opm.agents.retrieval</code>) and a toolbox (<code>opm.agents.toolbox</code>). Used by ovos-persona and by <a href="https://github.com/OpenVoiceOS/ovos-skill-ddg">ovos-skill-ddg</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-ddg-plugin</code> has no stable release. Install it with <code>pip install -U --pre ovos-ddg-plugin</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-dialog-normalizer-plugin">ovos-dialog-normalizer-plugin</a></strong></dt>
-<dd>A dialog-transformer plugin that normalizes the text OVOS is about to speak (expanding abbreviations, numbers, etc.) before it reaches TTS. Registers under <code>opm.transformer.dialog</code>; loaded by ovos-core's dialog-transformer pipeline stage.</dd>
+<dd>A dialog-transformer plugin that normalizes the text OVOS is about to speak (expanding abbreviations, numbers, etc.) before it reaches TTS. Registers under <code>opm.transformer.dialog</code>; loaded by ovos-audio before TTS.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-gguf-plugin">ovos-gguf-plugin</a></strong></dt>
-<dd>A unified GGUF/llama-cpp-python wrapper providing chat, summarization, dialog rewriting, translation, language detection, and text embeddings from quantized local models. Registers multiple <code>opm.*</code> plugin types (solver, transformer, embeddings) backed by the same GGUF runtime, so it can be loaded by ovos-persona, the transformer pipeline, or memory backends depending on which capability is configured.</dd>
+<dd>
+<p>A unified GGUF/llama-cpp-python wrapper providing chat, summarization, dialog rewriting, translation, language detection, and text embeddings from quantized local models. Registers multiple <code>opm.*</code> plugin types (chat and summarizer agent engines, dialog transformer, language translation and detection, text embeddings) backed by the same GGUF runtime, so it can be loaded by ovos-persona, the transformer pipeline, or memory backends depending on which capability is configured.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-gguf-plugin</code> has no stable release. Install it with <code>pip install -U --pre ovos-gguf-plugin</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin">ovos-legacy-mycroft-gui-plugin</a></strong></dt>
-<dd>The reference implementation of the <code>opm.gui_adapter</code> interface: translates OVOS <code>SYSTEM_*</code> page templates into the legacy mycroft-gui Qt WebSocket protocol so existing Qt5/Qt6 clients keep working, rendering pages from its own bundled QML. Despite the name, it is the modern adapter, not a legacy shim.</dd>
+<dd>
+<p>The reference implementation of the <code>opm.gui_adapter</code> interface: translates OVOS <code>SYSTEM_*</code> page templates into the legacy mycroft-gui Qt WebSocket protocol so existing Qt5/Qt6 clients keep working, rendering pages from its own bundled QML. Despite the name, it is the modern adapter, not a legacy shim.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>No stable <code>ovos-gui</code> release loads <code>opm.gui_adapter</code> plugins. The stable release serves the Qt WebSocket protocol itself. See <a href="../gui-adapters/">GUI Adapter Plugins</a>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-localize">ovos-localize</a></strong></dt>
 <dd>A GitHub-native localization platform purpose-built for OVOS skill and plugin locale files, replacing GitLocalize. Used by maintainers and translators to manage translations; see <a href="../ovos-localize-tutorial/">Contribute Translations with OVOS Localize</a> for the workflow.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-messagebus-chat-plugin">ovos-messagebus-chat-plugin</a></strong></dt>
@@ -3911,7 +4125,13 @@ on, and assets used across projects.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-openai-plugin">ovos-openai-plugin</a></strong></dt>
 <dd>Provides OpenAI-Chat-Completions-compatible solver/persona plugins, usable against OpenAI itself or any server implementing the same <code>/chat/completions</code> contract (ollama, llama.cpp, vLLM, LocalAI). Loaded by ovos-persona when a persona is configured to use an OpenAI-compatible model.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-option-matcher-fuzzy-plugin">ovos-option-matcher-fuzzy-plugin</a></strong></dt>
-<dd>A fuzzy-matching <code>OptionMatcherEngine</code> plugin, used to pick the closest matching item from a list of options a skill offers (e.g. disambiguating "the second one" or a near-miss name). Loaded by skills that use the OptionMatcher helper from ovos-workshop.</dd>
+<dd>
+<p>A fuzzy-matching <code>OptionMatcherEngine</code> plugin, used to pick the closest matching item from a list of options a skill offers (e.g. disambiguating "the second one" or a near-miss name). It registers under <code>opm.agents.option_matcher</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ask_selection</code> in the <code>ovos-workshop</code> prerelease loads this plugin by default. The <code>skills.ask_selection_plugin</code> key in <code>mycroft.conf</code> selects a different plugin. A stable <code>ovos-workshop</code> release does not use it.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-qdrant-embeddings-plugin">ovos-qdrant-embeddings-plugin</a></strong></dt>
 <dd>A Qdrant-backed vector-store plugin implementing the <code>EmbeddingsDB</code> interface, an alternative to ovos-chromadb-embeddings-plugin. Loaded by persona/memory components that need a persistent embeddings store backed by Qdrant.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-utterance-corrections-plugin">ovos-utterance-corrections-plugin</a></strong></dt>
@@ -3919,15 +4139,33 @@ on, and assets used across projects.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-utterance-normalizer">ovos-utterance-normalizer</a></strong></dt>
 <dd>An utterance-transformer plugin that normalizes recognized text (casing, punctuation, contractions) before it reaches intent matchers. Registers under <code>opm.transformer.text</code>; loaded by ovos-core's utterance-transformer pipeline stage.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-utterance-plugin-cancel">ovos-utterance-plugin-cancel</a></strong></dt>
-<dd>An utterance-transformer plugin that cancels an in-progress utterance when the user appends a cancel/nevermind phrase. Registers under <code>opm.transformer.text</code>; loaded by ovos-core's utterance-transformer pipeline stage.</dd>
+<dd>
+<p>An utterance-transformer plugin that cancels an in-progress utterance when the user appends a cancel/nevermind phrase. Loaded by ovos-core's utterance-transformer pipeline stage.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>ovos-core does not load the stable release, because that release registers under a group that the plugin manager does not read. The prerelease (<code>pip install -U --pre ovos-utterance-plugin-cancel</code>) registers under <code>opm.transformer.text</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-wikipedia-plugin">ovos-wikipedia-plugin</a></strong></dt>
-<dd>Wikipedia integration exposing both a retrieval engine for RAG pipelines and a tool-use toolbox for agentic personas. Loaded by ovos-persona (as a solver/tool) or by RAG-based memory backends that need a Wikipedia retriever.</dd>
+<dd>Wikipedia integration exposing both a retrieval engine for RAG pipelines and a tool-use toolbox for agentic personas. Loaded by ovos-persona (as a solver/tool).</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-wolfram-alpha-plugin">ovos-wolfram-alpha-plugin</a></strong></dt>
 <dd>⚠️ Marked alpha upstream — Wolfram Alpha integration providing a retrieval engine and an agent toolbox, the same dual-role pattern as ovos-wikipedia-plugin. Loaded by ovos-persona when Wolfram Alpha is configured as a solver or tool.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-wordnet-plugin">ovos-wordnet-plugin</a></strong></dt>
-<dd>Exposes WordNet as a retrieval engine and an agent toolbox with lookup tools (definitions, synonyms). Loaded by ovos-persona when WordNet is configured as a solver or tool.</dd>
+<dd>
+<p>Exposes WordNet as a retrieval engine and an agent toolbox with lookup tools (definitions, synonyms). Loaded by ovos-persona when WordNet is configured as a solver or tool.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>No stable <code>ovos-persona</code> release loads the <code>opm.agents.*</code> groups. Install both with <code>pip install -U --pre ovos-persona ovos-wordnet-plugin</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ww-verifier-plugin-speaker">ovos-ww-verifier-plugin-speaker</a></strong></dt>
-<dd>A wake-word verifier plugin that rejects wake-word triggers from voices that are not enrolled household members. Registers under <code>opm.wake_word.verifier</code>; loaded by ovos-dinkum-listener as a second-stage check after the wake-word engine fires.</dd>
+<dd>
+<p>A wake-word verifier plugin that rejects wake-word triggers from voices that are not enrolled household members. Registers under <code>opm.wake_word.verifier</code>; loaded by ovos-dinkum-listener as a second-stage check after the wake-word engine fires.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>No stable <code>ovos-dinkum-listener</code> release loads wake-word verifiers. Install both with <code>pip install -U --pre ovos-dinkum-listener ovos-ww-verifier-plugin-speaker</code>.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos_assets">ovos_assets</a></strong></dt>
 <dd>Shared images, icons, and artwork used across OpenVoiceOS repositories and documentation. Referenced (linked or copied) by websites, GUI themes, and READMEs across the organization; not imported by running code.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovoscope">ovoscope</a></strong></dt>
@@ -3935,21 +4173,27 @@ on, and assets used across projects.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/padacioso">padacioso</a></strong></dt>
 <dd>A lightweight, dependency-light regex-based intent parser, file-format compatible with Padatious. Registers under <code>opm.pipeline</code>; loaded by ovos-core's intent service as a low-footprint alternative to the neural Padatious engine.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/palavreado">palavreado</a></strong></dt>
-<dd>A dead-simple keyword-based intent parser positioned as a drop-in replacement for Adapt. Registers under <code>opm.pipeline</code>; loaded by ovos-core's intent service when configured as the keyword-matching pipeline stage.</dd>
+<dd>
+<p>A keyword-based intent parser, an alternative to Adapt.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease (<code>pip install -U --pre "palavreado[ovos]"</code>) registers under <code>opm.pipeline</code>. ovos-core's intent service loads it when it is configured as the keyword-matching pipeline stage. The stable release is only the library.</p>
+</div>
+</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/pi-gen">pi-gen</a></strong></dt>
-<dd>A mirror of the official tool used to build Raspberry Pi OS images (formerly Raspbian). Used by the raspOVOS build process to produce bootable Raspberry Pi images; not a runtime dependency.</dd>
+<dd>A fork of the official tool that builds Raspberry Pi OS images (formerly Raspbian). The raspOVOS build does not use it; not a runtime dependency.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/pyhtmx-gui-client">pyhtmx-gui-client</a></strong></dt>
 <dd>A GUI client for OpenVoiceOS built with HTMX, TailwindCSS, and daisyUI instead of Qt. Connects to ovos-gui over the <a href="../gui-protocol/">GUI protocol</a>; an alternative renderer for devices that prefer a web-based interface.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/quebra_frases">quebra_frases</a></strong></dt>
-<dd>A small utility library that chunks strings into byte-sized pieces (sentences, words, numbers) for text processing. Imported directly as a library by several parser packages, including <a href="../date-parser/">ovos-date-parser</a> and <a href="https://github.com/OpenVoiceOS/ovos-number-parser">ovos-number-parser</a>.</dd>
+<dd>A small utility library that chunks strings into byte-sized pieces (sentences, words, numbers) for text processing. Several components import it, for example <a href="https://github.com/OpenVoiceOS/ovos-document-chunkers">ovos-document-chunkers</a>, <a href="https://github.com/OpenVoiceOS/ovos-solver-BM25-plugin">ovos-solver-BM25-plugin</a>, <a href="https://github.com/OpenVoiceOS/palavreado">palavreado</a> and <a href="https://github.com/OpenVoiceOS/nebulento">nebulento</a>.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/renovate-config">renovate-config</a></strong></dt>
 <dd>Shared Renovate bot configuration for dependency-update pull requests across OpenVoiceOS repositories. Read by the Renovate GitHub App, not by any OVOS service.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/rpi-linux">rpi-linux</a></strong></dt>
-<dd>A mirror of the Raspberry Pi Foundation's Linux kernel source tree. Used to build the kernel for Raspberry Pi-based OVOS images; unrelated kernel issues should be reported upstream, not against this mirror.</dd>
+<dd>A fork of the Raspberry Pi Foundation's Linux kernel source tree. The Raspberry Pi images of ovos-buildroot take their kernel from <code>raspberrypi/linux</code>, not from this fork. Report kernel issues upstream.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/status">status</a></strong></dt>
 <dd>The open-source uptime monitor and public status page for OpenVoiceOS-hosted services, powered by Upptime. Standalone monitoring infrastructure; not part of the runtime stack.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/wallpaper_changer">wallpaper_changer</a></strong></dt>
-<dd>A Python library that changes the desktop wallpaper programmatically across several Linux desktop environments. Used as a library by <a href="https://github.com/OpenVoiceOS/ovos-skill-wallpapers">ovos-skill-wallpapers</a> to apply the wallpaper it fetches.</dd>
+<dd>A Python library that changes the desktop wallpaper programmatically across several Linux desktop environments. Used as a library by <a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-wallpaper-manager">ovos-PHAL-plugin-wallpaper-manager</a> to apply the wallpaper.</dd>
 </dl>
 <hr />
 <p><strong>Read next:</strong> <a href="../bus-events/">Bus Events Reference</a>

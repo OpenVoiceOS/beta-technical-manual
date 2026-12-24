@@ -1981,14 +1981,22 @@
 
 
 <h1 id="reusable-workflow-reference-pr-comment-pattern-and-scripts">Reusable Workflow Reference: PR Comment Pattern and Scripts<a class="headerlink" href="#reusable-workflow-reference-pr-comment-pattern-and-scripts" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the shared OVOS PR Checks comment (marker, section titles and IDs) and the gh-automations scripts
+source: OpenVoiceOS/gh-automations:scripts/update_pr_comment.py, OpenVoiceOS/gh-automations:scripts/check_opm.py, OpenVoiceOS/gh-automations:scripts/_version_utils.py, OpenVoiceOS/gh-automations:scripts/check_repo_health.py, OpenVoiceOS/gh-automations:.github/workflows/license-check.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gh-automations-overview.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>This page documents machinery shared across every reusable workflow: the pattern that lets many workflows post their result as a named section in a single shared PR comment, and the Python scripts each workflow checks out at run time to do its work. For the coverage and security workflows, see <a href="../gh-automations-coverage-security/">Coverage and Security Workflows</a>. For lint, type-check, docs, and notification workflows, see <a href="../gh-automations-lint-docs/">Lint and Docs Workflows</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
+<p>This page documents machinery that most of the reusable workflows share: the pattern that lets many workflows post their result as a named section in a single shared PR comment, and the Python scripts that these workflows check out at run time to do their work. For the coverage and security workflows, see <a href="../gh-automations-coverage-security/">Coverage and Security Workflows</a>. For lint, type-check, docs, and notification workflows, see <a href="../gh-automations-lint-docs/">Lint and Docs Workflows</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
 </div>
-<p>The bot prefixes every PR-comment section title with an emoji tag. This page names those titles in backticks without the emoji, except in the one raw example under <a href="#pr-checks-comment-pattern">PR Checks Comment Pattern</a>.</p>
+<p>Each workflow starts its PR-comment section title with an emoji tag. This page names those titles in backticks without the emoji, except in the code blocks.</p>
 <hr />
 <h2 id="pr-checks-comment-pattern">PR Checks Comment Pattern<a class="headerlink" href="#pr-checks-comment-pattern" title="Permanent link">&para;</a></h2>
-<p>The following workflows post their results as named sections in a <strong>single shared PR comment</strong> rather than separate bot comments. The bot prefixes every section title with an emoji tag. The tables below give the title text and name that tag in words.</p>
+<p>The following workflows post their results as named sections in a <strong>single shared PR comment</strong> rather than separate bot comments. Each section title starts with an emoji tag. The tables below give the title text and name that tag in words.</p>
 <table>
 <thead>
 <tr>
@@ -2017,6 +2025,11 @@
 <td><code>license-check.yml</code></td>
 <td><code>License Check</code></td>
 <td>balance scale</td>
+</tr>
+<tr>
+<td><code>license-check.yml</code> (<code>wheel_licences</code> job, runs unless the input is <code>off</code>)</td>
+<td><code>Wheel licences</code></td>
+<td>package</td>
 </tr>
 <tr>
 <td><code>build-tests.yml</code></td>
@@ -2106,67 +2119,87 @@
 </tr>
 </tbody>
 </table>
-<p>The section IDs are <code>health</code>, <code>welcome</code>, <code>release</code>, <code>security</code> (or <code>security-&lt;category&gt;</code>), <code>license</code>, <code>build</code>, <code>opm</code>, <code>channel-&lt;channel&gt;</code>, <code>downstream</code>, <code>locale</code>, <code>spec-lint</code>, <code>ovoscope</code>, <code>bus-coverage</code>, <code>intent-accuracy</code> (or <code>intent-accuracy-&lt;lang&gt;</code>), <code>tts-intelligibility</code>, <code>coverage</code>, <code>skill</code>, <code>type_check</code>, <code>docs_check</code>, <code>lint</code> (or <code>lint-&lt;section_key&gt;</code>) and <code>python_support</code>.</p>
-<p>The HTML marker <code>&lt;!-- ovos-pr-checks --&gt;</code> identifies the comment in its body. Each workflow manages its own section:</p>
+<p>The section IDs are <code>health</code>, <code>welcome</code>, <code>release</code>, <code>security</code> (or <code>security-&lt;category&gt;</code>), <code>license</code>, <code>wheel-licences</code>, <code>build</code>, <code>opm</code>, <code>channel-&lt;channel&gt;</code>, <code>downstream</code>, <code>locale</code>, <code>spec-lint</code>, <code>ovoscope</code>, <code>bus-coverage</code>, <code>intent-accuracy</code> (or <code>intent-accuracy-&lt;lang&gt;</code>), <code>tts-intelligibility</code>, <code>coverage</code>, <code>skill</code>, <code>type_check</code>, <code>docs_check</code>, <code>lint</code> (or <code>lint-&lt;section_key&gt;</code>) and <code>python_support</code>.</p>
+<p>The HTML marker <code>&lt;!-- ovos-pr-checks --&gt;</code> identifies the comment in its body. Each workflow manages its own section. The script picks the heading and the signature at random when it creates the comment. It picks a random flavor line each time it writes a section.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>&lt;!-- ovos-pr-checks --&gt;
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>## OVOS PR Checks
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>&lt;!-- section:health --&gt;
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>## Beep boop! Here&#39;s the latest status of your PR checks. 🤖
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>I&#39;ve aggregated the results of the automated checks for this PR below.
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>&lt;!-- section:health --&gt;
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>### 📋 Repo Health
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>✅ All required files present.
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>...
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>&lt;!-- /section:health --&gt;
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>&lt;!-- section:build --&gt;
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>### 🔨 Build Tests
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>✅ All versions pass
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>...
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>&lt;!-- /section:build --&gt;
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>&lt;!-- section:opm --&gt;
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>### 🔌 Plugin Detection
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>✅ Plugin Status: PASS
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>...
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>&lt;!-- /section:opm --&gt;
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>&lt;!-- section:ovoscope --&gt;
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>### 🔌 Skill Tests (ovoscope)
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>✅ 9/9 passed
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>A quick checkup for the repository! 🩺
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>✅ All required files present.
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>...
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>&lt;!-- /section:health --&gt;
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>&lt;!-- section:build --&gt;
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>### 🔨 Build Tests
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>I tried building your changes, and here&#39;s what happened! 🔨
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>✅ All versions pass
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>...
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>&lt;!-- /section:build --&gt;
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>&lt;!-- section:opm --&gt;
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>### 🔌 Plugin Detection
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>Let&#39;s see if this plugin can be found by the plugin manager! 🔌
+</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>
+</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>✅ **Plugin Status: PASS**
 </span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>...
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>&lt;!-- /section:ovoscope --&gt;
+</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>&lt;!-- /section:opm --&gt;
 </span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>&lt;!-- section:coverage --&gt;
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>
-</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>### 📊 Coverage
-</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>✅ **87.3%** total coverage
-</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>...
-</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>&lt;!-- /section:coverage --&gt;
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>
-</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>&lt;!-- section:license --&gt;
+</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>&lt;!-- section:ovoscope --&gt;
+</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>### 🔌 Skill Tests (ovoscope)
+</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>
+</span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>I ran the end-to-end skill tests to see how your skill behaves in the real world! 🎤
+</span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>
+</span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>✅ **9/9** passed
+</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>...
+</span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>&lt;!-- /section:ovoscope --&gt;
 </span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>### ⚖️ License Check
-</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>✅ No license violations found (42 packages).
-</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a>...
-</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>&lt;!-- /section:license --&gt;
+</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>&lt;!-- section:coverage --&gt;
+</span><span id="__span-0-43"><a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>### 📊 Coverage
+</span><span id="__span-0-44"><a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a>
+</span><span id="__span-0-45"><a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>I&#39;ve been crunching the numbers! Here&#39;s how the test coverage changed. 📈
 </span><span id="__span-0-46"><a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>
-</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a>&lt;!-- section:security --&gt;
-</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a>### 🔒 Security (pip-audit)
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a>✅ No known vulnerabilities found.
-</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a>...
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a>&lt;!-- /section:security --&gt;
+</span><span id="__span-0-47"><a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a>📊 **87.3%** total coverage (advisory — no minimum set, nothing enforced)
+</span><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a>...
+</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a>&lt;!-- /section:coverage --&gt;
+</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a>
+</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a>&lt;!-- section:license --&gt;
+</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a>### ⚖️ License Check
 </span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a>
-</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a>&lt;!-- section:release --&gt;
+</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a>Legal eagle here! Checking those licenses. ⚖️
 </span><span id="__span-0-55"><a id="__codelineno-0-55" name="__codelineno-0-55" href="#__codelineno-0-55"></a>
-</span><span id="__span-0-56"><a id="__codelineno-0-56" name="__codelineno-0-56" href="#__codelineno-0-56"></a>### 🏷️ Release Preview
-</span><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57" href="#__codelineno-0-57"></a>**Current:** `0.0.1a4` → **Next:** `0.0.2a1`
-</span><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58" href="#__codelineno-0-58"></a>...
-</span><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59" href="#__codelineno-0-59"></a>&lt;!-- /section:release --&gt;
+</span><span id="__span-0-56"><a id="__codelineno-0-56" name="__codelineno-0-56" href="#__codelineno-0-56"></a>✅ No license violations found (42 packages).
+</span><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57" href="#__codelineno-0-57"></a>...
+</span><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58" href="#__codelineno-0-58"></a>&lt;!-- /section:license --&gt;
+</span><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59" href="#__codelineno-0-59"></a>
+</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60" href="#__codelineno-0-60"></a>&lt;!-- section:security --&gt;
+</span><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61" href="#__codelineno-0-61"></a>### 🔒 Security (pip-audit)
+</span><span id="__span-0-62"><a id="__codelineno-0-62" name="__codelineno-0-62" href="#__codelineno-0-62"></a>
+</span><span id="__span-0-63"><a id="__codelineno-0-63" name="__codelineno-0-63" href="#__codelineno-0-63"></a>I&#39;ve scanned the dependencies for any hidden surprises. 🔍
+</span><span id="__span-0-64"><a id="__codelineno-0-64" name="__codelineno-0-64" href="#__codelineno-0-64"></a>
+</span><span id="__span-0-65"><a id="__codelineno-0-65" name="__codelineno-0-65" href="#__codelineno-0-65"></a>✅ No known vulnerabilities found (42 packages scanned).
+</span><span id="__span-0-66"><a id="__codelineno-0-66" name="__codelineno-0-66" href="#__codelineno-0-66"></a>...
+</span><span id="__span-0-67"><a id="__codelineno-0-67" name="__codelineno-0-67" href="#__codelineno-0-67"></a>&lt;!-- /section:security --&gt;
+</span><span id="__span-0-68"><a id="__codelineno-0-68" name="__codelineno-0-68" href="#__codelineno-0-68"></a>
+</span><span id="__span-0-69"><a id="__codelineno-0-69" name="__codelineno-0-69" href="#__codelineno-0-69"></a>&lt;!-- section:release --&gt;
+</span><span id="__span-0-70"><a id="__codelineno-0-70" name="__codelineno-0-70" href="#__codelineno-0-70"></a>### 🏷️ Release Preview
+</span><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71" href="#__codelineno-0-71"></a>
+</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72" href="#__codelineno-0-72"></a>A sneak peek into the future! 🔮
+</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73" href="#__codelineno-0-73"></a>
+</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74" href="#__codelineno-0-74"></a>**Current:** `0.0.1a4` → **Next:** `0.0.2a1`
+</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75" href="#__codelineno-0-75"></a>...
+</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76" href="#__codelineno-0-76"></a>&lt;!-- /section:release --&gt;
+</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77" href="#__codelineno-0-77"></a>
+</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78" href="#__codelineno-0-78"></a>---
+</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79" href="#__codelineno-0-79"></a>_Generated with ❤️ by OVOS Automations_
 </span></code></pre></div>
 <p>Sections appear as each workflow completes. Reruns update only the relevant section without touching others.</p>
 <p>The aggregation logic lives in <code>scripts/update_pr_comment.py</code>, see the <a href="#scripts-reference">Scripts Reference</a> below.</p>
@@ -2201,9 +2234,10 @@
 </span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">    </span><span class="nt">GITHUB_TOKEN</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.GITHUB_TOKEN }}</span>
 </span></code></pre></div>
 <p>The <code>permissions: pull-requests: write</code> must be declared on the calling job.</p>
+<p>A GitHub API error does not fail the step. Without write permission, the script prints a warning, posts nothing and exits 0. A pull request from a fork has a read-only token, so the result is the same. The script fails when <code>GITHUB_TOKEN</code> is not set. If it finds more than one checks comment, it merges their sections into the first one and deletes the others.</p>
 <hr />
 <h2 id="scripts-reference">Scripts Reference<a class="headerlink" href="#scripts-reference" title="Permanent link">&para;</a></h2>
-<p>The following Python scripts are checked out from this repo at workflow run time and are not installed as a Python package.</p>
+<p>The workflows check out the <a href="https://github.com/OpenVoiceOS/gh-automations">gh-automations</a> repository at run time and run the scripts from it. The scripts are not installed as a Python package.</p>
 <h3 id="scripts_version_utilspy"><code>scripts/_version_utils.py</code><a class="headerlink" href="#scripts_version_utilspy" title="Permanent link">&para;</a></h3>
 <p>Shared version-block parsing utilities, imported by the version, release and repo-health scripts.</p>
 <p><strong>Key functions:</strong></p>
@@ -2217,11 +2251,15 @@
 <li>
 <p><code>write_version_block(version_file, major, minor, build, alpha)</code>, rewrites only the block, preserving all surrounding content</p>
 </li>
+<li>
+<p><code>find_version_file(repo_root, hint)</code>, returns the <code>hint</code> path if that file exists. If not, it looks for <code>version.py</code> in the repository root. Then it looks in the top-level folders, but not in <code>test</code>, <code>docs</code> and similar folders. Last, it looks in the package folder that <code>pyproject.toml</code> names. The version, release and repo-health scripts use it.</p>
+</li>
 </ul>
 <h3 id="scriptsupdate_versionpy"><code>scripts/update_version.py</code><a class="headerlink" href="#scriptsupdate_versionpy" title="Permanent link">&para;</a></h3>
 <p>Bumps the version in a <code>version.py</code> file.</p>
 <p><strong>Key function:</strong> <code>update_version(part: str, version_file: str) -&gt; str</code></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>usage: update_version.py &lt;part&gt; --version-file &lt;path&gt;
+<p>The script stops with an error if <code>__version__</code> in the file differs from the version block.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>usage: update_version.py &lt;part&gt; [--version-file &lt;path&gt;]    (default: version.py)
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>part: major | minor | build | alpha
 </span></code></pre></div>
@@ -2265,27 +2303,27 @@
 <h3 id="scriptsremove_alphapy"><code>scripts/remove_alpha.py</code><a class="headerlink" href="#scriptsremove_alphapy" title="Permanent link">&para;</a></h3>
 <p>Sets <code>VERSION_ALPHA = 0</code> in a <code>version.py</code> file (declares stable).</p>
 <p><strong>Key function:</strong> <code>update_alpha(version_file: str)</code></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>usage: remove_alpha.py --version-file &lt;path&gt;
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>usage: remove_alpha.py [--version-file &lt;path&gt;]    (default: version.py)
 </span></code></pre></div>
 <h3 id="scriptsget_versionpy"><code>scripts/get_version.py</code><a class="headerlink" href="#scriptsget_versionpy" title="Permanent link">&para;</a></h3>
 <p>Reads and prints the version string from a <code>version.py</code> file. Works without installing the package.</p>
 <p><strong>Key function:</strong> <code>get_version(version_file: str) -&gt; str</code></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>usage: get_version.py --version-file &lt;path&gt;
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>usage: get_version.py [--version-file &lt;path&gt;]    (default: version.py)
 </span></code></pre></div>
 <p>Output example: <code>1.2.3a4</code> or <code>1.2.3</code></p>
 <h3 id="scriptscheck_downstreampy"><code>scripts/check_downstream.py</code><a class="headerlink" href="#scriptscheck_downstreampy" title="Permanent link">&para;</a></h3>
 <p>Reports which installed packages depend on a given package, using <code>pipdeptree</code>. Output is sorted deterministically. <code>downstream-check.yml</code> uploads it as a workflow artifact. The <code>commit_branch</code> input of that workflow is deprecated and ignored.</p>
 <p><strong>Key function:</strong> <code>get_downstream(package_name: str) -&gt; str</code></p>
 <p><strong>Helper:</strong> <code>sort_pipdeptree_output(text: str) -&gt; str</code></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>usage: check_downstream.py --package &lt;name&gt; --output &lt;file&gt;
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>usage: check_downstream.py --package &lt;name&gt; [--output &lt;file&gt;]    (default: downstream_report.txt)
 </span></code></pre></div>
 <p>Requires <code>pipdeptree</code> to be installed in the environment before calling.</p>
 <h3 id="scriptscheck_opmpy"><code>scripts/check_opm.py</code><a class="headerlink" href="#scriptscheck_opmpy" title="Permanent link">&para;</a></h3>
-<p>Detects and validates OVOS plugins via OPM. Supports multi-plugin-type repos. Outputs a structured JSON report.</p>
+<p>Detects and validates OVOS plugins via <a href="../plugin-manager/">OPM</a> (<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>). Supports multi-plugin-type repos. Outputs a structured JSON report.</p>
 <p><strong>Key functions:</strong></p>
 <ul>
 <li>
-<p><code>auto_detect_plugin_types()</code>, scans <code>[project.entry-points."opm.*"]</code> in <code>pyproject.toml</code> or <code>setup.py</code></p>
+<p><code>auto_detect_plugin_types()</code>, reads the plugin entry point groups in <code>pyproject.toml</code>: the <code>opm.*</code> groups and the legacy names, such as <code>mycroft.plugin.tts</code> and <code>ovos.plugin.skill</code>. When <code>pyproject.toml</code> gives none, it reads <code>setup.py</code>.</p>
 </li>
 <li>
 <p><code>validate_plugin_import(module_path, class_name)</code>, imports the class, measures time in ms, detects missing dependencies</p>
@@ -2313,13 +2351,17 @@
 </li>
 </ul>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>usage: check_opm.py \
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    [--plugin-type auto|skill|tts|stt|wake_word|vad|phal|pipeline|utterance_transformer|tts_transformer|g2p] \
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    [--plugin-type &lt;type&gt;] \
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    [--entry-point &lt;id&gt;] \
 </span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    [--output-json &lt;path&gt;] \
 </span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    [--validate-interface | --no-validate-interface] \
 </span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    [--test-import | --no-test-import] \
 </span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    [--perf-threshold-ms &lt;ms&gt;]
 </span></code></pre></div>
+<p><code>--plugin-type</code> is <code>auto</code> (the default) or a type name from <code>PLUGIN_TYPE_FINDERS</code> in the script, such as <code>tts</code>, <code>agents.chat</code> or <code>vc</code>. The import and interface checks read the entry points from <code>pyproject.toml</code> only.</p>
+<p>An import that takes longer than <code>--perf-threshold-ms</code> (default 500) is an error. An import that takes longer than half of that value is a warning.</p>
+<p>The status does not set the exit code. A detected plugin with the status <code>fail</code> still gives exit code 0. See <a href="https://github.com/OpenVoiceOS/gh-automations/issues/191">gh-automations#191</a>. For a plugin repository, the script exits 1 when <code>ovos-plugin-manager</code> is not installed.</p>
+<p><code>--entry-point</code> is a legacy option for skills. It applies when <code>pyproject.toml</code> declares that name as a skill entry point, or declares no plugin entry points. If OPM finds the skill, the script exits 0 at once and the report keeps the status <code>pass</code>. If OPM does not find a skill that <code>pyproject.toml</code> declares, the script exits 1. In the other cases, with an explicit <code>--plugin-type</code> and <code>--entry-point</code>, the script exits 1 when OPM finds no plugin of that type. With <code>--plugin-type auto</code>, the script exits 0 before it uses <code>--entry-point</code> if it finds no plugin entry point group in <code>pyproject.toml</code> or <code>setup.py</code>.</p>
 <h3 id="scriptscheck_skillpy"><code>scripts/check_skill.py</code><a class="headerlink" href="#scriptscheck_skillpy" title="Permanent link">&para;</a></h3>
 <p>Analyses a checked-out OVOS skill repository. Outputs a JSON report. Stdlib only.</p>
 <p><strong>Key functions:</strong></p>
@@ -2353,7 +2395,7 @@
 <p><code>run_checks(version_file, pr_labels_json, pr_title)</code></p>
 </li>
 </ul>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>usage: check_release.py --version-file version.py \
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>usage: check_release.py [--version-file version.py] \
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    [--pr-labels-json &quot;[]&quot;] \
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    [--pr-title &quot;&quot;] \
 </span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    [--output-json /tmp/release-report.json]
@@ -2366,7 +2408,7 @@
 <p><strong>Key logic:</strong></p>
 <ul>
 <li>
-<p><code>find_ovos_comments(repo, pr_number)</code>, paginates the PR comments API and returns the list of comments carrying the marker</p>
+<p><code>find_ovos_comments(repo, pr_number)</code>, reads the first page of the PR comments API (30 comments by default) and returns the comments that carry the marker. It reads no more pages. If the checks comment is not on the first page, the script creates a second comment.</p>
 </li>
 <li>
 <p><code>insert_or_replace_section(body, section_id, title, content)</code>, regex replace within <code>&lt;!-- section:X --&gt; … &lt;!-- /section:X --&gt;</code> delimiters</p>
@@ -2384,23 +2426,27 @@
 <h3 id="other-scripts">Other scripts<a class="headerlink" href="#other-scripts" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>scripts/aggregate_python_results.py</code>: combines the per-version results of the Python matrix jobs into one Markdown table for the PR comment.</li>
-<li><code>scripts/build_espeak_ng.sh</code>: builds espeak-ng from source at a pinned tag into a prefix, and prints the prefix. Usage: <code>build_espeak_ng.sh &lt;version&gt; &lt;prefix&gt;</code>.</li>
+<li><code>scripts/build_espeak_ng.sh</code>: builds espeak-ng from source at a pinned tag into a prefix, and prints the version of the built program. Usage: <code>build_espeak_ng.sh &lt;version&gt; &lt;prefix&gt;</code>.</li>
 <li><code>scripts/check_locale_build.py</code>: checks that the locale folders exist in the source tree, are in the package data, and are in the built package.</li>
-<li><code>scripts/check_release_channels.py</code>: compares a predicted version with the constraints files of the <code>ovos-releases</code> channels.</li>
-<li><code>scripts/check_repo_health.py</code>: checks required files, contributor status and breaking changes, and writes the JSON report that <code>repo-health.yml</code> posts.</li>
+<li><code>scripts/check_release_channels.py</code>: compares a predicted version with the constraints files of the <a href="https://github.com/OpenVoiceOS/ovos-releases">ovos-releases</a> <a href="../release-channels/">channels</a>.</li>
+<li><code>scripts/check_repo_health.py</code>: checks the required files and the version block markers, and writes the JSON report that <code>repo-health.yml</code> formats and posts. The greeting for first-time contributors is a separate step of <code>repo-health.yml</code>.</li>
 <li><code>scripts/check_test_path_coverage.py</code>: reports the test files that an explicit <code>test_path</code> allowlist of <code>build-tests.yml</code> leaves out.</li>
-<li><code>scripts/format_ovoscope_results.py</code>: formats an ovoscope pytest JSON report into the PR Checks section.</li>
+<li><code>scripts/check_docs_standard.py</code>: checks <code>README.md</code> and <code>docs/</code> against the OVOS docs standard. <code>docs-check.yml</code> runs it when <code>docs_standard</code> is <code>true</code>.</li>
+<li><code>scripts/check_wheel_licences.py</code>: checks the licence metadata of a built wheel against the licence files and the large data files that the wheel ships. <code>license-check.yml</code> runs it in the <code>wheel_licences</code> job.</li>
+<li><code>scripts/docs_only.py</code>: tells if a pull request changed only documentation. <code>changed-files.yml</code> runs it. <code>publish-alpha.yml</code> also runs it, and makes no alpha for a documentation-only merge.</li>
+<li><code>scripts/unreleased_prs.py</code>: lists the labels of the pull requests merged to a branch since its last alpha. <code>publish-alpha.yml</code> uses it for a manual run.</li>
+<li><code>scripts/format_ovoscope_results.py</code>: formats an <a href="../ovoscope-overview/">ovoscope</a> (<a href="https://github.com/OpenVoiceOS/ovoscope">repository</a>) pytest JSON report into the PR Checks section.</li>
 <li><code>scripts/format_tts_intel.py</code>: reads the TTS-intelligibility markers from a pytest JSON report and writes a per-voice WER/CER table.</li>
-<li><code>scripts/locale_gate.py</code>: runs the review-stage checks on a locale PR in one <code>ovos-skill-*</code> checkout, and exits non-zero when a check fails.</li>
+<li><code>scripts/locale_gate.py</code>: runs the review-stage checks on a locale PR in one <code>ovos-skill-*</code> checkout, and exits non-zero when a check fails. With <code>--base &lt;ref&gt;</code>, a finding does not fail the run in two cases. In the first case, it exists at the merge base of <code>HEAD</code> and <code>&lt;ref&gt;</code>. In the second case, it is about a file name that the locale is forced to mirror. Without <code>--base</code>, each finding fails the run.</li>
 <li><code>scripts/pip_audit_report.py</code>: turns a pip-audit JSON report into annotations, a job summary and the PR comment section.</li>
 <li><code>scripts/pip_audit_sarif.py</code>: converts a pip-audit JSON report into a SARIF 2.1.0 report.</li>
-<li><code>scripts/ste_lint.py</code>: the STE and slop linter of the <code>ste-writing</code> skill.</li>
+<li><code>scripts/ste_lint.py</code>: the STE and slop linter of the <code>ste-writing</code> skill. No reusable workflow runs it.</li>
 </ul>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/gh-automations">OpenVoiceOS/gh-automations</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../gh-automations-quality-workflows/">gh-automations Quality Workflows</a>
-<strong>Related:</strong> <a href="../gh-automations-overview/">gh-automations Overview</a> · <a href="../gh-automations-coverage-security/">Coverage and Security Workflows</a> · <a href="../gh-automations-lint-docs/">Lint and Docs Workflows</a> · <a href="../gh-automations-workflows/">Workflow Reference</a></p>
+<strong>Related:</strong> <a href="../gh-automations-overview/">gh-automations Overview</a> · <a href="../gh-automations-coverage-security/">Coverage and Security Workflows</a> · <a href="../gh-automations-lint-docs/">Lint and Docs Workflows</a> · <a href="../gh-automations-workflows/">Workflow Reference</a> · <a href="../gh-automations-pr-workflows/">PR Workflows</a> · <a href="../gh-automations-plugin-repo-checks/">Plugin, License, and Repo Checks</a></p>
 
 
 

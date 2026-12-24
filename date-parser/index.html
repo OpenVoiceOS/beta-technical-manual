@@ -1231,6 +1231,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#call-chronologia-directly" class="md-nav__link">
+    <span class="md-ellipsis">
+      Call chronologia directly
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#features" class="md-nav__link">
     <span class="md-ellipsis">
       Features
@@ -1606,6 +1615,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#call-chronologia-directly" class="md-nav__link">
+    <span class="md-ellipsis">
+      Call chronologia directly
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#features" class="md-nav__link">
     <span class="md-ellipsis">
       Features
@@ -1735,11 +1753,19 @@
 
 
 <h1 id="ovos-date-parser">ovos-date-parser<a class="headerlink" href="#ovos-date-parser" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The ovos-date-parser readers and nice_* writers, their install and language support, and the direct chronologia calls.
+source: OpenVoiceOS/ovos-date-parser:ovos_date_parser/__init__.py, OpenVoiceOS/ovos-date-parser:ovos_date_parser/common.py, OpenVoiceOS/ovos-date-parser:ovos_date_parser/duration.py, OpenVoiceOS/ovos-date-parser:ovos_date_parser/_delegate.py, TigreGotico/chronologia:chronologia/spoken.py, TigreGotico/chronologia:chronologia/extract/timespan.py, TigreGotico/chronologia:chronologia/extract/nseries.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: number-parser.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>This is a helper that translates between everyday date and time phrases and the precise dates a computer understands. It works both ways. It can read "next Friday at 3pm" and pin down the exact moment, and it can turn an exact time back into natural words like "three o'clock". It handles many languages, which lets the assistant understand and speak dates the way you do. See the <a href="../number-parser/">Number parser</a> for the same idea applied to numbers, or the <a href="../glossary/">Glossary</a> for terms.</p>
 </div>
-<p><code>ovos-date-parser</code> is a multilingual library for turning human date/time phrases into Python objects (<code>extract_datetime</code>, <code>extract_duration</code>) and for turning <code>datetime</code>/<code>timedelta</code> objects back into natural spoken or written text (<code>nice_time</code>, <code>nice_date</code>, <code>nice_duration</code>, ...).</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-date-parser"><code>ovos-date-parser</code></a> is a multilingual library for turning human date/time phrases into Python objects (<code>extract_datetime</code>, <code>extract_duration</code>) and for turning <code>datetime</code>/<code>timedelta</code> objects back into natural spoken or written text (<code>nice_time</code>, <code>nice_date</code>, <code>nice_duration</code>, ...).</p>
 <p><strong>What you get in 30 seconds:</strong></p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_date_parser</span> <span class="kn">import</span> <span class="n">extract_datetime</span><span class="p">,</span> <span class="n">nice_time</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span>
@@ -1749,8 +1775,37 @@
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">nice_time</span><span class="p">(</span><span class="n">datetime</span><span class="p">(</span><span class="mi">2024</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>   <span class="c1"># &quot;three o&#39;clock&quot;</span>
 </span></code></pre></div>
-<p>Every function takes an explicit <code>lang</code> (BCP-47 code). The readers <code>extract_datetime</code> and <code>extract_duration</code> go through the <code>chronologia</code> library for every language in the set <code>CHRONOLOGIA_LOCALES</code>. For a language outside that set, <code>extract_datetime</code> falls back to the <a href="https://dateparser.readthedocs.io/en/latest/">dateparser</a> library, and <code>extract_duration</code> returns <code>(None, text)</code>. The <code>nice_*</code> writers are in <code>ovos-date-parser</code>. For some languages and shapes, such as clock times in English, Kabyle and Portuguese, a writer gets its text from <code>chronologia.spoken</code> (<code>ovos_date_parser/_delegate.py</code>). For a language with no writer, the writers raise <code>NotImplementedError</code>, except <code>nice_day</code>, <code>nice_month</code> and <code>nice_weekday</code>, which return English.</p>
+<p>The readers and writers take a BCP-47 language code in <code>lang</code>. Pass it in every call, because <code>nice_relative_time</code> and <code>nice_span</code> default to <code>en-us</code>. The readers <code>extract_datetime</code> and <code>extract_duration</code> go through the <a href="https://github.com/TigreGotico/chronologia"><code>chronologia</code></a> library for every language in the set <code>CHRONOLOGIA_LOCALES</code>. For a language outside that set, <code>extract_datetime</code> falls back to the <a href="https://dateparser.readthedocs.io/en/latest/">dateparser</a> library, and <code>extract_duration</code> returns <code>(None, text)</code>. The <code>nice_*</code> writers are in <code>ovos-date-parser</code>. For some languages and shapes, such as clock times in English, Kabyle and Portuguese, a writer gets its text from <code>chronologia.spoken</code> (<code>ovos_date_parser/_delegate.py</code>). For a language with no writer, the writers raise <code>NotImplementedError</code>. The exceptions are <code>nice_day</code>, <code>nice_month</code> and <code>nice_weekday</code>, which return English, and <code>nice_duration</code> with <code>speech=False</code>, which returns digits.</p>
 <p><code>ovos-date-parser</code> also re-exports <code>extract_timespan</code> and <code>explain</code> from <code>chronologia</code>, the reckoning core (astronomical dates, calendars, eras, cycles).</p>
+<h2 id="call-chronologia-directly">Call chronologia directly<a class="headerlink" href="#call-chronologia-directly" title="Permanent link">&para;</a></h2>
+<p>For your own code, call <code>chronologia</code> directly. It is the library that reads dates and durations for <code>ovos-date-parser</code>, and it also writes them.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>chronologia
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The example imports <code>chronologia.spoken</code>, which the stable release of <code>chronologia</code> does not have. The prerelease needs Python 3.11 or newer.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span> <span class="nn">chronologia</span> <span class="kn">import</span> <span class="n">extract_timespan</span><span class="p">,</span> <span class="n">extract_duration</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kn">from</span> <span class="nn">chronologia.spoken</span> <span class="kn">import</span> <span class="n">spoken_time</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">found</span> <span class="o">=</span> <span class="n">extract_timespan</span><span class="p">(</span><span class="s2">&quot;meet me next friday at 3pm&quot;</span><span class="p">,</span> <span class="s2">&quot;en&quot;</span><span class="p">,</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2024</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="k">if</span> <span class="n">found</span><span class="p">:</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">found</span><span class="o">.</span><span class="n">span</span><span class="o">.</span><span class="n">start_datetime</span><span class="p">,</span> <span class="n">found</span><span class="o">.</span><span class="n">remainder</span><span class="p">)</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="n">found</span> <span class="o">=</span> <span class="n">extract_duration</span><span class="p">(</span><span class="s2">&quot;set a timer for 5 minutes&quot;</span><span class="p">,</span> <span class="s2">&quot;en&quot;</span><span class="p">)</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="k">if</span> <span class="n">found</span><span class="p">:</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">found</span><span class="o">.</span><span class="n">duration</span><span class="p">,</span> <span class="n">found</span><span class="o">.</span><span class="n">remainder</span><span class="p">)</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="nb">print</span><span class="p">(</span><span class="n">spoken_time</span><span class="p">(</span><span class="s2">&quot;en&quot;</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">clock</span><span class="o">=</span><span class="s2">&quot;12h&quot;</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="s2">&quot;phrase&quot;</span><span class="p">))</span>
+</span></code></pre></div>
+<ul>
+<li><code>extract_timespan</code> and <code>extract_duration</code> return <code>None</code> when they find nothing.</li>
+<li><code>extract_timespan</code> returns a span of time, not one instant. The span has a time zone only when the phrase names one, such as "3pm UTC". The time zone of the anchor is dropped.</li>
+<li><code>extract_timespan</code> raises <code>NotImplementedError</code> for a language with no locale data.</li>
+<li><code>extract_duration</code> needs an <code>anchor</code> date to count months and years. Without one, it returns <code>None</code> for them.</li>
+<li><code>chronologia.spoken</code> also has <code>spoken_date</code>, <code>spoken_year</code> and <code>spoken_duration</code>. A language with no writer raises <code>UnsupportedForm</code>.</li>
+</ul>
 <h2 id="features">Features<a class="headerlink" href="#features" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
@@ -1763,7 +1818,7 @@
 <p><strong>Friendly Time Formatting</strong>: format time for human-friendly output, supporting both 12-hour and 24-hour formats.</p>
 </li>
 <li>
-<p><strong>Relative Time Descriptions</strong>: generate relative descriptions (for example, "tomorrow," "in three days") for given dates.</p>
+<p><strong>Relative Time Descriptions</strong>: say how far ahead a date is, as a count and a unit (for example, "twenty four hours" or "three days").</p>
 </li>
 <li>
 <p><strong>Multilingual Support</strong>: extraction and formatting methods for multiple languages, such as Portuguese, Spanish,
@@ -1774,19 +1829,23 @@
 </li>
 </ul>
 <h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-date-parser
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-date-parser
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the prerelease, which needs Python 3.11 or newer. The stable release has no <code>chronologia</code> readers, no <code>CHRONOLOGIA_LOCALES</code>, no <code>extract_datetime_spans</code> and no <code>extract_duration_spans</code>.</p>
+</div>
 <h3 id="languages-supported">Languages Supported<a class="headerlink" href="#languages-supported" title="Permanent link">&para;</a></h3>
 <p><code>ovos-date-parser</code> supports a wide array of languages, each with its own set of methods for handling natural language
-time expressions.</p>
+time expressions. See the <a href="../lang-support-tables/">Language Support Tables</a> for single languages and <a href="../lang-support/">Language Support</a> to add one. See <a href="../lang-customization/#customizing-number-date-and-language-name-parsers">Customizing Language Resources</a> to change what a parser does.</p>
 <p><strong>Parse</strong></p>
 <p><code>extract_datetime</code> and <code>extract_duration</code> read every language in <code>CHRONOLOGIA_LOCALES</code> through <code>chronologia</code>. This command prints the set:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from ovos_date_parser import CHRONOLOGIA_LOCALES; print(&#39; &#39;.join(sorted(CHRONOLOGIA_LOCALES)))&quot;</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from ovos_date_parser import CHRONOLOGIA_LOCALES; print(&#39; &#39;.join(sorted(CHRONOLOGIA_LOCALES)))&quot;</span>
 </span></code></pre></div>
-<p>For a language outside the set, <code>extract_datetime</code> uses <a href="https://dateparser.readthedocs.io/en/latest/">dateparser</a>, and <code>extract_duration</code> returns <code>(None, text)</code>.</p>
+<p>A reader first replaces the language of the tag with the closest locale of the set: <code>no</code> reads as <code>nb</code> and <code>deu</code> as <code>de</code>. For a language outside the set, <code>extract_datetime</code> uses <a href="https://dateparser.readthedocs.io/en/latest/">dateparser</a>, and <code>extract_duration</code> returns <code>(None, text)</code>.</p>
 <p><strong>Format</strong></p>
 <p>The <code>nice_*</code> writers support 40 languages. This command prints the set:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from ovos_date_parser.common import _WRITER_LANGS; print(&#39; &#39;.join(sorted(_WRITER_LANGS)))&quot;</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from ovos_date_parser.common import _WRITER_LANGS; print(&#39; &#39;.join(sorted(_WRITER_LANGS)))&quot;</span>
 </span></code></pre></div>
 <p>A tag goes to the closest writer language, so <code>pt-BR</code> uses the <code>pt</code> writer and <code>no</code> uses the <code>nb</code> writer. Most writers supply every <code>nice_*</code> function and <code>get_date_strings</code>. These languages are the exceptions:</p>
 <table>
@@ -1798,127 +1857,134 @@ time expressions.</p>
 </thead>
 <tbody>
 <tr>
-<td>hi-IN, bn-IN, mwr</td>
-<td>No writer. Every <code>nice_*</code> function except <code>nice_day</code>, <code>nice_month</code> and <code>nice_weekday</code> raises <code>NotImplementedError</code>.</td>
+<td>A tag with no close writer language, such as <code>bn-IN</code>, <code>fil</code>, <code>hi-IN</code> or <code>mwr</code></td>
+<td>No writer. Every <code>nice_*</code> function raises <code>NotImplementedError</code>, except <code>nice_day</code>, <code>nice_month</code>, <code>nice_weekday</code> and <code>nice_duration</code> with <code>speech=False</code>.</td>
 </tr>
 <tr>
 <td>an, fy</td>
-<td><code>nice_duration</code> and <code>nice_relative_time</code> raise <code>NotImplementedError</code>.</td>
+<td><code>nice_duration</code> with <code>speech=True</code> and <code>nice_relative_time</code> raise <code>NotImplementedError</code>. <code>nice_duration</code> with <code>speech=False</code> returns the digit form.</td>
 </tr>
 <tr>
 <td>id, ms</td>
-<td><code>nice_date</code>, <code>nice_date_time</code> and <code>nice_year</code> raise <code>NotImplementedError</code>.</td>
+<td><code>nice_date</code>, <code>nice_date_time</code>, <code>nice_year</code> and <code>nice_span</code> raise <code>NotImplementedError</code>. <code>nice_day</code>, <code>nice_month</code> and <code>nice_weekday</code> return English names.</td>
 </tr>
 </tbody>
 </table>
+<p>The missing <code>an</code>, <code>fy</code>, <code>id</code> and <code>ms</code> writers are tracked in <a href="https://github.com/OpenVoiceOS/ovos-date-parser/issues/702">issue #702</a>.</p>
 <p><code>nice_relative_time</code> has one shared implementation. A language whose <code>date_words.json</code> has <code>relative_units</code> (only <code>eu</code>) uses one noun for every count.</p>
 <h3 id="if-your-language-is-not-listed">If your language is not listed<a class="headerlink" href="#if-your-language-is-not-listed" title="Permanent link">&para;</a></h3>
 <p><code>extract_datetime</code> falls back to the <a href="https://dateparser.readthedocs.io/en/latest/">dateparser</a>
 library for a language outside <code>CHRONOLOGIA_LOCALES</code>, so it still returns a result rather
 than raising. <code>extract_duration</code> returns <code>(None, text)</code> for such a language. The <code>nice_*</code> formatters (<code>nice_time</code>, <code>nice_date</code>, <code>nice_relative_time</code>, ...) raise
-<code>NotImplementedError</code> for a language with no implementation.</p>
+<code>NotImplementedError</code> for a language with no writer, with the exceptions in the table above.</p>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h2>
 <h3 id="date-and-time-extraction">Date and Time Extraction<a class="headerlink" href="#date-and-time-extraction" title="Permanent link">&para;</a></h3>
 <p>Extract specific dates and times from a phrase. This function identifies date-related terms in natural language and
 returns both the datetime object and any remaining text.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_date_parser</span> <span class="kn">import</span> <span class="n">extract_datetime</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="kn">from</span> <span class="nn">zoneinfo</span> <span class="kn">import</span> <span class="n">ZoneInfo</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">anchor</span> <span class="o">=</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2024</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">ZoneInfo</span><span class="p">(</span><span class="s2">&quot;UTC&quot;</span><span class="p">))</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">result</span> <span class="o">=</span> <span class="n">extract_datetime</span><span class="p">(</span><span class="s2">&quot;Meet me next Friday at 3pm&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">,</span> <span class="n">anchorDate</span><span class="o">=</span><span class="n">anchor</span><span class="p">)</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="c1"># [datetime.datetime(2024, 1, 5, 15, 0, tzinfo=zoneinfo.ZoneInfo(key=&#39;UTC&#39;)), &#39;Meet me&#39;]</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_date_parser</span> <span class="kn">import</span> <span class="n">extract_datetime</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kn">from</span> <span class="nn">zoneinfo</span> <span class="kn">import</span> <span class="n">ZoneInfo</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">anchor</span> <span class="o">=</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2024</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">ZoneInfo</span><span class="p">(</span><span class="s2">&quot;UTC&quot;</span><span class="p">))</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">result</span> <span class="o">=</span> <span class="n">extract_datetime</span><span class="p">(</span><span class="s2">&quot;Meet me next Friday at 3pm&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">,</span> <span class="n">anchorDate</span><span class="o">=</span><span class="n">anchor</span><span class="p">)</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="c1"># [datetime.datetime(2024, 1, 5, 15, 0, tzinfo=zoneinfo.ZoneInfo(key=&#39;UTC&#39;)), &#39;Meet me&#39;]</span>
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>For a language in <code>CHRONOLOGIA_LOCALES</code>, <code>extract_datetime</code> returns a 2-item <code>list</code>, <code>[datetime, leftover_text]</code>. The dateparser fallback returns a 2-item <code>tuple</code>. Both unpack the same way. The leftover text keeps the case that the user typed. When no date is found, the return value is <code>None</code>.</p>
+<p><code>extract_datetime</code> returns a 2-item <code>list</code> or <code>tuple</code>, <code>(datetime, leftover_text)</code>. Both unpack the same way. The leftover text keeps the case that the user typed. When no date is found, the return value is <code>None</code>.</p>
 </div>
+<p><code>anchorDate</code> is the instant that relative phrases start from. The default is the current time in the configured time zone. The <code>default_time</code> argument (a <code>datetime.time</code>) gives the time of day for a phrase that names a date and no time. The dateparser reading does not use <code>default_time</code>.</p>
 <h3 id="duration-extraction">Duration Extraction<a class="headerlink" href="#duration-extraction" title="Permanent link">&para;</a></h3>
 <p>Identify duration phrases in text and convert them into a <code>timedelta</code> object. This can parse common human-friendly
 duration expressions like "30 minutes" or "two and a half hours."</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_date_parser</span> <span class="kn">import</span> <span class="n">extract_duration</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">duration</span><span class="p">,</span> <span class="n">remainder</span> <span class="o">=</span> <span class="n">extract_duration</span><span class="p">(</span><span class="s2">&quot;It will take about 2 hours and 30 minutes&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">duration</span><span class="p">))</span>  <span class="c1"># datetime.timedelta(seconds=9000)</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">remainder</span><span class="p">)</span>       <span class="c1"># It will take about</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_date_parser</span> <span class="kn">import</span> <span class="n">extract_duration</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">duration</span><span class="p">,</span> <span class="n">remainder</span> <span class="o">=</span> <span class="n">extract_duration</span><span class="p">(</span><span class="s2">&quot;It will take about 2 hours and 30 minutes&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">duration</span><span class="p">))</span>  <span class="c1"># datetime.timedelta(seconds=9000)</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">remainder</span><span class="p">)</span>       <span class="c1"># It will take about</span>
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The remainder keeps whatever surrounds the extracted duration phrase verbatim. A
-connective word ("and" in English, "y" in Spanish) or comma left stranded between two
-separately-consumed number groups can end up in the remainder too. Clean up the
-remainder yourself before you display or re-parse it.</p>
+<p>The remainder keeps the other words as the user typed them. Punctuation next to the
+duration phrase, or at the start or end of the text, is dropped. If you set
+<code>replace_token</code>, the other words keep their punctuation. A connective word ("and" in
+English, "y" in Spanish) can stay in the remainder. Clean up the remainder yourself
+before you display or re-parse it.</p>
 </div>
 <p><code>extract_duration</code> also accepts two keyword-only arguments:</p>
 <ul>
 <li><strong><code>resolution</code></strong> (<code>DurationResolution</code>, default <code>TIMEDELTA</code>): controls the return type. <code>TIMEDELTA</code> returns a <code>timedelta</code>. <code>RELATIVEDELTA</code> returns a <code>dateutil.relativedelta</code>. A length of a day or more is held in days, and a shorter length in its own unit ("two hours" gives <code>relativedelta(hours=+2)</code>). A month or a year counts as the days it has from the day of the call. A single-unit total such as <code>TOTAL_SECONDS</code>/<code>TOTAL_MINUTES</code> is returned as a <code>float</code>.</li>
 <li><strong><code>replace_token</code></strong> (<code>str</code>, default <code>""</code>): the string each consumed duration phrase is replaced with in the remainder, marking where it was found instead of stripping it out.</li>
 </ul>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_date_parser</span> <span class="kn">import</span> <span class="n">extract_duration</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span> <span class="nn">ovos_date_parser.duration</span> <span class="kn">import</span> <span class="n">DurationResolution</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">extract_duration</span><span class="p">(</span><span class="s2">&quot;wait two weeks&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">,</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>                 <span class="n">resolution</span><span class="o">=</span><span class="n">DurationResolution</span><span class="o">.</span><span class="n">RELATIVEDELTA</span><span class="p">)</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="c1"># (relativedelta(days=+14), &#39;wait&#39;)</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">extract_duration</span><span class="p">(</span><span class="s2">&quot;wait two weeks&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">,</span> <span class="n">replace_token</span><span class="o">=</span><span class="s2">&quot;&lt;d&gt;&quot;</span><span class="p">)</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="c1"># (datetime.timedelta(days=14), &#39;wait &lt;d&gt;&#39;)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span> <span class="nn">ovos_date_parser</span> <span class="kn">import</span> <span class="n">extract_duration</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span> <span class="nn">ovos_date_parser.duration</span> <span class="kn">import</span> <span class="n">DurationResolution</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">extract_duration</span><span class="p">(</span><span class="s2">&quot;wait two weeks&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">,</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>                 <span class="n">resolution</span><span class="o">=</span><span class="n">DurationResolution</span><span class="o">.</span><span class="n">RELATIVEDELTA</span><span class="p">)</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="c1"># (relativedelta(days=+14), &#39;wait&#39;)</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="n">extract_duration</span><span class="p">(</span><span class="s2">&quot;wait two weeks&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">,</span> <span class="n">replace_token</span><span class="o">=</span><span class="s2">&quot;&lt;d&gt;&quot;</span><span class="p">)</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="c1"># (datetime.timedelta(days=14), &#39;wait &lt;d&gt;&#39;)</span>
 </span></code></pre></div>
 <h3 id="find-every-expression-with-its-offsets">Find every expression with its offsets<a class="headerlink" href="#find-every-expression-with-its-offsets" title="Permanent link">&para;</a></h3>
 <p><code>extract_datetime_spans</code> and <code>extract_duration_spans</code> return a list of <code>DateTimeSpan</code> or <code>DurationSpan</code> objects. Each object has <code>start</code>, <code>end</code>, <code>surface</code> and <code>value</code>. An expression with framing words also comes back as its core.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span> <span class="nn">zoneinfo</span> <span class="kn">import</span> <span class="n">ZoneInfo</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span> <span class="nn">ovos_date_parser</span> <span class="kn">import</span> <span class="n">extract_datetime_spans</span><span class="p">,</span> <span class="n">extract_duration_spans</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">anchor</span> <span class="o">=</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2024</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">ZoneInfo</span><span class="p">(</span><span class="s2">&quot;UTC&quot;</span><span class="p">))</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">extract_duration_spans</span><span class="p">(</span><span class="s2">&quot;wait two hours and thirty minutes&quot;</span><span class="p">,</span> <span class="s2">&quot;en&quot;</span><span class="p">)</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># [DurationSpan(start=5, end=33, surface=&#39;two hours and thirty minutes&#39;, value=datetime.timedelta(seconds=9000))]</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="n">extract_datetime_spans</span><span class="p">(</span><span class="s2">&quot;next friday at 5 pm&quot;</span><span class="p">,</span> <span class="s2">&quot;en&quot;</span><span class="p">,</span> <span class="n">anchor_date</span><span class="o">=</span><span class="n">anchor</span><span class="p">)</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="c1"># [DateTimeSpan(start=0, end=19, surface=&#39;next friday at 5 pm&#39;, value=datetime.datetime(2024, 1, 5, 17, 0, tzinfo=zoneinfo.ZoneInfo(key=&#39;UTC&#39;))),</span>
-</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="c1">#  DateTimeSpan(start=5, end=19, surface=&#39;friday at 5 pm&#39;, value=datetime.datetime(2024, 1, 5, 17, 0, tzinfo=zoneinfo.ZoneInfo(key=&#39;UTC&#39;)))]</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">from</span> <span class="nn">zoneinfo</span> <span class="kn">import</span> <span class="n">ZoneInfo</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="kn">from</span> <span class="nn">ovos_date_parser</span> <span class="kn">import</span> <span class="n">extract_datetime_spans</span><span class="p">,</span> <span class="n">extract_duration_spans</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">anchor</span> <span class="o">=</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2024</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">ZoneInfo</span><span class="p">(</span><span class="s2">&quot;UTC&quot;</span><span class="p">))</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">extract_duration_spans</span><span class="p">(</span><span class="s2">&quot;wait two hours and thirty minutes&quot;</span><span class="p">,</span> <span class="s2">&quot;en&quot;</span><span class="p">)</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="c1"># [DurationSpan(start=5, end=33, surface=&#39;two hours and thirty minutes&#39;, value=datetime.timedelta(seconds=9000))]</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="n">extract_datetime_spans</span><span class="p">(</span><span class="s2">&quot;next friday at 5 pm&quot;</span><span class="p">,</span> <span class="s2">&quot;en&quot;</span><span class="p">,</span> <span class="n">anchor_date</span><span class="o">=</span><span class="n">anchor</span><span class="p">)</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="c1"># [DateTimeSpan(start=0, end=19, surface=&#39;next friday at 5 pm&#39;, value=datetime.datetime(2024, 1, 5, 17, 0, tzinfo=zoneinfo.ZoneInfo(key=&#39;UTC&#39;))),</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="c1">#  DateTimeSpan(start=5, end=19, surface=&#39;friday at 5 pm&#39;, value=datetime.datetime(2024, 1, 5, 17, 0, tzinfo=zoneinfo.ZoneInfo(key=&#39;UTC&#39;)))]</span>
 </span></code></pre></div>
 <h3 id="formatting-time">Formatting Time<a class="headerlink" href="#formatting-time" title="Permanent link">&para;</a></h3>
 <p>Generate a natural-sounding time format suitable for voice or display in different languages, allowing customization for
 speech or written text.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span> <span class="nn">ovos_date_parser</span> <span class="kn">import</span> <span class="n">nice_time</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">dt</span> <span class="o">=</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2024</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">formatted_time</span> <span class="o">=</span> <span class="n">nice_time</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">,</span> <span class="n">speech</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">use_24hour</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">formatted_time</span><span class="p">)</span>  <span class="c1"># &quot;three o&#39;clock&quot;</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span> <span class="nn">ovos_date_parser</span> <span class="kn">import</span> <span class="n">nice_time</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">dt</span> <span class="o">=</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2024</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="n">formatted_time</span> <span class="o">=</span> <span class="n">nice_time</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">,</span> <span class="n">speech</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">use_24hour</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">formatted_time</span><span class="p">)</span>  <span class="c1"># &quot;three o&#39;clock&quot;</span>
 </span></code></pre></div>
 <h3 id="relative-time-descriptions">Relative Time Descriptions<a class="headerlink" href="#relative-time-descriptions" title="Permanent link">&para;</a></h3>
-<p>Create relative phrases for describing dates and times in relation to the current moment or a reference datetime.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">ovos_date_parser</span> <span class="kn">import</span> <span class="n">nice_relative_time</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">anchor</span> <span class="o">=</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2024</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">relative_time</span> <span class="o">=</span> <span class="n">nice_relative_time</span><span class="p">(</span><span class="n">anchor</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">anchor</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">relative_time</span><span class="p">)</span>  <span class="c1"># &quot;twenty four hours&quot;</span>
+<p>Create relative phrases for describing dates and times in relation to the current moment or a reference datetime.
+When you omit <code>relative_to</code>, the reference is the current time in the configured time zone. <code>when</code> must then have a time zone too, or Python raises <code>TypeError</code>.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span> <span class="nn">ovos_date_parser</span> <span class="kn">import</span> <span class="n">nice_relative_time</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">anchor</span> <span class="o">=</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2024</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="n">relative_time</span> <span class="o">=</span> <span class="n">nice_relative_time</span><span class="p">(</span><span class="n">anchor</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">anchor</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">relative_time</span><span class="p">)</span>  <span class="c1"># &quot;twenty four hours&quot;</span>
 </span></code></pre></div>
 <blockquote>
 <p>The generic implementation speaks the rounded difference as words, such as <code>"two hours"</code>, <code>"twenty four hours"</code>, or <code>"seven days"</code>, using <code>pronounce_number</code> internally (it does not produce words like "tomorrow"). All languages use this implementation. Basque (<code>eu</code>) differs only through the <code>relative_units</code> data of its <code>date_words.json</code>.</p>
 </blockquote>
+<p>The function describes a future instant. A past instant, or a difference of less than one second, gives the word for the present moment, "<code>now</code>" in English. Some languages, German and Spanish among them, raise <code>KeyError</code> for this case (<a href="https://github.com/OpenVoiceOS/ovos-date-parser/issues/684">issue #684</a>).</p>
 <h3 id="format-a-date-for-speech">Format a date for speech<a class="headerlink" href="#format-a-date-for-speech" title="Permanent link">&para;</a></h3>
 <p>Beyond <code>nice_time</code> and <code>nice_relative_time</code>, the library exports a family of
 formatters that turn a <code>datetime</code> into speakable text:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">def</span> <span class="nf">nice_date</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">include_weekday</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span> <span class="o">...</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="k">def</span> <span class="nf">nice_date_time</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">use_24hour</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">...</span><span class="p">):</span> <span class="o">...</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="k">def</span> <span class="nf">nice_day</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="n">date_format</span><span class="o">=</span><span class="s1">&#39;DMY&#39;</span><span class="p">,</span> <span class="n">include_month</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span> <span class="o">...</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="k">def</span> <span class="nf">nice_weekday</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="p">):</span> <span class="o">...</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="k">def</span> <span class="nf">nice_month</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="n">date_format</span><span class="o">=</span><span class="s1">&#39;MDY&#39;</span><span class="p">):</span> <span class="o">...</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="k">def</span> <span class="nf">nice_year</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="n">bc</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ad</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span> <span class="o">...</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="k">def</span> <span class="nf">nice_duration</span><span class="p">(</span><span class="n">duration</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="o">...</span><span class="p">):</span> <span class="o">...</span>
-</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="k">def</span> <span class="nf">get_date_strings</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="n">date_format</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">time_format</span><span class="o">=</span><span class="s2">&quot;full&quot;</span><span class="p">):</span> <span class="o">...</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">def</span> <span class="nf">nice_date</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">include_weekday</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span> <span class="o">...</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="k">def</span> <span class="nf">nice_date_time</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">use_24hour</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">...</span><span class="p">):</span> <span class="o">...</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="k">def</span> <span class="nf">nice_day</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="n">date_format</span><span class="o">=</span><span class="s1">&#39;DMY&#39;</span><span class="p">,</span> <span class="n">include_month</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span> <span class="o">...</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="k">def</span> <span class="nf">nice_weekday</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="p">):</span> <span class="o">...</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="k">def</span> <span class="nf">nice_month</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="n">date_format</span><span class="o">=</span><span class="s1">&#39;MDY&#39;</span><span class="p">):</span> <span class="o">...</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="k">def</span> <span class="nf">nice_year</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="n">bc</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ad</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span> <span class="o">...</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="k">def</span> <span class="nf">nice_duration</span><span class="p">(</span><span class="n">duration</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="o">...</span><span class="p">):</span> <span class="o">...</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="k">def</span> <span class="nf">get_date_strings</span><span class="p">(</span><span class="n">dt</span><span class="p">,</span> <span class="n">lang</span><span class="p">,</span> <span class="n">date_format</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">time_format</span><span class="o">=</span><span class="s2">&quot;full&quot;</span><span class="p">):</span> <span class="o">...</span>
 </span></code></pre></div>
 <p><code>nice_date</code> speaks a full date (relative to <code>now</code> when given, e.g. "tomorrow");
 <code>nice_date_time</code> appends the spoken time; <code>nice_duration</code> speaks a
 <code>timedelta</code>/seconds value; <code>get_date_strings</code> returns a dict of display strings
 (for GUIs) rather than speakable prose. The <strong>Format</strong> section above gives the
 languages that each function supports.</p>
+<p><code>nice_span</code> labels a <code>DateSpan</code> at the width that it has, such as a day, a month or a year. Outside English it raises <code>NotImplementedError</code> for a decade, a century, a millennium or an era. The one exception is that Arabic and Hebrew name the decades from the 1920s to the 1990s.</p>
+<p>The library also reads holidays and eras, and computes week, month and season ranges. See the <a href="https://github.com/OpenVoiceOS/ovos-date-parser/blob/dev/docs/api.md">API reference</a> and the <a href="https://github.com/OpenVoiceOS/ovos-date-parser/blob/dev/docs/helpers.md">calendar helpers</a>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../color-parser/">Colors</a>
 <strong>Related:</strong> <a href="../number-parser/">Numbers</a> · <a href="../lang-parser/">Language Names</a> · <a href="../quebra-frases/">Quebra Frases</a></p>

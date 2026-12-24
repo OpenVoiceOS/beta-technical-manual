@@ -1567,7 +1567,7 @@
 <h1 id="troubleshooting-media-and-playback">Troubleshooting Media and Playback<a class="headerlink" href="#troubleshooting-media-and-playback" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: media search, stream start and audio output faults
-source: OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-ocp-audio-plugin:ovos_plugin_common_play/ocp/player.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+source: OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/media_provider.py, OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-media:ovos_media/player/events.py, OpenVoiceOS/ovos-media:ovos_media/media_backends/base.py, OpenVoiceOS/ovos-audio:ovos_audio/audio.py, OpenVoiceOS/ovos-ocp-audio-plugin:ovos_plugin_common_play/ocp/player.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: troubleshooting.md
@@ -1581,44 +1581,99 @@ empty search results, stream extraction failures, and audio-sink problems. For h
 mic/speaker checks, see <a href="../troubleshooting/#prove-the-microphone-and-speaker-work">Troubleshooting → Prove the microphone and speaker
 work</a> instead.</p>
 </div>
-<p><strong>Log:</strong> <code>audio.log</code> (service <code>ovos-audio</code>, or <code>ovos-media</code> if enabled). <strong>Bus filter:</strong>
-<code>ovos.common_play.query</code> / <code>ovos.common_play.query.response</code>, <code>ovos.common_play.status</code></p>
+<p><strong>Log:</strong> <code>skills.log</code> (the search, in <code>ovos-core</code>), then <code>audio.log</code> (playback, in <code>ovos-audio</code>)
+or <code>media.log</code> (playback, in <code>ovos-media</code> if enabled). <strong>Bus filter:</strong>
+<code>ovos.common_play.search.*</code>, <code>ovos.common_play.query</code> / <code>ovos.common_play.query.response</code>,
+<code>ovos.common_play.status</code></p>
 <p>This stage only applies to media requests ("play some jazz", "next song"), not plain spoken
 answers. It starts once <a href="../troubleshooting/#stage-4-which-pipeline-stage-matched-or-didnt">Stage 4</a>
 has already matched the utterance to the <a href="../ocp-pipeline/">OCP pipeline</a>
 (<code>ovos-ocp-pipeline-plugin-high</code> / <code>-medium</code> / <code>-low</code>). If OCP never claims the utterance at all,
 that is a Stage 4 problem, not a Stage 7 one: check the pipeline miss log described there first.</p>
+<p>OCP takes a control command ("next song", "pause", "resume") only when its player is active
+(playing or paused). Otherwise the utterance goes to the next pipeline stage. <code>skills.log</code> then
+shows a line that starts with <code>Ignoring OCP</code>, for example
+<code>Ignoring OCP intent match next, OCP Virtual Player is not active</code>.</p>
 <hr />
 <h2 id="a-search-found-nothing">(a) Search found nothing<a class="headerlink" href="#a-search-found-nothing" title="Permanent link">&para;</a></h2>
-<p>Once OCP classifies the utterance as a playback request, it emits <code>ovos.common_play.query</code> and
-collects <code>ovos.common_play.query.response</code> results from every installed <a href="../ocp-skills/">OCP-enabled media
-skill</a>. If no skill answers, or every answer is empty, OVOS reports it found
-nothing to play.</p>
+<p>Once OCP classifies the utterance as a playback request, it searches the installed media sources.
+It emits <code>ovos.common_play.query</code> to the <a href="../ocp-skills/">OCP-enabled media skills</a> and collects
+their <code>ovos.common_play.query.response</code> results. If no source gives a usable result, OVOS says
+that it does not know how to play the request. If no media source is installed, OVOS says that it
+has no media skills.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><a href="../ovos-media/#mediaprovider-plugins-replace-ocp-skills">MediaProvider plugins</a>
+(<code>opm.media.provider</code>) replace OCP search skills. The
+<a href="../ocp-pipeline/#mediaprovider-plugins">OCP pipeline</a> runs them in its own process and merges
+their results with the results of OCP skills. A stable install searches OCP skills only.</p>
+<p>Providers need a prerelease of
+<a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin"><code>ovos-ocp-pipeline-plugin</code></a>. Install
+a provider for the catalog that you want, for example
+<a href="https://github.com/OpenVoiceOS/ovos-media-provider-youtube-music"><code>ovos-media-provider-youtube-music</code></a>
+or <a href="https://github.com/OpenVoiceOS/ovos-media-provider-local"><code>ovos-media-provider-local</code></a>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-ocp-pipeline-plugin<span class="w"> </span>ovos-media-provider-youtube-music
+</span></code></pre></div>
+<p>Checks for providers:</p>
+<ul>
+<li>Is a provider loaded? <code>skills.log</code> shows <code>Loaded N MediaProvider plugins</code> when the pipeline
+  starts.</li>
+<li>Is a provider disabled? <code>media_providers.&lt;name&gt;.enabled: false</code> turns one provider off.
+  <code>&lt;name&gt;</code> is the entry-point name of the provider, for example <code>local</code>.
+  <code>intents.ovos-ocp-pipeline-plugin.media_providers.enabled: false</code> turns all providers off.</li>
+<li>Are the provider settings read? A <code>media_providers</code> block in
+  <code>intents.ovos-ocp-pipeline-plugin</code> replaces the top-level <code>media_providers</code> block of
+  <code>mycroft.conf</code>.</li>
+<li>Did a provider fail? Search <code>skills.log</code> for <code>MediaProvider '&lt;name&gt;' search failed</code> or
+  <code>MediaProvider search timed out</code>.</li>
+<li>What did the providers return? OCP sends <code>ovos.common_play.query</code> only to OCP skills. With
+  providers only, you see no query on the bus. At <code>DEBUG</code> level, <code>skills.log</code> shows
+  <code>MediaProviders returned N results</code>.</li>
+</ul>
+</div>
 <p>Checks:</p>
 <ul>
-<li>Is an OCP-enabled media skill actually installed and loaded? Skills act purely as catalogs
-  here, so with none installed there is nothing to search. See <a href="../ocp-skills/">Media Skills
-  (OCP)</a>.</li>
-<li>Watch the query round-trip live in <a href="../troubleshooting-bus/"><code>ovos-busmon</code></a>:
-  filter by <code>ovos.common_play.query*</code> to confirm the query went out and see which skills (if any)
-  answered, and with what results.</li>
-<li>Reproduce it without speaking: <code>ovos-say-to "play some jazz"</code> (see <a href="../troubleshooting/#stage-3-did-stt-produce-text">Troubleshooting Stage
-  3</a>), then check <code>skills.log</code> for the matching
-  skill's search handler.</li>
+<li>Is a media source installed and loaded? A source is a catalog: with none installed, there is
+  nothing to search. See <a href="../ocp-skills/">Media Skills (OCP)</a>.</li>
+<li>Watch the search live in <a href="../troubleshooting-bus/"><code>ovos-busmon</code></a>. Filter by
+  <code>ovos.common_play.search.*</code> to confirm that the search started and ended. Filter by
+  <code>ovos.common_play.query*</code> to see which skills answered, and with what results.</li>
+<li>Did OCP drop the results? Set the log level to <code>DEBUG</code> (see
+  <a href="../troubleshooting/#turning-up-log-detail">Turning up log detail</a>) and search <code>skills.log</code> for
+  <code>filtered</code>. OCP drops these results:<ul>
+<li>a result with a confidence below <code>min_score</code> (shipped value 40)</li>
+<li>a result of a different media type (<code>filter_media</code>)</li>
+<li>a result with a URI that names a stream extractor that is not installed (<code>filter_SEI</code>)</li>
+<li>a result that is not audio, when no OCP player answers</li>
 </ul>
+</li>
+<li>Is the source blacklisted? OCP skips a result from a source that is in the <code>blacklisted_skills</code>
+  list of the session.</li>
+<li>Reproduce it without speech: <code>ovos-say-to "play some jazz"</code> (see
+  <a href="../troubleshooting/#stage-3-did-stt-produce-text">Troubleshooting Stage 3</a>), then check
+  <code>skills.log</code>.</li>
+</ul>
+<p>The filter keys are in <code>intents.ovos-ocp-pipeline-plugin</code>. See
+<a href="../ocp-pipeline/#search-and-result-filtering">OCP Pipeline: search and result filtering</a>.</p>
 <hr />
 <h2 id="b-a-result-was-found-but-the-stream-never-starts">(b) A result was found but the stream never starts<a class="headerlink" href="#b-a-result-was-found-but-the-stream-never-starts" title="Permanent link">&para;</a></h2>
-<p>A search result is only a candidate URI. Before OCP can play it, a <a href="../ocp-plugins/">stream
-extractor</a> has to resolve that URI to the real, directly-playable stream (this is
-what the <code>ovos-ocp-*-plugin</code> packages, e.g. <code>ovos-ocp-youtube-plugin</code> or
-<code>ovos-ocp-bandcamp-plugin</code>, do). If the matching extractor is missing, misconfigured, or the
-remote service it scrapes changes shape, extraction fails and playback never begins even though a
-result was found.</p>
+<p>A search result is only a candidate URI. OCP plays a direct stream or a local file as it is. For
+other results, such as a web page link, a <a href="../ocp-plugins/">stream extractor</a> has to resolve the
+URI to the real, directly-playable stream before OCP can play it (this is
+what the <code>ovos-ocp-*-plugin</code> packages do, for example
+<a href="https://github.com/OpenVoiceOS/ovos-ocp-youtube-plugin"><code>ovos-ocp-youtube-plugin</code></a> or
+<a href="https://github.com/OpenVoiceOS/ovos-ocp-bandcamp-plugin"><code>ovos-ocp-bandcamp-plugin</code></a>). If the
+extractor is misconfigured, or the remote service changes, extraction fails and playback does not
+start.</p>
+<p>A missing extractor can have a different symptom. When the result URI names the extractor (for
+example <code>youtube//...</code>), OCP drops the result during the search (<code>filter_SEI</code>), and you see case
+(a). OCP does not drop a plain <code>http</code> or <code>https</code> link, a playlist, or a result that names its
+extractor in the <code>extractor_id</code> field. For those results, the failure shows at playback.</p>
 <p>Check <code>audio.log</code> (the <a href="../audio-service/">audio service</a>, which hosts the OCP audio plugin by
-default, or <code>ovos-media</code>'s own log if that daemon is enabled instead) for an extractor exception
-around the time of the request. See <a href="../ocp-plugins/">OCP Plugins Reference</a> for which extractor
-handles which source, and confirm the right one is installed for the kind of link the skill
-returned.</p>
+default) for an extractor exception around the time of the request. If
+<a href="../ovos-media/"><code>ovos-media</code></a> is enabled, check <code>media.log</code>. See
+<a href="../ocp-plugins/">OCP Plugins Reference</a> for which extractor handles which source. Confirm that
+the right one is installed for the kind of link that the source returned.</p>
 <hr />
 <h2 id="audio-plays-on-the-wrong-output-or-not-at-all">&copy; Audio plays on the wrong output, or not at all<a class="headerlink" href="#audio-plays-on-the-wrong-output-or-not-at-all" title="Permanent link">&para;</a></h2>
 <p>If a stream extracted fine but nothing (or the wrong device) makes sound, this is the same class
@@ -1631,16 +1686,44 @@ failure, not a media-specific bug:</p>
   as the default sink.</li>
 <li>Check the OCP backend's audio configuration: the <code>preferred_audio_services</code> order it uses to
   pick a lower-level backend (shipped default <code>mpv</code>, <code>vlc</code>, <code>simple</code>), described in <a href="../ocp-audio-plugin/#configuration">OCP Audio
-  Plugin</a>. A missing or misconfigured backend in that list can
-  leave OCP with nothing to hand the stream to.</li>
+  Plugin</a>. OCP asks for the first name in that list that is
+  configured in <code>Audio.backends</code>.<ul>
+<li>If no name in the list is configured, OCP logs
+  <code>Preferred audio service backend not installed</code> and asks for <code>simple</code>.</li>
+<li><code>ovos-audio</code> uses that backend if it can play the URI. If not, it uses the
+  <code>default-backend</code>, or any loaded backend that can play the URI. So audio can play on a
+  backend that you did not expect.</li>
+<li>When no loaded backend can play the URI, <code>audio.log</code> shows <code>No service found for uri_type</code>.</li>
 </ul>
-<p>In <a href="../troubleshooting-bus/"><code>ovos-busmon</code></a>, filter by <code>ovos.common_play.player.state</code> to see the
-player's own state (playing, paused, stopped) regardless of whether sound is actually audible,
-useful for telling apart "OCP thinks it's playing" (an audio sink problem) from "OCP never
-started playing" (extractor or search problem, (a)/(b) above).</p>
+</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><a href="../ovos-media/"><code>ovos-media</code></a> has prerelease versions only. The <code>Audio.backends.OCP</code> section
+applies only to <code>ovos-audio</code>. With <code>ovos-media</code>, check <code>media.preferred_audio_services</code> and
+<code>media.audio_players</code> in <a href="../ovos-media/#configuration">its configuration</a>. In <code>media.log</code>,
+<code>No audio backends loaded</code> means that the daemon loaded no audio backend.
+<code>matches no loaded backend</code> means that no loaded backend has that name or alias. The name in
+the preferred list is wrong, or its plugin did not load. The plugin can be absent, disabled or
+broken. A plugin for a remote device also needs an entry in <code>media.audio_players</code>.</p>
+</div>
+<p>In <a href="../troubleshooting-bus/"><code>ovos-busmon</code></a>, filter by <code>ovos.common_play.player.state</code>
+(0 stopped, 1 playing, 2 paused). A value of 1 means that the player sent the stream to a
+backend. It does not show that the backend plays it. So also filter by
+<code>ovos.common_play.media.state</code>:</p>
+<ul>
+<li>A media state of 8 (<code>INVALID_MEDIA</code>) means that the stream could not be played, even if the
+  player state showed 1 before it. With <code>ovos-audio</code>, a failed extractor can show this pattern:
+  OCP sends the unresolved URI to the audio service, and no backend can play it. See (b) above.</li>
+<li>A player state of 1 with no <code>INVALID_MEDIA</code> and no sound points to the audio output.</li>
+<li>A player state that never shows 1 points to the search, (a) above, or to a stream extractor, (b)
+  above. With <code>ovos-audio</code>, a missing extractor can give this pattern: search <code>audio.log</code> for
+  <code>stream extractor not installed</code>. With <code>ovos-media</code>, a failed extractor can also give it.</li>
+</ul>
 <hr />
 <p><strong>Read next:</strong> <a href="../troubleshooting/">Troubleshooting &amp; Debugging</a>
-<strong>Related:</strong> <a href="../ocp-pipeline/">OCP Pipeline</a> · <a href="../ocp-skills/">Media Skills (OCP)</a> · <a href="../ocp-plugins/">OCP Plugins Reference</a> · <a href="../ocp-audio-plugin/">OCP Audio Plugin</a></p>
+<strong>Related:</strong> <a href="../ocp-pipeline/">OCP Pipeline</a> · <a href="../ovos-media/#mediaprovider-plugins-replace-ocp-skills">MediaProvider plugins</a> · <a href="../ocp-plugins/">OCP Plugins Reference</a> · <a href="../ocp-audio-plugin/">OCP Audio Plugin</a> · <a href="../ovos-media/">ovos-media</a> · <a href="../media-plugins/">Media Playback Plugins</a></p>
+<p><strong>Source:</strong> <a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin">ovos-ocp-pipeline-plugin</a> · <a href="https://github.com/OpenVoiceOS/ovos-audio">ovos-audio</a> · <a href="https://github.com/OpenVoiceOS/ovos-media">ovos-media</a> · <a href="https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin">ovos-ocp-audio-plugin</a></p>
 
 
 

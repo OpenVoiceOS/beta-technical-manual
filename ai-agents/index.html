@@ -1508,7 +1508,7 @@ see: persona-server.md
 </table>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>The packages <code>ovos-PHAL-plugin-tools</code>, <code>ovos-a2a-solver-plugin</code> (from the <code>ovos-a2a-agent-plugin</code> repository) and <code>hivemind-a2a-agent-plugin</code> have prerelease versions only. The stable releases of <code>ovos-stt-http-server</code>, <code>ovos-translate-server</code> and <code>ovos-persona-server</code> do not have these agent endpoints. To get the UTCP endpoint, install a prerelease with <code>pip install --pre &lt;name&gt;</code>. For MCP, add the extra: <code>pip install --pre "&lt;name&gt;[mcp]"</code>. For A2A, use <code>pip install --pre "ovos-persona-server[a2a]"</code>.</p>
+<p>The packages <code>ovos-PHAL-plugin-tools</code>, <code>ovos-a2a-solver-plugin</code> (from the <code>ovos-a2a-agent-plugin</code> repository) and <code>hivemind-a2a-agent-plugin</code> have prerelease versions only. The stable releases of <code>ovos-stt-http-server</code>, <code>ovos-translate-server</code> and <code>ovos-persona-server</code> do not have these agent endpoints. To get the UTCP endpoint, install a prerelease with <code>pip install -U --pre &lt;name&gt;</code>. For MCP, add the extra: <code>pip install -U --pre "&lt;name&gt;[mcp]"</code>. For A2A, use <code>pip install -U --pre "ovos-persona-server[a2a]"</code>.</p>
 </div>
 <pre class="mermaid"><code>flowchart LR
     subgraph Outside OVOS

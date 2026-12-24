@@ -1882,12 +1882,26 @@
 
 
 <h1 id="advanced-decorators">Advanced Decorators<a class="headerlink" href="#advanced-decorators" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The killable and abortable decorators, the intent layer decorators and the OCP decorators of ovos-workshop.
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/killable.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/layers.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/ocp.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/common_play.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/game_skill.py, OpenVoiceOS/ovos-workshop:ovos_workshop/intents.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: decorators.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Beyond the everyday intent and context decorators, three advanced families cover interruption handling, modal intent groups, and media playback. They are the killable/abortable decorators, the intent layer decorators, and the OCP decorators. Looking for the everyday ones? See <a href="../decorators/">Decorators</a>.</p>
 </div>
 <hr />
 <h2 id="killable-abortable-decorators">Killable / Abortable Decorators<a class="headerlink" href="#killable-abortable-decorators" title="Permanent link">&para;</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This section describes the prerelease of <code>ovos-workshop</code>: <code>pip install -U --pre ovos-workshop</code>.
+In <code>ovos-workshop</code> 8.0.0, the decorators do not react to <code>ovos.stop</code>.
+On each abort, 8.0.0 emits <code>mycroft.audio.speech.stop</code> if <code>stop_tts=True</code>, and calls <code>skill.stop()</code> if <code>call_stop=True</code>.</p>
+</div>
 <h3 id="exception-classes">Exception Classes<a class="headerlink" href="#exception-classes" title="Permanent link">&para;</a></h3>
 <p><code>AbortEvent</code>: <code>ovos_workshop/decorators/killable.py</code>
 <code>AbortIntent</code>: <code>ovos_workshop/decorators/killable.py</code>
@@ -1901,43 +1915,51 @@
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="k">class</span> <span class="nc">AbortQuestion</span><span class="p">(</span><span class="n">AbortEvent</span><span class="p">):</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Gracefully abort get_response queries.&quot;&quot;&quot;</span>
 </span></code></pre></div>
-<p>These exceptions are <strong>raised inside the handler thread</strong> when the kill message is received. They propagate through the call stack. Wrap long-running loops to catch and clean up:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.killable</span> <span class="kn">import</span> <span class="n">killable_intent</span><span class="p">,</span> <span class="n">AbortIntent</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nd">@killable_intent</span><span class="p">()</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">def</span> <span class="nf">handle_long_task</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1000</span><span class="p">):</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>        <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="k">except</span> <span class="n">AbortIntent</span><span class="p">:</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Task was cancelled.&quot;</span><span class="p">)</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>            <span class="k">return</span>
+<p>When the kill message arrives, <code>@killable_intent</code> raises <code>AbortIntent</code> <strong>inside the handler thread</strong>. <code>@killable_event</code> raises its <code>exc</code> argument, which is <code>AbortEvent</code> by default. The exception propagates through the call stack.</p>
+<p><code>get_response()</code> does not raise <code>AbortQuestion</code> to its caller. When a stop or <code>mycroft.skills.abort_question</code> ends the wait, <code>get_response()</code> returns <code>None</code>.</p>
+<p>To clean up after an abort, put the long-running loop in a <code>try</code> block:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.killable</span> <span class="kn">import</span> <span class="n">killable_intent</span><span class="p">,</span> <span class="n">AbortIntent</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;long_task.intent&quot;</span><span class="p">)</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nd">@killable_intent</span><span class="p">()</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="k">def</span> <span class="nf">handle_long_task</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="k">try</span><span class="p">:</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="k">for</span> <span class="n">step</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1000</span><span class="p">):</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Step </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="k">except</span> <span class="n">AbortIntent</span><span class="p">:</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Task was cancelled.&quot;</span><span class="p">)</span>
 </span></code></pre></div>
+<p>The decorator raises the exception again each second while the thread is alive. Keep the cleanup shorter than one second.</p>
 <hr />
 <h3 id="killable_intent"><code>@killable_intent</code><a class="headerlink" href="#killable_intent" title="Permanent link">&para;</a></h3>
 <p><code>killable_intent</code>: <code>ovos_workshop/decorators/killable.py</code></p>
 <p>Mark an intent handler that can be interrupted while it runs. The decorated call starts the handler in a daemon thread and returns that thread at once. When the abort message arrives from the same session, the decorator does these steps in this order:</p>
 <ol>
-<li>It emits <code>mycroft.audio.speech.stop</code>, if <code>stop_tts=True</code>.</li>
+<li>It emits <code>mycroft.audio.speech.stop</code>, if <code>stop_tts=True</code>. It does not emit it for <code>ovos.stop</code>. It also does not emit it for <code>&lt;skill_id&gt;.stop</code> when an <code>ovos.audio.stop</code> with the same <code>utterance_id</code> arrived first.</li>
 <li>It calls <code>skill.stop()</code>, if <code>call_stop=True</code> and the abort message is not a stop topic. See the stop messages below.</li>
 <li>It raises <code>AbortIntent</code> in the handler thread until the thread ends.</li>
 <li>It calls <code>callback</code>, if you gave one. A callback with one parameter gets the skill instance.</li>
 </ol>
-<p>With <code>react_to_stop=True</code>, the handler also aborts on <code>&lt;skill_id&gt;.stop</code> and on the global <code>ovos.stop</code> broadcast. An abort message from another session is ignored. Each listener is a one-time listener, and the decorator removes all of them when the handler ends on its own.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">killable_intent</span>
+<p>With <code>react_to_stop=True</code>, the handler also aborts on <code>&lt;skill_id&gt;.stop</code> and on the global <code>ovos.stop</code> broadcast (see <a href="../stop-pipeline/">Stop Pipeline</a>). An abort message from another session is ignored. Each abort listener is a one-time listener, and the decorator removes all of them when the handler ends on its own.</p>
+<p>A listener fires one time, also when the decorator ignores the message. After a message from another session on a topic, the listener for that topic is gone. A later message on that topic does not abort the handler, even from the handler's own session.</p>
+<p>Because the call returns at once, the framework reports the intent handler as complete (<code>mycroft.skill.handler.complete</code>) while the thread still runs. An exception in the thread does not reach the skill error handler: there is no error dialog and no <code>mycroft.skill.handler.error</code>. Catch errors inside the handler.</p>
+<p><code>@killable_intent</code> does not register the method. Add <code>@intent_handler(...)</code> above it. Without an intent registration, no intent calls the method.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span><span class="p">,</span> <span class="n">killable_intent</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nd">@killable_intent</span><span class="p">(</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">msg</span><span class="o">=</span><span class="s2">&quot;mycroft.skills.abort_execution&quot;</span><span class="p">,</span>  <span class="c1"># bus message that triggers abort</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">callback</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>                          <span class="c1"># optional cleanup callable</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">react_to_stop</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>                     <span class="c1"># also abort on &lt;skill_id&gt;.stop and ovos.stop</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="n">call_stop</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>                         <span class="c1"># call skill.stop() on abort</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="n">stop_tts</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>                          <span class="c1"># stop TTS playback on abort</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="p">)</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="k">def</span> <span class="nf">handle_long_task</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>    <span class="kn">import</span> <span class="nn">time</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">60</span><span class="p">):</span>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Counting </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>        <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;count.intent&quot;</span><span class="p">)</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nd">@killable_intent</span><span class="p">(</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">msg</span><span class="o">=</span><span class="s2">&quot;mycroft.skills.abort_execution&quot;</span><span class="p">,</span>  <span class="c1"># bus message that triggers abort</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">callback</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>                          <span class="c1"># optional cleanup callable</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="n">react_to_stop</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>                     <span class="c1"># also abort on &lt;skill_id&gt;.stop and ovos.stop</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="n">call_stop</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>                         <span class="c1"># call skill.stop() on abort</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="n">stop_tts</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>                          <span class="c1"># stop TTS playback on abort</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="p">)</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="k">def</span> <span class="nf">handle_long_task</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="kn">import</span> <span class="nn">time</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">60</span><span class="p">):</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Counting </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>        <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Default parameters:</p>
 <table>
@@ -1973,7 +1995,7 @@
 <p><strong>Abort flow:</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Bus receives &quot;mycroft.skills.abort_execution&quot; (same session)
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  └─► abort() runs on the bus thread
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>      ├─► emit &quot;mycroft.audio.speech.stop&quot;  (if stop_tts=True)
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>      ├─► emit &quot;mycroft.audio.speech.stop&quot;  (if stop_tts=True, see step 1)
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>      ├─► skill.stop()                       (if call_stop=True, not for a stop topic)
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>      ├─► t.raise_exc(AbortIntent)           ← repeated until the handler thread ends
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>      └─► callback()                         (if provided)
@@ -1983,90 +2005,124 @@
 <h3 id="killable_event"><code>@killable_event</code><a class="headerlink" href="#killable_event" title="Permanent link">&para;</a></h3>
 <p><code>killable_event</code>: <code>ovos_workshop/decorators/killable.py</code></p>
 <p>Like <code>@killable_intent</code> but for any bus event handler. Does <strong>not</strong> react to stop messages or call <code>skill.stop()</code> by default.</p>
+<p><code>@killable_event</code> does not register the method. Register it with <code>self.add_event(...)</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.killable</span> <span class="kn">import</span> <span class="n">killable_event</span><span class="p">,</span> <span class="n">AbortEvent</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nd">@killable_event</span><span class="p">(</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">msg</span><span class="o">=</span><span class="s2">&quot;my.abort.signal&quot;</span><span class="p">,</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">exc</span><span class="o">=</span><span class="n">AbortEvent</span><span class="p">,</span>          <span class="c1"># exception to raise (default AbortEvent)</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">callback</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">react_to_stop</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>     <span class="c1"># default False for events</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">call_stop</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>         <span class="c1"># default False for events</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">stop_tts</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">check_skill_id</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>    <span class="c1"># require skill_id match in message.data</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="p">)</span>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="k">def</span> <span class="nf">handle_background_task</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    <span class="c1"># long-running work here</span>
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="k">pass</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">add_event</span><span class="p">(</span><span class="s2">&quot;my.background.task&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">handle_background_task</span><span class="p">)</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="nd">@killable_event</span><span class="p">(</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">msg</span><span class="o">=</span><span class="s2">&quot;my.abort.signal&quot;</span><span class="p">,</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">exc</span><span class="o">=</span><span class="n">AbortEvent</span><span class="p">,</span>          <span class="c1"># exception to raise (default AbortEvent)</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">callback</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">react_to_stop</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>     <span class="c1"># default False for events</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">call_stop</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>         <span class="c1"># default False for events</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="n">stop_tts</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    <span class="n">check_skill_id</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>    <span class="c1"># require skill_id match in message.data</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="p">)</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="k">def</span> <span class="nf">handle_background_task</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="c1"># long-running work here</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>    <span class="k">pass</span>
 </span></code></pre></div>
-<p>With <code>check_skill_id=True</code>, an abort message whose <code>skill_id</code> names another skill is ignored. A message with no <code>skill_id</code> still aborts the handler.</p>
+<p>With <code>check_skill_id=True</code>, an abort message whose <code>skill_id</code> names another skill is ignored. A message with no <code>skill_id</code> still aborts the handler. The ignored message uses up the listener: a later message on the same topic does not abort the handler.</p>
 <hr />
 <h2 id="intent-layer-decorators">Intent Layer Decorators<a class="headerlink" href="#intent-layer-decorators" title="Permanent link">&para;</a></h2>
-<p>Intent layers let you enable or disable groups of intents at runtime, implementing modal/state-based flows.</p>
+<p>Intent layers let you enable or disable groups of intents at runtime, implementing modal/state-based flows. An active layer is an <a href="../context/">intent context</a> entry in the session. <a href="../layers/">Intent Layers</a> describes the model.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The context-gated layers in this section need <code>ovos-workshop</code> 9.0.0a1 or later: <code>pip install -U --pre ovos-workshop</code>.
+In <code>ovos-workshop</code> 8.0.0, <code>activate_layer</code> and <code>deactivate_layer</code> enable and disable intents for all sessions.
+A <code>requires_context</code> gate on a <code>.intent</code> file also needs <code>ovos-workshop</code> 9.6.0a1 and <code>ovos-core</code> 3.0.1a1, or later.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">An active layer expires</p>
+<p>The context entry of a layer expires <code>context.timeout</code> minutes after the last activation. The setting is in the <code>context</code> section of the configuration. The default is <code>2</code>, and a value of <code>0</code> or less sets no expiry.
+After that time the layer intents do not match, although the skill did not deactivate the layer. Call <code>self.intent_layers.activate_layer("&lt;name&gt;")</code> to start the time again.
+See <a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/835">ovos-workshop#835</a>.</p>
+</div>
 <h3 id="layer_intent"><code>@layer_intent</code><a class="headerlink" href="#layer_intent" title="Permanent link">&para;</a></h3>
 <p><code>layer_intent</code>: <code>ovos_workshop/decorators/layers.py</code></p>
-<p>Register an intent handler that belongs to a named layer. The decorator makes the intent require the context token of the layer, so the intent matches only while the layer is active in the session.</p>
+<p>Register an intent handler that belongs to a named layer. For an <code>IntentBuilder</code> intent, the decorator adds the context token of the layer (<code>layer_&lt;name&gt;</code>) to the required keywords. The intent then matches only while the layer is active in the session.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.layers</span> <span class="kn">import</span> <span class="n">layer_intent</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.intents</span> <span class="kn">import</span> <span class="n">IntentBuilder</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
 </span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nd">@layer_intent</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s2">&quot;MoveIntent&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;Move&quot;</span><span class="p">),</span> <span class="n">layer_name</span><span class="o">=</span><span class="s2">&quot;game_active&quot;</span><span class="p">)</span>
 </span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">def</span> <span class="nf">handle_move</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span> <span class="o">...</span>
 </span></code></pre></div>
+<p>The decorator does not gate a <code>.intent</code> file name or a built <code>Intent</code> object. It only records the name under the layer.</p>
+<p>To gate a <code>.intent</code> file, require the token on it. Register the layer name so that you can activate it:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">intent_layers</span><span class="o">.</span><span class="n">update_layer</span><span class="p">(</span><span class="s2">&quot;game_active&quot;</span><span class="p">)</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;move.intent&quot;</span><span class="p">,</span> <span class="n">requires_context</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;layer_game_active&quot;</span><span class="p">])</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="k">def</span> <span class="nf">handle_move_file</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span> <span class="o">...</span>
+</span></code></pre></div>
+<p>An intent engine that does not implement intent context gating (OVOS-CONTEXT-1) ignores <code>requires_context</code>. <code>ovos-core</code> also checks the gate, and refuses a match of that engine while the layer is not active.</p>
 <hr />
 <h3 id="enables_layer-disables_layer"><code>@enables_layer</code> / <code>@disables_layer</code><a class="headerlink" href="#enables_layer-disables_layer" title="Permanent link">&para;</a></h3>
 <p><code>enables_layer</code>: <code>ovos_workshop/decorators/layers.py</code>
 <code>disables_layer</code>: <code>ovos_workshop/decorators/layers.py</code></p>
 <p>Activate or deactivate a named intent layer <strong>after</strong> the decorated method runs.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.layers</span> <span class="kn">import</span> <span class="n">enables_layer</span><span class="p">,</span> <span class="n">disables_layer</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nd">@enables_layer</span><span class="p">(</span><span class="s2">&quot;game_active&quot;</span><span class="p">)</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="k">def</span> <span class="nf">start_game</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Game started!&quot;</span><span class="p">)</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="nd">@disables_layer</span><span class="p">(</span><span class="s2">&quot;game_active&quot;</span><span class="p">)</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="k">def</span> <span class="nf">stop_game_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Game stopped!&quot;</span><span class="p">)</span>
+<p><code>@enables_layer</code>, <code>@disables_layer</code>, <code>@replaces_layer</code>, <code>@removes_layer</code> and <code>@resets_layers</code> do not pass on the return value of the method. Do not put them on a method whose result the caller reads, such as <code>converse</code>. A layer exists only after <code>@layer_intent</code>, <code>self.intent_layers.update_layer()</code> or <code>@replaces_layer</code> names it. Activation of an unknown layer does nothing.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.layers</span> <span class="kn">import</span> <span class="n">enables_layer</span><span class="p">,</span> <span class="n">disables_layer</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nd">@enables_layer</span><span class="p">(</span><span class="s2">&quot;game_active&quot;</span><span class="p">)</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="k">def</span> <span class="nf">start_game</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Game started!&quot;</span><span class="p">)</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="nd">@disables_layer</span><span class="p">(</span><span class="s2">&quot;game_active&quot;</span><span class="p">)</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="k">def</span> <span class="nf">stop_game_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Game stopped!&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <hr />
 <h3 id="replaces_layer"><code>@replaces_layer</code><a class="headerlink" href="#replaces_layer" title="Permanent link">&para;</a></h3>
 <p><code>replaces_layer</code>: <code>ovos_workshop/decorators/layers.py</code></p>
-<p>Replace the intent list of a named layer after the method runs.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.layers</span> <span class="kn">import</span> <span class="n">replaces_layer</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nd">@replaces_layer</span><span class="p">(</span><span class="s2">&quot;my_layer&quot;</span><span class="p">,</span> <span class="n">intent_list</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;NewIntent1&quot;</span><span class="p">,</span> <span class="s2">&quot;NewIntent2&quot;</span><span class="p">])</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="k">def</span> <span class="nf">transition</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span> <span class="o">...</span>
+<p>Replace the list of intent names that <code>IntentLayers</code> records for a layer, after the method runs. The list is information only. It does not change which intents the layer gates, because each intent requires its own context token (see <code>@layer_intent</code>). If the layer does not exist, the decorator creates it.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.layers</span> <span class="kn">import</span> <span class="n">replaces_layer</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nd">@replaces_layer</span><span class="p">(</span><span class="s2">&quot;my_layer&quot;</span><span class="p">,</span> <span class="n">intent_list</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;NewIntent1&quot;</span><span class="p">,</span> <span class="s2">&quot;NewIntent2&quot;</span><span class="p">])</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="k">def</span> <span class="nf">transition</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span> <span class="o">...</span>
 </span></code></pre></div>
 <hr />
 <h3 id="removes_layer"><code>@removes_layer</code><a class="headerlink" href="#removes_layer" title="Permanent link">&para;</a></h3>
 <p><code>removes_layer</code>: <code>ovos_workshop/decorators/layers.py</code></p>
-<p>Remove a named layer entirely (and disable its intents) after the method runs.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.layers</span> <span class="kn">import</span> <span class="n">removes_layer</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nd">@removes_layer</span><span class="p">(</span><span class="s2">&quot;temporary_layer&quot;</span><span class="p">)</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="k">def</span> <span class="nf">finish_flow</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span> <span class="o">...</span>
+<p>After the method runs, deactivate a named layer in the current session and delete it from <code>IntentLayers</code>.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.layers</span> <span class="kn">import</span> <span class="n">removes_layer</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="nd">@removes_layer</span><span class="p">(</span><span class="s2">&quot;temporary_layer&quot;</span><span class="p">)</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="k">def</span> <span class="nf">finish_flow</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span> <span class="o">...</span>
 </span></code></pre></div>
 <hr />
 <h3 id="resets_layers"><code>@resets_layers</code><a class="headerlink" href="#resets_layers" title="Permanent link">&para;</a></h3>
 <p><code>resets_layers</code>: <code>ovos_workshop/decorators/layers.py</code></p>
-<p>Disable <strong>all</strong> intent layers after the method runs.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.layers</span> <span class="kn">import</span> <span class="n">resets_layers</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="nd">@resets_layers</span><span class="p">()</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="k">def</span> <span class="nf">reset_everything</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;All modes cleared.&quot;</span><span class="p">)</span>
+<p>After the method runs, deactivate the layers that <code>IntentLayers</code> lists as active, in the session of the current message.</p>
+<div class="admonition warning">
+<p class="admonition-title">More than one session</p>
+<p>All sessions share one list of active layers. A reset removes a layer from that list, and removes its context from the current session only.
+A later reset in another session then skips that layer, and the layer stays active there.
+To deactivate a given layer in the current session, call <code>self.intent_layers.deactivate_layer("&lt;name&gt;")</code>.
+See <a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/836">ovos-workshop#836</a>.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.layers</span> <span class="kn">import</span> <span class="n">resets_layers</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="nd">@resets_layers</span><span class="p">()</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="k">def</span> <span class="nf">reset_everything</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;All modes cleared.&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <hr />
 <h2 id="ocp-decorators">OCP Decorators<a class="headerlink" href="#ocp-decorators" title="Permanent link">&para;</a></h2>
 <div class="admonition warning">
-<p class="admonition-title">Media search belongs in MediaProvider plugins</p>
-<p>The <strong>media search/provider</strong> role (a skill implementing <code>@ocp_search</code> to
-return media results) is deprecated. <strong>MediaProvider plugins</strong>
-(<code>opm.media.provider</code>), loaded in-process by the <a href="../ocp-pipeline/">OCP pipeline plugin</a>,
-replace it. Other OCP skill uses stay supported:
-voice games (<code>OVOSGameSkill</code>), ebook readers, and playback handlers. The decorators
-below work. Write a media-search integration as a MediaProvider plugin rather than an
-<code>@ocp_search</code> skill.</p>
+<p class="admonition-title">Media integrations belong in MediaProvider plugins</p>
+<p>Do not write an OCP skill for media search or playback. Write a <a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugin</a> (<code>opm.media.provider</code>), which the OCP pipeline plugin loads in-process.
+OCP skills are only for games (<code>OVOSGameSkill</code>). The decorators below work.</p>
 </div>
-<p>OCP (OpenVoiceOS <a href="../ocp-pipeline/">Common Play</a>) decorators are used with <code>OVOSCommonPlaybackSkill</code> and <code>OVOSGameSkill</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>MediaProvider plugins need a prerelease of <code>ovos-plugin-manager</code> and <code>ovos-ocp-pipeline-plugin</code>. The stable releases do not load them.</p>
+</div>
+<p>OCP (OpenVoiceOS <a href="../ocp-pipeline/">Common Play</a>) decorators mark the handlers of an <code>OVOSCommonPlaybackSkill</code>. <code>OVOSGameSkill</code> is a subclass of it with its own search and featured media handlers. It passes <code>on_play_game</code>, <code>on_pause_game</code> and <code>on_resume_game</code> to the base class, so a game needs no decorator for play, pause or resume. See <a href="../recipe-conversational-game/">Conversational game recipe</a>.</p>
 <p><strong>Source:</strong> <code>ovos_workshop/decorators/ocp.py</code></p>
 <table>
 <thead>
@@ -2114,35 +2170,6 @@ below work. Write a media-search integration as a MediaProvider plugin rather th
 </tr>
 </tbody>
 </table>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.common_play</span> <span class="kn">import</span> <span class="n">OVOSCommonPlaybackSkill</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.ocp</span> <span class="kn">import</span> <span class="n">ocp_search</span><span class="p">,</span> <span class="n">ocp_featured_media</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="kn">from</span> <span class="nn">ovos_utils.ocp</span> <span class="kn">import</span> <span class="n">MediaType</span><span class="p">,</span> <span class="n">PlaybackType</span><span class="p">,</span> <span class="n">MediaEntry</span><span class="p">,</span> <span class="n">Playlist</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="k">class</span> <span class="nc">MyMusicSkill</span><span class="p">(</span><span class="n">OVOSCommonPlaybackSkill</span><span class="p">):</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>
-</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>    <span class="nd">@ocp_search</span><span class="p">()</span>
-</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>    <span class="k">def</span> <span class="nf">search_music</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">phrase</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">media_type</span><span class="p">:</span> <span class="n">MediaType</span><span class="p">):</span>
-</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>        <span class="k">if</span> <span class="n">media_type</span> <span class="o">==</span> <span class="n">MediaType</span><span class="o">.</span><span class="n">MUSIC</span><span class="p">:</span>
-</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>            <span class="k">yield</span> <span class="n">MediaEntry</span><span class="p">(</span>
-</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>                <span class="n">uri</span><span class="o">=</span><span class="s2">&quot;https://example.com/song.mp3&quot;</span><span class="p">,</span>
-</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>                <span class="n">title</span><span class="o">=</span><span class="s2">&quot;My Song&quot;</span><span class="p">,</span>
-</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>                <span class="n">playback</span><span class="o">=</span><span class="n">PlaybackType</span><span class="o">.</span><span class="n">AUDIO</span><span class="p">,</span>
-</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>                <span class="n">media_type</span><span class="o">=</span><span class="n">MediaType</span><span class="o">.</span><span class="n">MUSIC</span><span class="p">,</span>
-</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a>                <span class="n">match_confidence</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span>
-</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>            <span class="p">)</span>
-</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a>
-</span><span id="__span-10-19"><a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>    <span class="nd">@ocp_featured_media</span><span class="p">()</span>
-</span><span id="__span-10-20"><a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a>    <span class="k">def</span> <span class="nf">featured</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Playlist</span><span class="p">:</span>
-</span><span id="__span-10-21"><a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a>        <span class="n">pl</span> <span class="o">=</span> <span class="n">Playlist</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">&quot;My Playlist&quot;</span><span class="p">,</span> <span class="n">playback</span><span class="o">=</span><span class="n">PlaybackType</span><span class="o">.</span><span class="n">AUDIO</span><span class="p">,</span>
-</span><span id="__span-10-22"><a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a>                      <span class="n">media_type</span><span class="o">=</span><span class="n">MediaType</span><span class="o">.</span><span class="n">MUSIC</span><span class="p">,</span> <span class="n">match_confidence</span><span class="o">=</span><span class="mi">90</span><span class="p">)</span>
-</span><span id="__span-10-23"><a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a>        <span class="n">pl</span><span class="o">.</span><span class="n">add_entry</span><span class="p">(</span><span class="n">MediaEntry</span><span class="p">(</span><span class="n">uri</span><span class="o">=</span><span class="s2">&quot;https://example.com/song.mp3&quot;</span><span class="p">,</span>
-</span><span id="__span-10-24"><a id="__codelineno-10-24" name="__codelineno-10-24" href="#__codelineno-10-24"></a>                                <span class="n">title</span><span class="o">=</span><span class="s2">&quot;My Song&quot;</span><span class="p">,</span>
-</span><span id="__span-10-25"><a id="__codelineno-10-25" name="__codelineno-10-25" href="#__codelineno-10-25"></a>                                <span class="n">playback</span><span class="o">=</span><span class="n">PlaybackType</span><span class="o">.</span><span class="n">AUDIO</span><span class="p">,</span>
-</span><span id="__span-10-26"><a id="__codelineno-10-26" name="__codelineno-10-26" href="#__codelineno-10-26"></a>                                <span class="n">media_type</span><span class="o">=</span><span class="n">MediaType</span><span class="o">.</span><span class="n">MUSIC</span><span class="p">,</span>
-</span><span id="__span-10-27"><a id="__codelineno-10-27" name="__codelineno-10-27" href="#__codelineno-10-27"></a>                                <span class="n">match_confidence</span><span class="o">=</span><span class="mi">90</span><span class="p">))</span>
-</span><span id="__span-10-28"><a id="__codelineno-10-28" name="__codelineno-10-28" href="#__codelineno-10-28"></a>        <span class="k">return</span> <span class="n">pl</span>
-</span></code></pre></div>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>.</em></p>
 <hr />

@@ -1780,6 +1780,14 @@
 
 
 <h1 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: Intent context on a session, the requires_context and excludes_context gates, set_context, cross-skill context and context decay.
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/intents.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/context.py, OpenVoiceOS/ovos-adapt-pipeline-plugin:ovos_adapt/opm.py, OpenVoiceOS/architecture:intent-context.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: session.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Normally each thing you say to your assistant is treated on its own, with no memory of the last sentence. Conversational context is the short-term memory that lets you ask a follow-up like "where's <em>he</em> from?" right after "how tall is John Cleese?" The assistant remembers you were talking about Cleese and fills in the blank. Skill authors mark which details to remember. That memory is kept separate for each ongoing conversation, so different people or devices don't get mixed up. See <a href="../skill-design-guidelines/">Skill design guidelines</a> or the <a href="../glossary/">Glossary</a>.</p>
@@ -1787,7 +1795,7 @@
 <details class="info">
 <summary>📐 Formal specification</summary>
 <p>Intent context is specified by <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-context.md">OVOS-CONTEXT-1 — Intent Context</a></strong>, the <em>declarative</em> gating primitive over <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1</a></strong> (its imperative complement is the converse plugin, <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/converse.md">OVOS-CONVERSE-1</a></strong>, see <a href="../converse-pipeline/">Converse Pipeline</a>). See the <a href="../architecture-specs/">spec index</a>.</p>
-<p><strong>The spec model: a decaying per-session store that <em>gates</em> matching.</strong> In CONTEXT-1 terms, intent context is the field <strong><code>session.intent_context</code></strong>, a flat map of <strong>entries</strong>, each <code>{value, expires_at?, turns_remaining?}</code>. Every entry <strong>decays</strong>. The orchestrator prunes dead entries before each match round and decrements <code>turns_remaining</code> after it (CONTEXT-1 §4), so a confirmation flag set with <code>turns_remaining: 1</code> lives for exactly the next utterance. An intent <strong>gates</strong> on context by declaring <strong><code>requires_context</code></strong> (match only while a key is live) and/or <strong><code>excludes_context</code></strong> (match only while a key is absent). These are normative across every intent engine (CONTEXT-1 §6/§6.1). Keys are <strong>scoped by shape</strong>: a bare key like <code>person</code> is <strong>shared</strong> (cross-skill), and a prefixed key <code>&lt;skill_id&gt;:flag</code> is <strong>private</strong> to that owner. Bare-string <code>requires_context</code> entries default to private scope, the safe default, so a foreign skill's shared <code>person</code> can never accidentally satisfy a private gate. You must write <code>{key: person, scope: shared}</code> to read across skills.</p>
+<p><strong>The spec model: a decaying per-session store that <em>gates</em> matching.</strong> In CONTEXT-1 terms, intent context is the field <strong><code>session.intent_context</code></strong>, a flat map of <strong>entries</strong>, each <code>{value, expires_at?, turns_remaining?}</code>. An entry can carry a decay field. An entry with neither <code>expires_at</code> nor <code>turns_remaining</code> stays until it is removed or the session ends. By default, <code>set_context</code>, <code>set_cross_skill_context</code> and the <code>add_context</code> handler set <code>expires_at</code> from <code>context.timeout</code>. When <code>context.timeout</code> is <code>0</code> or less, they set no expiry. The <a href="../intent-service/">orchestrator</a> prunes dead entries before each match round and decrements <code>turns_remaining</code> after it (CONTEXT-1 §4), so a confirmation flag set with <code>turns_remaining: 1</code> lives for exactly the next utterance. An intent <strong>gates</strong> on context by declaring <strong><code>requires_context</code></strong> (match only while a key is live) and/or <strong><code>excludes_context</code></strong> (match only while a key is absent). These are normative across every intent engine (CONTEXT-1 §6/§6.1). Keys are <strong>scoped by shape</strong>: a bare key like <code>person</code> is <strong>shared</strong> (cross-skill), and a prefixed key <code>&lt;skill_id&gt;:flag</code> is <strong>private</strong> to that owner. Bare-string <code>requires_context</code> entries default to private scope, the safe default, so a foreign skill's shared <code>person</code> can never accidentally satisfy a private gate. You must write <code>{key: person, scope: shared}</code> to read across skills.</p>
 <p><strong>Four different things called 'context': do not conflate them.</strong> CONTEXT-1 §1.1 is explicit that the word <em>context</em> names four unrelated things:</p>
 <table>
 <thead>
@@ -1823,8 +1831,8 @@
 <p>The sections below cover the third (and the field that holds it). It is not <code>Message.context</code>, and a context entry is not a <code>Match.slot</code>. CONTEXT-1 §7's context-supplied-slot rule is the bridge, and it is independent of <code>requires_context</code>. A live, non-null entry whose key is the name of a slot or vocabulary of the intent is a candidate for that slot. A private <code>&lt;skill_id&gt;:k</code> entry has precedence over a shared <code>k</code> entry. <code>requires_context</code> and <code>excludes_context</code> only gate the match. This is exactly the "remember which person" mechanism below.</p>
 <p><strong>A capped store.</strong> CONTEXT-1 §2 says the orchestrator SHOULD enforce a maximum
 live-entry count per session, evicting the entry closest to natural expiry when a write
-would exceed it. <code>ovos-spec-tools</code> ships the eviction helper with
-<code>DEFAULT_MAX_ENTRIES = 1024</code>, but <code>ovos-core</code> does not call it. The only
+would exceed it. <a href="https://github.com/OpenVoiceOS/ovos-spec-tools"><code>ovos-spec-tools</code></a> ships the eviction helper with
+<code>DEFAULT_MAX_ENTRIES = 1024</code>, but <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> does not call it. The only
 bound on the store is entry expiry. Either way this is a safety bound, not a limit a
 skill author needs to plan around.</p>
 <p><strong>When context and the utterance both fill a slot, the utterance wins.</strong> CONTEXT-1 §7 only
@@ -1832,16 +1840,26 @@ fills a slot from context when the utterance itself left it empty; a value the m
 already extracted from what the user said is never overridden by a stored context entry.</p>
 </details>
 <p>Conversational context makes voice interactions feel more natural. The assistant keeps track of the subject you are discussing, so you do not have to repeat it.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>requires_context</code> and <code>excludes_context</code> gates, the <code>session.intent_context</code> field and
+the <code>turns_remaining</code> and <code>expires_at</code> arguments need prerelease packages. Install them with
+<code>pip install -U --pre ovos-core ovos-workshop ovos-adapt-parser ovos-padatious</code>. If you use the
+M2V pipeline, also run <code>pip install -U --pre ovos-m2v-pipeline</code>: the gate filter inside its
+matcher needs a prerelease. A stable install has <code>set_context</code>, <code>remove_context</code>,
+<code>set_cross_skill_context</code> and the Adapt <code>.require()</code> path, on <code>Session.context</code>.</p>
+</div>
 <p><strong>What works in a skill</strong>: the declarative <code>requires_context=</code>/<code>excludes_context=</code>
-kwargs on <code>@intent_handler</code> (file-registered/Padatious intents, see below), a blocking prompt,
+kwargs on <code>@intent_handler</code> (on any intent, see below), a blocking prompt,
 <code>ask_yesno()</code>/<code>get_response()</code> (see <a href="../prompts/">Statements and Prompts</a>), keeping the skill in
 the conversation with <a href="../converse/"><code>converse()</code></a>, or the Adapt path: <code>self.set_context()</code> plus
-<code>IntentBuilder().require()</code> (the <a href="#using-context-to-enable-intents">TeaSkill example</a> below).</p>
+<code>IntentBuilder('MyIntent').require('MyKeyword')</code> (the <a href="#using-context-to-enable-intents">TeaSkill example</a> below).</p>
 <p><code>requires_context</code> and <code>excludes_context</code> gate matching in both the
 <a href="../adapt-pipeline/">Adapt</a> and <a href="../padatious-pipeline/">Padatious</a> pipelines, as CONTEXT-1 §6
 requires of every intent engine. Adapt gates keyword intents. Padatious gates template intents,
 carrying the two declarations on the intent registration payload and dropping any candidate
-whose gate is not satisfied against <code>session.intent_context</code> at match time:</p>
+whose gate is not satisfied against <code>session.intent_context</code> at match time.</p>
+<p>Part of the <code>data</code> of an <code>ovos.intent.register.template</code> message with a gate:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;skill_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;context.skill&quot;</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">&quot;intent_name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;guarded&quot;</span><span class="p">,</span>
@@ -1865,7 +1883,7 @@ intent, adapt or file-registered:</p>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="o">...</span>
 </span></code></pre></div>
 <p>The declaration reaches every engine, but each engine gates on it independently: the template
-engines (Padatious, Padacioso, M2V) filter candidates against <code>session.intent_context</code> at match
+engines (<a href="../padatious-pipeline/">Padatious</a>, <a href="../padacioso/">Padacioso</a>, <a href="../m2v-pipeline/">M2V</a>) filter candidates against <code>session.intent_context</code> at match
 time, and so does Adapt, whose keyword matcher stores each intent's declared
 <code>requires_context</code>/<code>excludes_context</code> at registration and admits a candidate only when the gate
 is satisfied (OVOS-CONTEXT-1 §6/§6.1). Adapt also keeps its own separate legacy mechanism
@@ -1899,14 +1917,14 @@ so legacy mutation calls take effect. Touching it warns. Write to
 <p>Where's he from?</p>
 </blockquote>
 <p><code>"He's from England"</code></p>
-<p>Context is added manually by the <strong><a href="../skill-design-guidelines/">Skill</a></strong> creator using either the <code>self.set_context()</code> method or the <code>@adds_context()</code> decorator.</p>
+<p>Context is added manually by the <strong><a href="../skill-design-guidelines/">Skill</a></strong> creator using either the <code>self.set_context()</code> method or the <a href="../decorators/#context-decorators"><code>@adds_context()</code> decorator</a>.</p>
 <p>Consider the following intent handlers:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">()</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;Length&#39;</span><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;LengthIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;Length&#39;</span><span class="p">))</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="k">def</span> <span class="nf">handle_length</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>        <span class="n">python</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">python</span><span class="si">}</span><span class="s1"> is </span><span class="si">{</span><span class="n">length_dict</span><span class="p">[</span><span class="n">python</span><span class="p">]</span><span class="si">}</span><span class="s1"> cm tall&#39;</span><span class="p">)</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">()</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;WhereFrom&#39;</span><span class="p">))</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;WhereFromIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;WhereFrom&#39;</span><span class="p">))</span>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="k">def</span> <span class="nf">handle_from</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>        <span class="n">python</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span>
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">python</span><span class="si">}</span><span class="s1"> is from </span><span class="si">{</span><span class="n">from_dict</span><span class="p">[</span><span class="n">python</span><span class="p">]</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
@@ -1918,14 +1936,14 @@ so legacy mutation calls take effect. Touching it warns. Write to
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>OVOS: He&#39;s from England
 </span></code></pre></div>
 <p>To get a more natural response the functions can be changed to let OVOS know which <code>PythonPerson</code> we're talking about by using the <code>self.set_context()</code> method to give context:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">()</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;Length&#39;</span><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;LengthIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;Length&#39;</span><span class="p">))</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="k">def</span> <span class="nf">handle_length</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>        <span class="c1"># PythonPerson can be any of the Monty Python members</span>
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>        <span class="n">python</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span>
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">python</span><span class="si">}</span><span class="s1"> is </span><span class="si">{</span><span class="n">length_dict</span><span class="p">[</span><span class="n">python</span><span class="p">]</span><span class="si">}</span><span class="s1"> cm tall&#39;</span><span class="p">)</span>
 </span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">set_context</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">,</span> <span class="n">python</span><span class="p">)</span>
 </span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">()</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;WhereFrom&#39;</span><span class="p">))</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;WhereFromIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;WhereFrom&#39;</span><span class="p">))</span>
 </span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="k">def</span> <span class="nf">handle_from</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>        <span class="c1"># PythonPerson can be any of the Monty Python members</span>
 </span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>        <span class="n">python</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span>
@@ -1944,7 +1962,7 @@ so legacy mutation calls take effect. Touching it warns. Write to
 <blockquote>
 <p>User: Where's he from?</p>
 </blockquote>
-<p>OVOS detects the <code>WhereFrom</code> keyword but not any <code>PythonPerson</code> keyword. The Context Manager activates and returns the latest entry of <code>PythonPerson</code>, which is <em>John Cleese</em></p>
+<p>OVOS detects the <code>WhereFrom</code> keyword but not any <code>PythonPerson</code> keyword. The Adapt pipeline takes the latest <code>PythonPerson</code> value from the context, which is <em>John Cleese</em></p>
 <blockquote>
 <p>OVOS: He's from England</p>
 </blockquote>
@@ -1952,12 +1970,14 @@ so legacy mutation calls take effect. Touching it warns. Write to
 <p>The context is limited by the keywords provided by the <strong>current</strong> Skill. </p>
 <p>There is also <code>self.set_cross_skill_context</code> / <code>self.remove_cross_skill_context</code>, intended
 to share a keyword with <strong>other</strong> Skills as well.</p>
-<p><code>set_cross_skill_context</code> emits the <code>mycroft.skill.set_cross_context</code> bus
-message. Every loaded <code>OVOSSkill</code> subscribes to it (and to the matching
-<code>mycroft.skill.remove_cross_context</code>) and re-applies the keyword under its
-own namespace. This is how it becomes visible to other skills' context
-gates.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">()</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;WhereFrom&#39;</span><span class="p">))</span>
+<p><code>set_cross_skill_context</code> writes a shared entry (the bare keyword) into
+<code>session.intent_context</code>. A declarative gate of any skill reads that entry with
+<code>{"key": "Location", "scope": "shared"}</code>. <code>remove_cross_skill_context</code> removes the entry.</p>
+<p><code>set_cross_skill_context</code> also emits the <code>mycroft.skill.set_cross_context</code> bus message.
+Every loaded <code>OVOSSkill</code> receives it and sends <code>add_context</code> with the keyword under its own
+skill prefix, for its legacy Adapt <code>.require()</code> gates. The matching
+<code>mycroft.skill.remove_cross_context</code> message makes each skill send <code>remove_context</code>.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;WhereFromIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;WhereFrom&#39;</span><span class="p">))</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="k">def</span> <span class="nf">handle_from</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>        <span class="c1"># PythonPerson can be any of the Monty Python members</span>
 </span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>        <span class="n">python</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;PythonPerson&#39;</span><span class="p">)</span>
@@ -1972,10 +1992,12 @@ gates.</p>
 key that <code>set_context</code>, <code>@adds_context</code> and <code>.require()</code> use is also a bare key, because
 it has no <code>:</code>. CONTEXT-1 §3 reads it as a shared entry (see
 <a href="#using-context-to-enable-intents">Using context to enable Intents</a>). A plain,
-generic name (<code>prev_dialog</code>, <code>date</code>, <code>person</code>, <code>sleeping_state</code>) can satisfy any
-other legacy skill's <code>require()</code>/<code>requires_context</code> gate of that same name, because
-the legacy (pre-CONTEXT-1) Adapt lookup also probes the plain, un-munged keyword
-alongside its own skill-munged one. Nothing stops a different skill from writing the
+generic name (<code>prev_dialog</code>, <code>date</code>, <code>person</code>, <code>sleeping_state</code>) with a non-empty
+string value can satisfy any other skill's legacy Adapt <code>require()</code> of that name,
+because the Adapt keyword lookup also probes the plain, un-munged keyword. The entry
+also counts for a <code>requires_context</code> or <code>excludes_context</code> item of that name that
+declares <code>"scope": "shared"</code>. A bare-string item is private and does not read it.
+Nothing stops a different skill from writing the
 same generic name for an unrelated purpose. Prefer a distinctive, skill-specific
 keyword (<code>WhereFromLocation</code> rather than <code>Location</code>) for anything you don't
 deliberately intend to share, or use the declarative <code>{"key": ..., "scope": "shared"}</code>
@@ -1994,16 +2016,18 @@ form only when cross-skill visibility is exactly what you want.</p>
 keyword with no backing vocabulary is not matched against the utterance at all. It can
 only ever be satisfied by a context entry of the same name, so it behaves as a pure
 context gate: present in the current context, or the intent does not match.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">adds_context</span><span class="p">,</span> <span class="n">removes_context</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="k">class</span> <span class="nc">TeaSkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;TeaIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;TeaKeyword&quot;</span><span class="p">))</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="nd">@adds_context</span><span class="p">(</span><span class="s1">&#39;MilkContext&#39;</span><span class="p">)</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="k">def</span> <span class="nf">handle_tea_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">milk</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;Of course, would you like Milk with that?&#39;</span><span class="p">,</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>                   <span class="n">expect_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span><span class="p">,</span> <span class="n">adds_context</span><span class="p">,</span> <span class="n">removes_context</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.intents</span> <span class="kn">import</span> <span class="n">IntentBuilder</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="k">class</span> <span class="nc">TeaSkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;TeaIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;TeaKeyword&quot;</span><span class="p">))</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    <span class="nd">@adds_context</span><span class="p">(</span><span class="s1">&#39;MilkContext&#39;</span><span class="p">)</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="k">def</span> <span class="nf">handle_tea_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">milk</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;Of course, would you like Milk with that?&#39;</span><span class="p">,</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>                   <span class="n">expect_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 <p>The full, worked-through version of this <code>TeaSkill</code>, with every handler, is in
 <a href="#using-context-to-enable-intents">Using context to enable Intents</a> below.</p>
@@ -2018,60 +2042,62 @@ context gate: present in the current context, or the intent does not match.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>User: Hey Mycroft, bring me some Tea
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>OVOS: Of course, would you like Milk with that?
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>User: No
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>OVOS: How about some Honey?
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>OVOS: All right, any Honey?
 </span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>User: All right then
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>OVOS: Here you go, here&#39;s your Tea with Honey
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>OVOS: Here&#39;s your Tea with Honey
 </span></code></pre></div>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">adds_context</span><span class="p">,</span> <span class="n">removes_context</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="k">class</span> <span class="nc">TeaSkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;TeaIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;TeaKeyword&quot;</span><span class="p">))</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="nd">@adds_context</span><span class="p">(</span><span class="s1">&#39;MilkContext&#39;</span><span class="p">)</span>
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="k">def</span> <span class="nf">handle_tea_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">milk</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;Of course, would you like Milk with that?&#39;</span><span class="p">,</span>
-</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>                   <span class="n">expect_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>
-</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;NoMilkIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;NoKeyword&quot;</span><span class="p">)</span><span class="o">.</span>
-</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>                                  <span class="n">require</span><span class="p">(</span><span class="s1">&#39;MilkContext&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">build</span><span class="p">())</span>
-</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>    <span class="nd">@removes_context</span><span class="p">(</span><span class="s1">&#39;MilkContext&#39;</span><span class="p">)</span>
-</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>    <span class="nd">@adds_context</span><span class="p">(</span><span class="s1">&#39;HoneyContext&#39;</span><span class="p">)</span>
-</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>    <span class="k">def</span> <span class="nf">handle_no_milk_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;all right, any Honey?&#39;</span><span class="p">,</span> <span class="n">expect_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>
-</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;YesMilkIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;YesKeyword&quot;</span><span class="p">)</span><span class="o">.</span>
-</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a>                                  <span class="n">require</span><span class="p">(</span><span class="s1">&#39;MilkContext&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">build</span><span class="p">())</span>
-</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>    <span class="nd">@removes_context</span><span class="p">(</span><span class="s1">&#39;MilkContext&#39;</span><span class="p">)</span>
-</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a>    <span class="nd">@adds_context</span><span class="p">(</span><span class="s1">&#39;HoneyContext&#39;</span><span class="p">)</span>
-</span><span id="__span-9-22"><a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a>    <span class="k">def</span> <span class="nf">handle_yes_milk_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-9-23"><a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">milk</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span id="__span-9-24"><a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;What about Honey?&#39;</span><span class="p">,</span> <span class="n">expect_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-9-25"><a id="__codelineno-9-25" name="__codelineno-9-25" href="#__codelineno-9-25"></a>
-</span><span id="__span-9-26"><a id="__codelineno-9-26" name="__codelineno-9-26" href="#__codelineno-9-26"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;NoHoneyIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;NoKeyword&quot;</span><span class="p">)</span><span class="o">.</span>
-</span><span id="__span-9-27"><a id="__codelineno-9-27" name="__codelineno-9-27" href="#__codelineno-9-27"></a>                                  <span class="n">require</span><span class="p">(</span><span class="s1">&#39;HoneyContext&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">build</span><span class="p">())</span>
-</span><span id="__span-9-28"><a id="__codelineno-9-28" name="__codelineno-9-28" href="#__codelineno-9-28"></a>    <span class="nd">@removes_context</span><span class="p">(</span><span class="s1">&#39;HoneyContext&#39;</span><span class="p">)</span>
-</span><span id="__span-9-29"><a id="__codelineno-9-29" name="__codelineno-9-29" href="#__codelineno-9-29"></a>    <span class="k">def</span> <span class="nf">handle_no_honey_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-9-30"><a id="__codelineno-9-30" name="__codelineno-9-30" href="#__codelineno-9-30"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">milk</span><span class="p">:</span>
-</span><span id="__span-9-31"><a id="__codelineno-9-31" name="__codelineno-9-31" href="#__codelineno-9-31"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;Heres your Tea with a dash of Milk&#39;</span><span class="p">)</span>
-</span><span id="__span-9-32"><a id="__codelineno-9-32" name="__codelineno-9-32" href="#__codelineno-9-32"></a>        <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-9-33"><a id="__codelineno-9-33" name="__codelineno-9-33" href="#__codelineno-9-33"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;Heres your Tea, straight up&#39;</span><span class="p">)</span>
-</span><span id="__span-9-34"><a id="__codelineno-9-34" name="__codelineno-9-34" href="#__codelineno-9-34"></a>
-</span><span id="__span-9-35"><a id="__codelineno-9-35" name="__codelineno-9-35" href="#__codelineno-9-35"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;YesHoneyIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;YesKeyword&quot;</span><span class="p">)</span><span class="o">.</span>
-</span><span id="__span-9-36"><a id="__codelineno-9-36" name="__codelineno-9-36" href="#__codelineno-9-36"></a>                                <span class="n">require</span><span class="p">(</span><span class="s1">&#39;HoneyContext&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">build</span><span class="p">())</span>
-</span><span id="__span-9-37"><a id="__codelineno-9-37" name="__codelineno-9-37" href="#__codelineno-9-37"></a>    <span class="nd">@removes_context</span><span class="p">(</span><span class="s1">&#39;HoneyContext&#39;</span><span class="p">)</span>
-</span><span id="__span-9-38"><a id="__codelineno-9-38" name="__codelineno-9-38" href="#__codelineno-9-38"></a>    <span class="k">def</span> <span class="nf">handle_yes_honey_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-9-39"><a id="__codelineno-9-39" name="__codelineno-9-39" href="#__codelineno-9-39"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">milk</span><span class="p">:</span>
-</span><span id="__span-9-40"><a id="__codelineno-9-40" name="__codelineno-9-40" href="#__codelineno-9-40"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;Heres your Tea with Milk and Honey&#39;</span><span class="p">)</span>
-</span><span id="__span-9-41"><a id="__codelineno-9-41" name="__codelineno-9-41" href="#__codelineno-9-41"></a>        <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-9-42"><a id="__codelineno-9-42" name="__codelineno-9-42" href="#__codelineno-9-42"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;Heres your Tea with Honey&#39;</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span><span class="p">,</span> <span class="n">adds_context</span><span class="p">,</span> <span class="n">removes_context</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.intents</span> <span class="kn">import</span> <span class="n">IntentBuilder</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="k">class</span> <span class="nc">TeaSkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;TeaIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;TeaKeyword&quot;</span><span class="p">))</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>    <span class="nd">@adds_context</span><span class="p">(</span><span class="s1">&#39;MilkContext&#39;</span><span class="p">)</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    <span class="k">def</span> <span class="nf">handle_tea_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">milk</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;Of course, would you like Milk with that?&#39;</span><span class="p">,</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>                   <span class="n">expect_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;NoMilkIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;NoKeyword&quot;</span><span class="p">)</span><span class="o">.</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>                                  <span class="n">require</span><span class="p">(</span><span class="s1">&#39;MilkContext&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">build</span><span class="p">())</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>    <span class="nd">@removes_context</span><span class="p">(</span><span class="s1">&#39;MilkContext&#39;</span><span class="p">)</span>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>    <span class="nd">@adds_context</span><span class="p">(</span><span class="s1">&#39;HoneyContext&#39;</span><span class="p">)</span>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>    <span class="k">def</span> <span class="nf">handle_no_milk_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;all right, any Honey?&#39;</span><span class="p">,</span> <span class="n">expect_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;YesMilkIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;YesKeyword&quot;</span><span class="p">)</span><span class="o">.</span>
+</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a>                                  <span class="n">require</span><span class="p">(</span><span class="s1">&#39;MilkContext&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">build</span><span class="p">())</span>
+</span><span id="__span-9-22"><a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a>    <span class="nd">@removes_context</span><span class="p">(</span><span class="s1">&#39;MilkContext&#39;</span><span class="p">)</span>
+</span><span id="__span-9-23"><a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a>    <span class="nd">@adds_context</span><span class="p">(</span><span class="s1">&#39;HoneyContext&#39;</span><span class="p">)</span>
+</span><span id="__span-9-24"><a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a>    <span class="k">def</span> <span class="nf">handle_yes_milk_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-9-25"><a id="__codelineno-9-25" name="__codelineno-9-25" href="#__codelineno-9-25"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">milk</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span id="__span-9-26"><a id="__codelineno-9-26" name="__codelineno-9-26" href="#__codelineno-9-26"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;What about Honey?&#39;</span><span class="p">,</span> <span class="n">expect_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-9-27"><a id="__codelineno-9-27" name="__codelineno-9-27" href="#__codelineno-9-27"></a>
+</span><span id="__span-9-28"><a id="__codelineno-9-28" name="__codelineno-9-28" href="#__codelineno-9-28"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;NoHoneyIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;NoKeyword&quot;</span><span class="p">)</span><span class="o">.</span>
+</span><span id="__span-9-29"><a id="__codelineno-9-29" name="__codelineno-9-29" href="#__codelineno-9-29"></a>                                  <span class="n">require</span><span class="p">(</span><span class="s1">&#39;HoneyContext&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">build</span><span class="p">())</span>
+</span><span id="__span-9-30"><a id="__codelineno-9-30" name="__codelineno-9-30" href="#__codelineno-9-30"></a>    <span class="nd">@removes_context</span><span class="p">(</span><span class="s1">&#39;HoneyContext&#39;</span><span class="p">)</span>
+</span><span id="__span-9-31"><a id="__codelineno-9-31" name="__codelineno-9-31" href="#__codelineno-9-31"></a>    <span class="k">def</span> <span class="nf">handle_no_honey_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-9-32"><a id="__codelineno-9-32" name="__codelineno-9-32" href="#__codelineno-9-32"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">milk</span><span class="p">:</span>
+</span><span id="__span-9-33"><a id="__codelineno-9-33" name="__codelineno-9-33" href="#__codelineno-9-33"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;Heres your Tea with a dash of Milk&#39;</span><span class="p">)</span>
+</span><span id="__span-9-34"><a id="__codelineno-9-34" name="__codelineno-9-34" href="#__codelineno-9-34"></a>        <span class="k">else</span><span class="p">:</span>
+</span><span id="__span-9-35"><a id="__codelineno-9-35" name="__codelineno-9-35" href="#__codelineno-9-35"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;Heres your Tea, straight up&#39;</span><span class="p">)</span>
+</span><span id="__span-9-36"><a id="__codelineno-9-36" name="__codelineno-9-36" href="#__codelineno-9-36"></a>
+</span><span id="__span-9-37"><a id="__codelineno-9-37" name="__codelineno-9-37" href="#__codelineno-9-37"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;YesHoneyIntent&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;YesKeyword&quot;</span><span class="p">)</span><span class="o">.</span>
+</span><span id="__span-9-38"><a id="__codelineno-9-38" name="__codelineno-9-38" href="#__codelineno-9-38"></a>                                <span class="n">require</span><span class="p">(</span><span class="s1">&#39;HoneyContext&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">build</span><span class="p">())</span>
+</span><span id="__span-9-39"><a id="__codelineno-9-39" name="__codelineno-9-39" href="#__codelineno-9-39"></a>    <span class="nd">@removes_context</span><span class="p">(</span><span class="s1">&#39;HoneyContext&#39;</span><span class="p">)</span>
+</span><span id="__span-9-40"><a id="__codelineno-9-40" name="__codelineno-9-40" href="#__codelineno-9-40"></a>    <span class="k">def</span> <span class="nf">handle_yes_honey_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-9-41"><a id="__codelineno-9-41" name="__codelineno-9-41" href="#__codelineno-9-41"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">milk</span><span class="p">:</span>
+</span><span id="__span-9-42"><a id="__codelineno-9-42" name="__codelineno-9-42" href="#__codelineno-9-42"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;Heres your Tea with Milk and Honey&#39;</span><span class="p">)</span>
+</span><span id="__span-9-43"><a id="__codelineno-9-43" name="__codelineno-9-43" href="#__codelineno-9-43"></a>        <span class="k">else</span><span class="p">:</span>
+</span><span id="__span-9-44"><a id="__codelineno-9-44" name="__codelineno-9-44" href="#__codelineno-9-44"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;Heres your Tea with Honey&#39;</span><span class="p">)</span>
 </span></code></pre></div>
-<p>At startup, only the <code>TeaIntent</code> is available. Once it triggers and adds <em>MilkContext</em>, the <code>MilkYesIntent</code> and <code>MilkNoIntent</code> become available, since <em>MilkContext</em> is set. When a <em>yes</em> or <em>no</em> is received, <em>MilkContext</em> is removed and can't be accessed. In its place, <em>HoneyContext</em> is added, making the <code>YesHoneyIntent</code> and <code>NoHoneyIntent</code> available.</p>
+<p>At startup, only the <code>TeaIntent</code> is available. Once it triggers and adds <em>MilkContext</em>, the <code>YesMilkIntent</code> and <code>NoMilkIntent</code> become available, since <em>MilkContext</em> is set. When a <em>yes</em> or <em>no</em> is received, <em>MilkContext</em> is removed and can't be accessed. In its place, <em>HoneyContext</em> is added, making the <code>YesHoneyIntent</code> and <code>NoHoneyIntent</code> available.</p>
 <p>You can find an example <a href="https://github.com/krisgesling/tea-skill">Tea Skill using conversational context on Github</a>.</p>
 <p>As you can see, Conversational Context lends itself well to implementing a <a href="https://en.wikipedia.org/wiki/Dialog_tree">dialog tree or conversation tree</a>.</p>
 <h2 id="under-the-hood">Under the hood<a class="headerlink" href="#under-the-hood" title="Permanent link">&para;</a></h2>
 <p><code>set_context</code> / <code>remove_context</code> are thin wrappers. They prefix the keyword with the
 skill id (the legacy Adapt dialect: <code>alphanumeric_skill_id + context</code>, no separator)
-and emit bus messages that <code>ovos-core</code> handles on the active Session:</p>
+and emit <a href="../bus-events/">bus messages</a> that <code>ovos-core</code> handles on the active Session:</p>
 <table>
 <thead>
 <tr>
@@ -2082,7 +2108,7 @@ and emit bus messages that <code>ovos-core</code> handles on the active Session:
 <tbody>
 <tr>
 <td><code>add_context</code></td>
-<td>inject a keyword (and optional value) into <code>Session.context</code></td>
+<td>write a keyword (and optional value) into <code>session.intent_context</code></td>
 </tr>
 <tr>
 <td><code>remove_context</code></td>
@@ -2094,18 +2120,21 @@ and emit bus messages that <code>ovos-core</code> handles on the active Session:
 </tr>
 </tbody>
 </table>
-<p>Alongside the legacy munged <code>context</code> field, <code>add_context</code> / <code>remove_context</code> also
-carry the original, unmunged keyword as an additive <code>key</code> field on the message data.
+<p><code>set_context</code> and <code>remove_context</code> send <code>add_context</code> / <code>remove_context</code> with the legacy
+munged <code>context</code> field. The message data also has an additive <code>key</code> field, the original,
+unmunged keyword.
 This lets a consumer resolve the same call under either spelling: the legacy
 Adapt dialect (<code>context</code>) or the colon-separated <code>&lt;skill_id&gt;:&lt;key&gt;</code> shape that
 CONTEXT-1's declarative <code>requires_context</code> / <code>excludes_context</code> gate (above) expects.
-<code>set_cross_skill_context</code> and the deprecated <code>set_adapt_context</code> /
-<code>remove_adapt_context</code> shortcuts carry the same additive <code>key</code>.</p>
+The deprecated <code>set_adapt_context</code> / <code>remove_adapt_context</code> methods of <code>self.intent_service</code>
+send the same <code>key</code>. <code>set_cross_skill_context</code> writes the shared entry into the session
+itself. Its <code>mycroft.skill.set_cross_context</code> message carries <code>context</code>, <code>word</code> and
+<code>origin</code>, and no <code>key</code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Two write paths into <code>intent_context</code></p>
 <p>The skill-side write and the core-side write are two different paths.</p>
 <ul>
-<li><strong>Skill side.</strong> <code>set_context</code> (<code>_AdaptIntentApi.set_context</code> in <code>ovos_workshop</code>)
+<li><strong>Skill side.</strong> <code>set_context</code> (<code>_AdaptIntentApi.set_context</code> in <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos_workshop</code></a>)
   writes one entry directly into the session bound to the dispatch message
   (<code>SessionManager.get(message)</code>, CONTEXT-1 §5.3): the private <code>&lt;skill_id&gt;:&lt;key&gt;</code>
   spelling. Because that write lands on the live session object that the handler runs
@@ -2116,38 +2145,57 @@ CONTEXT-1's declarative <code>requires_context</code> / <code>excludes_context</
   also writes the <code>&lt;skill_id&gt;:&lt;key&gt;</code> spelling. The munged key is a shared entry
   (CONTEXT-1 §3).</li>
 </ul>
-<p>Both paths compute <code>expires_at</code> from <code>context.timeout</code> (minutes, default <code>2</code>), so the
-entries decay normally and a re-set refreshes the expiry. The legacy emit logs a
+<p><code>ovos-core</code> always computes <code>expires_at</code> from <code>context.timeout</code> (minutes, default <code>2</code>).
+The skill side does the same when the call gives no <code>expires_at</code>. With a timeout above <code>0</code>,
+the entries decay, and a re-set refreshes the expiry. The legacy emit logs a
 deprecation warning once per process. It is scheduled for removal at <code>ovos-workshop</code>
 10.0.0.</p>
 </div>
 <div class="admonition note">
-<p class="admonition-title">Writing a key replaces it wholesale; there is no read-back</p>
+<p class="admonition-title">Writing a key replaces the whole entry</p>
 <p>Writing an entry under a key that already exists <strong>replaces the whole entry</strong>, value and
 decay timer both. It does not merge onto the old one. A re-set refreshes the decay
 window, which is what naptime-style "keep this alive while we talk" flows rely on.
-(Entries carry an explicit <code>expires_at</code> computed from the <code>context.timeout</code> config value
-in minutes, default <code>2</code>, which is where <a href="../session/">Session</a>'s "~2 minutes" figure
-comes from; spec-shaped writes may instead carry <code>turns_remaining</code>.) There is no API
-to read a
-context entry's current value or remaining decay back out. A skill that wants to know
-"what did I set this to, and how long ago" must keep that in its own state, not rely on
-reading it back from context. A flag-style call with no explicit value,
-<code>self.set_context('MilkContext')</code>, still needs something to store: the underlying wire
-message stores the keyword name itself as the value (<code>{"value": word or context}</code>), not
-an empty or null value.</p>
+(<code>set_context</code> stamps an explicit <code>expires_at</code>, computed from the <code>context.timeout</code> config
+value in minutes, default <code>2</code>. See <a href="../session/#intent-context">Session</a>. Spec-shaped writes
+can instead carry <code>turns_remaining</code>.)</p>
+<p><code>OVOSSkill</code> has no <code>get_context</code> method. A skill reads an entry from the session of the
+dispatch message:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.session</span> <span class="kn">import</span> <span class="n">SessionManager</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">session</span> <span class="o">=</span> <span class="n">SessionManager</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">entry</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">intent_context</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">skill_id</span><span class="si">}</span><span class="s2">:MilkContext&quot;</span><span class="p">)</span>
+</span></code></pre></div>
+<p><code>entry</code> holds the <code>value</code> and the <code>expires_at</code> or <code>turns_remaining</code> of the entry. It is
+<code>None</code> when the entry is absent or removed. <code>SessionManager</code> comes from
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a>.</p>
+<p>A flag-style call with no explicit value, <code>self.set_context('MilkContext')</code>, writes an
+empty string into the private entry and sends <code>word: ""</code> on <code>add_context</code>. <code>ovos-core</code>
+writes the shared entry with the munged key as its value. A gate checks only that the
+entry is live.</p>
 </div>
+<p><code>set_context</code> and <code>set_cross_skill_context</code> also accept <code>turns_remaining</code> (the number of
+utterances that the entry survives) and <code>expires_at</code> (Unix time in seconds). Without
+<code>expires_at</code>, the method sets it from <code>context.timeout</code>. For a confirmation flag that applies
+to the next utterance only, declare <code>requires_context=["confirming"]</code> on the answer intent.
+Then call <code>self.set_context('confirming', turns_remaining=1)</code>. <code>turns_remaining</code> applies to
+the entry that the method writes. The copy that <code>ovos-core</code> writes for the Adapt <code>.require()</code>
+path has no <code>turns_remaining</code>, so <code>.require()</code> can still match after that utterance.
+<code>ovos-core</code> also writes the <code>&lt;skill_id&gt;:&lt;key&gt;</code> entry without <code>turns_remaining</code>. In the <code>default</code>
+session, this write can replace the entry of the skill, and <code>requires_context</code> then passes until
+<code>expires_at</code>. To close the gate, call <code>self.remove_context('confirming')</code> in the answer handler.</p>
 <p>The decorators are equivalent to calling these methods:</p>
 <ul>
 <li><code>@adds_context('MilkContext')</code> calls <code>set_context('MilkContext')</code> after the handler runs.</li>
 <li><code>@removes_context('MilkContext')</code> calls <code>remove_context('MilkContext')</code>.</li>
 </ul>
-<p>Because context is attached to the Session, each handler receives the message that triggered it.
-The Adapt pipeline reads <code>Session.context</code> when scoring intents. This is why missing keywords
-fall back to the most recent matching context entry.</p>
+<p>Context is attached to the Session of the message that triggered the handler. The Adapt
+pipeline reads the live entries of <code>session.intent_context</code> when it matches intents. An entry
+whose key is the name of a keyword of the intent, and whose value is a non-empty string,
+supplies the keyword that the utterance does not contain.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../layers/">Intent Layers</a>
-<strong>Related:</strong> <a href="../prompts/">Asking the User for Responses in OVOS Skills</a> · <a href="../session/">Session Aware Skills</a> · <a href="../intents/">Intent Design</a> · <a href="../converse/">Converse</a></p>
+<strong>Related:</strong> <a href="../prompts/">Asking the User for Responses in OVOS Skills</a> · <a href="../session/">Session Aware Skills</a> · <a href="../intents/">Intent Design</a> · <a href="../converse/">Converse</a> · <a href="../recipe-multi-turn-conversation/">Multi-turn recipe</a></p>
 
 
 

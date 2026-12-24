@@ -1814,17 +1814,41 @@
 
 
 <h1 id="skill-manager">Skill Manager<a class="headerlink" href="#skill-manager" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: skill discovery, loading, connectivity gating, blacklist and the bus events of the skill manager
+source: OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-core:ovos_core/__main__.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/skills.py, OpenVoiceOS/ovos-utils:ovos_utils/process_utils.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/opm.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-runtime-requirements.md
+-->
+
 <div class="admonition success">
 <p class="admonition-title">Maturity — Mature ⬤⬤⬤⬤⬤</p>
 <p>Long-lived and actively maintained. Depend on it freely. Rated by <a href="../maturity/">repository health</a>, not version.</p>
 </div>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>The Skill Manager is the part of OVOS that finds all your installed <a href="../skill-examples/">skills</a> and starts them when the assistant boots. It also decides when each skill is allowed to run. Some skills need the internet or a screen before they can work. The Skill Manager keeps re-checking, so a skill you install later appears without a restart. See <a href="../skill-installer/">Skill Installer</a> for how skills get added, or the <a href="../glossary/">Glossary</a> for terms.</p>
+<p>The Skill Manager is the part of OVOS that finds all your installed <a href="../skill-examples/">skills</a> and starts them when the assistant boots. By default it loads every installed skill at startup. With an optional setting, it delays a skill that needs a network or the internet until that connection is available. The Skill Manager keeps re-checking, so a skill you install later appears without a restart. See <a href="../skill-installer/">Skill Installer</a> for how skills get added, or the <a href="../glossary/">Glossary</a> for terms.</p>
 </div>
 <p><strong>Module:</strong> <code>ovos_core.skill_manager.SkillManager</code>: <a href="https://github.com/OpenVoiceOS/ovos-core/blob/dev/ovos_core/skill_manager.py"><code>ovos_core/skill_manager.py</code></a></p>
 <p>The <code>SkillManager</code> is a core component of <code>ovos-core</code>. It is a daemon <code>Thread</code> that owns the full lifecycle of skill plugins: discovery, loading, connectivity-gating, and graceful shutdown.</p>
-<p><strong>In plain terms:</strong> when OVOS starts, the SkillManager finds every installed skill. It decides which ones are allowed to load right now. Some skills need the network or a screen first. The SkillManager starts the ready skills and re-scans periodically, so newly installed skills show up without a restart.</p>
+<p><strong>In plain terms:</strong> when OVOS starts, the SkillManager finds every installed skill and loads it. If <code>skills.use_deferred_loading</code> is on, a skill that needs a network or the internet waits for that connection. The SkillManager re-scans periodically, so newly installed skills show up without a restart.</p>
+<p>Before the first load, the manager waits until the intent service is ready. By default, <code>ovos-core</code> runs the intent service in the same process. If you start <code>ovos-core</code> with <code>--disable-intent-service</code>, run <code>ovos-intent-service</code> as a separate process. The manager then asks it with <code>mycroft.intents.is_ready</code>. The limit of the wait is <code>skills.intent_service_timeout</code> seconds (default <code>300</code>). After that limit, the manager thread raises <code>RuntimeError</code> and loads no skill.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes a prerelease of <code>ovos-core</code> (<code>pip install -U --pre ovos-core</code>). The stable release <code>ovos-core</code> 2.1.1 differs in these points:</p>
+<ul>
+<li>It always applies the network and internet gate. It has no <code>skills.use_deferred_loading</code> setting, and it always listens for the six connectivity events.</li>
+<li>It waits for the intent service with no time limit. It has no <code>skills.intent_service_timeout</code> setting.</li>
+<li>Its <code>ovos-core</code> command ignores <code>--disable-intent-service</code>. Use <code>python -m ovos_core --disable-intent-service</code>.</li>
+<li>It loads one skill after another. It has no <code>skills.parallel_load_workers</code> setting.</li>
+<li>It has no <code>skillmanager.rescan</code> request, and it handles no install or uninstall event.</li>
+<li>It has no retry delay for a load that raises before a loader exists. It does not log <code>Load of skill &lt;skill_id&gt; failed!</code> for that load.</li>
+<li><code>load_plugin_skills()</code> returns <code>True</code> after each load attempt, also when the skill fails to load.</li>
+<li>After a load attempt, the manager emits <code>mycroft.skills.train</code> and waits up to 60 seconds for <code>mycroft.skills.trained</code>.</li>
+<li>It installs the stable <code>ovos-workshop</code> 7.0.6, which does not log <code>Skill loading failed with &lt;exception&gt;</code>. When a skill class raises, that version logs the warning <code>Legacy skill: &lt;exception&gt;</code> and creates the skill again without arguments. If the startup of the second instance fails, it logs <code>Skill __init__ failed with &lt;exception&gt;</code>. If the second creation raises, the manager logs <code>Load of skill &lt;skill_id&gt; failed!</code> and no <code>mycroft.skills.loading_failure</code> event is emitted.</li>
+</ul>
+</div>
 <hr />
 <details class="abstract">
 <summary>Technical Reference</summary>
@@ -1833,7 +1857,7 @@
 <p><code>SkillManager.run()</code>: <a href="https://github.com/OpenVoiceOS/ovos-core/blob/dev/ovos_core/skill_manager.py"><code>ovos_core/skill_manager.py</code></a>. This is the main loop. It re-scans for new skills every 30 s via <code>self._stop_event.wait(30)</code>.</p>
 </li>
 <li>
-<p><code>SkillManager.load_plugin_skills()</code>: <a href="https://github.com/OpenVoiceOS/ovos-core/blob/dev/ovos_core/skill_manager.py"><code>ovos_core/skill_manager.py</code></a>. It loads discovered skills via <code>PluginSkillLoader</code> (from <code>ovos_workshop.skill_launcher</code>). It applies each skill's <code>RuntimeRequirements</code> (<code>network_before_load</code> / <code>internet_before_load</code>) as the connectivity gate. A skill whose loader reports a failed load stays tracked, and the manager does not retry it. A skill whose load raises before a loader exists backs off: the first retry waits 30 s, and each next wait doubles, up to 15 minutes. <code>load_plugin_skills()</code> returns <code>True</code> only when at least one skill finished loading.</p>
+<p><code>SkillManager.load_plugin_skills()</code>: <a href="https://github.com/OpenVoiceOS/ovos-core/blob/dev/ovos_core/skill_manager.py"><code>ovos_core/skill_manager.py</code></a>. It loads discovered skills via <code>PluginSkillLoader</code> (from <code>ovos_workshop.skill_launcher</code> in <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a>, see <a href="../workshop-overview/">Workshop</a>). It applies each skill's <code>RuntimeRequirements</code> (<code>network_before_load</code> / <code>internet_before_load</code>) as the connectivity gate. A skill whose loader reports a failed load stays tracked, and the re-scan does not retry it. The exception is a loaded skill whose reload fails after an upgrade: the manager stops tracking it, and a later re-scan tries to load it again. A skill whose load raises before a loader exists backs off: the first retry waits 30 s, and each next wait doubles, up to 15 minutes. <code>load_plugin_skills()</code> returns <code>True</code> only when at least one skill finished loading.</p>
 </li>
 <li>
 <p><code>SkillManager._sync_skill_loading_state()</code>: <a href="https://github.com/OpenVoiceOS/ovos-core/blob/dev/ovos_core/skill_manager.py"><code>ovos_core/skill_manager.py</code></a>. It queries connectivity (via <code>ovos.PHAL.internet_check</code> / GUI state) and emits <code>mycroft.network.connected</code> / <code>mycroft.internet.connected</code>. <code>load_plugin_skills()</code> applies the gate on every call. When <code>skills.use_deferred_loading</code> is off, the startup load and the 30 s re-scan pass <code>network=True</code> and <code>internet=True</code>, so the gate passes every skill. A direct call to <code>load_plugin_skills()</code> with no arguments reads the connectivity events. The manager does not set these events when deferred loading is off, so that call skips skills that need the network or the internet.</p>
@@ -1841,23 +1865,23 @@
 </ul>
 </details>
 <h2 id="skill-discovery">Skill Discovery<a class="headerlink" href="#skill-discovery" title="Permanent link">&para;</a></h2>
-<p>Skills are Python packages. They register themselves via the <code>opm.skill</code> entry point group. <code>ovos-plugin-manager</code> also accepts the <code>ovos.plugin.skill</code> group as a deprecated alias. <code>ovos-plugin-manager</code> discovers them with <code>find_skill_plugins()</code>, which returns a <code>{skill_id: SkillClass}</code> dict.</p>
+<p>Skills are Python packages. They register themselves via the <code>opm.skill</code> entry point group. <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a> (<a href="../plugin-manager/">Plugin Manager</a>) also accepts the <code>ovos.plugin.skill</code> group as a deprecated alias. It discovers the skills with <code>find_skill_plugins()</code>, which returns a <code>{skill_id: SkillClass}</code> dict.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.skills</span> <span class="kn">import</span> <span class="n">find_skill_plugins</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">plugins</span> <span class="o">=</span> <span class="n">find_skill_plugins</span><span class="p">()</span>
 </span></code></pre></div>
+<p>The SkillManager loads only skills that are installed as plugins. It does not load a skill folder from a skills directory. To run a skill from a folder, use <code>ovos-skill-launcher &lt;skill_id&gt; &lt;path&gt;</code>. See <a href="../composable-deployments/">Composable Deployments</a>.</p>
 <h2 id="connectivity-gating">Connectivity Gating<a class="headerlink" href="#connectivity-gating" title="Permanent link">&para;</a></h2>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><code>RuntimeRequirements</code> (<code>network_before_load</code>, <code>internet_before_load</code>, <code>requires_gui</code>, …) is
-a deprecated mechanism. See <a href="../skill-runtime-requirements/">Runtime Requirements</a> for the
+<p>A skill declares its needs in <code>RuntimeRequirements</code> (<code>network_before_load</code>,
+<code>internet_before_load</code>, …). See <a href="../skill-runtime-requirements/">Runtime Requirements</a> for the
 full picture. The gating described below is <strong>opt-in</strong>: it only applies when
 <code>skills.use_deferred_loading</code> is set to <code>true</code> in config. With the default configuration,
 every installed skill loads unconditionally at startup regardless of its declared
 requirements.</p>
 </div>
-<p>When <code>skills.use_deferred_loading</code> is enabled, skills declare their runtime requirements in
-<code>RuntimeRequirements</code>, and the skill manager defers loading a skill until those requirements
-are met:</p>
+<p>When <code>skills.use_deferred_loading</code> is enabled, the skill manager defers loading a skill until
+the network and internet requirements in its <code>RuntimeRequirements</code> are met:</p>
 <table>
 <thead>
 <tr>
@@ -1880,10 +1904,13 @@ are met:</p>
 </tr>
 <tr>
 <td><code>mycroft.gui.available</code></td>
-<td>Load skills requiring GUI</td>
+<td>Run one more load pass. No skill is gated on a GUI</td>
 </tr>
 </tbody>
 </table>
+<p>The manager reads only <code>network_before_load</code> and <code>internet_before_load</code>. It does not read
+<code>gui_before_load</code> or <code>requires_gui</code>. See
+<a href="../skill-runtime-requirements/#deferred-loading-before-load-gating-only">Runtime Requirements</a>.</p>
 <p>Network/internet state is queried from <a href="../phal/">PHAL</a> at startup via <code>ovos.PHAL.internet_check</code>. It falls back to a direct HTTP check if PHAL is unavailable.</p>
 <h2 id="loading-a-skill">Loading a Skill<a class="headerlink" href="#loading-a-skill" title="Permanent link">&para;</a></h2>
 <p>The loading process follows this flow:</p>
@@ -1893,13 +1920,30 @@ are met:</p>
     C --&gt; D["_load_plugin_skill()&lt;br/&gt;instantiate &amp;&lt;br/&gt;start the skill"]</code></pre>
 <p><em>Diagram: skill loading runs left to right from load_plugin_skills, through find_skill_plugins and building a PluginSkillLoader, to _load_plugin_skill instantiating and starting the skill.</em></p>
 <p>Each skill gets its own bus connection when <code>websocket.shared_connection</code> is <code>false</code> in config (see <code>_get_internal_skill_bus()</code>), providing isolation from "BusBricker" style attacks.</p>
+<p>By default the manager loads one skill after another. <code>skills.parallel_load_workers</code> (default <code>1</code>) sets how many skills one discovery pass loads at the same time. <code>0</code>, a negative value or a value that is not a whole number gives <code>1</code>. The manager reads the value on each pass.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;skills&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;parallel_load_workers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="p">}</span>
+</span></code></pre></div>
 <h3 id="what-a-load-failure-looks-like">What a load failure looks like<a class="headerlink" href="#what-a-load-failure-looks-like" title="Permanent link">&para;</a></h3>
 <p>A skill whose class raises during instantiation is logged loudly in <code>skills.log</code> and skipped.
-It registers no intents and can never match. The signatures to grep for:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ERROR - Failed to load skill: &lt;skill_id&gt; (&lt;exception&gt;)   # skill_launcher, traceback follows
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>ERROR - Skill &lt;skill_id&gt; failed to load
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>ERROR - Load of skill &lt;skill_id&gt; failed!                 # skill_manager, traceback follows
+It cannot match when the error comes from the startup that the <code>OVOSSkill</code> constructor runs,
+<code>initialize()</code> included. The intents that the skill registered before the error are removed with
+a <code>detach_skill</code> message. An error that the skill's own <code>__init__()</code> raises after
+<code>super().__init__()</code> gets no such cleanup, and the registered intents stay. The signatures to
+grep for:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ERROR - Skill loading failed with &lt;exception&gt;   # the class raised, traceback follows
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ERROR - Skill &lt;skill_id&gt; failed to load
 </span></code></pre></div>
+<p>The manager logs <code>Load of skill &lt;skill_id&gt; failed!</code> when an exception leaves the loader. It also
+logs this line when the load raises before a loader exists. An example is an error while the
+manager opens the private bus connection of the skill. In these two cases, no
+<code>mycroft.skills.loading_failure</code> event is emitted.</p>
+<p>A skill whose module does not import is different. Discovery logs
+<code>Failed to load plugin entry point &lt;entry point&gt;: &lt;error&gt;</code> once, and the manager never sees the
+skill. No <code>mycroft.skills.loading_failure</code> event is emitted for it.</p>
 <p>On the bus, a failed load emits <code>mycroft.skills.loading_failure</code>. Its true complement is
 <code>mycroft.skills.loaded</code> (plural), fired on <strong>every</strong> successful load path. The singular
 <code>mycroft.skill.loaded</code> below is an extra emission specific to the Skill Manager's
@@ -1914,18 +1958,20 @@ funnel.</p>
 loads through the manager also emit a singular <code>mycroft.skill.loaded</code>. Both
 are useful for tooling that waits for a specific skill to become available. After new skills are loaded, the manager requests pipeline
 re-training:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mycroft.skills.train  →  (pipeline plugins that need it train, e.g. padatious)
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>mycroft.skills.train  →  (pipeline plugins that need it train, e.g. padatious)
 </span></code></pre></div>
 <p>The manager emits <code>mycroft.skills.train</code> and moves on. It waits for nothing. The
-Padatious pipeline plugin does announce <code>mycroft.skills.trained</code> when its training round
-completes (on both the trained and nothing-new-to-train paths), so tooling that needs a
-deterministic "training done" signal can watch for that. The manager itself never does.</p>
+<a href="../padatious-pipeline/">Padatious pipeline plugin</a>
+(<a href="https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin">GitHub</a>) does announce
+<code>mycroft.skills.trained</code>. It does so when a training round leaves its models up to date, and when
+there is nothing to train. A failed round does not announce it. Tooling that needs a
+deterministic "training done" signal can watch for that event. The manager itself never does.</p>
 <p>The manager itself never blocks on <code>mycroft.skills.trained</code>. The event exists (see
 above) but nothing in core does a <code>wait_for_response</code> on it. A single responder cannot
 speak for every loaded pipeline.</p>
 <h2 id="settings-file-watcher">Settings File Watcher<a class="headerlink" href="#settings-file-watcher" title="Permanent link">&para;</a></h2>
 <p>When the <code>SkillManager</code> starts with <code>enable_file_watcher=True</code>, a <code>FileWatcher</code> monitors the <code>skills/</code> folder under the XDG config path (<code>~/.config/mycroft/skills/</code> by default). A change to a <code>settings.json</code> file in a skill folder emits:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ovos.skills.settings_changed  {skill_id: &quot;...&quot;}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ovos.skills.settings_changed  {skill_id: &quot;...&quot;}
 </span></code></pre></div>
 <h2 id="bus-events-handled">Bus Events Handled<a class="headerlink" href="#bus-events-handled" title="Permanent link">&para;</a></h2>
 <table>
@@ -1962,7 +2008,7 @@ speak for every loaded pipeline.</p>
 </tr>
 <tr>
 <td><code>ovos.skills.uninstall.complete</code>, <code>ovos.pip.uninstall.complete</code></td>
-<td><code>handle_uninstall_complete</code> (unloads skills that discovery no longer returns)</td>
+<td><code>handle_uninstall_complete</code> (unloads skills whose package is not installed)</td>
 </tr>
 <tr>
 <td><code>mycroft.network.connected</code></td>
@@ -1991,8 +2037,52 @@ speak for every loaded pipeline.</p>
 </tbody>
 </table>
 <p>* The six connectivity events are subscribed <strong>only</strong> when deferred loading is on, which it
-is not by default. On a stock install nothing is listening on them, so emitting one changes
-nothing. The <code>skillmanager.*</code> events and the installer events above are always subscribed.</p>
+is not by default. With the default configuration the skill manager does not listen for them,
+so emitting one loads no skill. Other components, such as <code>ovos-skill-boot-finished</code>, can still
+react to <code>mycroft.network.connected</code>, <code>mycroft.internet.connected</code> and <code>mycroft.gui.available</code>.
+The <code>skillmanager.*</code> events and the installer events above are always subscribed.</p>
+<p>The three disconnect handlers only clear the stored state. No skill is unloaded when the
+network, the internet or the GUI goes away.</p>
+<p>The <code>skillmanager.*</code> requests take this data and send these replies:</p>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Data</th>
+<th>Reply</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>skillmanager.list</code></td>
+<td>none</td>
+<td><code>mycroft.skills.list</code>, with one <code>{"active": bool, "id": "&lt;skill_id&gt;"}</code> entry for each skill, keyed by skill id</td>
+</tr>
+<tr>
+<td><code>skillmanager.activate</code></td>
+<td><code>{"skill": "&lt;skill_id&gt;"}</code> or <code>{"skill": "all"}</code></td>
+<td><code>skillmanager.activate.response</code> for each skill that it activates</td>
+</tr>
+<tr>
+<td><code>skillmanager.deactivate</code></td>
+<td><code>{"skill": "&lt;skill_id&gt;"}</code></td>
+<td><code>skillmanager.deactivate.response</code> if the skill is found</td>
+</tr>
+<tr>
+<td><code>skillmanager.keep</code></td>
+<td><code>{"skill": "&lt;skill_id&gt;"}</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>skillmanager.rescan</code></td>
+<td>none</td>
+<td><code>skillmanager.rescan.response</code>: <code>{"loaded": [...]}</code>, the ids that this scan loaded. The list is empty before the manager is ready</td>
+</tr>
+</tbody>
+</table>
+<p>The manager also answers <code>mycroft.skills.is_alive</code>, <code>mycroft.skills.is_ready</code> and
+<code>mycroft.skills.all_loaded</code> with <code>{"status": bool}</code>. It emits <code>mycroft.skills.initialized</code> when
+the startup load ends.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../intent-service/">Intent Service</a> · <a href="../skill-installer/">Skill Installer</a>
 <strong>Related:</strong> <a href="../core/">ovos-core Overview</a> · <a href="../skill-structure/">Anatomy of a Skill</a> · <a href="../skill-runtime-requirements/">Runtime Requirements</a></p>

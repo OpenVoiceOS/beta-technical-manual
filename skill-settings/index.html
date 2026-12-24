@@ -1840,6 +1840,14 @@
 
 
 <h1 id="skill-settings">Skill Settings<a class="headerlink" href="#skill-settings" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: skill settings storage, defaults, change callback, file watching, remote and private settings, and a community settings UI
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/settings.py, OpenVoiceOS/ovos-workshop:ovos_workshop/app.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-config:ovos_config/meta.py, OpenVoiceOS/ovos-utils:ovos_utils/events.py, OpenVoiceOS/ovos-utils:ovos_utils/file_utils.py, TigreGotico/json_database:json_database/__init__.py, OscillateLabsLLC/ovos-skill-config-tool:README.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-settings-meta.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>"Settings" are a skill's saved preferences, such as a username, an API key, or a chosen option. They stick around even after a restart. The sections below show how a skill reads and writes those values, and how it reacts when a user changes them. For an optional (legacy) settings form used by community config tools, see <a href="../skill-settings-meta/">Skill Settings Meta</a>. For term definitions, see the <a href="../glossary/">Glossary</a>.</p>
@@ -1858,7 +1866,7 @@
 <tbody>
 <tr>
 <td><code>settings.json</code></td>
-<td>The runtime values a user actually set.</td>
+<td>The stored runtime values: what the user set, what the skill stored (its defaults, for example), and the first-run flag.</td>
 <td>The sections below.</td>
 </tr>
 <tr>
@@ -1868,7 +1876,7 @@
 </tr>
 <tr>
 <td><code>skill.json</code></td>
-<td>Packaging metadata for distribution (id, author, requirements).</td>
+<td>Metadata that describes the skill to skill stores (id, name, description, author), and the example phrases for the homescreen.</td>
 <td><a href="../skill-json/">Skill Packaging: skill.json</a></td>
 </tr>
 </tbody>
@@ -1918,10 +1926,12 @@ or session. "Each household member gets their own preferences" is not something 
 settings system can express — a skill that needs per-user preferences must key its own
 storage on something it can observe, such as the <code>session_id</code> of remote clients.</p>
 </div>
-<p><code>&lt;base_folder&gt;</code> defaults to <code>mycroft</code> for backwards compatibility. A
-system-wide <code>ovos.conf</code> (or the <code>OVOS_CONFIG_BASE_FOLDER</code> environment
-variable) can rename it, commonly to <code>OpenVoiceOS</code>. On most Linux
-installs <code>XDG_CONFIG_HOME</code> is <code>~/.config</code>, so the effective default is
+<p><code>&lt;base_folder&gt;</code> defaults to <code>mycroft</code> for backwards compatibility. The
+<code>OVOS_CONFIG_BASE_FOLDER</code> environment variable changes it
+(see <a href="https://github.com/OpenVoiceOS/ovos-config">ovos-config</a> and
+<a href="../locations-ref/">Locations</a>). Set the variable for every OVOS service,
+so that all of them use the same folder. On most Linux
+installs <code>XDG_CONFIG_HOME</code> is <code>~/.config</code>, so the default path is
 <code>~/.config/mycroft/skills/&lt;skill_id&gt;/settings.json</code>.</p>
 <p>For <code>OVOSAbstractApplication</code>:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>$XDG_CONFIG_HOME/&lt;base_folder&gt;/apps/&lt;skill_id&gt;/settings.json
@@ -1934,18 +1944,20 @@ regardless of how the running system is configured.</p>
 </div>
 <hr />
 <h2 id="accessing-settings">Accessing Settings<a class="headerlink" href="#accessing-settings" title="Permanent link">&para;</a></h2>
-<p><code>self.settings</code> is a <code>JsonStorage</code> dict-like object. Read and write it like a normal dict:</p>
+<p><code>self.settings</code> is a <a href="https://github.com/TigreGotico/json_database"><code>JsonStorage</code></a> dict-like object. Read and write it like a normal dict:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Read with default</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">name</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;username&quot;</span><span class="p">,</span> <span class="s2">&quot;stranger&quot;</span><span class="p">)</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># Write</span>
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">[</span><span class="s2">&quot;username&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;Alice&quot;</span>
 </span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># Persist immediately (normally auto-saved on shutdown)</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># Persist immediately</span>
 </span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">store</span><span class="p">()</span>
 </span></code></pre></div>
-<p>Always use <code>.get(key, default)</code>. Never use <code>self.settings["key"]</code> directly. That raises <code>KeyError</code> if the key is absent.</p>
-<p>Do not access <code>self.settings</code> in <code>__init__()</code> before <code>super().__init__()</code> returns. Before that call it is a plain dict of defaults, and the skill logs a warning. After it, the settings are fully loaded.</p>
+<p>The skill also saves <code>settings.json</code> after each intent handler and each handler that <code>add_event()</code> registers, and at shutdown. It does not save after a handler that <code>schedule_event()</code> or <code>schedule_repeating_event()</code> calls, so call <code>self.settings.store()</code> in such a handler. It saves only when a top-level value differs from the copy that it keeps. It can miss a change inside a stored list or dictionary, such as <code>self.settings["items"].append(x)</code>. Call <code>self.settings.store()</code> after such a change.</p>
+<p>Read a setting with <code>.get(key, default)</code>. A read such as <code>self.settings["key"]</code> raises <code>KeyError</code> if the key is absent.</p>
+<p>Do not access <code>self.settings</code> in <code>__init__()</code> before <code>super().__init__()</code>. That access raises <code>AttributeError</code>. Declare <code>def __init__(self, *args, **kwargs)</code> and call <code>super().__init__(*args, **kwargs)</code>, so that the base class receives <code>bus</code> and <code>skill_id</code>. The settings are loaded when that call returns.</p>
+<p>The skill loader passes <code>bus</code> and <code>skill_id</code> to your class. If <code>__init__()</code> does not accept them, the skill fails to load. If the base class does not receive them, the skill does not start. In that case <code>self.settings</code> is a plain dictionary of defaults, and the skill logs a warning.</p>
 <p>Do not replace the whole <code>self.settings</code> dict:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># WRONG — erases every stored key, user values and __mycroft_skill_firstrun included</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="bp">self</span><span class="o">.</span><span class="n">settings</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;value&quot;</span><span class="p">}</span>
@@ -1959,7 +1971,7 @@ regardless of how the running system is configured.</p>
 <p>The <code>__mycroft_skill_firstrun</code> key is managed automatically to track first-run state.</p>
 <hr />
 <h2 id="change-callback">Change Callback<a class="headerlink" href="#change-callback" title="Permanent link">&para;</a></h2>
-<p>Set <code>self.settings_change_callback</code> to a callable that is invoked whenever settings change:</p>
+<p>Set <code>self.settings_change_callback</code> to a callable with no arguments. The skill calls it after it reloads a changed settings file, and after it applies remote settings. An assignment such as <code>self.settings[key] = value</code> does not call it directly. A save of <code>settings.json</code> by the skill is also a file change: when the file watcher reports it, the skill reloads the file and calls the callback. See <a href="#file-watching">File Watching</a>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">settings_change_callback</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">on_settings_changed</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">on_settings_changed</span><span class="p">()</span>  <span class="c1"># Also apply current values immediately</span>
@@ -1973,18 +1985,29 @@ regardless of how the running system is configured.</p>
 <p>Settings changes can arrive two ways:</p>
 <ol>
 <li>
-<p><strong>Bus event</strong> (<code>ovos.skills.settings_changed</code>): emitted by <code>ovos-core</code>'s file watcher. This is the primary mechanism in a standard setup.</p>
+<p><strong>Bus event</strong> (<code>ovos.skills.settings_changed</code>): emitted by the file watcher of <a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a>. This is the primary mechanism in a standard setup.</p>
 </li>
 <li>
-<p><strong>Local file watcher</strong>: enabled by setting <code>monitor_own_settings: true</code> in the skill's own settings. Useful in isolated setups, for example containers, where the skill and core do not share a filesystem.</p>
+<p><strong>Local file watcher</strong>: enabled by setting <code>monitor_own_settings: true</code> in the skill's own settings. The skill reads this key when it starts. Useful in isolated setups, for example containers, where the skill and core do not share a filesystem.</p>
 </li>
 </ol>
+<p><code>ovos-core</code> watches only <code>$XDG_CONFIG_HOME/&lt;base_folder&gt;/skills/</code>. It does not report a change to the settings file of an <code>OVOSAbstractApplication</code> under <code>apps/</code>. For such an application, set <code>monitor_own_settings: true</code> in that file. To turn the watcher of <code>ovos-core</code> off, start the service with <code>python -m ovos_core --disable-file-watcher</code>.</p>
+<p>The file watchers react to a write into <code>settings.json</code>. They do not react when a program writes a temporary file and renames it over <code>settings.json</code>. To load such a save, send the <code>ovos.skills.settings_changed</code> message with the <code>skill_id</code> in its data. The skill then reloads the file and calls <code>settings_change_callback</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In the <code>json_database</code> prereleases from 1.0.4a1, <code>JsonStorage.store()</code> saves with a temporary file and a rename, so the file watchers do not react to that save. The stable <code>json_database</code> 0.10.1 writes into the file, and the file watchers react to it.</p>
+</div>
 <hr />
 <h2 id="remote-settings">Remote Settings<a class="headerlink" href="#remote-settings" title="Permanent link">&para;</a></h2>
 <p>Skills can receive remote settings updates via <code>mycroft.skills.settings.changed</code>. Only settings for this skill (keyed by <code>skill_id</code>) are applied. After applying remote settings the file watcher is started if not already running.</p>
 <hr />
 <h2 id="private-settings">Private Settings<a class="headerlink" href="#private-settings" title="Permanent link">&para;</a></h2>
-<p>Skills also have access to <code>self.private_settings</code> (<code>PrivateSettings</code>), a separate storage for data that should not be shared or synced. It is backed by a JSON file outside the standard settings path.</p>
+<p>Skills also have <code>self.private_settings</code> (<code>PrivateSettings</code>), a separate <code>JsonStorage</code> for data that does not belong in <code>settings.json</code>. The file is <code>$XDG_CACHE_HOME/json_database/&lt;skill_id&gt;.json</code>, usually <code>~/.cache/json_database/&lt;skill_id&gt;.json</code>. <code>OVOS_CONFIG_BASE_FOLDER</code> does not change this path.</p>
+<p>The skill does not save this file automatically. Call <code>store()</code> after each change:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">private_settings</span><span class="p">[</span><span class="s2">&quot;token&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">token</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="bp">self</span><span class="o">.</span><span class="n">private_settings</span><span class="o">.</span><span class="n">store</span><span class="p">()</span>
+</span></code></pre></div>
+<p>The file is plain JSON and is not encrypted. It is in the cache directory, so a cache cleanup can delete it. A backup of <code>~/.config</code> does not include it.</p>
 <hr />
 <h2 id="web-based-settings-ui-community">Web-Based Settings UI (Community)<a class="headerlink" href="#web-based-settings-ui-community" title="Permanent link">&para;</a></h2>
 <p>A community-built web interface, <a href="https://github.com/OscillateLabsLLC/ovos-skill-config-tool">OVOS Skill Config Tool</a>, provides a modern UI for configuring OVOS skills.</p>
@@ -2004,13 +2027,14 @@ regardless of how the running system is configured.</p>
 </li>
 </ul>
 <p><strong>Installation:</strong></p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-skill-config-tool
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>ovos-skill-config-tool
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-skill-config-tool
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>ovos-skill-config-tool
 </span></code></pre></div>
-<p>Access at <code>http://0.0.0.0:8000</code>. Default credentials: <code>ovos</code> / <code>ovos</code>.</p>
+<p>Open <code>http://localhost:8000</code> on the same machine, or <code>http://&lt;device-ip&gt;:8000</code> from another machine. The default user name and password are <code>ovos</code> / <code>ovos</code>.</p>
+<p>By default, the server listens on all network interfaces, so each device on your network can reach it. Change the credentials, or set <code>CONFIG_HOST=127.0.0.1</code> to allow only the local machine. <code>CONFIG_PORT</code> changes the port. See <a href="../production-hardening/">Production Hardening</a>.</p>
 <p>Customize credentials via environment variables:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OVOS_CONFIG_USERNAME</span><span class="o">=</span>myuser
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OVOS_CONFIG_PASSWORD</span><span class="o">=</span>mypassword
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OVOS_CONFIG_USERNAME</span><span class="o">=</span>myuser
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OVOS_CONFIG_PASSWORD</span><span class="o">=</span>mypassword
 </span></code></pre></div>
 <hr />
 <h2 id="tips">Tips<a class="headerlink" href="#tips" title="Permanent link">&para;</a></h2>
@@ -2019,20 +2043,20 @@ regardless of how the running system is configured.</p>
 <p>Always use <code>.get(key, default)</code> for safe reads.</p>
 </li>
 <li>
-<p>Use <code>initialize()</code> instead of <code>__init__()</code> for anything that depends on settings.</p>
+<p>Use settings in <code>__init__()</code> only after <code>super().__init__(*args, **kwargs)</code>. <code>initialize()</code> also works, but it is a legacy method.</p>
 </li>
 <li>
 <p>Use <code>settings_change_callback</code> to keep your skill reactive to user changes.</p>
 </li>
 <li>
-<p>Use <code>self.private_settings</code> for sensitive data that should not leave the device.</p>
+<p><code>self.private_settings</code> keeps data out of <code>settings.json</code>. It does not encrypt the data. Call <code>store()</code> after each change.</p>
 </li>
 </ul>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../skill-filesystem/">Skill Filesystem</a>
-<strong>Related:</strong> <a href="../decorators/">Decorators</a> · <a href="../skill-filesystem/">Filesystem Access</a> · <a href="../config/">Configuration Management</a> · <a href="../session/">Session Aware Skills</a></p>
+<strong>Related:</strong> <a href="../decorators/">Decorators</a> · <a href="../skill-filesystem/">Filesystem Access</a> · <a href="../config/">Configuration Management</a> · <a href="../session/">Session Aware Skills</a> · <a href="../recipe-reactive-settings/">User-configurable behavior</a> · <a href="../recipe-settings-ui/">A skill with a settings UI</a></p>
 
 
 

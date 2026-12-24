@@ -1280,6 +1280,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The Three Services">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#images-and-compose-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      Images and compose file
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1616,6 +1631,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The Three Services">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#images-and-compose-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      Images and compose file
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1682,12 +1712,20 @@
 
 
 <h1 id="public-server-stack">Public Server Stack<a class="headerlink" href="#public-server-stack" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the container deployment of the TTS, STT and translation servers, with images, ports, cache volumes, config sections and health checks
+source: TigreGotico/phoonnx:Dockerfile, TigreGotico/phoonnx:docker-entrypoint.sh, OpenVoiceOS/ovos-stt-plugin-onnx-asr:Dockerfile, OpenVoiceOS/ovos-stt-plugin-onnx-asr:ovos_stt_plugin_onnxasr/__init__.py, OpenVoiceOS/ovos-plugin-linguonnx:Dockerfile, TigreGotico/linguonnx:linguonnx/model_manager.py, TigreGotico/linguonnx:linguonnx/model_index/translate.json, OpenVoiceOS/ovos-translate-server:ovos_translate_server/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: docker-deployment.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>The community's public speech and translation servers
 are put together as described below, so you can build the same thing yourself. Three services,
 text-to-speech, speech-to-text, and translation, each run as a small HTTP
-server in its own container, sharing one machine and one model cache. It is a
+server in its own container, sharing one machine. It is a
 reference deployment, not a product. Everything here is ordinary Docker and
 ordinary OVOS plugins.</p>
 </div>
@@ -1735,45 +1773,195 @@ everything.</p>
 </table>
 <p>The pattern is the same in all three: a plugin does the work, a thin FastAPI
 server puts it on HTTP, and a client plugin on the device points at the URL. The
-device-side plugins are <code>ovos-tts-plugin-server</code>, <code>ovos-stt-plugin-server</code>, and
-<code>ovos-translate-server-plugin</code>. Each is pointed at the server with one config key —
+device-side packages are
+<a href="https://github.com/OpenVoiceOS/ovos-tts-server-plugin"><code>ovos-tts-plugin-server</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-stt-server-plugin"><code>ovos-stt-plugin-server</code></a>, and
+<a href="https://github.com/OpenVoiceOS/ovos-translate-server-plugin"><code>ovos-translate-server-plugin</code></a>.
+Each is pointed at the server with one config key —
 <code>host</code> for the TTS and translate plugins, <code>urls</code> (a list) for the STT plugin — plus a
 few optional plugin-specific keys such as timeouts.</p>
+<p><code>host</code> is a base URL. Each entry of <code>urls</code> is the full <code>/stt</code> endpoint. The config
+id of the translation plugin is <code>ovos-translate-plugin-server</code>, which differs from
+its package name. Language detection is a separate plugin with its own <code>host</code>. A
+client plugin with no server address uses public servers.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;tts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-tts-plugin-server&quot;</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nt">&quot;ovos-tts-plugin-server&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://server:9666&quot;</span><span class="p">}</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="nt">&quot;stt&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-stt-plugin-server&quot;</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="nt">&quot;ovos-stt-plugin-server&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;urls&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;http://server:8080/stt&quot;</span><span class="p">]}</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="nt">&quot;language&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="nt">&quot;translation_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-translate-plugin-server&quot;</span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="nt">&quot;detection_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-lang-detector-plugin-server&quot;</span><span class="p">,</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="nt">&quot;ovos-translate-plugin-server&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://server:9686&quot;</span><span class="p">},</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">    </span><span class="nt">&quot;ovos-lang-detector-plugin-server&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://server:9686&quot;</span><span class="p">}</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="p">}</span>
+</span></code></pre></div>
 <p>All three run ONNX models on CPU. There is no GPU in this deployment and none is
 required. The choice of ONNX runtimes throughout is what makes a single
 modest server able to host the set.</p>
+<h3 id="images-and-compose-file">Images and compose file<a class="headerlink" href="#images-and-compose-file" title="Permanent link">&para;</a></h3>
+<p>Each plugin repository builds an image that holds the server and the plugin.</p>
+<table>
+<thead>
+<tr>
+<th>Plugin repository</th>
+<th>Image</th>
+<th>Server</th>
+<th>Engine ids</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/TigreGotico/phoonnx"><code>phoonnx</code></a></td>
+<td><code>ghcr.io/tigregotico/phoonnx</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-tts-server"><code>ovos-tts-server</code></a></td>
+<td><code>ovos-tts-plugin-phoonnx</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-onnx-asr"><code>ovos-stt-plugin-onnx-asr</code></a></td>
+<td><code>ghcr.io/openvoiceos/ovos-stt-plugin-onnx-asr</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-stt-http-server"><code>ovos-stt-http-server</code></a></td>
+<td><code>ovos-stt-plugin-onnx-asr</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/ovos-plugin-linguonnx"><code>ovos-plugin-linguonnx</code></a></td>
+<td><code>ghcr.io/openvoiceos/ovos-plugin-linguonnx</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-translate-server"><code>ovos-translate-server</code></a></td>
+<td><code>ovos-translate-plugin-linguonnx</code>, <code>ovos-lang-detect-plugin-linguonnx</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>dev</code> image tags hold prerelease code. The thread variables
+<code>PHOONNX_ORT_THREADS</code> and <code>LINGUONNX_THREADS</code>, described under
+<a href="#machine-shape">Machine Shape</a>, are in prereleases only.</p>
+</div>
+<p>Create <code>mycroft.conf</code> next to the compose file before you start it. An empty
+object, <code>{}</code>, keeps the defaults.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">services</span><span class="p">:</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">tts</span><span class="p">:</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/tigregotico/phoonnx:dev</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unless-stopped</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;9666:9666&quot;</span><span class="p p-Indicator">]</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">phoonnx-cache:/home/ovos/.cache</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./mycroft.conf:/home/ovos/.config/mycroft/mycroft.conf:ro</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="nt">stt</span><span class="p">:</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/openvoiceos/ovos-stt-plugin-onnx-asr:dev</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unless-stopped</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;8080:8080&quot;</span><span class="p p-Indicator">]</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">    </span><span class="nt">mem_limit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6g</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">      </span><span class="nt">XDG_DATA_HOME</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/home/ovos/.cache/data</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">onnx-asr-cache:/home/ovos/.cache</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./mycroft.conf:/home/ovos/.config/mycroft/mycroft.conf:ro</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">  </span><span class="nt">translate</span><span class="p">:</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/openvoiceos/ovos-plugin-linguonnx:dev</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unless-stopped</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;9686:9686&quot;</span><span class="p p-Indicator">]</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="w">    </span><span class="nt">mem_limit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">12g</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linguonnx-cache:/home/ovos/.cache</span>
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./mycroft.conf:/home/ovos/.config/mycroft/mycroft.conf:ro</span>
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="nt">volumes</span><span class="p">:</span>
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a><span class="w">  </span><span class="nt">phoonnx-cache</span><span class="p">:</span>
+</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="w">  </span><span class="nt">onnx-asr-cache</span><span class="p">:</span>
+</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="w">  </span><span class="nt">linguonnx-cache</span><span class="p">:</span>
+</span></code></pre></div>
 <h2 id="machine-shape">Machine Shape<a class="headerlink" href="#machine-shape" title="Permanent link">&para;</a></h2>
 <p>A host that runs the three services together wants:</p>
 <ul>
-<li><strong>Memory.</strong> Translation dominates. Budget 12 GB for the translation container
+<li>
+<p><strong>Memory.</strong> Translation dominates. Budget 12 GB for the translation container
   alone, and give each container a hard <code>mem_limit</code> so an overrun restarts one
   service instead of OOM-killing the host. See
   <a href="https://github.com/OpenVoiceOS/ovos-plugin-linguonnx/blob/dev/docs/deployment.md"><code>linguonnx</code> deployment</a>
-  for how that number is derived and which settings hold it.</li>
-<li><strong>Disk.</strong> The translation model registry is roughly 109 GB at int8 precision.
-  Speech models are a few GB. Put the cache on a volume that survives container
-  replacement, and do not put it on the same disk you need free.</li>
-<li><strong>CPU.</strong> Threads matter more than clock. <code>OMP_NUM_THREADS</code> bounds each
-  container's ONNX threadpool. Leave headroom so one busy service does not
-  starve the others.</li>
+  for how that number is derived. That page shows the settings under <code>language</code>,
+  which is the section an OVOS device reads. The translate server reads them from
+  <code>translation</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;translation&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;ovos-translate-plugin-linguonnx&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">&quot;precision&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;int8&quot;</span><span class="p">,</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">&quot;max_model_mb&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">500</span><span class="p">,</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">&quot;oversize_fallback&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="nt">&quot;count_cached_as_free&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">      </span><span class="nt">&quot;max_loaded_mb&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1024</span><span class="p">,</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">      </span><span class="nt">&quot;max_concurrent_translations&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>With these values, the formula on that page gives about 11 GB. Without
+<code>max_loaded_mb</code> and <code>max_concurrent_translations</code>, nothing bounds the memory in
+megabytes.</p>
+</li>
+<li>
+<p><strong>Disk.</strong> The int8 translation models that the default settings select are
+  about 150 GB. With the non-commercial models, they are about 180 GB.
+  <code>linguonnx</code> keeps each downloaded file twice: in the Hugging Face cache and in
+  <code>~/.cache/linguonnx</code>. Plan twice the model size for the translation volume. The
+  <a href="https://github.com/TigreGotico/linguonnx/blob/dev/docs/models.md">model list</a>
+  gives the model sizes. Speech models are a few GB. Put the cache on a volume
+  that survives container replacement, and do not put it on the same disk you
+  need free.</p>
+</li>
+<li><strong>CPU.</strong> Threads matter more than clock. ONNX Runtime uses one thread per core
+  by default. Set <code>PHOONNX_ORT_THREADS</code> on the TTS container and
+  <code>LINGUONNX_THREADS</code> on the translation container. The STT plugin has no thread
+  setting, so limit that container with the Docker <code>cpus</code> or <code>cpuset</code> option.
+  <code>OMP_NUM_THREADS</code>, which the STT and translation images set, does not limit
+  ONNX Runtime. Leave headroom so one busy service does not starve the others.</li>
 </ul>
 <h2 id="persist-the-model-cache">Persist the Model Cache<a class="headerlink" href="#persist-the-model-cache" title="Permanent link">&para;</a></h2>
-<p>None of the images bake models in. They download on first use, which means a
-container without a persistent cache re-downloads tens of gigabytes on every
-replacement, and its first request after each restart blocks on a real
-download, several minutes for a large translation model. Mount the whole cache
-directory, not one subdirectory of it:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">volumes</span><span class="p">:</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linguonnx-cache:/home/ovos/.cache</span>
+<p>None of the images hold voice, speech or translation models. They download on
+first use, which means a container without a persistent cache re-downloads tens
+of gigabytes on every replacement. The first request for each model after a
+replacement then blocks on a real download, several minutes for a large
+translation model. Mount the whole cache directory, not one subdirectory of it:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">volumes</span><span class="p">:</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linguonnx-cache:/home/ovos/.cache</span>
 </span></code></pre></div>
-<p>That covers both <code>~/.cache/huggingface</code> and any plugin-specific store beneath
-it. The images create and <code>chown</code> these paths to the non-root <code>ovos</code> user at
-build time, so a bind mount over an empty host directory does not end up
-root-owned and unwritable.</p>
+<p>That covers <code>~/.cache/huggingface</code>, where the TTS voices are, and
+<code>~/.cache/linguonnx</code>, where <code>linguonnx</code> copies the translation models.</p>
+<p>The STT plugin is different. It keeps its models in
+<code>~/.local/share/ovos_stt_plugin_onnxasr</code>, outside the cache volume. Set
+<code>XDG_DATA_HOME</code> on the STT container to a directory in the volume, as the
+<a href="#images-and-compose-file">compose file</a> does. The STT plugin config key
+<code>model_dir</code> also sets the model directory.</p>
+<p>Use a named volume, as above. Docker fills an empty named volume from the image,
+with the <code>ovos</code> user as owner. A bind mount keeps the owner of the host
+directory. The images run as uid 1000, so create the host directory first and
+give it to that uid (<code>chown 1000:1000 &lt;directory&gt;</code>).</p>
 <p><strong>Prefetch before serving traffic.</strong> A cold cache is slow, not broken, but on a
 public endpoint the two are indistinguishable to a user. Download the models you
 intend to serve as part of bringing the service up, not as a side effect of the
 first request.</p>
+<ul>
+<li><strong>TTS:</strong> set <code>PHOONNX_PREFETCH_VOICES</code> to a comma-separated list of voice ids.
+  If a voice fails to download, the container exits and the server does not
+  start. With a restart policy, the container then tries again.</li>
+<li><strong>STT:</strong> set <code>ONNX_ASR_PREFETCH_MODELS</code> to a comma-separated list of model ids.
+  When the variable is unset, the image fetches the configured model, or
+  <code>nemo-canary-1b-v2</code> when you configure none. A failed download does not stop
+  the start. The download goes to the Hugging Face cache, and the plugin copies
+  it into its own model directory at the first load.</li>
+<li>
+<p><strong>Translation:</strong> run the prefetch once, with the same volume. This command
+  fetches the whole default set. To fetch less, pass only the model ids that you
+  serve to <code>prefetch</code>.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--entrypoint<span class="w"> </span>python<span class="w"> </span>translate<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from linguonnx import load_translator; from linguonnx.model_manager import prefetch; prefetch(*load_translator(precision=&#39;int8&#39;).models, kind=&#39;translate&#39;)&quot;</span>
+</span></code></pre></div>
+</li>
+</ul>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
 <p>The three servers differ in where their plugin settings come from. Check each
 server's own page before assuming <code>mycroft.conf</code> applies:</p>
@@ -1781,8 +1969,8 @@ server's own page before assuming <code>mycroft.conf</code> applies:</p>
 <li>
 <p>The <strong>TTS server</strong> reads the <code>tts</code> section of <code>mycroft.conf</code>, keyed by plugin
   id. Mount the file read-only:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">volumes</span><span class="p">:</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./mycroft.conf:/home/ovos/.config/mycroft/mycroft.conf:ro</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">volumes</span><span class="p">:</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./mycroft.conf:/home/ovos/.config/mycroft/mycroft.conf:ro</span>
 </span></code></pre></div>
 </li>
 <li>
@@ -1799,7 +1987,8 @@ server's own page before assuming <code>mycroft.conf</code> applies:</p>
 <p>A settings block placed in a section a service does not read is ignored
 silently. The service starts, answers requests, and runs on defaults while
 appearing configured. See <a href="../config-all-keys/">All Configuration Keys</a> for the
-section each plugin type reads.</p>
+sections that an OVOS device reads. The translate server is different: see
+<a href="../translate-server/">Translate Server</a>.</p>
 <p>Verify a config applied by observing behaviour, not by reading the file back.
 Pick a request whose answer differs between your settings and the defaults, and
 watch which one you get. The file being correct and the plugin having read it
@@ -1822,7 +2011,7 @@ also exists as a plugin that runs directly on the device with no network at all:
 same code the servers wrap. A server is worth running when several devices
 should share one machine's CPU and one copy of the models, not by default.</p>
 <p><strong>Read next:</strong> <a href="../server-compat-layers/">Server Compatibility Layers</a></p>
-<p><strong>Related:</strong> <a href="../stt-server/">STT Server</a> · <a href="../tts-server/">TTS Server</a> · <a href="../translate-server/">Translate Server</a> · <a href="../production-overview/">Production Overview</a></p>
+<p><strong>Related:</strong> <a href="../stt-server/">STT Server</a> · <a href="../tts-server/">TTS Server</a> · <a href="../tts-server-deployment/">TTS Server Deployment</a> · <a href="../translate-server/">Translate Server</a> · <a href="../translation-plugins/">Translation Plugins</a> · <a href="../docker-deployment/">Docker Deployment</a> · <a href="../production-overview/">Production Overview</a></p>
 
 
 

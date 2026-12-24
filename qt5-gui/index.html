@@ -1156,6 +1156,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pages-and-skill-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      Pages and skill data
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mycroft-gui-framework-base-delegates" class="md-nav__link">
     <span class="md-ellipsis">
       Mycroft-GUI Framework Base Delegates
@@ -1596,6 +1605,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pages-and-skill-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      Pages and skill data
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#mycroft-gui-framework-base-delegates" class="md-nav__link">
     <span class="md-ellipsis">
       Mycroft-GUI Framework Base Delegates
@@ -1703,6 +1721,14 @@
 
 
 <h1 id="mycroft-gui-qt5">Mycroft-GUI QT5<a class="headerlink" href="#mycroft-gui-qt5" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The legacy Qt5/QML GUI client, its base delegates, skill pages and data, units, theming and QML design guidelines.
+source: OpenVoiceOS/mycroft-gui-qt5:import/mycroftplugin.cpp, OpenVoiceOS/mycroft-gui-qt5:import/abstractdelegate.h, OpenVoiceOS/mycroft-gui-qt5:import/qml/Delegate.qml, OpenVoiceOS/mycroft-gui-qt5:import/qml/ScrollableDelegate.qml, OpenVoiceOS/mycroft-gui-qt5:import/qml/Units.qml, OpenVoiceOS/ovos-utils:ovos_utils/gui.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/gui.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-gui.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Some OVOS devices have a screen. Qt5/QML is the legacy way to draw on it: a graphical toolkit where you describe what a screen should look like (text, images, animations, cards) in a markup language. This is the <strong>legacy</strong> screen path. It is deprecated, and a ground-up replacement is being built (see <a href="../gui-adapters/">GUI Adapters</a>), so treat the examples here as reference rather than something to build new work on. Voice, not the screen, is meant to be the main way you interact with OVOS. See the <a href="../glossary/">Glossary</a> for terms.</p>
@@ -1718,8 +1744,8 @@ keep a screen.</p>
 <p>Two replacement GUI clients are in development, <strong>both unreleased</strong>. Neither is usable:</p>
 <ul>
 <li><strong>Qt6/Kirigami</strong>: <a href="https://github.com/OpenVoiceOS/mycroft-gui-qt6">mycroft-gui-qt6</a>
-  (<code>feat/gui-protocol-rework</code>), still needs a human C++/Qt6 build review.</li>
-<li><strong>pyhtmx</strong> (browser/HTMX): <code>pyhtmx-gui-client</code>, a standalone web client speaking the
+  (branch <code>feat/gui-protocol-rework</code>).</li>
+<li><strong>pyhtmx</strong> (browser/HTMX): <a href="https://github.com/OpenVoiceOS/pyhtmx-gui-client">pyhtmx-gui-client</a>, a standalone web client speaking the
   legacy GUI websocket protocol (it is not a GUI-adapter plugin, see
   <a href="../gui-adapters/">GUI adapters</a>).</li>
 </ul>
@@ -1758,12 +1784,17 @@ keep a screen.</p>
 <p><strong>Kirigami Module:</strong></p>
 <p><a href="https://develop.kde.org/frameworks/kirigami/">Kirigami</a> is a set of QtQuick components for mobile and convergent applications. These high-level components help you build applications that look and feel great on mobile and desktop devices alike, and that follow the <a href="https://community.kde.org/KDE_Visual_Design_Group/KirigamiHIG">Kirigami Human Interface Guidelines</a>.</p>
 <p><strong>Mycroft Module:</strong></p>
-<p>Mycroft GUI frameworks provide a set of high-level components and an event system to aid in developing Mycroft visual skills. One control they provide is Mycroft-GUI Framework Base Delegates. See <a href="../gui-service/">Mycroft-GUI Framework Base Delegates Documentation</a></p>
+<p>Mycroft GUI frameworks provide a set of high-level components and an event system to aid in developing Mycroft visual skills. One control they provide is Mycroft-GUI Framework Base Delegates. See <a href="#mycroft-gui-framework-base-delegates">Mycroft-GUI Framework Base Delegates</a>.</p>
 <p><strong>QML Lottie Module:</strong></p>
 <p>This provides a QML <code>Item</code> to render Adobe® After Effects™ animations exported as JSON with Bodymovin using the Lottie Web library. For list of all properties supported refer <a href="https://github.com/kbroulik/lottie-qml">Lottie QML</a></p>
+<h3 id="pages-and-skill-data">Pages and skill data<a class="headerlink" href="#pages-and-skill-data" title="Permanent link">&para;</a></h3>
+<p>Put each page in <code>gui/qt5/&lt;page&gt;.qml</code> in the skill directory. The <code>ui/&lt;page&gt;.qml</code> layout also works. When <code>ui/</code> exists, OVOS does not read <code>gui/</code>.</p>
+<p>Show a page by its name, without the file extension: <code>self.gui.show_page("&lt;page&gt;")</code>.</p>
+<p>A value that the skill sets with <code>self.gui["key"] = value</code> is available in the page as <code>sessionData.key</code>. For the Python API, see <a href="../skill-gui/">GUI Skills</a>.</p>
+<p>Custom QML pages belong to the legacy GUI path. The stable <code>ovos-gui</code> 1.3.x release shows them. The <a href="../gui-adapters/">GUI adapter rework</a> is built on <code>SYSTEM_*</code> templates instead.</p>
 <h3 id="mycroft-gui-framework-base-delegates">Mycroft-GUI Framework Base Delegates<a class="headerlink" href="#mycroft-gui-framework-base-delegates" title="Permanent link">&para;</a></h3>
-<p>When you design your skill with QML, Mycroft-GUI frameworks provide some base delegates you should use when designing your GUI skill. The base delegates provide a basic presentation layer for your skill, with property assignments that let you set up background images, background dim, and timeout and grace-time properties, giving you the control you need to render an experience. In your GUI <a href="../skill-design-guidelines/">Skill</a> you can use:</p>
-<p><strong>Mycroft.Delegate:</strong> A basic and simple page based on Kirigami.Page</p>
+<p>When you design your skill with QML, Mycroft-GUI frameworks provide some base delegates you should use when designing your GUI skill. The base delegates give a basic presentation layer for your skill. Their <code>skillBackgroundSource</code> property sets the background image. Their <code>skillBackgroundColorOverlay</code> property sets the background dim. Their <code>timeout</code> property is the idle time, in milliseconds, before the page wants to return to the resting face. The default is 5000, and a client can ignore it. In your GUI <a href="../skill-design-guidelines/">Skill</a> you can use:</p>
+<p><strong>Mycroft.Delegate:</strong> The basic page of a skill. It extends <code>Mycroft.AbstractDelegate</code>, a Qt Quick item. It sets a default padding of <code>Kirigami.Units.largeSpacing</code> and a translucent color overlay on the skill background.</p>
 <p>Simple display Image and Text Example using Mycroft.Delegate</p>
 <div class="language-qml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kr">import</span> <span class="nx">Mycroft</span> <span class="mf">1.0</span> <span class="nx">as</span> <span class="nx">Mycroft</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
@@ -1786,7 +1817,7 @@ keep a screen.</p>
 </span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>    <span class="p">}</span>
 </span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="p">}</span>
 </span></code></pre></div>
-<p><strong>Mycroft.ScrollableDelegate:</strong> A delegate that displays skill visuals in a scroll enabled Kirigami Page.</p>
+<p><strong>Mycroft.ScrollableDelegate:</strong> A <code>Mycroft.Delegate</code> that puts the skill content in a scroll view.</p>
 <p>Example of using Mycroft.ScrollableDelegate</p>
 <div class="language-qml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1">// standard imports (QtQuick, QtQuick.Controls, QtQuick.Layouts, Kirigami, Mycroft — see the imports block above)</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
@@ -1985,7 +2016,7 @@ proportional/auto-fit layouts, slideshows, event handling, and resting (idle) fa
 in <strong><a href="../qt5-gui-examples/">QML Worked Examples</a></strong>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../homescreen/">Home Screen</a>
-<strong>Related:</strong> <a href="../qt5-gui-examples/">QML Worked Examples</a> · <a href="../ovos-shell/">OVOS Shell</a> · <a href="../gui-protocol/">GUI Protocol</a> · <a href="../gui-status/">Screens on OVOS</a> · <a href="../gui-service/">GUI Service</a></p>
+<strong>Related:</strong> <a href="../qt5-gui-examples/">QML Worked Examples</a> · <a href="../skill-gui/">GUI Skills</a> · <a href="../ovos-shell/">OVOS Shell</a> · <a href="../gui-protocol/">GUI Protocol</a> · <a href="../gui-status/">Screens on OVOS</a> · <a href="../gui-service/">GUI Service</a></p>
 
 
 

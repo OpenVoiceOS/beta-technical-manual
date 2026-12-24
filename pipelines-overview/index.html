@@ -1734,6 +1734,14 @@
 
 
 <h1 id="ovos-intent-pipeline">OVOS Intent Pipeline<a class="headerlink" href="#ovos-intent-pipeline" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the order of the intent pipeline, matcher IDs, the default pipeline, plugin packages and confidence tiers
+source: OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-m2v-pipeline:ovos_m2v_pipeline/__init__.py, OpenVoiceOS/ovos-m2v-pipeline:pyproject.toml, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: pipeline-plugin-authoring.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>When you speak to your assistant, something has to figure out <em>what you actually want</em> and act on it. The intent pipeline is the part that does that: it passes your words through a series of checkpoints, each trying to understand the request, from confident exact matches down to best-guess fallbacks. The first checkpoint that recognizes your request handles it, much like a help desk that sends your question to the right department. See the <a href="../glossary/">Glossary</a> and the <a href="../fallback-pipeline/">Fallback Pipeline</a> for related terms.</p>
@@ -1742,8 +1750,10 @@
 <summary>📐 Formal specification</summary>
 <p>The utterance lifecycle and the pipeline-plugin contract are specified by <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1 — Utterance Lifecycle &amp; Pipeline</a></strong>. The intents these plugins consume are specified by <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md">OVOS-INTENT-3 — Intent Definition</a></strong> (keyword and template intents) over the <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md">OVOS-INTENT-1 — Sentence Template Grammar</a></strong>. See the <a href="../architecture-specs/">spec index</a> for the full set.</p>
 </details>
-<p>The OpenVoiceOS (OVOS) Intent Pipeline is a modular, extensible system that interprets user utterances and maps them to actions or responses. It orchestrates pipeline plugins and fallback mechanisms to produce accurate, contextually relevant responses. This layered, rule-based approach tries plain keyword and template matchers before any statistical or LLM-backed stage. This is a deliberate design choice. See the <a href="https://blog.openvoiceos.org/posts/2025-11-25-gofai">blog post</a> for why classic Adapt/Padatious matching earns the first checkpoints.</p>
-<p>When the entry utterance carries no authoritative language tag, the orchestrator resolves the language <strong>once</strong>, from session evidence. It passes that same resolved tag into every plugin's <code>match</code> call for the utterance. A plugin may refine it locally but must not silently re-derive its own answer. Otherwise different stages could match the same utterance in different languages depending on ordering.</p>
+<p>The OpenVoiceOS (OVOS) Intent Pipeline is a modular, extensible system that interprets user utterances and maps them to actions or responses. It orchestrates pipeline plugins and fallback mechanisms to produce accurate, contextually relevant responses.</p>
+<p>In the default list, the high-confidence stop, OCP, Padatious and Adapt stages and the converse stage come before Model2Vec. The persona stages, which can call an LLM, are not in the default list. This order is a deliberate design choice. See the <a href="https://blog.openvoiceos.org/posts/2025-11-25-gofai">blog post</a> for why classic Adapt/Padatious matching earns the first checkpoints.</p>
+<p>When the entry utterance carries no authoritative language tag, the <a href="../intent-service/">orchestrator</a> resolves the language <strong>once</strong>, from session evidence. It passes that same resolved tag into every plugin's <code>match</code> call for the utterance. A plugin may refine it locally but must not silently re-derive its own answer. Otherwise different stages could match the same utterance in different languages depending on ordering.</p>
+<p>If <code>intents.multilingual_matching</code> is <code>true</code> (default <code>false</code>), the orchestrator also tries each stage in the other configured languages before it goes to the next stage. See <a href="../lang-selection/">Language Selection</a>.</p>
 <hr />
 <h2 id="what-is-an-intent-pipeline">What is an Intent Pipeline?<a class="headerlink" href="#what-is-an-intent-pipeline" title="Permanent link">&para;</a></h2>
 <p>An intent pipeline in OVOS is a sequence of processing stages that analyze user input to determine the user's intent. Each stage uses a different strategy, ranging from high-confidence pipeline plugins to fallback mechanisms.</p>
@@ -1791,17 +1801,43 @@ furniture; the other three are matchers you pick between:</p>
 <p>"Default" means the plugin's stage IDs appear in the bundled <code>intents.pipeline</code>
 list (see below). "Extra" means you install the plugin and add its stage IDs
 yourself.</p>
+<div class="admonition warning">
+<p class="admonition-title">A bare <code>ovos-core</code> has no Adapt, Padatious, Model2Vec or OCP matcher</p>
+<p><code>pip install ovos-core</code> gives the converse, stop and fallback pipeline plugins. Its
+dependency <code>ovos-workshop</code> installs <code>padacioso</code>, so the Padacioso stages need no separate
+install. For the other matchers, install the <code>plugins</code> extra or each matcher package. When
+no installed plugin provides a listed stage, the intent service logs
+<code>Unknown pipeline matcher</code> and skips the stage. See <a href="../troubleshooting/">Troubleshooting</a>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>plugins</code> extra of the stable <code>ovos-core</code> does not install <code>ovos-padatious</code>. The extra
+of the prerelease does, and <code>pip</code> needs <code>--pre</code> to install it:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-core[plugins]&quot;</span>
+</span></code></pre></div>
+</div>
 <hr />
 <div class="admonition note">
 <p class="admonition-title">Spec vocabulary in one paragraph</p>
 <p>In OVOS-PIPELINE-1 terms, every stage below is a <strong>pipeline plugin</strong> identified by an opaque <code>pipeline_id</code>. Each one exposes exactly one operation to the <strong>orchestrator</strong>: <code>match(utterances, lang, session) → Match | None</code>, where <code>session</code> is the session carrier the orchestrator extracts from the utterance's <code>context.session</code> (PIPELINE-1 §4). Note a known spec/implementation divergence: the shipped <code>ovos-plugin-manager</code> base classes pass the full <code>Message</code> as the third argument, and plugins read the session from <code>message.context["session"]</code> themselves.</p>
 <p>The orchestrator iterates the plugins in the order given by <code>session.pipeline</code> and stops at the <strong>first</strong> one that returns a <code>Match</code>. <strong>First match wins.</strong> There is <em>no</em> cross-plugin confidence comparison. The per-stage <code>conf_high/medium/low</code> thresholds below are each plugin's <em>own</em> internal accept/reject gate, not a score the orchestrator ranks between plugins.</p>
+<p><code>ovos-core</code> refuses a <code>Match</code> from a skill or intent that the session blacklists, and continues. See <a href="../permissions/#per-session-exclusions">Per-session exclusions</a>.</p>
 <p>On a match the orchestrator dispatches the handler on the topic <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code> (PIPELINE-1 §7) and emits the handler-lifecycle trio. If no plugin claims, it emits <code>ovos.intent.unmatched</code>.</p>
-<p>Several stages here (converse, stop, common-query, fallback) are pipeline plugins that claim via <strong>reserved <code>intent_name</code> values</strong> (<code>converse</code>, <code>response</code>, <code>stop</code>, <code>common_query</code>, <code>fallback</code>) leased in PIPELINE-1 §7.3. Skills may not register those names.</p>
+<p>PIPELINE-1 §7.3 leases <strong>reserved <code>intent_name</code> values</strong> (<code>converse</code>, <code>response</code>, <code>stop</code>, <code>common_query</code>, <code>fallback</code>) to the converse, stop, common-query and fallback stages. Skills may not register those names. The shipped converse, common-query and fallback plugins do not use the reserved names. They return their own match types, such as <code>converse:skill</code>, <code>question:action.&lt;skill_id&gt;</code> and <code>ovos.skills.fallback.&lt;skill_id&gt;.request</code>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease <code>ovos-core</code> also refuses a <code>Match</code> when a required slot is missing or a
+context gate is not satisfied. A <code>match</code> call that does not return within
+<code>intents.match_timeout</code> (default 10 seconds) counts as no match. The stable <code>ovos-core</code>
+does not emit the handler-lifecycle trio. It reports an utterance that no plugin claims as
+<code>complete_intent_failure</code>, not as <code>ovos.intent.unmatched</code>.</p>
+<p>For a targeted stop, the stop stage of the prerelease <code>ovos-core</code> uses the reserved name
+and returns <code>&lt;skill_id&gt;:stop</code>. The stable <code>ovos-core</code> returns <code>stop:skill</code>.</p>
 </div>
 <hr />
 <h2 id="pipeline-structure">Pipeline Structure<a class="headerlink" href="#pipeline-structure" title="Permanent link">&para;</a></h2>
-<p>When an utterance arrives, OVOS walks the pipeline in order and hands the utterance to each stage until one claims it. Stages are tried from most to least confident:</p>
+<p>When an utterance arrives, OVOS walks the pipeline in list order and gives the utterance to each stage until one claims it. The orchestrator does not sort stages by confidence. The default list puts <code>ovos-ocp-pipeline-plugin-medium</code> before <code>ovos-fallback-pipeline-plugin-high</code>. The tables on this page group stages by three confidence levels:</p>
 <ul>
 <li><strong>High Confidence</strong>: Primary pipeline plugins that provide precise matches.</li>
 <li><strong>Medium Confidence</strong>: Secondary parsers that handle less specific queries.</li>
@@ -1815,15 +1851,19 @@ yourself.</p>
     M -- no match --&gt; L["Low Confidence&lt;br/&gt;(Fallback)"]
     L -- claims --&gt; D1
     L -- no match --&gt; UM[ovos.intent.unmatched]</code></pre>
-<p><em>Diagram: an utterance is tried against High Confidence, then Medium Confidence, then Low Confidence (fallback) stages in order, dispatching to the skill as soon as one claims it, or ending as ovos.intent.unmatched if none do.</em></p>
-<p>The first stage that matches wins, so order matters. A high-confidence Padatious match is tried before any medium-confidence stage, and a medium-confidence stage is tried before any low-confidence stage. Each component is a plugin, so you can enable, disable, or reorder it in your config.</p>
+<p><em>Diagram (simplified; the real order is the <code>intents.pipeline</code> list): an utterance is tried against High Confidence, then Medium Confidence, then Low Confidence (fallback) stages. The first stage that claims it dispatches to the skill. If none does, it ends as ovos.intent.unmatched.</em></p>
+<p>The first stage that matches wins, so the order of the list matters. Put a strict stage before a loose one. Each component is a plugin, so you can enable, disable, or reorder it in your config.</p>
 <div class="admonition note">
 <p class="admonition-title"><code>intents.pipeline</code> orders matchers: it does not gate loading</p>
 <p>The config list controls which loaded matchers are <em>tried</em> and in what order. Every
 installed pipeline plugin is discovered and initialized at startup (some load models when
 they do), also when <code>intents.pipeline</code> does not name it. To keep a plugin from loading,
-put its plugin id (not a <code>-high</code> matcher id) in <code>intents.blacklisted_pipelines</code>
-(<code>ovos-core</code> 2.6.0a1 and later), or uninstall its package.</p>
+uninstall its package.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>ovos-core</code> 2.6.0a1 and later, you can keep the package installed and stop the load.
+Put the plugin id (not a <code>-high</code> matcher id) in <code>intents.blacklisted_pipelines</code>.</p>
 </div>
 <p>Ordering is <strong>the arbitration model, not a missing feature</strong> (PIPELINE-1 §6.2). An earlier plugin gets to answer before any later plugin is asked.</p>
 <p>This lets a stateful interceptor that depends on session state claim "yes" / "next" / "resume" / "stop" <em>before</em> a general pipeline plugin would match the bare words. Examples include converse with an open response window, an active persona, OCP holding paused media to <em>resume</em>, and stop.</p>
@@ -1867,21 +1907,24 @@ several of them. Install the distribution, not the ID:</p>
 </tr>
 </tbody>
 </table>
-<p>The last two match, which is what makes the others easy to get wrong. To find the package
-behind any installed pipeline ID, ask the entry point which distribution registered it:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python3<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="s2">from importlib.metadata import distributions</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="s2">print([d.metadata[&#39;Name&#39;] for d in distributions()</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="s2">       for e in d.entry_points if e.group == &#39;opm.pipeline&#39;])&quot;</span>
+<p>For Model2Vec, OCP and Common Query, the ID and the package name are the same. This makes the
+other names easy to get wrong. To find the package behind an installed pipeline ID, remove the
+<code>-high</code>, <code>-medium</code> or <code>-low</code> suffix. Then ask which distribution registered that entry point:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python3<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="s2">from importlib.metadata import distributions</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="s2">for d in distributions():</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="s2">    for e in d.entry_points:</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="s2">        if e.group == &#39;opm.pipeline&#39;:</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="s2">            print(e.name, &#39;-&gt;&#39;, d.metadata[&#39;Name&#39;])&quot;</span>
 </span></code></pre></div>
-<p>The short names (<code>adapt_high</code>, <code>common_qa</code>, …) are <strong>deprecated aliases</strong>. ovos-core accepts them and rewrites them to the canonical plugin IDs via the <code>_PIPELINE_MIGRATION_MAP</code>, so existing configs keep working this way. The bundled default configuration uses the canonical names shown below. Use them in your config too.</p>
+<p>The short names (<code>adapt_high</code>, <code>common_qa</code>, …) are <strong>deprecated aliases</strong>. ovos-core accepts them and maps them to the canonical plugin IDs, so existing configs keep working this way. The default configuration of <code>ovos-config</code> 2.0.0 and later uses the canonical names shown below. The default configuration of <code>ovos-config</code> 1.2.2 uses the short names. Use the canonical names in your config.</p>
 <hr />
 <h2 id="available-pipeline-components">Available Pipeline Components<a class="headerlink" href="#available-pipeline-components" title="Permanent link">&para;</a></h2>
-<p>Below is a list of available pipeline components, grouped by confidence level. The <strong>Pipeline ID</strong> column shows the canonical name to put in your <code>pipeline</code> config. The <strong>Legacy alias</strong> column shows the deprecated short name that some configs use. ovos-core rewrites it to the canonical ID at load time. Use the canonical names.</p>
+<p>Below is a list of available pipeline components, grouped by confidence level. The <strong>Pipeline ID</strong> column shows the canonical name to put in your <code>pipeline</code> config. The <strong>Legacy alias</strong> column shows the deprecated short name that some configs use. ovos-core maps it to the canonical ID each time it resolves the pipeline. Use the canonical names.</p>
 <div class="admonition note">
 <p class="admonition-title">The bundled default pipeline</p>
-<p>The default <code>pipeline</code> list shipped in <code>mycroft.conf</code> uses the canonical plugin IDs, in
-this order:</p>
+<p>The default <code>pipeline</code> list shipped in the <code>mycroft.conf</code> of a prerelease <code>ovos-config</code> uses
+the canonical plugin IDs, in this order:</p>
 <p><code>ovos-stop-pipeline-plugin-high</code>, <code>ovos-converse-pipeline-plugin</code>, <code>ovos-ocp-pipeline-plugin-high</code>,
 <code>ovos-padatious-pipeline-plugin-high</code>, <code>ovos-adapt-pipeline-plugin-high</code>, <code>ovos-m2v-pipeline-high</code>,
 <code>ovos-ocp-pipeline-plugin-medium</code>, <code>ovos-fallback-pipeline-plugin-high</code>,
@@ -1890,14 +1933,19 @@ this order:</p>
 <code>ovos-fallback-pipeline-plugin-medium</code>, <code>ovos-fallback-pipeline-plugin-low</code></p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>This list is the default of the prerelease <code>ovos-config</code>. The testing default has no
-<code>ovos-padatious-pipeline-plugin-medium</code> entry. The stable default uses short ids, such as
+<p>This list is the default of the prerelease <code>ovos-config</code>. The default of <code>ovos-config</code> 2.1.1 has no
+<code>ovos-padatious-pipeline-plugin-medium</code> entry. The default of <code>ovos-config</code> 1.2.2 uses short ids, such as
 <code>adapt_high</code>. It includes <code>adapt_low</code> and <code>common_qa</code>. It has no Model2Vec entry and no
 Padatious medium entry.</p>
 </div>
 <p>Note that Padatious/Adapt's low tier, Model2Vec's medium/low tiers, OCP's low tier,
 Common Query, Persona, and the <code>-low</code> tiers of stop/padatious are <strong>not</strong> in the default
 list; you add them yourself if you want them.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The default list of the stable <code>ovos-config</code> does not have
+<code>ovos-padatious-pipeline-plugin-medium</code>.</p>
 </div>
 <h3 id="high-confidence-components">High Confidence Components<a class="headerlink" href="#high-confidence-components" title="Permanent link">&para;</a></h3>
 <table>
@@ -1942,12 +1990,12 @@ list; you add them yourself if you want them.</p>
 <tr>
 <td><code>ovos-persona-pipeline-plugin-high</code></td>
 <td>—</td>
-<td>Active persona conversation (e.g., LLM integration)</td>
+<td>Persona commands (summon, release, list, check, ask) and the active persona conversation (e.g., LLM integration)</td>
 </tr>
 <tr>
 <td><code>ovos-m2v-pipeline-high</code></td>
 <td>—</td>
-<td>Multilingual intent classifier (only supports default skills)</td>
+<td>Model2Vec classifier: matches only intents that the model was trained on</td>
 </tr>
 </tbody>
 </table>
@@ -1993,9 +2041,14 @@ answer it and picks the best response. Neither one calls into the other.</p>
 <td>Medium-priority fallback skill matches</td>
 </tr>
 <tr>
+<td><code>ovos-persona-pipeline-plugin-medium</code></td>
+<td>—</td>
+<td>Requests that name a persona (summon it, or ask its opinion), and release of the active persona</td>
+</tr>
+<tr>
 <td><code>ovos-m2v-pipeline-medium</code></td>
 <td>—</td>
-<td>Multilingual intent classifier (only supports default skills)</td>
+<td>Model2Vec classifier: matches only intents that the model was trained on</td>
 </tr>
 </tbody>
 </table>
@@ -2042,19 +2095,27 @@ answer it and picks the best response. Neither one calls into the other.</p>
 <tr>
 <td><code>ovos-persona-pipeline-plugin-low</code></td>
 <td>—</td>
-<td>Persona catch-all fallback</td>
+<td>First tries the medium-stage match. If that fails, it sends the utterance to the active persona. With no active persona, it uses the default persona only when <code>intents.ovos-persona-pipeline-plugin.handle_fallback</code> is <code>true</code> (default <code>false</code>). See <a href="../persona-pipeline/">Persona Pipeline</a></td>
 </tr>
 <tr>
 <td><code>ovos-m2v-pipeline-low</code></td>
 <td>—</td>
-<td>Multilingual intent classifier (only supports default skills)</td>
+<td>Model2Vec prototype tier: matches the example templates of the loaded skills (<code>low_tier</code>, default <code>prototype</code>)</td>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prototype tier and <code>ovos-m2v-prototype-pipeline</code> need the prerelease of
+<code>ovos-m2v-pipeline</code> (<code>pip install -U --pre ovos-m2v-pipeline</code>). In the stable release,
+<code>ovos-m2v-pipeline-low</code> uses the classifier, as the other two tiers do.</p>
+</div>
 <hr />
 <h3 id="other-available-matchers-not-enabled-by-default">Other available matchers (not enabled by default)<a class="headerlink" href="#other-available-matchers-not-enabled-by-default" title="Permanent link">&para;</a></h3>
-<p>These are additional OVOS-org intent-matcher pipeline plugins you can install and add to the
-pipeline. Most expose the same high/medium/low confidence tiers as Adapt/Padatious;
+<p>These are additional intent-matcher pipeline plugins that you can install and add to the
+pipeline. The HiveMind plugin is a
+<a href="https://github.com/JarbasHiveMind/ovos-hivemind-pipeline-plugin">JarbasHiveMind</a> project, and
+the others are OpenVoiceOS projects. Most expose the same high/medium/low confidence tiers as Adapt/Padatious;
 <code>ovos-hivemind-pipeline-plugin</code> is a single-tier catch-all instead:</p>
 <table>
 <thead>
@@ -2074,11 +2135,11 @@ pipeline. Most expose the same high/medium/low confidence tiers as Adapt/Padatio
 </tr>
 <tr>
 <td><a href="../palavreado/">Palavreado</a></td>
-<td>Dead-simple keyword matcher, an <a href="../adapt-pipeline/">Adapt</a> drop-in that responds to the same <code>register_vocab</code>/<code>register_intent</code> events (zero-change skill swap).</td>
+<td>Dead-simple keyword matcher on the same <code>register_vocab</code>/<code>register_intent</code> events as <a href="../adapt-pipeline/">Adapt</a>. A skill handler reads its keywords from <code>message.data["keywords"]</code>, and <code>.rx</code> files do not work.</td>
 </tr>
 <tr>
 <td><a href="../knn-pipeline/">Hierarchical KNN</a></td>
-<td>Embedding-based two-stage k-NN matcher (Granite embeddings + FAISS), a heavier semantic alternative to <a href="../m2v-pipeline/">Model2Vec</a> (~560 MB footprint, AVX2, 11 languages).</td>
+<td>Embedding-based two-stage k-NN matcher (Granite embeddings + FAISS), a heavier semantic alternative to <a href="../m2v-pipeline/">Model2Vec</a> (~360 MB download, AVX2, 11 languages).</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-markov-pipeline-plugin"><code>ovos-markov-pipeline-plugin</code></a></td>
@@ -2086,37 +2147,51 @@ pipeline. Most expose the same high/medium/low confidence tiers as Adapt/Padatio
 </tr>
 <tr>
 <td><a href="../hivemind-agents/#as-an-intent-pipeline-stage"><code>ovos-hivemind-pipeline-plugin</code></a></td>
-<td>Delegates the utterance to a remote <a href="../hivemind-agents/">HiveMind</a> agent, a catch-all "ask a smarter OVOS" stage.</td>
+<td>Delegates the utterance to a remote <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> agent, a catch-all "ask a smarter OVOS" stage.</td>
+</tr>
+<tr>
+<td><code>ovos-m2v-prototype-pipeline</code></td>
+<td>Model2Vec in prototype mode for all three tiers, with no training step. It is in the <code>ovos-m2v-pipeline</code> package. See <a href="../m2v-pipeline/">M2V Pipeline</a>.</td>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The Palavreado pipeline plugin and the hierarchical Nebulento matcher need the prerelease
+packages (<code>pip install -U --pre "palavreado[ovos]"</code>, <code>pip install -U --pre "nebulento[ovos]"</code>). The stable
+<code>palavreado</code> has no pipeline plugin. <code>ovos-markov-pipeline-plugin</code> has prereleases only.
+<code>ovos-hivemind-pipeline-plugin</code> also needs the prerelease
+(<code>pip install -U --pre ovos-hivemind-pipeline-plugin</code>), because the stable release does not
+complete the connection to hivemind-core.</p>
+</div>
 <hr />
 <h2 id="customizing-the-pipeline">Customizing the Pipeline<a class="headerlink" href="#customizing-the-pipeline" title="Permanent link">&para;</a></h2>
-<p>You can customize the intent pipeline through configuration files. You can enable or disable specific components, change their order, and set confidence thresholds.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;ovos-adapt-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">&quot;conf_high&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">      </span><span class="nt">&quot;conf_med&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.3</span><span class="p">,</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">      </span><span class="nt">&quot;conf_low&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.2</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">      </span><span class="s2">&quot;ovos-m2v-pipeline-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-low&quot;</span>
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="w">    </span><span class="p">]</span>
-</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="p">}</span>
+<p>You can customize the intent pipeline through <a href="../config/">configuration files</a>. You can enable or disable specific components, change their order, and set confidence thresholds.</p>
+<p>Put the thresholds under <code>intents.&lt;plugin id&gt;</code>. Adapt, Padatious, Palavreado, Padacioso and Nebulento read <code>conf_high</code>, <code>conf_med</code> and <code>conf_low</code>. Model2Vec and Hierarchical KNN name the middle key <code>conf_medium</code>. The thresholds in the example below are not the defaults. The Adapt defaults are <code>0.65</code>, <code>0.45</code> and <code>0.25</code>.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;ovos-adapt-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">&quot;conf_high&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">&quot;conf_med&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.3</span><span class="p">,</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">&quot;conf_low&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.2</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">      </span><span class="s2">&quot;ovos-m2v-pipeline-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-low&quot;</span>
+</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="w">    </span><span class="p">]</span>
+</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <h2 id="writing-a-pipeline-plugin">Writing a Pipeline Plugin<a class="headerlink" href="#writing-a-pipeline-plugin" title="Permanent link">&para;</a></h2>
@@ -2128,6 +2203,19 @@ OVOS instance — is on <a href="../pipeline-plugin-authoring/">Writing a Pipeli
 <h2 id="pipeline-plugins-reference">Pipeline Plugins Reference<a class="headerlink" href="#pipeline-plugins-reference" title="Permanent link">&para;</a></h2>
 <p>Each pipeline plugin has its own manual page with full configuration details, grouped
 the same way as the <a href="#matcher-taxonomy">Matcher taxonomy</a> above:</p>
+<p>Source repositories:
+<a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> (converse, stop, fallback),
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a> (base classes),
+<a href="https://github.com/OpenVoiceOS/ovos-adapt-pipeline-plugin">Adapt</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin">Padatious</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-m2v-pipeline">Model2Vec</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin">OCP</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-common-query-pipeline-plugin">Common Query</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-persona">Persona</a>,
+<a href="https://github.com/OpenVoiceOS/palavreado">Palavreado</a>,
+<a href="https://github.com/OpenVoiceOS/padacioso">Padacioso</a>,
+<a href="https://github.com/OpenVoiceOS/nebulento">Nebulento</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-hierarchical-knn-pipeline">Hierarchical KNN</a>.</p>
 <h3 id="flow-stages">Flow Stages<a class="headerlink" href="#flow-stages" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2178,7 +2266,7 @@ the same way as the <a href="#matcher-taxonomy">Matcher taxonomy</a> above:</p>
 </tr>
 <tr>
 <td><code>palavreado</code></td>
-<td>Dead-simple keyword matcher, an Adapt drop-in</td>
+<td>Keyword matcher, an alternative to Adapt</td>
 <td>No</td>
 <td><a href="../palavreado/">Palavreado</a></td>
 </tr>
@@ -2260,11 +2348,17 @@ the same way as the <a href="#matcher-taxonomy">Matcher taxonomy</a> above:</p>
 </table>
 <p>The <a href="../common-query/">Common Query <em>skill</em> API</a> (how a skill answers queries) is a
 different page from the pipeline plugin above.</p>
-<p>Utterances and replies also pass through ordered transformer chains before and after
-matching: <a href="../transformer-plugins/">overview</a>, with one page per chain type:
+<p>Audio, utterances and replies also pass through transformer stages before and after matching:
+audio, utterance, metadata, typed slots, intent, dialog and TTS. Each stage is an ordered
+chain, except typed slots, where one selected plugin runs. The
+<a href="../transformer-plugins/">overview</a> describes all of them. Separate pages cover the
 <a href="../utterance-transformers/">utterance</a>, <a href="../intent-transformers/">intent</a>,
 <a href="../dialog-transformers/">dialog</a>, <a href="../audio-transformers/">audio</a>, and
 <a href="../tts-transformers/">TTS</a> transformers.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The typed-slots stage is in the prerelease <code>ovos-core</code> only.</p>
+</div>
 <hr />
 <p><strong>Read next:</strong> <a href="../pipeline-plugin-authoring/">Writing a Pipeline Plugin</a>
 <strong>Related:</strong> <a href="../building-your-pipeline/">Building Your Pipeline</a> · <a href="../adapt-pipeline/">Adapt Pipeline</a> · <a href="../padatious-pipeline/">Padatious Pipeline</a> · <a href="../transformer-plugins/">Transformers Overview</a> · <a href="../debugging-intent-matching/">Debugging Intent Matching</a></p>

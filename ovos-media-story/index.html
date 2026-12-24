@@ -2005,14 +2005,14 @@ verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json &&
 see: ovos-media.md, migration-ocp-to-media.md
 -->
 
-<p>Play one local audio file through the <code>ovos-media</code> daemon and read its playback state on the messagebus. The example uses the command-line backend, so it needs no media service account.</p>
+<p>Play one local audio file through the <a href="https://github.com/OpenVoiceOS/ovos-media"><code>ovos-media</code></a> daemon and read its playback state on the <a href="../bus-service/">messagebus</a>. The example uses the command-line backend, so it needs no media service account.</p>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p><code>ovos-media</code> is the opt-in replacement for the legacy OVOS audio service. This page turns off legacy media playback, starts the daemon, and plays a three-second WAV file. <code>ovos-audio</code> keeps text-to-speech (TTS). The daemon is a proof of concept: <a href="../ovos-media/">Media Service (ovos-media)</a> gives its maturity.</p>
+<p><code>ovos-media</code> is the opt-in replacement for the legacy OVOS audio service. This page turns off legacy media playback, starts the daemon, and plays a three-second WAV file. <a href="../audio-service/"><code>ovos-audio</code></a> keeps text-to-speech (TTS). The daemon is a proof of concept: <a href="../ovos-media/">Media Service (ovos-media)</a> gives its maturity.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p><code>ovos-media</code> and <code>ovos-media-plugin-cli</code> publish prerelease versions only. The install command needs <code>--pre</code>.</p>
+<p><code>ovos-media</code> and <a href="https://github.com/OpenVoiceOS/ovos-media-plugin-cli"><code>ovos-media-plugin-cli</code></a> publish prerelease versions only. The install command needs <code>--pre</code>.</p>
 </div>
 <h2 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h2>
 <p>With the daemon running, this client plays <code>tone.wav</code> and prints the state messages:</p>
@@ -2107,13 +2107,13 @@ see: ovos-media.md, migration-ocp-to-media.md
 <h3 id="1-install-the-daemon-and-a-backend">1. Install the daemon and a backend<a class="headerlink" href="#1-install-the-daemon-and-a-backend" title="Permanent link">&para;</a></h3>
 <p>Install FFmpeg, which provides <code>ffmpeg</code>, <code>ffplay</code> and <code>ffprobe</code>. The example uses Python 3.12. Create an environment and install the daemon, the command-line backend and the messagebus:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>venv<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12<span class="w"> </span>--seed<span class="w"> </span>.venv
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>.venv/bin/pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-media<span class="w"> </span>ovos-media-plugin-cli<span class="w"> </span>ovos-messagebus
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>.venv/bin/pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-media<span class="w"> </span>ovos-media-plugin-cli<span class="w"> </span>ovos-messagebus
 </span></code></pre></div>
 <p>Check the installed packages:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>.venv/bin/pip<span class="w"> </span>show<span class="w"> </span>ovos-media<span class="w"> </span>ovos-media-plugin-cli<span class="w"> </span>ovos-messagebus<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">&#39;^(Name|Version):&#39;</span>
 </span></code></pre></div>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Name: ovos-media
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Version: 4.3.1a1
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Version: 4.3.2a2
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>Name: ovos-media-plugin-cli
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>Version: 1.0.4a1
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>Name: ovos-messagebus
@@ -2263,6 +2263,16 @@ see: ovos-media.md, migration-ocp-to-media.md
 <td style="text-align: left;">Entries for <code>opm.media.audio</code> plugins, keyed by a local name</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>media.audio_players.&lt;name&gt;.module</code></td>
+<td style="text-align: left;">none (required)</td>
+<td style="text-align: left;">Entry-point name of the backend plugin. The daemon ignores an entry without it</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>media.audio_players.&lt;name&gt;.command</code></td>
+<td style="text-align: left;">none</td>
+<td style="text-align: left;">Player command of the command-line backend. With no value, the backend finds a player on the system</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>media.preferred_audio_services</code></td>
 <td style="text-align: left;">none</td>
 <td style="text-align: left;">Ordered backend names for audio</td>
@@ -2273,6 +2283,8 @@ see: ovos-media.md, migration-ocp-to-media.md
 <ul>
 <li><a href="../ovos-media/">Media Service (ovos-media)</a> describes the daemon, its maturity and its relation to the legacy audio service.</li>
 <li><a href="../migration-ocp-to-media/">OCP to ovos-media</a> explains the move from the legacy service.</li>
+<li><a href="../audio-service/">Audio Service</a> describes <code>ovos-audio</code>. <a href="../bus-service/">Bus Service</a> describes the messagebus.</li>
+<li>The source repositories are <a href="https://github.com/OpenVoiceOS/ovos-media">ovos-media</a>, <a href="https://github.com/OpenVoiceOS/ovos-media-plugin-cli">ovos-media-plugin-cli</a>, <a href="https://github.com/OpenVoiceOS/ovos-messagebus">ovos-messagebus</a> and <a href="https://github.com/OpenVoiceOS/ovos-audio">ovos-audio</a>.</li>
 <li><a href="https://github.com/OpenVoiceOS/ovos-media/blob/dev/docs/getting-started.md">Getting started</a> and <a href="https://github.com/OpenVoiceOS/ovos-media/blob/dev/docs/configuration.md">Configuration</a> are the ovos-media source pages for this example.</li>
 </ul>
 <hr />

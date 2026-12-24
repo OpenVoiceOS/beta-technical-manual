@@ -1353,7 +1353,7 @@
 <h1 id="language-support-tables">Language Support Tables<a class="headerlink" href="#language-support-tables" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: supported languages and the per-language plugin defaults
-source: OpenVoiceOS/ovos-config:ovos_config/recommends/, OpenVoiceOS/ovos-config:ovos_config/__main__.py, OpenVoiceOS/ovos-number-parser:ovos_number_parser/, OpenVoiceOS/ovos-date-parser:ovos_date_parser/
+source: OpenVoiceOS/ovos-config:ovos_config/recommends/, OpenVoiceOS/ovos-config:ovos_config/__main__.py, OpenVoiceOS/ovos-config:ovos_config/utils.py, TigreGotico/numtag:numtag/lexicon/, TigreGotico/chronologia:chronologia/locale/
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: lang-support.md
@@ -1361,13 +1361,21 @@ see: lang-support.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>The per-language STT/TTS/parser coverage tables for OVOS: which languages have a bundled offline speech model, and which languages the number and date parsers read. Use it to look up one language. For the narrative on how language support works and how to improve it, see <a href="../lang-support/">Language Support</a>.</p>
+<p>The per-language STT/TTS/parser coverage tables for OVOS: which languages have a bundled offline STT or TTS recommendation, and which languages the number and date parsers read. Use it to look up one language. For the narrative on how language support works and how to improve it, see <a href="../lang-support/">Language Support</a>.</p>
 </div>
 <hr />
 <h2 id="supported-languages">Supported Languages<a class="headerlink" href="#supported-languages" title="Permanent link">&para;</a></h2>
-<p><code>ovos-config autoconfigure</code> reads the recommendation files in the <code>recommends/</code> directory of
-your installed <code>ovos-config</code>. These files are the authoritative list. The tables below show
-what each release channel ships.</p>
+<p><code>ovos-config autoconfigure</code> (see <a href="../config/">Configuration</a>) reads the recommendation files in the
+<a href="https://github.com/OpenVoiceOS/ovos-config/tree/dev/ovos_config/recommends"><code>recommends/</code></a>
+directory of your installed <a href="https://github.com/OpenVoiceOS/ovos-config"><code>ovos-config</code></a>. These
+files are the authoritative list. The tables below show what each release channel ships.</p>
+<p>To apply the offline recommendations of these tables, pass <code>--offline</code>. To get a TTS voice, pass
+<code>--female</code> or <code>--male</code>. For example:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ovos-config<span class="w"> </span>autoconfigure<span class="w"> </span>-l<span class="w"> </span>de-de<span class="w"> </span>--offline<span class="w"> </span>--female
+</span></code></pre></div>
+<p>Without <code>--offline</code> or <code>--online</code>, <code>autoconfigure</code> uses hybrid mode, which selects an online STT
+recommendation. Without <code>--female</code> or <code>--male</code>, it does not configure a TTS voice. In the testing
+and alpha channels, <code>--gpu</code> selects the GPU tier and implies <code>--offline</code>.</p>
 <h3 id="stable-channel">Stable channel<a class="headerlink" href="#stable-channel" title="Permanent link">&para;</a></h3>
 <p>The stable channel installs <code>ovos-config</code> 1.2.2. It recommends offline speech recognition for
 11 languages: <code>ca-es</code>, <code>da-dk</code>, <code>de-de</code>, <code>en-us</code>, <code>es-es</code>, <code>eu-es</code>, <code>fr-fr</code>, <code>gl-es</code>, <code>it-it</code>,
@@ -1434,17 +1442,27 @@ what each release channel ships.</p>
 <p>The alpha <code>ovos-config</code> recommends offline speech recognition for 69 languages and a GPU
 tier for 60. Both tiers use <a href="../stt-plugins-reference/#ovos-stt-plugin-onnx-asr"><code>ovos-stt-plugin-onnx-asr</code></a>,
 one plugin that runs every model architecture in the table.</p>
-<p><code>int8</code> next to a model means
-the recommendation uses a quantized CPU build. The GPU tier sets <code>use_cuda: true</code>.</p>
+<p><code>int8</code> next to a model means that the recommendation uses quantized weights. The GPU tier
+sets <code>use_cuda: true</code>. It keeps the <code>int8</code> setting of the offline recommendation, unless the
+GPU file sets another value. The GPU column does not show that setting.</p>
 <p>Where the table shows offline TTS voices, the recommendation is
 <a href="../tts-plugins-reference/#ovos-tts-plugin-phoonnx"><code>ovos-tts-plugin-phoonnx</code></a> with one pinned
 voice for each gender listed. A single-speaker Facebook MMS voice counts as male.
-<code>autoconfigure</code> adds a voice only when its gender is known.</p>
-<p>"none" means the release has no recommendation for that tier. <code>autoconfigure</code> skips that
-part of the configuration and tells you so. Use an online STT plugin, or configure a
-multilingual model by hand, for example
+<code>autoconfigure</code> adds a voice only when you pass <code>--female</code> or <code>--male</code>.</p>
+<p>"none" means <code>ovos-config</code> has no recommendation file with that language tag for the tier.
+<code>autoconfigure</code> then takes the file of the closest language tag, if one is close enough:</p>
+<ul>
+<li><code>en-GB</code> gets the <code>en-US</code> STT models.</li>
+<li><code>ca-ba</code>, <code>ca-nw</code> and <code>ca-va</code> get the <code>ca-ES</code> STT models.</li>
+<li><code>pt-BR</code> gets the <code>pt-PT</code> offline CPU model.</li>
+</ul>
+<p>When no tag is close enough (for example <code>arg</code>, <code>ast</code>, <code>fy-NL</code> or <code>oci</code>), <code>autoconfigure</code>
+skips that part of the configuration and tells you so. Use an online STT plugin, or
+configure a multilingual model by hand, for example
 <a href="../stt-plugins-reference/#ovos-stt-server-plugin"><code>ovos-stt-plugin-server</code></a> pointed at a
 <a href="../stt-server/">self-hosted STT server</a>.</p>
+<p>Source of this table:
+<a href="https://github.com/OpenVoiceOS/ovos-config/tree/dev/ovos_config/recommends"><code>ovos_config/recommends/</code></a>.</p>
 <table>
 <thead>
 <tr>
@@ -1926,19 +1944,25 @@ multilingual model by hand, for example
 </tbody>
 </table>
 </div>
-<p>A language that is in neither table has no bundled recommendation. Thai is one example:
-<code>ovos-config</code> ships a <code>th-TH</code> base file with wake-word settings only, and no STT or TTS
-recommendation, so <code>autoconfigure -l th-th</code> selects no speech plugins. Configure Thai STT and
-TTS by hand until somebody contributes a recommendation.</p>
+<p>A regional variant that is in no table can take the recommendation of a close listed tag. For
+example, <code>es-MX</code>, <code>de-AT</code> and <code>pt-AO</code> take the <code>es-ES</code>, <code>de-DE</code> and <code>pt-PT</code> STT recommendations.</p>
+<p>A language with no close tag has no bundled STT or TTS recommendation. Thai is one example:
+<code>autoconfigure -l th-th</code> selects no speech plugins. Configure Thai STT and TTS by hand until
+somebody contributes a recommendation.</p>
 <hr />
 <h2 id="per-language-status-matrix">Per-language status matrix<a class="headerlink" href="#per-language-status-matrix" title="Permanent link">&para;</a></h2>
 <p>The STT and TTS columns summarize the alpha-channel table above. "yes" means a bundled
-offline recommendation exists for at least one voice or gender. "partial" means only some of
-it exists. "no" means the release has no bundled offline recommendation.</p>
-<p>A yes in the parser columns means that the installed parser supports the language,
-not that every phrasing is covered. Depending on the release, the parser uses a
-dedicated language module (<code>numbers_&lt;code&gt;.py</code> / <code>dates_&lt;code&gt;.py</code>) or a language
-backend such as <code>numtag</code> or <code>chronologia</code>. A module file is not required.</p>
+offline recommendation exists. For TTS, "yes" means a female voice and a male voice.
+"partial" means a voice exists for one gender only. "no" means there is no bundled offline
+recommendation file for that tag.</p>
+<p>A yes in the parser columns means that <a href="https://github.com/TigreGotico/numtag"><code>numtag</code></a>
+(numbers) or <a href="https://github.com/TigreGotico/chronologia"><code>chronologia</code></a> (dates) reads the
+language. It does not mean that the library reads every phrasing.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>numtag</code> has prereleases only, so the number parser column applies to prereleases. Install
+it with <code>pip install -U --pre numtag</code>.</p>
+</div>
 <p>This matrix tracks the original, longest-supported languages. See the
 <a href="#supported-languages">Supported Languages</a> table above for the full, larger set of
 languages with a bundled offline STT and/or TTS recommendation.</p>
@@ -2053,23 +2077,33 @@ languages with a bundled offline STT and/or TTS recommendation.</p>
 </tr>
 </tbody>
 </table>
-<p>Both the number and date parsers cover far more languages than this original matrix,
-including several with no offline STT or TTS recommendation, for example Hebrew and Turkish.
-Adding language support for parsing text is much cheaper than shipping a full speech model,
-so these columns tend to run ahead of STT/TTS.</p>
+<p>The STT and TTS columns show the recommendation files for each tag. A "no" does not always
+mean that <code>autoconfigure</code> skips that part, because it can take the file of a close tag. For
+example, <code>en-AU</code> gets the <code>en-US</code> STT model.</p>
+<p><code>numtag</code> and <code>chronologia</code> cover far more languages than this matrix, including several with
+no offline STT or TTS recommendation, for example Hebrew and Turkish. Adding language support
+for parsing text is much cheaper than shipping a full speech model, so these columns tend to
+run ahead of STT/TTS.</p>
 <div class="admonition warning">
-<p class="admonition-title">pt-BR has no bundled offline STT</p>
-<p>Brazilian Portuguese has <strong>no bundled offline CPU speech-to-text recommendation</strong>.
-<code>ovos-config autoconfigure -l pt-br --offline</code> skips STT. On the alpha channel,
-<code>--gpu</code> recommends a Whisper model for <code>pt-br</code>. Without a GPU, use an online STT plugin,
-or configure a multilingual offline model by hand.</p>
+<p class="admonition-title">pt-BR has no offline CPU STT recommendation of its own</p>
+<p><code>ovos-config</code> has no <code>offline_stt</code> file for <code>pt-BR</code>.
+<code>ovos-config autoconfigure -l pt-br --offline</code> takes the closest file, <code>pt-PT</code>, so it
+selects a model that is recommended for European Portuguese. Check that this model is good
+enough for your speech, use an online STT plugin, or configure a different model by hand.</p>
 </div>
-<p>A language can be parsed without a per-language parser module. Japanese is one example:
-<code>ovos-number-parser</code> and <code>ovos-date-parser</code> have no <code>ja</code> module file, but they read Japanese
-numbers through <code>numtag</code> and Japanese dates through <code>chronologia</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>--gpu</code> selects <code>OpenVoiceOS/whisper-large-v3-pt-onnx</code> for <code>pt-br</code>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>numtag</code> and <code>chronologia</code> read Japanese in their prereleases. Install them with
+<code>pip install -U --pre numtag chronologia</code>. Call <code>numtag.tag_numbers(text, "ja")</code> to read
+Japanese numbers. Call <code>chronologia.extract_timespan(text, "ja")</code> to read Japanese dates.</p>
+</div>
 <hr />
 <p><strong>Read next:</strong> <a href="../lang-support/">Language Support</a>
-<strong>Related:</strong> <a href="../stt-plugins/">STT Plugins</a> · <a href="../tts-plugins/">TTS Plugins</a> · <a href="../lang-selection/">Language Selection (internals)</a></p>
+<strong>Related:</strong> <a href="../stt-plugins/">STT Plugins</a> · <a href="../tts-plugins/">TTS Plugins</a> · <a href="../number-parser/">Number Parser</a> · <a href="../date-parser/">Date Parser</a> · <a href="../lang-selection/">Language Selection (internals)</a></p>
 
 
 

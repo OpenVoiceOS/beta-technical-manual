@@ -1009,6 +1009,30 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Search and result filtering">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#content-filter" class="md-nav__link">
+    <span class="md-ellipsis">
+      Content filter
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bus-requests" class="md-nav__link">
+    <span class="md-ellipsis">
+      Bus requests
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1549,6 +1573,30 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Search and result filtering">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#content-filter" class="md-nav__link">
+    <span class="md-ellipsis">
+      Content filter
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bus-requests" class="md-nav__link">
+    <span class="md-ellipsis">
+      Bus requests
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1588,13 +1636,21 @@
 
 
 <h1 id="ocp-pipeline">OCP Pipeline<a class="headerlink" href="#ocp-pipeline" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the OCP pipeline plugin, with its matcher tiers, media classification, provider and skill search, result filters and configuration
+source: OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/context_classify.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:pyproject.toml, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/ocp.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-media-classifier:ovos_media_classifier/content_filter.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/media_provider.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovos-media.md
+-->
+
 <div class="admonition info">
 <p class="admonition-title">Maturity — Stable ⬤⬤⬤⬤◯</p>
 <p>Established and production-ready, actively maintained. Rated by <a href="../maturity/">repository health</a>, not version.</p>
 </div>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>When you say "play some jazz" or "next song", the assistant first has to realise you are talking about <em>media</em> and not, say, the weather. This is the part that does that: it spots that an utterance is a playback request, figures out what kind of media you want, asks the installed music/podcast/video skills to search for it, and hands the best result off to be played. Think of it as the dispatcher that turns "play X" into actual playback. See the <a href="../pipelines-overview/">Intent Pipeline</a> overview or the <a href="../glossary/">Glossary</a> for related terms.</p>
+<p>When you say "play some jazz" or "next song", the assistant first has to realize you are talking about <em>media</em> and not, say, the weather. This is the part that does that: it spots that an utterance is a playback request, figures out what kind of media you want, asks the installed media providers to search for it, and hands the best result off to be played. Think of it as the dispatcher that turns "play X" into actual playback. See the <a href="../pipelines-overview/">Intent Pipeline</a> overview or the <a href="../glossary/">Glossary</a> for related terms.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">What OCP means here</p>
@@ -1629,37 +1685,67 @@ pipeline of a stable install does not load MediaProvider plugins.</p>
 <p>The media player this pipeline drives is specified by <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/ocp-1.md">OVOS-OCP-1 — OVOS Common Playback</a></strong>: the per-session <em>Virtual Media Player</em> and its <code>ovos.common_play.*</code> control surface. The matching/classification side is a <strong>pipeline plugin</strong> under <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1</a></strong> (OCP-1 explicitly leaves the NLU to PIPELINE-1). Media stop is one subscriber to the <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/stop-1.md">OVOS-STOP-1</a></strong> cascade. See the <a href="../architecture-specs/">spec index</a>.</p>
 </details>
 <p>The <strong>OCP (OVOS Common Play)</strong> Pipeline Plugin handles media playback commands:
-"play some jazz", "pause", "next song". It recognises that an utterance is about
-media, works out what kind of media is wanted, asks OCP-enabled skills to search
-for it, filters the results, and hands the best one to the active player to play.
+"play some jazz", "pause", "next song". It recognizes that an utterance is about
+media and works out what kind of media is wanted. It asks the installed
+<a href="../ovos-media/#mediaprovider-plugins-replace-ocp-skills">MediaProvider plugins</a> to
+search for it, filters the results, and hands the best one to the active player.
 That player is <code>ovos-audio</code>'s legacy OCP backend by default, or the <a href="../ovos-media/"><code>ovos-media</code></a> daemon if enabled.</p>
-<p>Skills act purely as catalogs: they return search results, they do not play
-anything themselves. OCP centralises selection and playback.</p>
+<p>Providers are catalogs: they return search results and do not play anything.
+OCP does the selection and the playback.</p>
 <hr />
 <h2 id="quick-start">Quick start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-ocp-pipeline-plugin
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>These parts of the page need the prerelease of the plugin:</p>
+<ul>
+<li>the MediaProvider search</li>
+<li>the <code>ovos-media-classifier</code> package and the classification rules that use it</li>
+<li>the content filter</li>
+<li>the player state checks for "pause" and "resume"</li>
+<li>the medium tier claim on a system that serves exactly one media type</li>
+<li>the audio backend check in the stream extractor filter</li>
+</ul>
+<p>A stable install searches OCP media skills only. The <code>--pre</code> flag installs the prerelease.</p>
+<p>The default pipeline of a stable <code>ovos-config</code> does not have <code>ovos-padatious-pipeline-plugin-medium</code>.</p>
+</div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-ocp-pipeline-plugin[providers]&quot;</span>
 </span></code></pre></div>
-<p>It exposes confidence-tiered matchers (<code>ovos-ocp-pipeline-plugin-high</code>,
+<p>The <code>providers</code> extra installs a set of published MediaProvider plugins. Some of them
+need credentials or a server. To install only some providers, leave out the extra
+and name each one:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-ocp-pipeline-plugin<span class="w"> </span>ovos-media-provider-somafm<span class="w"> </span>ovos-media-provider-local
+</span></code></pre></div>
+<p>The plugin exposes confidence-tiered matchers (<code>ovos-ocp-pipeline-plugin-high</code>,
 <code>ovos-ocp-pipeline-plugin-medium</code>, <code>ovos-ocp-pipeline-plugin-low</code>) plus a legacy
-matcher (<code>ovos-ocp-pipeline-plugin-legacy</code>). A typical pipeline puts the high tier
-early and the low tier last:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-low&quot;</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="p">]</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="p">}</span>
+matcher (<code>ovos-ocp-pipeline-plugin-legacy</code>).</p>
+<p>A pipeline list in your <code>mycroft.conf</code> replaces the default list, so keep every
+stage that you need. This example is the default list with the low OCP tier added:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">      </span><span class="s2">&quot;ovos-m2v-pipeline-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-low&quot;</span><span class="p">,</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-low&quot;</span>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">    </span><span class="p">]</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>The older short names <code>ocp_high</code> / <code>ocp_medium</code> / <code>ocp_low</code> / <code>ocp_legacy</code> still work
 as <strong>deprecated aliases</strong> (ovos-core rewrites them to the canonical IDs above), but
 configs should use the canonical names.</p>
-<p>Then install OCP-enabled media skills and ask to play something.</p>
+<p>Then ask to play something. With no provider and no registered media skill, the
+high tier does not match.</p>
 <hr />
 <h2 id="pipeline-matchers">Pipeline matchers<a class="headerlink" href="#pipeline-matchers" title="Permanent link">&para;</a></h2>
 <p>The matcher class is <code>OCPPipelineMatcher</code>, registered under the single OPM entry point
@@ -1703,87 +1789,169 @@ It is only useful if you still run legacy CPS skills.</p>
 <blockquote>
 <p><code>ocp_low</code> keys off skill-registered media keywords, so it can fire on phrases
 that merely contain a known artist or show name even when no playback was
-intended. Place it last and only enable it on media-focused devices.</p>
+intended. Place it near the end of the pipeline, before
+<code>ovos-fallback-pipeline-plugin-low</code>, and only on media-focused devices.</p>
 </blockquote>
 <hr />
 <div class="admonition note">
 <p class="admonition-title">Playback vs. control, and why ordering matters</p>
 <p>OCP-1 §2 splits media commands into two classes the player must distinguish: <strong>playback requests</strong> ("play X", "open X") that acquire new media, and <strong>control requests</strong> ("pause", "resume", "next", "previous", "stop", seek) that act on whatever is <em>already</em> playing. This includes media OVOS did not start, when the MPRIS bridge (OCP-1 §6) is enabled. There is exactly <strong>one Virtual Media Player per session</strong> (OCP-1 §2, §5). A request names <em>the player</em>, not a backend, and the player routes.</p>
-<p>This is why a high-tier OCP stage belongs early in <code>session.pipeline</code>: as a selective pipeline plugin it claims a control utterance like "resume" or "next" only <em>while it holds paused media for that session</em>. First-match-wins (PIPELINE-1 §6.2) lets it intercept those bare words before a general intent engine does. This is exactly the conservative, state-aware claiming pattern the spec describes.</p>
+<p>This is why a high-tier OCP stage belongs early in <code>session.pipeline</code>. As a selective pipeline plugin, it claims a control utterance only when the player of that session can act on it. It claims "pause" while media plays and "resume" while media is paused. It claims "next", "previous" or "stop" while media plays or is paused. First-match-wins (PIPELINE-1 §6.2) lets it intercept those bare words before a general intent engine does. This is exactly the conservative, state-aware claiming pattern the spec describes.</p>
 <p>Seek on the wire (<code>ovos.common_play.seek</code>) carries a relative <code>seconds</code> delta. The player, not the pipeline matcher, converts it to milliseconds and adds it to its own live playback position, so the result never depends on stale matcher-side state (a separate GUI-only <code>seekValue</code> field carries an absolute position). The <code>ovos.common_play.*</code> bus surface in the spec is the formal counterpart of the <code>ovos.common_play.query</code> / <code>…status</code> / <code>…track.state</code> topics used below.</p>
 </div>
 <pre class="mermaid"><code>flowchart TD
-    U[Utterance] --&gt; Q{"Playback or control?"}
-    Q -- "play X / open X" --&gt; NEW["Acquire new media\novos.common_play.query"]
-    Q -- "pause/resume/next/\nprevious/stop/seek" --&gt; CTRL{"Player holding\npaused media?"}
-    CTRL -- yes --&gt; ACT["Claim as control request"]
-    CTRL -- no --&gt; PASS["Pass to next pipeline stage"]</code></pre>
-<p><em>Diagram: an utterance is classified as either a playback request, which acquires new media via a common_play query, or a control word, which OCP claims only if it is already holding paused media, otherwise passing it to the next pipeline stage.</em></p>
+    U[Utterance] --&gt; Q{"High tier intent?"}
+    Q -- "play something" --&gt; NEW["Search providers and skills"]
+    Q -- "open media player" --&gt; HOME["ovos.common_play.home"]
+    Q -- "pause" --&gt; P{"Media playing?"}
+    Q -- "resume" --&gt; R{"Media paused?"}
+    Q -- "next / previous / stop" --&gt; A{"Playing or paused?"}
+    Q -- "no match" --&gt; PASS["Next pipeline stage"]
+    P -- yes --&gt; ACT["Claim the control request"]
+    R -- yes --&gt; ACT
+    A -- yes --&gt; ACT
+    P -- no --&gt; PASS
+    R -- no --&gt; PASS
+    A -- no --&gt; PASS</code></pre>
+<p><em>Diagram: in the high tier, a play request starts a search and an open request sends <code>ovos.common_play.home</code>. The legacy OCP audio plugin shows its home screen for that message, and the <code>ovos-media</code> daemon ignores it. The tier claims a control word only when the player can act on it. Otherwise the utterance goes to the next pipeline stage.</em></p>
 <h2 id="how-a-media-intent-is-recognized">How a media intent is recognized<a class="headerlink" href="#how-a-media-intent-is-recognized" title="Permanent link">&para;</a></h2>
 <p>OCP combines several signals:</p>
 <ul>
-<li><strong>Explicit intents</strong> (<code>ocp_high</code>): localized <code>.intent</code> files for play, pause,
-  resume, stop, next, previous, shuffle, etc.</li>
-<li><strong>Keyword matching</strong> (<code>ocp_medium</code> / <code>ocp_low</code>): <code>classify_media()</code> delegates
+<li><strong>Explicit intents</strong> (high tier): localized <code>.intent</code> files for play, open,
+  pause, resume, stop, next, previous, save game and load game. There is no
+  shuffle or seek intent. While a game plays, next, previous and open are off.
+  Save game and load game work only while a game plays. A match needs a
+  confidence of 0.7 or more.</li>
+<li><strong>Keyword matching</strong> (medium and low tiers): <code>classify_media()</code> delegates
   to a <code>ContextAwareClassifier</code> backed by the <code>ovos-media-classifier</code> package
   (a hard dependency), which feeds player status and registered NER entities
   into the classification. The classifier backend is pluggable. The default
-  is a keyword/vocab matcher, but other <code>opm.media.classifier</code> entry points can
-  be selected via config. <code>is_ocp_query()</code> treats any non-GENERIC media type as
-  a playback query.</li>
+  is a keyword/vocab matcher. The <code>media_classifier_plugin</code> key selects another
+  <code>opm.media.classifier</code> plugin. <code>is_ocp_query()</code> treats any non-GENERIC media
+  type as a playback query.</li>
 <li><strong>Skill-registered keywords</strong>: skills announce entities (artist names, show
   titles) over <code>ovos.common_play.register_keyword</code>. These feed the
   <code>AhocorasickNER</code> entity matcher and bias media-type classification.</li>
 </ul>
-<p>If a query maps to exactly one media type that a skill can serve, that type is
-used with full confidence.</p>
+<p>On some systems, the installed skills and providers serve exactly one media type,
+and it is not <code>GENERIC</code>. The pipeline then does not classify. It gives that type,
+with confidence 1.0, to every utterance. The medium tier then claims every utterance
+that reaches it, except blocked requests and some "put" commands for volume or
+track. On such a system, remove <code>ovos-ocp-pipeline-plugin-medium</code> from the
+pipeline, or put it after your other intent stages.</p>
 <h3 id="mediaprovider-plugins">MediaProvider plugins<a class="headerlink" href="#mediaprovider-plugins" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>MediaProvider plugins need the prerelease of <code>ovos-ocp-pipeline-plugin</code> and of <code>ovos-plugin-manager</code>. The stable releases do not load them. <code>pip install -U --pre ovos-ocp-pipeline-plugin</code> installs both.</p>
+</div>
 <p>In-process <code>MediaProvider</code> plugins (entry-point group <code>opm.media.provider</code>) run
 alongside the legacy bus <code>@ocp_search</code> window rather than replacing it —
 results from both are merged. Each window has its own timeout; the provider window uses <code>max_timeout</code> (default 15 s). A provider entry is
 dropped when a legacy result already has the same URI. Playlists are never
 dropped this way. For a request with a specific media type, a provider
-that declares no media types has its confidence capped at 50 (49 when a provider that declares
-the type scored 50 or more). A provider that declares types is not asked about other types. Each provider's
-results are capped at 50. With no <code>MediaProvider</code> plugins installed, only the legacy bus flow runs. Settings live under
+that declares no media types has its confidence capped at 50 (49 when a skill, or a provider that
+declares the type, scored 50 or more). A provider that declares types is not asked about other types.
+The pipeline keeps at most 50 results from each provider search. With no <code>MediaProvider</code> plugins installed, only the legacy bus flow runs. Settings live under
 <code>intents.ovos-ocp-pipeline-plugin.media_providers</code> in <code>mycroft.conf</code>. Set
 <code>media_providers.enabled: false</code> to turn the mechanism off entirely.</p>
+<p>Each provider reads its own block, <code>media_providers.&lt;provider name&gt;</code>. Set <code>"enabled": false</code> in
+that block to turn off one provider. If <code>intents.ovos-ocp-pipeline-plugin</code> has no <code>media_providers</code>
+key, the pipeline reads the top-level <code>media_providers</code> block. The global switch
+<code>media_providers.enabled</code> works only in the pipeline block.</p>
 <p>Supported media types include <code>music</code>, <code>podcast</code>, <code>movie</code>, <code>radio</code>, <code>audiobook</code>,
 <code>news</code>, and many more from <code>ovos_utils.ocp.MediaType</code>.</p>
 <hr />
 <h2 id="search-and-result-filtering">Search and result filtering<a class="headerlink" href="#search-and-result-filtering" title="Permanent link">&para;</a></h2>
-<p>After classifying, OCP emits <code>ovos.common_play.query</code> and gathers
-<code>ovos.common_play.query.response</code> results from skills, then filters them in
+<p>After classifying, OCP searches the MediaProvider plugins. If a media skill is
+registered, it also emits <code>ovos.common_play.query</code> and gathers the
+<code>ovos.common_play.query.response</code> replies. It then filters all results in
 <code>filter_results()</code>:</p>
 <ul>
 <li><strong>Confidence</strong>: drops results whose <code>match_confidence</code> is below <code>min_score</code>.</li>
 <li><strong>Media-type consistency</strong>: when a non-GENERIC type was classified, results of
-  other types are removed (config key <code>filter_media</code>, default <code>true</code>).</li>
+  other types are removed (config key <code>filter_media</code>, default <code>true</code>). Playlists
+  stay.</li>
 <li><strong>Stream-extractor availability</strong>: results needing a Stream Extractor plugin
   (SEI) that is not installed are removed (config key <code>filter_SEI</code>, default <code>true</code>). Available extractors come
   from the <code>opm.ocp.extractor</code> plugin group, queried via
-  <code>ovos.common_play.SEI.get</code>.</li>
-<li><strong>Playback mode</strong>: audio-only / video-only preferences drop incompatible
-  results (<code>playback_mode</code>).</li>
+  <code>ovos.common_play.SEI.get</code>. An audio result also stays when an audio backend of
+  the player accepts its URI scheme.</li>
+<li><strong>Playback mode</strong>: a request that says "audio only" or "video only" keeps only
+  those results. The <a href="#configuration"><code>playback_mode</code></a> key also filters by
+  playback type. With an OCP player, playlists stay in both cases. Without an
+  OCP player, only audio results remain.</li>
 </ul>
-<p>OCP tracks player state per <code>Session</code> over the bus (<code>ovos.common_play.status</code>,
-<code>ovos.common_play.track.state</code>), so context-dependent commands behave correctly.
-For example, "next song" does nothing when no player is active.</p>
+<p>A "play" request in the high tier can name a registered media skill. The pipeline
+then asks that skill first, does not search the MediaProvider plugins, and does
+not apply these filters. If the named skill gives no result, the pipeline asks
+all skills.</p>
+<p>OCP tracks player state per <code>Session</code> over the bus. It sends
+<code>ovos.common_play.status</code>, and reads the <code>ovos.common_play.status.response</code> reply
+and <code>ovos.common_play.track.state</code>. Context-dependent commands then behave
+correctly. For example, OCP does not claim "next song" while the player is stopped.</p>
+<h3 id="content-filter">Content filter<a class="headerlink" href="#content-filter" title="Permanent link">&para;</a></h3>
+<p>The pipeline blocks adult media by default. The medium and low tiers do not claim
+a blocked request. The pipeline sends the blocked genres with each MediaProvider
+search. The high tier ("play ...") does not check the request, and the filter
+does not check the results of media skills.</p>
+<table>
+<thead>
+<tr>
+<th>Read by</th>
+<th>Keys</th>
+<th>Place in <code>mycroft.conf</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Medium and low tiers</td>
+<td><code>allow_adult_content</code>, <code>media_content_filter.enabled</code>, <code>.blocked_genres</code>, <code>.blocked_media_types</code></td>
+<td><code>intents.ovos-ocp-pipeline-plugin</code>, or its <code>media_classifier</code> block if you have one</td>
+</tr>
+<tr>
+<td>MediaProvider searches</td>
+<td><code>allow_adult_content</code>, <code>media_content_filter.blocked_genres</code></td>
+<td>top level</td>
+</tr>
+</tbody>
+</table>
+<p>To allow adult media, set <code>"allow_adult_content": true</code> in both places.</p>
+<h3 id="bus-requests">Bus requests<a class="headerlink" href="#bus-requests" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Data</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ovos.common_play.search</code></td>
+<td><code>utterance</code>; optional <code>query</code>, <code>lang</code>, <code>number</code> (a string)</td>
+<td>Searches without playback. The response has <code>results</code>, <code>best</code> and <code>media_type_conf</code>.</td>
+</tr>
+<tr>
+<td><code>ovos.common_play.play_search</code></td>
+<td><code>utterance</code></td>
+<td>Searches and plays the best result.</td>
+</tr>
+</tbody>
+</table>
 <hr />
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;ovos-ocp-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">&quot;legacy&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">&quot;min_score&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">&quot;filter_media&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="nt">&quot;filter_SEI&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">      </span><span class="nt">&quot;playback_mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">      </span><span class="nt">&quot;search_fallback&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">      </span><span class="nt">&quot;entity_csvs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">&quot;ovos-ocp-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="nt">&quot;legacy&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="nt">&quot;min_score&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="nt">&quot;filter_media&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">      </span><span class="nt">&quot;filter_SEI&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">      </span><span class="nt">&quot;playback_mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">      </span><span class="nt">&quot;search_fallback&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="p">}</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -1804,8 +1972,8 @@ For example, "next song" does nothing when no player is active.</p>
 <tr>
 <td><code>min_score</code></td>
 <td>int</td>
-<td><code>50</code></td>
-<td>Minimum <code>match_confidence</code> to keep a skill result (0–100).</td>
+<td><code>40</code></td>
+<td>Minimum <code>match_confidence</code> to keep a result from a skill or a provider (0–100). The shipped <code>mycroft.conf</code> sets <code>40</code>. The code uses <code>50</code> if the key is absent.</td>
 </tr>
 <tr>
 <td><code>filter_media</code></td>
@@ -1823,19 +1991,49 @@ For example, "next song" does nothing when no player is active.</p>
 <td><code>playback_mode</code></td>
 <td>int</td>
 <td><code>0</code></td>
-<td><code>0</code> = auto, <code>10</code> = audio-only, <code>20</code> = video-only (<code>PlaybackMode</code>).</td>
+<td><code>0</code> = auto. <code>10</code> (<code>PlaybackMode.AUDIO_ONLY</code>) keeps only audio results. <code>20</code> (<code>PlaybackMode.VIDEO_ONLY</code>) keeps only video results. With an OCP player, both values also keep playlists. Without an OCP player, every value keeps only audio results.</td>
 </tr>
 <tr>
 <td><code>search_fallback</code></td>
 <td>bool</td>
 <td><code>true</code></td>
-<td>Run a generic search when no type-specific results are found.</td>
+<td>Ask the skills again with the <code>GENERIC</code> type when the typed search gives no result.</td>
 </tr>
 <tr>
-<td><code>entity_csvs</code></td>
-<td>list</td>
-<td><code>[]</code></td>
-<td>User-supplied keyword CSVs feeding the entity matcher.</td>
+<td><code>max_timeout</code></td>
+<td>int</td>
+<td><code>15</code></td>
+<td>Longest search time in seconds, for the providers and for the skills. A <code>GENERIC</code> skill search gets 3 s more.</td>
+</tr>
+<tr>
+<td><code>min_timeout</code></td>
+<td>int</td>
+<td><code>5</code></td>
+<td>After this many seconds, the next skill reply that has results ends the skill search.</td>
+</tr>
+<tr>
+<td><code>allow_extensions</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td>Let a skill that still searches increase <code>min_timeout</code>.</td>
+</tr>
+<tr>
+<td><code>early_stop_thresh</code></td>
+<td>int</td>
+<td><code>85</code></td>
+<td>A skill result with this confidence or more ends the skill search early.</td>
+</tr>
+<tr>
+<td><code>early_stop_grace_period</code></td>
+<td>float</td>
+<td><code>0.5</code></td>
+<td>Seconds to wait for other skills before the early stop.</td>
+</tr>
+<tr>
+<td><code>media_classifier_plugin</code></td>
+<td>str</td>
+<td>unset</td>
+<td>Name of an <code>opm.media.classifier</code> plugin to use instead of the keyword classifier.</td>
 </tr>
 <tr>
 <td><code>legacy_cps</code></td>
@@ -1845,30 +2043,44 @@ For example, "next song" does nothing when no player is active.</p>
 </tr>
 </tbody>
 </table>
+<p>To add keywords to the entity matcher, send <code>ovos.common_play.register_keyword</code>
+with <code>skill_id</code>, <code>label</code>, <code>media_type</code>, and <code>samples</code> (a list) or <code>csv</code> (a file
+path). The CSV file has one header line, then one <code>label,value</code> pair on each line.
+<code>ovos.common_play.deregister_keyword</code> does not remove a keyword
+(<a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin/issues/200">ovos-ocp-pipeline-plugin#200</a>).</p>
 <p>The config block is read from <code>intents.ovos-ocp-pipeline-plugin</code>, the plugin's entry-point ID.</p>
 <div class="admonition warning">
 <p class="admonition-title">Key your config by the plugin ID, not <code>OCP</code></p>
-<p>The plugin-ID key wins: the plugin resolves its config as
-<code>intents["ovos-ocp-pipeline-plugin"] or intents["OCP"]</code>, so anything you set under
-<code>intents.OCP</code> is <strong>shadowed</strong> the moment the plugin-ID key exists — and the bundled
-<code>mycroft.conf</code> always ships that key (including <code>min_score: 40</code>), so in practice
-<code>intents.OCP</code> entries change nothing on a stock install. <code>intents.OCP</code> survives only
-as a back-compat fallback for configs that define nothing under the plugin ID. Put
-yours under the plugin ID:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;ovos-ocp-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;min_score&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="p">}}}</span>
+<p>The stable plugin 1.1.18 reads only the plugin-ID section. The stable <code>ovos-config</code> 2.1.1
+ships its block under <code>intents.OCP</code>, so that block has no effect and <code>min_score</code> is <code>50</code>.
+A prerelease plugin resolves its config as
+<code>intents["ovos-ocp-pipeline-plugin"] or intents["OCP"]</code>, so it reads <code>intents.OCP</code> only when
+the plugin-ID section is absent. The <code>mycroft.conf</code> of <code>ovos-config</code> 2.3.8a2 and later ships
+the plugin-ID section with <code>min_score: 40</code>. Put your settings under the plugin ID:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;ovos-ocp-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;min_score&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="p">}}}</span>
 </span></code></pre></div>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>intents.OCP</code> fallback and the <code>media_classifier_plugin</code> key need the prerelease of the plugin. The shipped <code>intents.ovos-ocp-pipeline-plugin</code> block needs the prerelease of <code>ovos-config</code>. A stable install ships the block as <code>intents.OCP</code> and does not read it, so its <code>min_score</code> is <code>50</code>. The <code>playback_mode</code> values <code>10</code> and <code>20</code> also need the prerelease of the plugin. The stable release applies them in reverse, so keep <code>0</code> there.</p>
 </div>
 <hr />
 <h2 id="gotcha-legacy-vs-ocp-playback">Gotcha: legacy vs. OCP playback<a class="headerlink" href="#gotcha-legacy-vs-ocp-playback" title="Permanent link">&para;</a></h2>
 <p><code>ocp_legacy</code> and <code>legacy: true</code> are two different things. <code>ocp_legacy</code> is a
 pipeline matcher that routes to deprecated Mycroft CPS skills. <code>legacy: true</code> forces
 OCP to drive playback through the classic audio service API instead of OCP itself.
-Leave both off unless you specifically need to support pre-OCP skills.</p>
+Use <code>ocp_legacy</code> only for Mycroft CPS skills. With <code>legacy: true</code>, the result
+filter keeps only audio results. The pipeline also uses the classic audio service
+when no OCP player answers <code>ovos.common_play.SEI.get</code>.</p>
 <hr />
-<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin">OpenVoiceOS/ovos-ocp-pipeline-plugin</a>.</em></p>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin">OpenVoiceOS/ovos-ocp-pipeline-plugin</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-media-classifier">ovos-media-classifier</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-media">ovos-media</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-audio">ovos-audio</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client">ovos-bus-client</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../cq-pipeline/">Common Query Pipeline</a>
-<strong>Related:</strong> <a href="../ocp-skills/">Media Skills (OCP)</a> · <a href="../ovos-media-pipeline/">ovos-media OCP Pipeline Plugin</a> · <a href="../ocp-audio-plugin/">OCP Audio Plugin</a> · <a href="../stop-pipeline/">Stop Pipeline</a></p>
+<strong>Related:</strong> <a href="../ovos-media/#mediaprovider-plugins-replace-ocp-skills">MediaProvider plugins</a> · <a href="../migration-ocp-to-media/">OCP to ovos-media</a> · <a href="../ocp-skills/">Media Skills (OCP)</a> · <a href="../ovos-media-pipeline/">ovos-media OCP Pipeline Plugin</a> · <a href="../ocp-audio-plugin/">OCP Audio Plugin</a> · <a href="../stop-pipeline/">Stop Pipeline</a></p>
 
 
 

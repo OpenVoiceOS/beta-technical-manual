@@ -1507,8 +1507,8 @@
 
 <h1 id="skill-development-overview">Skill Development Overview<a class="headerlink" href="#skill-development-overview" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
-covers: reading order of the Skills tab
-source: none. This navigation page links other manual pages and states no code fact of its own.
+covers: reading order of the Skills tab and the skill types for non-default behavior
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/auto_translatable.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/game_skill.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: first-skill.md
@@ -1548,21 +1548,28 @@ see: first-skill.md
 <li><a href="../statements/">Dialog &amp; Statements</a>, <a href="../ssml/">SSML</a>, <a href="../customization/">Customization</a>, <a href="../skill-json/">skill.json</a>.</li>
 </ul>
 <h2 id="skill-apis">Skill APIs<a class="headerlink" href="#skill-apis" title="Permanent link">&para;</a></h2>
-<p>Reference pages for the base classes and helper APIs a skill can call. Start with the ovos-workshop overview to see how the pieces fit together.</p>
+<p>Reference pages for the base classes and helper APIs a skill can call. <a href="https://github.com/OpenVoiceOS/ovos-workshop">ovos-workshop</a> supplies the skill base classes and decorators. Start with the ovos-workshop overview to see how the pieces fit together.</p>
 <ul>
-<li><a href="../workshop-overview/">ovos-workshop Overview</a>, <a href="../ovos-skill/">OVOSSkill API</a>, <a href="../skill-classes/">Skill Base Classes</a>, <a href="../decorators/">Decorators</a>.</li>
+<li><a href="../workshop-overview/">ovos-workshop Overview</a>, <a href="../ovos-skill/">OVOSSkill API</a>, <a href="../skill-api/">Skill API (Inter-Skill RPC)</a>, <a href="../decorators/">Decorators</a>, <a href="../decorators-advanced/">Advanced Decorators</a>.</li>
+<li><a href="../skill-classes/">Skill Base Classes</a>, <a href="../skill-classes-reference/">Skill Classes Reference</a>.</li>
 <li><a href="../skill-settings/">Skill Settings</a>, <a href="../skill-settings-meta/">Meta Settings</a>, <a href="../skill-filesystem/">Filesystem</a>, <a href="../resource-files/">Resource Files</a>.</li>
-<li><a href="../skill-gui/">GUI Support (legacy)</a>, <a href="../skill-runtime-requirements/">Runtime Requirements (deprecated)</a>.</li>
+<li><a href="../skill-gui/">GUI Support (legacy)</a>, <a href="../skill-runtime-requirements/">Runtime Requirements</a>.</li>
 </ul>
 <h2 id="advanced-skill-types">Advanced Skill Types<a class="headerlink" href="#advanced-skill-types" title="Permanent link">&para;</a></h2>
-<p>Skill base classes for specific, non-default behavior: catching unmatched utterances, answering open questions, playing media, or running across multiple devices.</p>
+<p>Skill types for specific, non-default behavior: catching unmatched utterances, answering open questions, running games, or translating what the user says into the skill's language. Common Query is the <code>@common_query</code> decorator on an <code>OVOSSkill</code>, not a separate base class.</p>
 <ul>
-<li><a href="../fallbacks/">Fallback Skills</a>, <a href="../common-query/">Common Query Skills</a>, <a href="../ocp-skills/">Media Skills (OCP)</a>, <a href="../universal-skills/">Universal Skills</a>.</li>
+<li><a href="../fallbacks/">Fallback Skills</a>, <a href="../common-query/">Common Query Skills</a>, <a href="../universal-skills/">Universal Skills</a>.</li>
+<li><a href="../ocp-skills/">OCP Skills</a>: use an OCP skill only for a game, where the skill itself is the media.</li>
 </ul>
+<p>To add a media catalog, write a MediaProvider plugin, not a skill. See <a href="../ovos-media/#mediaprovider-plugins-replace-ocp-skills">MediaProvider plugins replace OCP skills</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A stable install loads no MediaProvider plugin. MediaProvider plugins need <code>ovos-plugin-manager</code> 2.8.0a1 or later and <code>ovos-ocp-pipeline-plugin</code> 1.3.0a1 or later.</p>
+</div>
 <h2 id="more">More<a class="headerlink" href="#more" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../skill-dev-faq/">Skill Dev F.A.Q.</a>: answers to common questions.</li>
-<li><a href="../ovoscope-overview/">Testing Reference (ovoscope)</a>: the full testing toolkit.</li>
+<li><a href="../ovoscope-overview/">Testing Reference (ovoscope)</a>: the full testing toolkit. The code is in the <a href="https://github.com/OpenVoiceOS/ovoscope">ovoscope repository</a>.</li>
 </ul>
 <p>Building an AI persona instead of a fixed skill? That's the Agents tab. Need the intent-matching internals? That's the Pipeline tab.</p>
 <hr />

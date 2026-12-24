@@ -1786,13 +1786,21 @@
 
 
 <h1 id="intent-transformers">Intent Transformers<a class="headerlink" href="#intent-transformers" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The intent transformer chain, the two plugins of the `plugins` extra, their configuration and how to write a transformer.
+source: OpenVoiceOS/ovos-core:ovos_core/transformers.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/intents.py, OpenVoiceOS/kw-template-matcher:kw_template_matcher/opm.py, TigreGotico/ahocorasick-ner:ahocorasick_ner/opm.py, TigreGotico/ahocorasick-ner:ahocorasick_ner/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: transformer-plugins.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Once the assistant has figured out <em>what you want</em> (your "intent," for example, "set a timer"), these plugins can add extra detail or tidy up that request before the matching feature actually runs. It gives you a chance to fill in or pull out the specifics, like spotting names, places, or numbers in what you said, in one shared place instead of repeating that work everywhere. See <a href="../transformer-plugins/">Transformer Plugins</a> and the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
 <details class="info">
 <summary>📐 Formal specification</summary>
-<p>Intent transformers are the <strong><code>intent</code> chain</strong> of <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1: Transformer Plugins</a> §3.4</strong> (a formal <a href="../architecture-specs/">architecture spec</a>). The spec's post-match, pre-dispatch injection point receives the <code>Match</code> a pipeline plugin produced (<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1 §4.1</a>: <code>skill_id</code>, <code>intent_name</code>, <code>slots</code>; the <code>slots</code> map's shape is in turn defined by <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md">OVOS-INTENT-3</a>). It may <strong>enrich <code>Match.slots</code></strong>. This is the canonical home for slot and entity injection. It <strong>MUST NOT</strong> change <code>Match.skill_id</code> or <code>Match.intent_name</code>, since that would re-route the handler. An orchestrator treats such a change as a shape violation and discards it. <strong>Ordering:</strong> the chain runs by <strong>ascending</strong> <code>priority</code>. <code>priority</code> 1 runs <strong>first</strong>, matching the spec. A chain authored for the opposite, descending, convention is the exact inverse of a conformant one. It must be renumbered, or it runs backwards.</p>
+<p>Intent transformers are the <strong><code>intent</code> chain</strong> of <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1: Transformer Plugins</a> §3.4</strong> (a formal <a href="../architecture-specs/">architecture spec</a>). The spec's post-match, pre-dispatch injection point receives the <code>Match</code> a pipeline plugin produced (<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1 §4.1</a>: <code>skill_id</code>, <code>intent_name</code>, <code>slots</code>; the <code>slots</code> map's shape is in turn defined by <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md">OVOS-INTENT-3</a>). It may <strong>enrich <code>Match.slots</code></strong>. This is the canonical home for slot and entity injection. It <strong>MUST NOT</strong> change <code>Match.skill_id</code> or <code>Match.intent_name</code>, since that would re-route the handler. An orchestrator treats such a change as a shape violation and discards it. <code>ovos-plugin-manager</code> detects the change only on a new object (see the <a href="#checklist-before-you-publish">checklist</a>). <strong>Ordering:</strong> the chain runs by <strong>ascending</strong> <code>priority</code>. <code>priority</code> 1 runs <strong>first</strong>, matching the spec. A chain authored for the opposite, descending, convention is the exact inverse of a conformant one. It must be renumbered, or it runs backwards.</p>
 </details>
 <p><strong>Intent Transformers</strong> are a pluggable mechanism in OVOS that allow you to enrich or transform intent data <strong>after</strong> an intent is matched by an engine (<a href="../padatious-pipeline/">Padatious</a>, <a href="../adapt-pipeline/">Adapt</a>, etc.), but <strong>before</strong> it is passed to the skill handler.</p>
 <p>This is useful for:</p>
@@ -1812,9 +1820,17 @@
 </ul>
 <p>Each transformer subclasses <code>IntentTransformer</code> (<code>ovos_plugin_manager.templates.transformers</code>), registers under the <code>opm.transformer.intent</code> entry-point group, and operates on the <code>IntentHandlerMatch</code> object returned by the matching pipeline. They are loaded and chained by <code>IntentTransformersService</code> in <code>ovos-core</code> (<code>ovos_core/transformers.py</code>).</p>
 <p>Transformers run sorted by <code>priority</code>, <strong>lowest first</strong>. A transformer with <code>priority</code> 1 runs <em>first</em>, and later transformers see and may build on its output, per OVOS-TRANSFORM-1 §4. This lets you implement entity logic once instead of in every skill.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The ascending order, the <a href="#configuration"><code>order</code> list</a> and the identity check need a prerelease <code>ovos-core</code>.
+The stable <code>ovos-core</code> release (2.1.1) runs the highest <code>priority</code> first, so a transformer with <code>priority</code> 1 runs last.
+It has no <code>order</code> list and no identity check.
+It does not pass a plugin its <code>intent_transformers</code> entry: the plugin reads the entry under its internal name.
+Its <code>IntentTransformersService</code> is a separate class. The shared <code>TransformersService</code> base needs a prerelease <code>ovos-plugin-manager</code>.</p>
+</div>
 <hr />
 <h2 id="default-transformers">Default Transformers<a class="headerlink" href="#default-transformers" title="Permanent link">&para;</a></h2>
-<p><code>ovos-core[plugins]</code> installs these two plugins; a bare <code>ovos-core</code> does not. Each one only <em>runs</em> when its plugin name is listed under <code>intent_transformers</code> in your config:</p>
+<p><code>ovos-core[plugins]</code> installs these two plugins; a bare <code>ovos-core</code> does not. Each one only <em>runs</em> when its plugin name is listed under <code>intent_transformers</code> in the configuration. The default configuration of <code>ovos-config</code> lists both:</p>
 <table>
 <thead>
 <tr>
@@ -1829,23 +1845,23 @@
 <tbody>
 <tr>
 <td><code>ovos-keyword-template-matcher</code></td>
-<td><code>keyword-template-matcher</code></td>
+<td><a href="https://github.com/OpenVoiceOS/kw-template-matcher"><code>keyword-template-matcher</code></a></td>
 <td>Extracts values from <code>{placeholder}</code>-style intent templates</td>
 <td>1</td>
-<td>MIT classifier only, no LICENSE file (<a href="../license/">see licensing</a>)</td>
+<td>MIT in <code>pyproject.toml</code>, no LICENSE file (<a href="../license/">see licensing</a>)</td>
 <td>Alpha</td>
 </tr>
 <tr>
 <td><code>ovos-ahocorasick-ner-plugin</code></td>
-<td><code>ahocorasick-ner</code></td>
-<td>Performs NER using Aho-Corasick keyword matching based on registered entities from skill templates</td>
+<td><a href="https://github.com/TigreGotico/ahocorasick-ner"><code>ahocorasick-ner</code></a></td>
+<td>Performs NER using Aho-Corasick keyword matching on the entities that skills register</td>
 <td>5</td>
 <td>Apache-2.0</td>
 <td>Alpha</td>
 </tr>
 </tbody>
 </table>
-<p>A transformer is loaded only if its plugin name appears under <code>intent_transformers</code>. Set <code>"active": false</code> to skip it. (Note: <code>keyword-template-matcher</code> runs before <code>ahocorasick-ner</code>, since 1 &lt; 5.)</p>
+<p>A transformer is loaded only if its plugin name appears under <code>intent_transformers</code>. Set <code>"active": false</code> to skip it. Do not delete the entry from your own <code>mycroft.conf</code> to disable a plugin. Your file is merged over the default, so the default entry stays. (Note: <code>keyword-template-matcher</code> runs before <code>ahocorasick-ner</code>, since 1 &lt; 5.)</p>
 <p>Maturity rates the health of the source repository (age, commit activity, open issues and pull requests, in-repo docs and tests), not the version number. See the <a href="../maturity/">Maturity Scale</a>.</p>
 <hr />
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
@@ -1870,7 +1886,18 @@ its own chain. <code>IntentTransformersService</code> itself is intent-chain-spe
 <code>ovos-core</code>. Every one of these services checks the entry-point name against its own
 config section to decide whether to load a plugin, and passes it back as that plugin's
 own <code>config</code>. Loading is opt-in. A transformer whose entry-point name is absent from its
-config section is never loaded, no matter what it calls itself internally.</p>
+config section, and from the <code>order</code> list of that section, is never loaded, no matter what
+it calls itself internally.</p>
+<p>If the <code>intent_transformers</code> section has an <code>order</code> list of plugin names, the list replaces
+the priorities. The plugins run in the listed order. A plugin in the list is loaded even
+without its own entry, but <code>"active": false</code> still skips it. A loaded plugin that is not in
+the list does not run.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;intent_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;order&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-ahocorasick-ner-plugin&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-keyword-template-matcher&quot;</span><span class="p">]</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="p">}</span>
+</span></code></pre></div>
 <p><code>ovos-keyword-template-matcher</code> registers itself under the shorter name
 <code>keyword-templates</code> (<code>super().__init__("keyword-templates", 1, config)</code>). That
 internal name only matters when the plugin is instantiated with no config passed
@@ -1886,7 +1913,7 @@ in, or an empty dict. The deployer-facing config key is the entry-point name.</p
 <p>The <code>IntentService</code> passes that match to <code>IntentTransformersService.transform(match)</code>.</p>
 </li>
 <li>
-<p>Each registered transformer plugin runs its <code>transform()</code> method in priority order (lowest first), each receiving the match returned by the previous one.</p>
+<p>Each loaded transformer plugin runs its <code>transform()</code> method in priority order (lowest first) or in the <code>order</code> list, each receiving the match returned by the previous one.</p>
 </li>
 <li>
 <p>Extracted entities are injected into the intent's <code>match_data</code>.</p>
@@ -1895,11 +1922,29 @@ in, or an empty dict. The deployer-facing config key is the entry-point name.</p
 <p>The updated <code>match_data</code> is passed to the skill via the <code>Message</code> object.</p>
 </li>
 </ol>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-core</code> checks the <a href="../intents-padatious/#required-slots">required slots</a> of an intent before this chain runs.
+Thus a transformer cannot supply a required slot.
+The stable <code>ovos-core</code> release has no required-slot check.</p>
+</div>
 <h3 id="skill-access">Skill Access<a class="headerlink" href="#skill-access" title="Permanent link">&para;</a></h3>
-<p>Entities extracted by transformers are made available to your skill in the <code>message.data</code> dictionary:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">location</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;location&quot;</span><span class="p">)</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">person</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;person&quot;</span><span class="p">)</span>
+<p>Entities that transformers add are available to your skill in the <code>message.data</code> dictionary. The key depends on the plugin:</p>
+<ul>
+<li><code>ovos-keyword-template-matcher</code> uses the slot name from the template, for example <code>location</code>.</li>
+<li><code>ovos-ahocorasick-ner-plugin</code> uses the registered entity name. For a <code>.entity</code> file, <code>ovos-workshop</code> registers <code>&lt;skill_id&gt;:&lt;file name&gt;</code>, without the <code>.entity</code> extension.</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># slot {location} from an intent template</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">location</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;location&quot;</span><span class="p">)</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1"># entry from person.entity, found by the Aho-Corasick plugin</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">person</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">skill_id</span><span class="si">}</span><span class="s2">:person&quot;</span><span class="p">)</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>&lt;skill_id&gt;:&lt;file name&gt;</code> name and the automatic registration of <code>.entity</code> files need a prerelease <code>ovos-workshop</code>.
+With a stable <code>ovos-workshop</code> release, the skill must call <code>register_entity_file()</code>.
+The registered name, and thus the key, is <code>&lt;skill_id&gt;:&lt;file name&gt;_&lt;MD5 hash&gt;</code>.</p>
+</div>
 <hr />
 <h2 id="default-plugins">Default Plugins<a class="headerlink" href="#default-plugins" title="Permanent link">&para;</a></h2>
 <h3 id="ovos-ahocorasick-ner-plugin"><code>ovos-ahocorasick-ner-plugin</code><a class="headerlink" href="#ovos-ahocorasick-ner-plugin" title="Permanent link">&para;</a></h3>
@@ -1908,47 +1953,62 @@ in, or an empty dict. The deployer-facing config key is the entry-point name.</p
 <p>❗ It will <strong>only match keywords that the skill developer has accounted for</strong></p>
 </blockquote>
 <p>It does <strong>not</strong> use external data or extract entities generically.</p>
+<p>For a skill, the entries come from its <a href="../intents-padatious/#specific-entities"><code>.entity</code> files</a>. <code>ovos-workshop</code> registers them on the <code>padatious:register_entity</code> topic. The plugin does not listen to <code>ovos.entity.register</code>. For each matched intent, it searches the utterance for the entries of the skill that owns the intent.</p>
+<p>Limits:</p>
+<ul>
+<li>An entry shorter than 5 characters never matches. The plugin has no setting for this length.</li>
+<li>The match ignores letter case and matches whole words only. Where entries overlap, the longest one wins.</li>
+<li>If two matches have the same entity name, only the last one stays.</li>
+</ul>
 <hr />
 <h3 id="ovos-keyword-template-matcher"><code>ovos-keyword-template-matcher</code><a class="headerlink" href="#ovos-keyword-template-matcher" title="Permanent link">&para;</a></h3>
 <p>This plugin parses registered intent templates like:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>what&#39;s the weather in {location}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>what&#39;s the weather in {location}
 </span></code></pre></div>
 <p>It uses the template structure to extract <code>{location}</code> directly from the utterance.</p>
 <p>If the user says "what's the weather in Tokyo", the plugin will populate:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">match_data</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  <span class="s2">&quot;location&quot;</span><span class="p">:</span> <span class="s2">&quot;Tokyo&quot;</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">}</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">match_data</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>  <span class="s2">&quot;location&quot;</span><span class="p">:</span> <span class="s2">&quot;Tokyo&quot;</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="p">}</span>
 </span></code></pre></div>
+<p>The plugin uses only the templates that were registered for the matched intent. It fills a slot only when the engine left it empty. A value that the engine set stays. Keyword (Adapt) intents have no templates, so the plugin adds nothing to them.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The rule that keeps the engine value needs a prerelease <code>keyword-template-matcher</code>.
+The stable release (0.1.1) replaces a value that the engine set.</p>
+</div>
+<p>The library behind the plugin is described in <a href="../core-libraries/#kw-template-matcher">Core Libraries</a>.</p>
 <hr />
 <h2 id="writing-your-own-intent-transformer">Writing Your Own Intent <a href="../transformer-plugins/">Transformer</a><a class="headerlink" href="#writing-your-own-intent-transformer" title="Permanent link">&para;</a></h2>
 <p>Subclass <code>IntentTransformer</code> and implement <code>transform()</code>. The base class is not ABC-enforced, so a
 subclass that omits it instantiates and registers fine — the base method just returns the intent
 unchanged, a silent no-op rather than a crash. Add a unit test that asserts your override actually
 runs. The method receives and must return an <code>IntentHandlerMatch</code>. Mutate its <code>match_data</code> in
-place and return it. Register under the <code>opm.transformer.intent</code> entry-point group.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.transformers</span> <span class="kn">import</span> <span class="n">IntentTransformer</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.pipeline</span> <span class="kn">import</span> <span class="n">IntentHandlerMatch</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="k">class</span> <span class="nc">MyCustomTransformer</span><span class="p">(</span><span class="n">IntentTransformer</span><span class="p">):</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="s2">&quot;my-transformer&quot;</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="k">def</span> <span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">intent</span><span class="p">:</span> <span class="n">IntentHandlerMatch</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntentHandlerMatch</span><span class="p">:</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>        <span class="c1"># enrich the matched intent, e.g. inject extracted entities</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>        <span class="n">intent</span><span class="o">.</span><span class="n">match_data</span><span class="p">[</span><span class="s2">&quot;my_entity&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;value&quot;</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>        <span class="k">return</span> <span class="n">intent</span>
+place and return it. Register under the <code>opm.transformer.intent</code> entry-point group.
+<a href="../transformer-plugin-development/">Transformer Plugin Development</a> covers the other transformer types.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.transformers</span> <span class="kn">import</span> <span class="n">IntentTransformer</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.pipeline</span> <span class="kn">import</span> <span class="n">IntentHandlerMatch</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">class</span> <span class="nc">MyCustomTransformer</span><span class="p">(</span><span class="n">IntentTransformer</span><span class="p">):</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="s2">&quot;my-transformer&quot;</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="k">def</span> <span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">intent</span><span class="p">:</span> <span class="n">IntentHandlerMatch</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntentHandlerMatch</span><span class="p">:</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>        <span class="c1"># enrich the matched intent, e.g. inject extracted entities</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>        <span class="n">intent</span><span class="o">.</span><span class="n">match_data</span><span class="p">[</span><span class="s2">&quot;my_entity&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;value&quot;</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>        <span class="k">return</span> <span class="n">intent</span>
 </span></code></pre></div>
 <p>A lower <code>priority</code> runs earlier in the chain; the default is 50. Pick a priority that
 puts your transformer before or after the entity extractors you depend on or feed
 (<code>ovos-keyword-template-matcher</code> runs at 1, <code>ovos-ahocorasick-ner-plugin</code> at 5).</p>
 <p>A full <code>pyproject.toml</code> for a standalone plugin package:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[project]</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-intent-transformer-mycustom&quot;</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-plugin-manager&quot;</span><span class="p">]</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.transformer.intent&quot;</span><span class="k">]</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">my-transformer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_module:MyCustomTransformer&quot;</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[project]</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-intent-transformer-mycustom&quot;</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-plugin-manager&quot;</span><span class="p">]</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.transformer.intent&quot;</span><span class="k">]</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">my-transformer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_module:MyCustomTransformer&quot;</span>
 </span></code></pre></div>
 <p>An <code>opm.transformer.intent.config</code> group is also available, for a dict of config
 metadata an installer or GUI can read. It is optional; add it once the plugin has
@@ -1958,27 +2018,29 @@ settings worth advertising.</p>
 <p><code>IntentTransformer</code> subclasses are plain classes, so a unit test needs no bus. Pass an
 explicit <code>config</code> though: when it is omitted, the base <code>__init__</code> reads the plugin's section
 from the <code>Configuration()</code> singleton, which touches the on-disk config layers:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">my_module</span> <span class="kn">import</span> <span class="n">MyCustomTransformer</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.pipeline</span> <span class="kn">import</span> <span class="n">IntentHandlerMatch</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="n">transformer</span> <span class="o">=</span> <span class="n">MyCustomTransformer</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;active&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>  <span class="c1"># an empty dict still reads the global config</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">match</span> <span class="o">=</span> <span class="n">IntentHandlerMatch</span><span class="p">(</span><span class="n">match_type</span><span class="o">=</span><span class="s2">&quot;my_skill:intent&quot;</span><span class="p">,</span> <span class="n">match_data</span><span class="o">=</span><span class="p">{},</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>                           <span class="n">skill_id</span><span class="o">=</span><span class="s2">&quot;my_skill&quot;</span><span class="p">,</span> <span class="n">utterance</span><span class="o">=</span><span class="s2">&quot;hello&quot;</span><span class="p">)</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">result</span> <span class="o">=</span> <span class="n">transformer</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">match</span><span class="p">)</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="k">assert</span> <span class="n">result</span><span class="o">.</span><span class="n">match_data</span><span class="p">[</span><span class="s2">&quot;my_entity&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;value&quot;</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">my_module</span> <span class="kn">import</span> <span class="n">MyCustomTransformer</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.pipeline</span> <span class="kn">import</span> <span class="n">IntentHandlerMatch</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">transformer</span> <span class="o">=</span> <span class="n">MyCustomTransformer</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;active&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>  <span class="c1"># an empty dict still reads the global config</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">match</span> <span class="o">=</span> <span class="n">IntentHandlerMatch</span><span class="p">(</span><span class="n">match_type</span><span class="o">=</span><span class="s2">&quot;my_skill:intent&quot;</span><span class="p">,</span> <span class="n">match_data</span><span class="o">=</span><span class="p">{},</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>                           <span class="n">skill_id</span><span class="o">=</span><span class="s2">&quot;my_skill&quot;</span><span class="p">,</span> <span class="n">utterance</span><span class="o">=</span><span class="s2">&quot;hello&quot;</span><span class="p">)</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">result</span> <span class="o">=</span> <span class="n">transformer</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">match</span><span class="p">)</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="k">assert</span> <span class="n">result</span><span class="o">.</span><span class="n">match_data</span><span class="p">[</span><span class="s2">&quot;my_entity&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;value&quot;</span>
 </span></code></pre></div>
 <h3 id="verify-discovery">Verify discovery<a class="headerlink" href="#verify-discovery" title="Permanent link">&para;</a></h3>
 <p>After <code>pip install -e .</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.intent_transformers</span> <span class="kn">import</span> <span class="n">find_intent_transformer_plugins</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">find_intent_transformer_plugins</span><span class="p">())</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># {&#39;my-transformer&#39;: &lt;class &#39;my_module.MyCustomTransformer&#39;&gt;}</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.intent_transformers</span> <span class="kn">import</span> <span class="n">find_intent_transformer_plugins</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">find_intent_transformer_plugins</span><span class="p">())</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># {&#39;my-transformer&#39;: &lt;class &#39;my_module.MyCustomTransformer&#39;&gt;}</span>
 </span></code></pre></div>
 <h3 id="checklist-before-you-publish">Checklist before you publish<a class="headerlink" href="#checklist-before-you-publish" title="Permanent link">&para;</a></h3>
 <ol>
-<li><code>transform()</code> accepts and returns an <code>IntentHandlerMatch</code>, without changing
-   <code>skill_id</code> or <code>match_type</code> (the code field carrying the spec's <code>intent_name</code>) — the
-   orchestrator discards the whole result if either changes.</li>
+<li><code>transform()</code> accepts and returns an <code>IntentHandlerMatch</code>. Never change <code>skill_id</code> or
+   <code>match_type</code> (the code field that carries the spec's <code>intent_name</code>). The orchestrator
+   discards a returned object whose <code>skill_id</code> or <code>match_type</code> differs from the input. It
+   does not detect a change on the input object itself. There, a changed <code>match_type</code> re-routes the
+   intent, and a changed <code>skill_id</code> marks the wrong skill as active.</li>
 <li><code>__init__</code> hardcodes the plugin <code>name</code> and forwards it, plus <code>priority</code> and
    <code>config</code>, to <code>super().__init__()</code>.</li>
 <li>The entry-point group in <code>pyproject.toml</code> is <code>opm.transformer.intent</code>.</li>
@@ -1987,7 +2049,7 @@ from the <code>Configuration()</code> singleton, which touches the on-disk confi
    expected name.</li>
 </ol>
 <hr />
-<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-core">OpenVoiceOS/ovos-core</a>.</em></p>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-core">OpenVoiceOS/ovos-core</a>, <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">OpenVoiceOS/ovos-plugin-manager</a> (the chain runner), <a href="https://github.com/OpenVoiceOS/kw-template-matcher">OpenVoiceOS/kw-template-matcher</a>, <a href="https://github.com/TigreGotico/ahocorasick-ner">TigreGotico/ahocorasick-ner</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../dialog-transformers/">Dialog Transformers</a>
 <strong>Related:</strong> <a href="../utterance-transformers/">Utterance Transformers</a> · <a href="../adapt-pipeline/">Adapt Pipeline</a> · <a href="../padatious-pipeline/">Padatious Pipeline</a></p>

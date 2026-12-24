@@ -1729,6 +1729,14 @@
 
 
 <h1 id="the-life-of-an-utterance">The Life of an Utterance<a class="headerlink" href="#the-life-of-an-utterance" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the path of one utterance through listener, transformers, intent pipeline, dispatch, handler lifecycle, speech output and session
+source: OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/dispatcher.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/converse_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/working_session.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/pipeline.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: pipelines-overview.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Follow a single spoken utterance on its whole journey through OpenVoiceOS, from
@@ -1751,6 +1759,10 @@ Dialog, TTS, and playback come from
 See also the <a href="../architecture-specs/">spec index</a>. Spec topic names are canonical below. The
 legacy name is noted once where the code emits it.</p>
 </details>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the prerelease <code>ovos-core</code>, <code>ovos-dinkum-listener</code> and <code>ovos-audio</code>. Where this page gives a legacy name, the stable releases use only that name. The stable <code>ovos-dinkum-listener</code> 0.5.0 emits <code>recognizer_loop:utterance</code>, <code>recognizer_loop:record_begin</code> and <code>recognizer_loop:record_end</code>. The stable <code>ovos-audio</code> 1.2.0 listens on <code>speak</code> and emits <code>mycroft.mic.listen</code>. The stable <code>ovos-core</code> 2.1.1 listens on <code>recognizer_loop:utterance</code> and emits <code>complete_intent_failure</code>. Its stop pipeline waits for <code>skill.stop.pong</code> replies. It does not emit <code>ovos.intent.matched</code>, <code>ovos.intent.unmatched</code> or the <code>ovos.intent.handler.*</code> messages. It has no match limit and no handler timeout: it waits until each match call returns. It has no reserved-name rule: it activates the skill of each match that has a <code>skill_id</code>, unless the skill deactivated itself in the same round.</p>
+</div>
 <p>This guide gives a technical, step-by-step walkthrough of how an utterance is processed by
 OpenVoiceOS, from the moment sound hits the microphone to the final spoken response.</p>
 <p>The sequence diagram below traces the same eight stages across the services and bus events involved:</p>
@@ -1761,7 +1773,7 @@ OpenVoiceOS, from the moment sound hits the microphone to the final spoken respo
     participant Core as Core (IntentSvc)
     participant Skill as Skill
     participant Audio as ovos-audio
-    participant Speakers as Speakers/GUI
+    participant Speakers as Speakers
 
     Mic-&gt;&gt;Listener: raw audio stream
     Listener-&gt;&gt;Listener: wake word + VAD&lt;br/&gt;detect
@@ -1780,12 +1792,12 @@ OpenVoiceOS, from the moment sound hits the microphone to the final spoken respo
     Core-&gt;&gt;Bus: ovos.intent.&lt;br/&gt;handler.complete
     Bus-&gt;&gt;Audio: ovos.utterance.speak
     Audio-&gt;&gt;Audio: dialog transformer +&lt;br/&gt;TTS + tts-transformer
-    Audio-&gt;&gt;Speakers: play WAV /&lt;br/&gt;update GUI
+    Audio-&gt;&gt;Speakers: play WAV
     Core-&gt;&gt;Bus: ovos.utterance.handled</code></pre>
 <p><em>Diagram: a sequence from the microphone capturing raw audio through wake-word detection, STT, and the pipeline match (stop, converse, OCP, padatious, adapt, fallback) in ovos-core, to a skill's intent handler, TTS playback in ovos-audio, and the final ovos.utterance.handled event.</em></p>
 <hr />
 <h2 id="1-capture-and-wake-word-detection">1. Capture and <a href="../wake-word-plugins/">Wake-word</a> Detection<a class="headerlink" href="#1-capture-and-wake-word-detection" title="Permanent link">&para;</a></h2>
-<p><strong>Service:</strong> <code>ovos-dinkum-listener</code> (or similar)
+<p><strong>Service:</strong> <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a> (or similar)
 <strong>Input:</strong> Raw audio from the microphone plugin.</p>
 <p>The listener service is always active, monitoring a stream of audio.</p>
 <ul>
@@ -1806,7 +1818,7 @@ OpenVoiceOS, from the moment sound hits the microphone to the final spoken respo
 <p>Once the user stops speaking (detected by the VAD plugin), the recorded audio buffer is sent to the <strong>STT Plugin</strong>. Capture is bracketed by the listening-lifecycle signals <code>ovos.listener.record.started</code> / <code>ovos.listener.record.ended</code> (OVOS-AUDIO-IN-1 §6; legacy: <code>recognizer_loop:record_begin</code> / <code>record_end</code>).</p>
 <ul>
 <li>
-<p>The STT engine (e.g., Whisper, Google, Vosk) transcribes the audio into text. Before STT, the raw audio first passes through the <strong>audio-transformer chain</strong> (OVOS-TRANSFORM-1 §3.1).</p>
+<p>The STT engine (e.g., Whisper, Google, Vosk) transcribes the audio into text. Before STT, the raw audio first passes through the <strong><a href="../audio-transformers/">audio-transformer chain</a></strong> (OVOS-TRANSFORM-1 §3.1).</p>
 </li>
 <li>
 <p>The listener emits an <code>ovos.utterance.handle</code> message. This is the lifecycle entry point of <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1 §9.1</a>, and it contains the transcription candidates in <code>data.utterances</code>.</p>
@@ -1814,26 +1826,46 @@ OpenVoiceOS, from the moment sound hits the microphone to the final spoken respo
 </ul>
 <hr />
 <h2 id="3-utterance-and-metadata-transformation">3. Utterance and Metadata Transformation<a class="headerlink" href="#3-utterance-and-metadata-transformation" title="Permanent link">&para;</a></h2>
-<p><strong>Service:</strong> <code>ovos-core</code> (<a href="../intent-service/">Intent Service</a>) — the <strong>orchestrator</strong>
+<p><strong>Service:</strong> <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> (<a href="../intent-service/">Intent Service</a>) — the <strong>orchestrator</strong>
 <strong>Bus Event:</strong> <code>ovos.utterance.handle</code> (legacy: <code>recognizer_loop:utterance</code>)</p>
 <p>The <code>IntentService</code> within <code>ovos-core</code> picks up the transcription. Before matching it to an intent, it passes it through two of the six <a href="../transformer-plugins/">Transformer</a> chains (<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1</a>):</p>
 <ul>
 <li>
-<p><strong>Utterance Transformers</strong> (§3.2): These can normalize the text (e.g., "42" -&gt; "forty-two"), fix common STT errors, or expand abbreviations.</p>
+<p><strong><a href="../utterance-transformers/">Utterance Transformers</a></strong> (§3.2): These can change the text before matching. The default normalizer expands contractions. For the languages that it supports, it also writes numbers said in words as digits ("forty-two" becomes "42"). It keeps the original text as another candidate. Other plugins can correct frequent STT errors.</p>
 </li>
 <li>
 <p><strong>Metadata Transformers</strong> (§3.3): These can enrich the message context with information like the user's emotion or the current environmental noise level.</p>
 </li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>After these two chains, <code>ovos-core</code> runs the <strong>typed-slots stage</strong> (OVOS-TRANSFORM-1 §3.7). This stage is not a chain. One plugin computes number, date, duration, color and language values for intents that declare them. The config section is <code>typed_slots_transformers</code>. See <a href="../transformer-plugins/#7-typed-slots-transformers">Transformer Plugins</a>. A stable install does not have this stage.</p>
+</div>
 <p>The entry message may carry no authoritative <code>lang</code>. This happens when the producer did not know the content language for certain, a common case for STT output. In that case, the orchestrator resolves the utterance's language <strong>once</strong>, from session evidence (user preference, lang-detect signals), and passes that resolved tag to every pipeline plugin's <code>match</code> call for this utterance. Pipeline plugins may refine the tag they receive (a multilingual matcher may detect a different content language), but they must not re-derive it independently from session evidence. A single resolution point keeps the whole match round matching in the same language, instead of letting the result depend, unpredictably, on which pipeline plugin happens to run first.</p>
+<p>If you set <code>intents.multilingual_matching</code>, the orchestrator tries each pipeline stage with the resolved language first. It then tries the same stage with the other enabled languages, before it goes to the next stage. See <a href="../intent-service/#multilingual-matching">Intent Service</a>.</p>
 <hr />
 <h2 id="4-intent-pipeline-matching">4. Intent Pipeline Matching<a class="headerlink" href="#4-intent-pipeline-matching" title="Permanent link">&para;</a></h2>
 <p><strong>Service:</strong> <code>ovos-core</code> (Intent Service)
 <strong>Process:</strong> Ordered evaluation of matchers.</p>
-<p>The (potentially modified) utterance is now evaluated against the <strong>Intent Pipeline</strong>. The orchestrator calls each pipeline plugin's <code>match(utterances, lang, session)</code> in order and takes the <strong>first</strong> that returns a <code>Match</code>. This is <strong>first-match-wins</strong>, with no cross-plugin confidence scoring (OVOS-PIPELINE-1 §6.2). The sequence diagram above collapses this to one step (<code>stop → converse → OCP → padatious → adapt → fallback</code>). That shorthand names each matcher once. The pipeline is <strong>configurable</strong>, and the list below is the full expansion of the actual default order. See <a href="../pipelines-overview/">Pipelines Overview</a> for the authoritative list and how to customize it. A single matcher (e.g. Adapt, Padatious) is often registered several times at decreasing internal-confidence tiers (high → medium → low). This is why those names appear interleaved through the list:</p>
+<p>The (potentially modified) utterance is evaluated against the <strong>Intent Pipeline</strong>. The orchestrator calls each pipeline plugin's <code>match(utterances, lang, message)</code> in order and takes the <strong>first</strong> that returns a <code>Match</code>. OVOS-PIPELINE-1 §4 names the session as the third argument, but <code>ovos-core</code> passes the bus <code>Message</code>. The plugin reads the session from <code>message.context["session"]</code> (see <a href="../pipeline-plugin-authoring/">Pipeline Plugin Authoring</a>). This is <strong>first-match-wins</strong>, with no cross-plugin confidence scoring (OVOS-PIPELINE-1 §6.2). The sequence diagram above shows this as one step (<code>stop → converse → OCP → padatious → adapt → fallback</code>).</p>
+<p>The pipeline is <strong>configurable</strong>. The default <code>intents.pipeline</code> list has this order:</p>
+<p><code>ovos-stop-pipeline-plugin-high</code>, <code>ovos-converse-pipeline-plugin</code>, <code>ovos-ocp-pipeline-plugin-high</code>,
+<code>ovos-padatious-pipeline-plugin-high</code>, <code>ovos-adapt-pipeline-plugin-high</code>, <code>ovos-m2v-pipeline-high</code>,
+<code>ovos-ocp-pipeline-plugin-medium</code>, <code>ovos-fallback-pipeline-plugin-high</code>,
+<code>ovos-stop-pipeline-plugin-medium</code>, <code>ovos-padatious-pipeline-plugin-medium</code>,
+<code>ovos-adapt-pipeline-plugin-medium</code>,
+<code>ovos-fallback-pipeline-plugin-medium</code>, <code>ovos-fallback-pipeline-plugin-low</code></p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This list is the default of the prerelease <code>ovos-config</code>. The default of <code>ovos-config</code> 2.1.1 has no
+<code>ovos-padatious-pipeline-plugin-medium</code> entry. The default of <code>ovos-config</code> 1.2.2 uses short ids, such as
+<code>adapt_high</code>. It includes <code>adapt_low</code> and <code>common_qa</code>. It has no Model2Vec entry and no
+Padatious medium entry.</p>
+</div>
+<p>One matcher can appear several times with decreasing confidence tiers (high, medium, low). See <a href="../pipelines-overview/">Pipelines Overview</a> for how to customize the list. The main matcher families, in the order of their first appearance, are:</p>
 <ol>
 <li>
-<p><strong><a href="../stop-pipeline/">Stop</a></strong>: "stop" / "cancel" is checked first so the assistant can always be interrupted.</p>
+<p><strong><a href="../stop-pipeline/">Stop</a></strong>: "stop" is checked first, so that you can always interrupt the assistant.</p>
 </li>
 <li>
 <p><strong><a href="../converse-pipeline/">Converse</a></strong>: Active skills are given a chance to intercept the utterance (e.g., for multi-turn questions).</p>
@@ -1848,10 +1880,10 @@ OpenVoiceOS, from the moment sound hits the microphone to the final spoken respo
 <p><strong><a href="../adapt-pipeline/">Adapt</a></strong>: Keyword/rule matching for direct commands.</p>
 </li>
 <li>
-<p><strong><a href="../fallback-pipeline/">Fallback</a></strong>: As a last resort, fallback skills (like LLM-based solvers) attempt to handle the utterance.</p>
+<p><strong><a href="../fallback-pipeline/">Fallback</a></strong>: Fallback skills (like LLM-based solvers) attempt to handle an utterance that the earlier matchers did not claim. The lowest fallback tier is the last entry of the default list.</p>
 </li>
 </ol>
-<p>(Other matchers such as <a href="../m2v-pipeline/">Model2Vec</a> and, if installed, <a href="../cq-pipeline/">Common Query</a> for general-knowledge questions, slot into this order too — see <a href="../pipelines-overview/">Pipelines</a> for the full default and how to customize it.)</p>
+<p>(<a href="../m2v-pipeline/">Model2Vec</a> is in the default list at its high tier. <a href="../cq-pipeline/">Common Query</a>, for general-knowledge questions, is an extra plugin that you add to the list.)</p>
 <p>Each <code>match</code> call runs on a worker thread, and the orchestrator waits for it for a limited time (PIPELINE-1 §4.4). If a matcher <strong>raises</strong>, the orchestrator logs the error and continues to the next matcher as a no-match. If a matcher does not return within its bound, the orchestrator also counts the call as a no-match and the next stage runs. The orchestrator cannot stop a call that is running: the call keeps its worker until it returns.</p>
 <p>The bound is <code>intents.&lt;pipe_id&gt;.match_timeout</code>, and <code>intents.match_timeout</code> (default 10 s, the value that PIPELINE-1 §4.4 recommends) applies to each plugin that has no own setting. The <code>pipe_id</code> is the plugin id without its <code>-high</code>, <code>-medium</code> or <code>-low</code> suffix, so all tiers of one plugin share one setting. Each plugin has its own pool of worker threads, so a plugin that hangs fills only its own pool. When all workers of a plugin are held by calls past their bound, that plugin declines new calls at once. When a call from an earlier utterance is still running for the same session and the same pipeline entry, the orchestrator skips that entry for this utterance and does not cancel the earlier call. See <a href="../core/">Core</a> for the configuration table.</p>
 <div class="admonition warning">
@@ -1882,24 +1914,34 @@ OpenVoiceOS, from the moment sound hits the microphone to the final spoken respo
 </tr>
 <tr>
 <td><code>websocket.shared_connection: true</code> (default)</td>
-<td><code>ovos-core</code> runs on a single shared bus connection. A slow matcher delays the utterance by up to its bound, and the bus thread waits during that time</td>
+<td>The skills that <code>ovos-core</code> loads share its bus connection. The bus client runs message handlers on a pool of worker threads. A slow matcher delays the utterance that it matches, and the client still delivers other messages. Set <code>false</code> to give each skill its own connection</td>
 </tr>
 <tr>
-<td>Self-blocking <code>match()</code> calls</td>
-<td><code>match()</code> runs on a worker thread, but the thread that handles the utterance waits for its result. A matcher that does its own bus round-trip inside <code>match()</code> (e.g. a stop plugin gathering <code>stop.pong</code> replies) can need that waiting thread to deliver the replies. Such reply-collection waits (e.g. the stop pipeline's ~0.5 s pong wait) then usually expire without any replies. Only <code>websocket.shared_connection: false</code> gives skills their own connections and threads, and even then the orchestrator and pipeline plugins stay on the one shared bus</td>
+<td>Bus replies inside <code>match()</code></td>
+<td>A matcher can do a bus round-trip inside <code>match()</code>. The stop pipeline waits up to 0.5 s for <code>ovos.stop.pong</code> replies. The replies arrive on other worker threads. Keep the match timeout of a plugin longer than the waits inside it</td>
 </tr>
 </tbody>
 </table>
 </div>
+<p>Two paths end the round before a skill runs:</p>
+<ul>
+<li><strong>Cancellation</strong>: an utterance transformer can set <code>canceled</code> in the message context. <code>ovos-core</code> then skips the pipeline, plays the cancel sound, and emits <code>ovos.utterance.cancelled</code> and <code>ovos.utterance.handled</code>. The <a href="https://github.com/OpenVoiceOS/ovos-utterance-plugin-cancel"><code>ovos-utterance-plugin-cancel</code></a> plugin (plugin id <code>ovos-utterance-cancel-plugin</code>) does this for an utterance that ends with a phrase such as "forget it".</li>
+<li><strong>No match</strong>: if no pipeline plugin returns a <code>Match</code> that the orchestrator accepts, <code>ovos-core</code> plays the error sound. It then emits <code>ovos.intent.unmatched</code> (legacy: <code>complete_intent_failure</code>) and <code>ovos.utterance.handled</code>.</li>
+</ul>
 <hr />
 <h2 id="5-skill-execution">5. <a href="../skill-design-guidelines/">Skill</a> Execution<a class="headerlink" href="#5-skill-execution" title="Permanent link">&para;</a></h2>
 <p><strong>Service:</strong> A specific Skill (running in <code>ovos-core</code>)
 <strong>Bus Event:</strong> <code>ovos.intent.matched</code>, <code>{skill_id}.activate</code>, and the specific intent dispatch message.</p>
-<p>Once a match is found, the orchestrator post-processes it through the <strong>intent-transformer chain</strong> (OVOS-TRANSFORM-1 §3.4), emits <code>ovos.intent.matched</code> (§9.2), then dispatches to the winning skill on <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code>. The orchestrator wraps that invocation in the <strong>handler-lifecycle trio</strong> <code>ovos.intent.handler.start</code> → <code>…complete</code> / <code>…error</code> (§8). <code>start</code> goes out immediately before the dispatch. The trio does not close when a function returns a value: the dispatch is a bus emit, so the orchestrator closes the trio when the framework's done-signal (<code>mycroft.skill.handler.complete</code> / <code>.error</code>) comes back, or after a timeout if no signal arrives — five minutes by default, <code>intents.handler_timeout</code>. A handler that never signals done therefore ends as a timeout <code>error</code>, five minutes later. See <a href="../intent-service/">Intent Service</a> for the exact mechanism, and
+<p>Once a match is found, the orchestrator post-processes it through the <strong><a href="../intent-transformers/">intent-transformer chain</a></strong> (OVOS-TRANSFORM-1 §3.4), emits <code>ovos.intent.matched</code> (§9.2), then dispatches to the winning skill on <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code>. The orchestrator wraps that invocation in the <strong>handler-lifecycle trio</strong> <code>ovos.intent.handler.start</code> → <code>…complete</code> / <code>…error</code> (§8). <code>start</code> goes out immediately before the dispatch. The trio does not close when a function returns a value: the dispatch is a bus emit, so the orchestrator closes the trio when the framework's done-signal (<code>mycroft.skill.handler.complete</code> / <code>.error</code>) comes back, or after a timeout if no signal arrives — five minutes by default, <code>intents.handler_timeout</code>. A handler that never signals done therefore ends as a timeout <code>error</code>, five minutes later. See <a href="../intent-service/">Intent Service</a> for the exact mechanism, and
 <a href="../dig-for-message/">dig_for_message</a> for how the skill's own code gets hold of
 the dispatch message it is answering.</p>
-<p>When the done-signal arrives, the orchestrator syncs the round's working session with whatever the handler mutated — <code>intent_context</code> entry by entry (a <code>null</code> value removes an entry), <code>response_mode</code>, and any <code>active_handlers</code> removals; fields the handler does not own are never pulled in. That synced session, not the dispatch-time one, is what <code>…complete</code> / <code>…error</code> and the closing <code>ovos.utterance.handled</code> carry, and it is authoritative for that round's context decay (OVOS-SESSION-2 §2.6). This sync happens whether or not the handler emitted anything itself. One known gap: writes a handler makes from inside <code>converse()</code> are not yet synced this way.</p>
-<p>A handful of intent names are <strong>reserved</strong>. A <code>Match</code> bearing one of them is a continuation or termination of an already-active skill's participation, not a fresh activation. So the dispatch does not push the skill onto <code>session.active_handlers</code> again. That suppression depends on <strong>which pipeline plugin produced the match</strong>. <code>ovos-core</code> checks whether the producing <code>pipeline_id</code> is one of the reserved-name pipeline roles (the converse, fallback, and common-query plugins) via <code>_produces_reserved_name(pipeline_id)</code>, and skips the <code>session.active_handlers</code> push for those, per OVOS-PIPELINE-1 §7.3. Stop matches suppress the push through a different mechanism: the stop plugin sets <code>IntentHandlerMatch.suppress_activation</code> on the match itself (see <a href="../pipeline-plugin-authoring/">Pipeline Plugin Authoring</a>).</p>
+<p>When the done-signal arrives, the orchestrator syncs the round's working session with whatever the handler mutated — <code>intent_context</code> entry by entry (a <code>null</code> value removes an entry), <code>response_mode</code>, and any <code>active_handlers</code> removals; fields the handler does not own are never pulled in. That synced session, not the dispatch-time one, is what <code>…complete</code> / <code>…error</code> and the closing <code>ovos.utterance.handled</code> carry, and it is authoritative for that round's context decay (OVOS-SESSION-2 §2.6). This sync happens whether or not the handler emitted anything itself. A <code>converse()</code> handler has no such sync. For a named session, a direct change to the session object inside <code>converse()</code> does not reach the end-marker. <code>set_context()</code> and <code>remove_context()</code> do reach it, because <code>ovos-core</code> also receives them as <code>add_context</code> and <code>remove_context</code> messages. These messages do not carry the <code>turns_remaining</code> value.</p>
+<p>A handful of intent names are <strong>reserved</strong>. For <code>converse</code>, <code>response</code> and <code>stop</code>, the skill is already active, and the <code>Match</code> continues or ends its participation. For a common-query match, the pipeline selects one answer during <code>match</code>. <code>ovos-core</code> does not push the skill onto <code>session.active_handlers</code> and does not emit <code>&lt;skill_id&gt;.activate</code> in these cases (OVOS-PIPELINE-1 §7.3):</p>
+<ul>
+<li>The <code>intent_name</code> of the dispatch is <code>converse</code>, <code>response</code>, <code>stop</code> or <code>common_query</code>.</li>
+<li>The match comes from the converse or common-query pipeline plugin. This case is a compatibility rule of <code>ovos-core</code> and is not in §7.3: the match types of these plugins do not carry a reserved name.</li>
+</ul>
+<p>A targeted stop is the dispatch <code>&lt;skill_id&gt;:stop</code>, so the name rule applies to it. Fallback matches and global-stop matches do push the activation.</p>
 <ul>
 <li>
 <p>The skill's <strong>intent handler</strong> is triggered.</p>
@@ -1913,43 +1955,47 @@ the dispatch message it is answering.</p>
 </ul>
 <hr />
 <h2 id="6-text-to-speech-tts">6. <a href="../tts-plugins/">Text-to-Speech</a> (<a href="../tts-plugins/">TTS</a>)<a class="headerlink" href="#6-text-to-speech-tts" title="Permanent link">&para;</a></h2>
-<p><strong>Service:</strong> <code>ovos-audio</code>
+<p><strong>Service:</strong> <a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a>
 <strong>Bus Event:</strong> <code>ovos.utterance.speak</code> (legacy: <code>speak</code>)</p>
 <p>The skill emits an <code>ovos.utterance.speak</code> message containing the response text. This is the natural-language response exit point of the lifecycle (OVOS-PIPELINE-1 §9.6).</p>
 <ul>
 <li>
-<p>The <code>ovos-audio</code> service receives the message and runs the text through the <strong>dialog-transformer chain</strong> (OVOS-TRANSFORM-1 §3.5) before synthesis.</p>
+<p>By default, <code>ovos-audio</code> speaks only the messages of the <code>default</code> session. It ignores the speech of another session, for example the session of a <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellite. The HiveMind side delivers that speech to the satellite.</p>
 </li>
 <li>
-<p>It sends the (transformed) text to the <strong>TTS Plugin</strong> (e.g., Piper, Mimic, Coqui) to generate a WAV file, then runs the audio through the <strong>tts-transformer chain</strong> (OVOS-TRANSFORM-1 §3.6). This dialog → TTS → tts-transformer → playback path is specified by <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/audio-out.md">OVOS-AUDIO-1</a>.</p>
+<p>The <code>ovos-audio</code> service receives the message and runs the text through the <strong><a href="../dialog-transformers/">dialog-transformer chain</a></strong> (OVOS-TRANSFORM-1 §3.5) before synthesis.</p>
 </li>
 <li>
-<p>It also requests <strong>Visemes</strong> (for lip-sync) from a <strong>G2P Plugin</strong>.</p>
+<p>It sends the (transformed) text to the <strong>TTS Plugin</strong> (e.g., Piper, Mimic, Coqui) to generate a WAV file, then runs the audio through the <strong><a href="../tts-transformers/">tts-transformer chain</a></strong> (OVOS-TRANSFORM-1 §3.6). This dialog → TTS → tts-transformer → playback path is specified by <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/audio-out.md">OVOS-AUDIO-1</a>.</p>
+</li>
+<li>
+<p>For a device with an animated mouth (for example the Mark 1), <code>ovos-audio</code> sends <strong>visemes</strong> during playback. If the TTS plugin supplies none, a <a href="../g2p-plugins/">G2P plugin</a> can compute them. Set <code>g2p.module</code> to enable this. It is empty by default.</p>
 </li>
 </ul>
 <hr />
 <h2 id="7-audio-playback-and-gui-updates">7. Audio Playback and GUI Updates<a class="headerlink" href="#7-audio-playback-and-gui-updates" title="Permanent link">&para;</a></h2>
-<p><strong>Service:</strong> <code>ovos-audio</code> and <code>ovos-gui</code>
+<p><strong>Service:</strong> <code>ovos-audio</code> and <a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a>
 <strong>Output:</strong> Sound from speakers and visuals on screen.</p>
 <ul>
 <li>
 <p><strong>Playback</strong>: <code>ovos-audio</code> plays the generated WAV file through the configured audio output (e.g., ALSA, PulseAudio).</p>
 </li>
 <li>
-<p><strong>GUI</strong>: If the skill provided a UI (via <code>self.gui.show_page()</code>), the <code>ovos-gui</code> service renders the <a href="../qt5-gui/">QML</a>/HTML view on the screen, often synchronized with the spoken response. ⚠️ The current ("legacy") <a href="../gui-service/">GUI</a> is <strong>deprecated</strong>. There is no generally usable OVOS GUI (a replacement is in progress). The spoken response still works regardless.</p>
+<p><strong>GUI</strong>: If the skill provided a UI (via <code>self.gui.show_page()</code>), the <code>ovos-gui</code> service keeps the GUI state. A client application, such as the <a href="../qt5-gui/">Qt5 client</a>, draws the page on the screen. <code>ovos-gui</code> has no display server by design. The spoken response does not depend on a screen. See <a href="../gui-status/">Screens on OVOS</a>.</p>
 </li>
 </ul>
 <hr />
 <h2 id="8-session-wrap-up">8. <a href="../session/">Session</a> Wrap-up<a class="headerlink" href="#8-session-wrap-up" title="Permanent link">&para;</a></h2>
 <p><strong>Service:</strong> <code>ovos-core</code> (Session Manager)</p>
 <p>The lifecycle closes with exactly one <code>ovos.utterance.handled</code> event (OVOS-PIPELINE-1 §9.5). This is the universal end-marker that fires whether an intent matched, a fallback answered, or nothing claimed the utterance. Any <code>intent_context</code> entry may carry an optional per-entry <code>turns_remaining</code> field, a declared turn-budget stored alongside the time-based expiry (see <a href="../session/#intent-context">Session</a>); entries written through <code>set_context</code> carry an <code>expires_at</code> stamp and decay normally (see <a href="../context/">Conversational Context</a>).</p>
-<p>The end-marker carries the round's <strong>working session</strong>, not the snapshot the dispatch message arrived with. The orchestrator binds that working session to the dispatch message at intake. An in-process skill handler and the orchestrator then mutate one shared object for the whole round. A handler's <code>intent_context</code> writes are therefore visible on the end-marker, and a named session's context decay reaches the wire instead of being stranded in the orchestrator.</p>
-<p>If the skill requested a follow-up question (e.g., <code>expect_response=True</code> / <code>listen=True</code>), the reply is spoken and the listener is reactivated <strong>directly into recording</strong>. The wake word is bypassed, so the cycle resumes at <strong>Step 2</strong> (recording → STT), not the wake-word gate of Step 1, with the current <strong>Session</strong> context preserved.</p>
+<p>The end-marker carries the round's <strong>working session</strong>, not the snapshot the dispatch message arrived with. For the default session, <code>ovos-core</code> and an in-process skill use the same stored session object. For a named session, the skill works on its own copy, and <code>ovos-core</code> takes the writes of the handler from the done-signal (see <a href="#5-skill-execution">Skill Execution</a>). In both cases, the <code>intent_context</code> writes of an intent handler that signals done are on the end-marker. The context decay of a named session is also on the end-marker.</p>
+<p>If the skill asks a follow-up question (<code>speak()</code> or <code>speak_dialog()</code> with <code>expect_response=True</code>, or <code>get_response()</code>), the listener starts to record <strong>with no wake word</strong>. After <code>ovos-audio</code> plays a reply that has <code>expect_response=True</code>, it emits <code>ovos.mic.listen</code> (legacy: <code>mycroft.mic.listen</code>). The cycle continues at <strong>Step 2</strong> (recording, then STT), with the same <strong>Session</strong> context.</p>
 <hr />
 <h2 id="further-reading">Further reading<a class="headerlink" href="#further-reading" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../pipelines-overview/">Pipelines Overview</a>: the full default pipeline order and how to customize it.</li>
 <li><a href="../architecture-specs/">Formal Specifications</a>: the OVOS-PIPELINE-1, OVOS-TRANSFORM-1, and companion specs cited above.</li>
+<li><a href="../bus-events/">Bus Events</a>: the messages that the services send to each other.</li>
 <li><a href="https://blog.openvoiceos.org/posts/2026-01-25-voice-first">Voice-first</a> — why the assistant's design centers this same utterance journey.</li>
 </ul>
 <hr />

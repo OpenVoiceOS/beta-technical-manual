@@ -1657,6 +1657,14 @@
 
 
 <h1 id="bus-bridges">Bus Bridges<a class="headerlink" href="#bus-bridges" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: what a bus bridge must do, how it routes and translates sessions, and how policy applies at the boundary
+source: OpenVoiceOS/architecture:bridge-1.md, OpenVoiceOS/architecture:intent-4.md, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/opm.py, OpenVoiceOS/ovos-adapt-pipeline-plugin:ovos_adapt/opm.py, JarbasHiveMind/HiveMind-core:hivemind_core/protocol.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: session.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A bridge is whatever component sits between the internal messagebus and
@@ -1671,7 +1679,7 @@ traffic with the rest of the platform's specifications.</p>
 </div>
 <details class="info">
 <summary>📐 Formal specification</summary>
-<p><strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/bridge-1.md">OVOS-BRIDGE-1 — Bus Bridge &amp; Opaque Relay</a></strong>. Builds on <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/msg-1.md">OVOS-MSG-1</a>, <a href="../session/">OVOS-SESSION-&frac12;</a>, and <a href="../context/">OVOS-CONTEXT-1</a>. See also the <a href="../architecture-specs/">spec index</a>.</p>
+<p><strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/bridge-1.md">OVOS-BRIDGE-1 — Bus Bridge &amp; Opaque Relay</a></strong>. Builds on <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/msg-1.md">OVOS-MSG-1</a>, <a href="../session/">OVOS-SESSION-&frac12;</a>, <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1</a>, <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1</a>, and <a href="../context/">OVOS-CONTEXT-1</a>. See also the <a href="../architecture-specs/">spec index</a>.</p>
 </details>
 <h2 id="what-a-bridge-actually-does">What a bridge actually does<a class="headerlink" href="#what-a-bridge-actually-does" title="Permanent link">&para;</a></h2>
 <p>To the internal bus, a bridge looks like the source of every message its
@@ -1682,31 +1690,45 @@ participant's protocol beyond turning it into conformant bus messages and
 back.</p>
 <p>Two obligations make this work:</p>
 <ul>
-<li><strong>Give every participant a stable address.</strong> On first contact the
-  bridge stamps a unique identifier into the outgoing message's
-  <code>source</code>, generating one if the participant has none of its own. Every
-  reply routes back to that identifier, so two participants sharing the
-  same session, including the reserved device-local session, are still
-  told apart.</li>
+<li><strong>Give every participant a stable address.</strong> The bridge sets a unique
+  identifier for the participant in <code>context.source</code> of every inbound
+  message. It generates one if the participant has none of its own. The
+  bridge relays to a participant every bus message whose
+  <code>context.destination</code> names it, which is how a reply finds its way
+  back. So two participants that share a session, the reserved
+  device-local session included, are still told apart. The bridge can
+  also match on <code>session.session_id</code>, or on <code>site_id</code> for a group. A
+  match on <code>session_id</code> alone cannot separate participants that share
+  one.</li>
 <li><strong>Carry context unchanged.</strong> Everything in a message's context crosses
-  the bridge exactly as it arrived, with one narrow exception: a bridge
-  is allowed to translate identifiers as messages cross the boundary (see
+  the bridge exactly as it arrived, apart from the identifier fields: a
+  bridge can translate identifiers as messages cross the boundary (see
   below). Anything a deployment wants to do beyond that, restrict a
   participant, prefer a pipeline, seed a context entry, is a separate
   layer sitting on top of a transparent bridge, not a change the bridge
   makes on its own initiative.</li>
 </ul>
-<p>A bridge that fabricates, drops, or edits a field beyond that one
-exception is not doing NAT, it is impersonating the participant or the
-platform.</p>
+<p>A bridge also names the group of a participant, for example a household
+or a room. When it can determine the group, it writes <code>session.site_id</code>
+and overrides the value that the client sent. If it cannot, it keeps the
+client's value and adds no default. Group routing uses <code>site_id</code>.</p>
+<p>On its own initiative, a bridge changes only a few things. It sets
+<code>source</code> on inbound messages. It can set <code>site_id</code> and translate
+<code>session_id</code>. It can replace <code>source</code> on outbound messages to hide the
+topology. It adds a session to an inbound message that has none. A bridge
+that fabricates, drops or edits any other field impersonates the
+participant or the platform.</p>
+<p>The deployment sets a grace period for a participant that disconnects.
+When the period ends, the bridge discards the messages that it cannot
+deliver. It does not buffer them without limit.</p>
 <h2 id="identity-translation-nat">Identity translation (NAT)<a class="headerlink" href="#identity-translation-nat" title="Permanent link">&para;</a></h2>
 <p>A bridge may rewrite a participant's session identifier as it crosses the
 boundary, translating between the participant's own naming and whatever
-the hub-side deployment expects. This is exactly Network Address
+the server-side deployment expects. This is exactly Network Address
 Translation applied to session identity: each side keeps its own
 namespace, and the bridge maintains the mapping between them.</p>
 <p>The mapping is keyed by <strong>participant</strong>, not by connection. A participant
-that disconnects and reconnects later must get back the same hub-side
+that disconnects and reconnects later must get back the same server-side
 identifier it held before, because state keyed on that identifier,
 scheduler entries, skill registrations, a live intent context, depends
 on the identifier staying stable across the gap. How the bridge
@@ -1719,7 +1741,7 @@ maps every inbound <code>session_id</code>, including the reserved value
 <code>session_id</code>, and an empty or absent <code>session</code>. The one exception is a
 participant that a layer-2 grant authorises to act on the default
 session. An unmapped <code>"default"</code> reaches the orchestrator's own
-default-session store, not a hub-side identifier.</p>
+default-session store, not a server-side identifier.</p>
 <h2 id="two-ways-to-carry-a-session">Two ways to carry a session<a class="headerlink" href="#two-ways-to-carry-a-session" title="Permanent link">&para;</a></h2>
 <p>A bridge relates to the sessions it carries in one of two ways, chosen
 per participant:</p>
@@ -1728,8 +1750,8 @@ per participant:</p>
   model and manages its own state. The bridge is a transparent pipe: it
   copies the session out of the external payload on the way in and back
   in on the way out, and never inspects or edits its content on its own.
-  A satellite in a hub-and-satellite mesh, or a peer deployment across a
-  federation link, works this way.</li>
+  A satellite in a mesh, or a peer deployment across a federation link,
+  works this way.</li>
 <li><strong>Managing.</strong> The external participant has no concept of a session at
   all, a chat room, an SMS gateway, anything opaque. The bridge owns the
   session lifecycle on that participant's behalf: it assigns a session
@@ -1745,17 +1767,19 @@ participant that triggered them.</p>
 <p>A bridge is not one component with one job description. The same
 obligations underlie several shapes a deployment can take:</p>
 <ul>
-<li><strong>Satellite and hub</strong> — one or more lightweight satellites send
-  utterances to a hub that owns intent matching and skill dispatch, and
-  receive spoken responses and the end-of-turn session back.</li>
+<li><strong>Satellite and server</strong> — one or more lightweight satellites send
+  utterances to a server that owns intent matching and skill dispatch,
+  and receive spoken responses and the end-of-turn session back.</li>
 <li><strong>Cascading deployments</strong> — a local deployment runs its own pipeline
   first and only forwards to a more capable remote deployment when
   nothing local matched, carrying what it already tried as context.</li>
-<li><strong>A satellite registering its own skills</strong> on the hub, so the hub's
-  intent pool includes intents that only make sense for that one
-  satellite's session.</li>
+<li><strong>A satellite registering its own skills</strong> on the server.
+  <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-4.md">OVOS-INTENT-4</a>
+  §11 scopes such a registration to the satellite's <code>session_id</code>. The
+  Adapt and Padatious engines do not keep that scope: an intent that one
+  satellite registers can match utterances from every session.</li>
 <li><strong>TTS as a service</strong>, where a satellite with no local speech synthesis
-  asks the hub to render audio and ships it back across the bridge as
+  asks the server to render audio and ships it back across the bridge as
   encoded bytes instead of text.</li>
 </ul>
 <p>None of these needs a protocol of its own. Each is what the bridge's two
@@ -1768,17 +1792,39 @@ enforce policy simply by setting fields on the way in, no separate
 protocol needed. A layer sitting at the bridge boundary can deny a
 participant access to specific skills, intents, or pipeline stages by
 populating the relevant denylist fields: <code>blacklisted_skills</code>,
-<code>blacklisted_intents</code>, <code>blacklisted_pipelines</code>, and the six transformer
-fields <code>blacklisted_audio_transformers</code>,
-<code>blacklisted_utterance_transformers</code>, <code>blacklisted_metadata_transformers</code>,
-<code>blacklisted_intent_transformers</code>, <code>blacklisted_dialog_transformers</code> and
-<code>blacklisted_tts_transformers</code>. There is no matching allowlist,
-so policy can only narrow what a participant reaches, never grant it
-something the platform would not otherwise offer. A gate that refuses a
-field that the client supplied MAY emit <code>ovos.policy.denied</code> to make the
-refusal observable. A participant can
-likewise express a pipeline or transformer preference, and policy always
+<code>blacklisted_intents</code> and <code>blacklisted_pipelines</code>.
+<code>blacklisted_skills</code> holds skill ids. <code>blacklisted_intents</code> holds
+<code>&lt;skill_id&gt;:&lt;intent_name&gt;</code> pairs. <code>blacklisted_pipelines</code> holds pipeline
+plugin ids, and one id denies all confidence tiers of the plugin. See
+<a href="../permissions/#per-session-exclusions">Permissions</a>. OVOS-SESSION-1 also
+registers six <code>blacklisted_*_transformers</code> fields.</p>
+<p>There is no matching allowlist, so policy can only narrow what a
+participant reaches, never grant it something the platform would not
+otherwise offer. A gate that refuses a field that the client supplied MAY
+emit <code>ovos.policy.denied</code> to make the refusal observable. The topic is
+part of the specification, and no OpenVoiceOS component emits it. A
+participant can likewise express a pipeline preference, and policy always
 wins over preference where the two conflict.</p>
+<div class="admonition warning">
+<p class="admonition-title">Transformer fields have no effect</p>
+<p>No OpenVoiceOS transformer runner reads the six
+<code>session.blacklisted_*_transformers</code> denylists or the six
+<code>session.*_transformers</code> lists. A bridge cannot deny or select a
+transformer for one participant. The <code>*_transformers</code> sections of
+<code>mycroft.conf</code> select the transformers for every session.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> 2.6.0a1 and
+later read <code>session.blacklisted_pipelines</code>. In 3.0.10a2 and later, one
+plugin id denies all confidence tiers of the plugin. Earlier alphas deny
+only the exact <code>session.pipeline</code> entry, for example
+<code>ovos-adapt-pipeline-plugin-high</code>. A stable <code>ovos-core</code> ignores the
+field.
+<a href="https://github.com/JarbasHiveMind/HiveMind-core"><code>hivemind-core</code></a>
+4.3.0a1 and later tell a client that they refused its message, with
+<code>hive.policy.denied</code>. A stable <code>hivemind-core</code> does not send it.</p>
+</div>
 <p>The one rule this depends on: a boundary component that injects policy
 this way must reapply it on <strong>every</strong> message from the governed
 participant, not once at connect time. A participant is the authority
@@ -1786,7 +1832,7 @@ over its own session content and may legitimately send a session that
 omits the injected fields on a later message; a gate that only checks
 once at the start has silently stopped gating the moment that happens.</p>
 <hr />
-<p><strong>Related:</strong> <a href="../session/">Sessions</a> · <a href="../scheduler-service/">Scheduled Events</a> · <a href="../bus-service/">Bus Service</a> · <a href="../context/">Intent Context</a> · <a href="../hivemind-agents/">HiveMind</a></p>
+<p><strong>Related:</strong> <a href="../session/">Sessions</a> · <a href="../scheduler-service/">Scheduled Events</a> · <a href="../bus-service/">Bus Service</a> · <a href="../context/">Intent Context</a> · <a href="../permissions/">Permissions</a> · <a href="../satellites/">Satellites</a> · <a href="../hivemind-agents/">HiveMind</a> · <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a> · <a href="https://github.com/JarbasHiveMind/HiveMind-core">hivemind-core</a></p>
 
 
 

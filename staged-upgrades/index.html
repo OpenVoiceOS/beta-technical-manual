@@ -1479,7 +1479,7 @@
 <h1 id="staged-upgrades-and-rollback">Staged Upgrades and Rollback<a class="headerlink" href="#staged-upgrades-and-rollback" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: upgrade one device or a fleet in stages with a rollback point
-source: OpenVoiceOS/OpenVoiceOS:constraints-stable.txt, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/constraints.yml
+source: OpenVoiceOS/ovos-releases:constraints-testing.txt, OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-installer:docs/services.md, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/venv.yml, OpenVoiceOS/ovos-installer:ansible/roles/ovos_containers/defaults/main.yml
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/staged-upgrades.md
 see: release-rollback.md
@@ -1498,33 +1498,56 @@ back up the config, freeze the current package set, upgrade, and verify.</p>
 <div class="admonition warning">
 <p class="admonition-title">Installed with <code>ovos-installer</code>? Know your method first</p>
 <p>Every <code>pip</code>/<code>uv pip</code> command below assumes the <strong><code>virtualenv</code></strong> install method,
-run <strong>inside that venv</strong> — activate it first (its path is shown on the installer's
-environment-summary screen; after the fact, <code>systemctl --user cat ovos-core.service</code>
-reveals it from that unit's <code>ExecStart</code> — the umbrella <code>ovos.service</code> is a no-op meta
-unit, so check a component unit). If you installed with the <strong><code>containers</code></strong> method
-(Docker/Podman), pip on the host changes nothing: update by pulling newer images
-(<code>docker compose pull &amp;&amp; docker compose up -d</code>, run from the installer's compose
-directory so the right project is targeted) or by
-<a href="../ovos-installer-scenarios/">re-running the installer</a>, which detects an existing
-install and offers only your current method. To check what you have installed,
-see <a href="../release-channels/#checking-what-you-have-installed">Checking what you have installed</a>.</p>
+run <strong>inside that venv</strong>. Activate it first: <code>source ~/.venvs/ovos/bin/activate</code>. The
+<code>ExecStart</code> line of the <code>ovos-core.service</code> unit also shows the path. The umbrella
+<code>ovos.service</code> is a no-op meta unit, so check a component unit.</p>
+<p>The commands on this page use user systemd units. On a Raspberry Pi with the installer's
+tuning option (on by default), the units are system units. There, use
+<code>sudo systemctl cat ovos-core.service</code> and <code>sudo systemctl restart ovos.service</code>.
+On macOS the installer uses <code>launchd</code>, so use <code>ovos restart ovos</code>.</p>
+<p>With the <strong><code>containers</code></strong> method (Docker or Podman), pip on the host changes nothing.
+Update by <a href="../ovos-installer-scenarios/">re-running the installer</a>. Answer no to the
+uninstall question and yes to the update question. The installer keeps your method, pulls
+the images and recreates the containers that changed. Do not run a bare
+<code>docker compose up -d</code>. The installer uses its own project name and set of compose files.
+The project is <code>ovos</code>, or <code>hivemind</code> on a
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellite.
+The compose files are in <code>/tmp/ovos-docker/compose</code>, or <code>/tmp/hivemind-docker/compose</code>
+on a satellite. See <a href="../docker-deployment/">Running OVOS in Containers</a>.</p>
+<p>To check what you have installed, see
+<a href="../release-channels/#checking-what-you-have-installed">Checking what you have installed</a>.</p>
 </div>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># 1. Back up config and freeze the current package set, in case you need to go back</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>sudo<span class="w"> </span>install<span class="w"> </span>-d<span class="w"> </span>-o<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$USER</span><span class="s2">&quot;</span><span class="w"> </span>/etc/ovos<span class="w">          </span><span class="c1"># once per device</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>cp<span class="w"> </span>~/.config/mycroft/mycroft.conf<span class="w"> </span>~/.config/mycroft/mycroft.conf.bak-<span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>uv<span class="w"> </span>pip<span class="w"> </span>freeze<span class="w"> </span>&gt;<span class="w"> </span>/etc/ovos/known-good-<span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span>.txt
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># 2. Upgrade against a pinned constraints file (stays within one release channel)</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span>ovos-core<span class="o">[</span>mycroft<span class="o">]</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="c1"># 3. Restart and re-run the readiness probe (see below) before declaring success</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># 2. Upgrade on the channel this device already uses: stable, testing or alpha</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nv">CHANNEL</span><span class="o">=</span>testing
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span><span class="w"> </span><span class="s2">&quot;setuptools&lt;82&quot;</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-<span class="nv">$CHANNEL</span>.txt
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="c1"># 3. Restart and re-run the readiness probe (see below) before declaring success</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
 </span></code></pre></div>
-<p>If it misbehaves, roll back the same way as in the fleet recipe:
-<code>uv pip install --force-reinstall -r /etc/ovos/known-good-&lt;date&gt;.txt</code>, then restart the service.
-See <a href="#staged-upgrades-and-rollback">Staged upgrades and rollback</a> for why <code>--force-reinstall</code>
-is required on rollback, and <a href="../release-rollback/#pinning-or-rolling-back-a-single-package">Rolling Back an OVOS Upgrade: Pinning or rolling back a single
+<p><code>ovos-installer</code> installs only the <code>testing</code> or <code>alpha</code> channel. Set <code>CHANNEL</code> to the channel
+of the device. Another channel moves the packages to the version ranges of that channel. That
+move can be a downgrade.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>On the alpha channel, add <code>--prerelease=if-necessary</code> to the <code>uv pip install</code> command of
+step 2. This needs uv 0.12.0 or later. Check the version with <code>uv --version</code>.</p>
+</div>
+<p>This command upgrades <code>ovos-core</code>, its dependencies and the service packages of the <code>mycroft</code>
+extra. It does not upgrade skills and plugins that are outside that dependency tree. Name the
+extras that you installed, for example <code>"ovos-core[mycroft,plugins,skills-essential]"</code>. Also
+name each package that you added by hand. On an <code>ovos-installer</code> device, you can instead
+<a href="../ovos-installer-scenarios/">run the installer again</a>: decline the uninstall and accept the
+update. The installer upgrades the packages that it installed, on the same channel.</p>
+<p>If the upgrade misbehaves, roll back the same way as in the fleet recipe:
+<code>env -u UV_CONSTRAINT uv pip install --force-reinstall -r /etc/ovos/known-good-&lt;date&gt;.txt</code>, then restart the service.
+See <a href="#staged-upgrades-and-rollback">Staged upgrades and rollback</a> for what <code>--force-reinstall</code>
+does on rollback. See <a href="../release-rollback/#pinning-or-rolling-back-a-single-package">Rolling Back an OVOS Upgrade: Pinning or rolling back a single
 package</a> if only one package
 regressed rather than the whole stack.</p>
 <hr />
@@ -1541,7 +1564,7 @@ your current era. If you maintain custom skills or plugins, see
 <pre class="mermaid"><code>flowchart LR
     Freeze["Freeze known-good&lt;br/&gt;packages&lt;br/&gt;(uv pip freeze)"] --&gt; Canary[Upgrade one&lt;br/&gt;canary device]
     Canary --&gt; Verify{Readiness probe +&lt;br/&gt;real voice check pass?}
-    Verify -- yes --&gt; Fleet[Roll same command&lt;br/&gt;out to fleet]
+    Verify -- yes --&gt; Fleet[Upgrade the fleet to&lt;br/&gt;the canary versions]
     Verify -- no --&gt; Rollback["--force-reinstall&lt;br/&gt;known-good,&lt;br/&gt;restart ovos.service"]</code></pre>
 <p><em>Diagram:</em> The flow starts at freezing known-good packages and ends at either the fleet rollout or a rollback, and it branches on whether the canary device passes its readiness probe and real voice check.</p>
 <p>See <a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">Knowing when the assistant is actually ready</a> for the readiness probe both recipes use.</p>
@@ -1549,8 +1572,8 @@ your current era. If you maintain custom skills or plugins, see
 For a fleet, the same mechanism gives you a controlled, reversible upgrade path:</p>
 <p>If only a single package regressed, rolling back the whole stack is unnecessary. See
 <a href="../release-rollback/#pinning-or-rolling-back-a-single-package">Rolling Back an OVOS Upgrade: Pinning or rolling back a single
-package</a> for pinning and
-restarting just that one package across the fleet.</p>
+package</a> for how to pin that one
+package and restart its service. Run the same commands on each device of the fleet.</p>
 <div class="admonition tip">
 <p class="admonition-title">Back up your configuration too</p>
 <p>Package freezing protects the code. It does not protect your settings. Before an
@@ -1564,25 +1587,33 @@ so store the backup with the same care you'd give the original file. See
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>uv<span class="w"> </span>pip<span class="w"> </span>freeze<span class="w"> </span>&gt;<span class="w"> </span>/etc/ovos/known-good-<span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span>.txt
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>cp<span class="w"> </span>~/.config/mycroft/mycroft.conf<span class="w"> </span>~/.config/mycroft/mycroft.conf.bak-<span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="c1"># 2. Upgrade against a pinned constraints file (stays within one release channel)</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span>ovos-core<span class="o">[</span>mycroft<span class="o">]</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1"># 3. Restart and re-run the readiness probe (see below) before declaring success</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="c1"># 2. Upgrade on the channel this device already uses: stable, testing or alpha</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nv">CHANNEL</span><span class="o">=</span>testing
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span><span class="w"> </span><span class="s2">&quot;setuptools&lt;82&quot;</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-<span class="nv">$CHANNEL</span>.txt
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="c1"># 3. Restart and re-run the readiness probe (see above) before declaring success</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
 </span></code></pre></div>
+<p>The notes about the channel and the extras in <a href="#updating-a-single-device">Updating a single device</a>
+apply to this command too.</p>
 <p>If the upgrade misbehaves, roll back to the frozen set:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--force-reinstall<span class="w"> </span>-r<span class="w"> </span>/etc/ovos/known-good-2026-07-01.txt<span class="w">  </span><span class="c1"># use the actual date from the freeze file you created in step 1</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>env<span class="w"> </span>-u<span class="w"> </span>UV_CONSTRAINT<span class="w"> </span>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--force-reinstall<span class="w"> </span>-r<span class="w"> </span>/etc/ovos/known-good-YYYY-MM-DD.txt<span class="w">  </span><span class="c1"># the file from step 1</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
 </span></code></pre></div>
-<p><code>--force-reinstall</code> is needed on rollback because a plain <code>pip install</code> treats "already
-satisfies requirement" as nothing to do. It will not downgrade a package back to an older
-pinned version on its own.</p>
+<p>The activate script of an <code>ovos-installer</code> venv sets <code>UV_CONSTRAINT</code> to the constraints file of
+your channel. A frozen version below the minimum version in that file makes the install fail, so
+the command removes the variable with <code>env -u UV_CONSTRAINT</code>.</p>
+<p><code>uv pip install -r</code> with the frozen file downgrades each package that the upgrade moved,
+because the file pins an exact version. <code>--force-reinstall</code> also reinstalls the packages whose
+version already matches. This rewrites files that an interrupted install can leave damaged.</p>
 <div class="admonition tip">
 <p class="admonition-title">Stage it on one device first</p>
-<p>Constraints files are a moving target upstream. Roll an upgrade out to one canary device,
-confirm the readiness probe and a couple of real voice interactions succeed, then repeat
-the same <code>uv pip install -c ...</code> command across the rest of the fleet.</p>
+<p>Constraints files change upstream, and they give version ranges. Roll an upgrade out to one
+canary device. Confirm that the readiness probe and a couple of real voice interactions
+succeed. Then freeze the canary with <code>uv pip freeze &gt; canary.txt</code>. Copy <code>canary.txt</code> to
+each device. On each device, run the step 2 command with <code>-c canary.txt</code> in place of the
+URL. The packages that the command installs then get the versions that you tested.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Detecting a partially-failed rollback</p>
@@ -1590,17 +1621,23 @@ the same <code>uv pip install -c ...</code> command across the rest of the fleet
 through reinstalling the packages listed in the frozen file, leaving some packages back at
 the old pinned version and others still on the newer one. Compare the current environment
 against the frozen file to check:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>diff<span class="w"> </span>&lt;<span class="o">(</span>uv<span class="w"> </span>pip<span class="w"> </span>freeze<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="o">)</span><span class="w"> </span>&lt;<span class="o">(</span>sort<span class="w"> </span>/etc/ovos/known-good-2026-07-01.txt<span class="o">)</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>diff<span class="w"> </span>&lt;<span class="o">(</span>uv<span class="w"> </span>pip<span class="w"> </span>freeze<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="o">)</span><span class="w"> </span>&lt;<span class="o">(</span>sort<span class="w"> </span>/etc/ovos/known-good-YYYY-MM-DD.txt<span class="o">)</span>
 </span></code></pre></div>
-<p>Any line in the diff is a package whose installed version does not match the known-good
-snapshot. Re-run the <code>--force-reinstall</code> rollback command to finish the job before
-restarting the service. <code>uv pip check</code> is also worth running after either an upgrade or a
-rollback: it reports any dependency resolution left inconsistent (declared requirements no
-longer satisfied by what's installed), which a partial rollback commonly causes.</p>
+<p>Any line in the diff is a package that does not match the known-good snapshot. A <code>&lt;</code> line
+comes from the environment, and a <code>&gt;</code> line comes from the frozen file. For a package that
+the file lists, re-run the <code>--force-reinstall</code> rollback command before you restart the
+service.</p>
+<p>A package that the file does not list is a package that the upgrade added. <code>uv pip install -r</code>
+does not remove it. To make the environment match the file exactly, run
+<code>env -u UV_CONSTRAINT uv pip sync /etc/ovos/known-good-YYYY-MM-DD.txt</code>, then restart the service. Add
+<code>--reinstall</code> to rewrite every package.</p>
+<p>Also run <code>uv pip check</code> after an upgrade or a rollback. It reports installed packages whose
+declared requirements are not satisfied, which a partial rollback commonly causes.</p>
 </div>
 <hr />
 <p><strong>Read next:</strong> <a href="../release-rollback/">Rolling Back an OVOS Upgrade</a>
-<strong>Related:</strong> <a href="../production-operations/">Production Operations</a> · <a href="../backup-restore/">Backup and Restore</a> · <a href="../release-channels/">Release Channels</a> · <a href="../updating-from-older-ovos/">Updating from Older OVOS</a></p>
+<strong>Related:</strong> <a href="../production-operations/">Production Operations</a> · <a href="../backup-restore/">Backup and Restore</a> · <a href="../release-channels/">Release Channels</a> · <a href="../updating-from-older-ovos/">Updating from Older OVOS</a> · <a href="../ovos-installer/">ovos-installer</a> · <a href="../docker-deployment/">Running OVOS in Containers</a>
+<strong>Source:</strong> <a href="https://github.com/OpenVoiceOS/ovos-installer">ovos-installer</a> · <a href="https://github.com/OpenVoiceOS/ovos-releases">ovos-releases</a> · <a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> · <a href="https://github.com/OpenVoiceOS/ovos-docker">ovos-docker</a></p>
 
 
 

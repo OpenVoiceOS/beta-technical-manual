@@ -1786,6 +1786,14 @@
 
 
 <h1 id="session-aware-skills">Session Aware Skills<a class="headerlink" href="#session-aware-skills" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the session carrier, SessionManager, language signals, presentation preferences and per-session state in skills
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/session.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-skill-parrot:__init__.py, JarbasHiveMind/HiveMind-core:hivemind_core/protocol.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: lang-selection.md
+-->
+
 <div class="admonition success">
 <p class="admonition-title">Maturity — Mature ⬤⬤⬤⬤⬤</p>
 <p>Long-lived and actively maintained. Depend on it freely. Rated by <a href="../maturity/">repository health</a>, not version.</p>
@@ -1806,9 +1814,9 @@
     Sat["Voice satellite / HiveMind node"] --&gt;|Message + Session| Bus["Messagebus"]
     Bus --&gt; SM["SessionManager"]
     SM --&gt;|"default" session, device-local| Core["ovos-core orchestrator"]
-    SM --&gt;|unique session_id, external client| Core
+    SM --&gt;|named session_id, external client| Core
     Core --&gt;|SessionManager.get message| Skill["Skill"]</code></pre>
-<p><em>Diagram:</em> The flow starts at the voice satellite or HiveMind node, passes through the messagebus and SessionManager, and ends at the skill, branching on whether the session is the device-local "default" session or a unique external session_id.</p>
+<p><em>Diagram:</em> The flow starts at the voice satellite or HiveMind node, passes through the messagebus and SessionManager, and ends at the skill, branching on whether the session is the device-local "default" session or a named external session_id.</p>
 </details>
 <p>If you want your skills to handle simultaneous users, make them <strong>Session</strong> aware.</p>
 <p>Each remote client, usually a <a href="https://jarbashivemind.github.io/HiveMind-community-docs/satellites/">voice satellite</a>, sends a <code>Session</code> with the <code>Message</code>.</p>
@@ -1817,32 +1825,51 @@
 <p><strong>WARNING</strong>: Stateful Skills need to be Session Aware to play well with <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a></p>
 </blockquote>
 <h2 id="sessionmanager">SessionManager<a class="headerlink" href="#sessionmanager" title="Permanent link">&para;</a></h2>
-<p>You can access the <code>Session</code> in a <code>Message</code> object via the <code>SessionManager</code> class</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.session</span> <span class="kn">import</span> <span class="n">SessionManager</span><span class="p">,</span> <span class="n">Session</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
+<p><code>SessionManager</code> is part of <a href="https://github.com/OpenVoiceOS/ovos-bus-client">ovos-bus-client</a>.
+<a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> stores the default session, and
+<a href="https://github.com/OpenVoiceOS/ovos-workshop">ovos-workshop</a> gives skills the session properties.
+You can access the <code>Session</code> in a <code>Message</code> object through the <code>SessionManager</code> class.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.session</span> <span class="kn">import</span> <span class="n">SessionManager</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="k">def</span> <span class="nf">on_something</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>        <span class="n">sess</span> <span class="o">=</span> <span class="n">SessionManager</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">sess</span><span class="o">.</span><span class="n">session_id</span><span class="p">)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="k">def</span> <span class="nf">on_something</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="n">sess</span> <span class="o">=</span> <span class="n">SessionManager</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">sess</span><span class="o">.</span><span class="n">session_id</span><span class="p">)</span>
 </span></code></pre></div>
-<p>If the message originated in the device itself, the <code>session_id</code> is always equal to the reserved value <code>"default"</code>. If it comes from an external client, it will be a unique uuid. The <code>"default"</code> session is special: it is the device-local session whose state the orchestrator holds and persists in-process, rather than receiving it from a client on every message (OVOS-SESSION-2 §5).</p>
-<p>A <code>session_id</code> that cannot serve as an identity, absent, <code>null</code>, empty, or any non-string value, resolves to <code>"default"</code> rather than minting a fresh session. This applies uniformly wherever a session carrier is read.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The session behavior on this page needs prerelease packages:
+<code>pip install -U --pre ovos-bus-client ovos-core ovos-dinkum-listener</code>, and <code>pip install -U --pre hivemind-core</code> on a
+HiveMind server. The stable <code>ovos-bus-client</code> 1.5.0 has no <code>SessionManager.fold_inbound</code>.
+Its <code>SessionManager.get(message)</code> stores each named session in <code>SessionManager.sessions</code>.
+Its session holds the nested <code>location</code> of <code>mycroft.conf</code>, <code>city</code> included, when the
+message carries no <code>location</code>. The stable <code>hivemind-core</code> 4.0.0 adds no prefix to the
+<code>session_id</code> of a client. The stable <code>ovos-dinkum-listener</code> 0.5.0 does not write
+<code>context.stt_lang</code> for a wake word. It writes only <code>context.lang</code>.</p>
+</div>
+<p>A message that originates on the device itself normally carries the reserved <code>session_id</code> <code>"default"</code>. An external client chooses its own <code>session_id</code>. It is an opaque string, not necessarily a UUID. For a non-admin client, <a href="https://github.com/JarbasHiveMind/HiveMind-core"><code>hivemind-core</code></a> adds a prefix that identifies the client (<code>&lt;namespace&gt;:&lt;session_id&gt;</code>), so two clients that declare the same id do not share a session. An admin client keeps the id that it declares. The <code>"default"</code> session is special: it is the device-local session whose state the orchestrator holds and persists in-process, rather than receiving it from a client on every message (OVOS-SESSION-2 §5).</p>
+<p>A <code>session_id</code> that cannot serve as an identity, absent, <code>null</code>, empty, or any non-string value, resolves to <code>"default"</code> rather than minting a fresh session. This applies wherever OVOS reads a session carrier. <code>hivemind-core</code> instead gives a client message with no <code>session_id</code> the session id of the connection.</p>
 <p><code>SessionManager.get(message)</code> is a pure read. It never writes the store. The default session is folded into the store exactly once per utterance, at intake, by <code>SessionManager.fold_inbound</code>. This happens before any handler runs. <code>SessionManager.get</code> only returns the live object; it never re-triggers a write. Call it anywhere in a component.</p>
 <div class="admonition warning">
 <p class="admonition-title">Always pass the message when you read a session</p>
-<p>That intake fold happens in the <strong>orchestrator's</strong> process (<code>ovos-core</code>). A process
-whose bus client is not the orchestrator, an out-of-process skill container, the GUI,
-or a satellite, does not mirror observed default-session traffic into its own local
-store. Only a named carrier is routed through <code>update()</code> there.</p>
-<p>Inside a handler this costs you nothing: <code>SessionManager.get()</code> with no argument digs
-out the message being handled, so fields a satellite injected are read from that
-message's carrier. Outside any handler there is no message to dig, and the read falls
-back to the deployment default rather than to whatever the orchestrator currently
-holds. Pass the message explicitly, <code>SessionManager.get(message)</code>, wherever you have
-one. <a href="../dig-for-message/">dig_for_message</a> explains how that dig finds the
-message, and why a handler that runs off the dispatch thread can find the
-wrong one or none at all.</p>
+<p>That intake fold happens in the <strong>orchestrator's</strong> process (<code>ovos-core</code>). A separate
+process (an out-of-process skill container, the GUI, a satellite) does not copy the
+sessions of the messages that it receives into its own store. The legacy
+<code>ovos.session.update_default</code> message updates its default session.</p>
+<p>For a named session, <code>SessionManager.get(message)</code> builds the session from the carrier
+of the message. A non-admin HiveMind satellite always has a named session. For the
+<code>"default"</code> session, <code>get</code> returns the local store of the process and ignores the
+carrier. In a separate process, use
+<code>Session.deserialize(message.context.get("session"))</code> to read a default-session field
+that arrived on a message.</p>
+<p><code>SessionManager.get()</code> with no argument finds the message that the handler processes.
+Outside a handler it returns the local default session. Pass the message explicitly,
+<code>SessionManager.get(message)</code>, wherever you have one.
+<a href="../dig-for-message/">dig_for_message</a> explains how that dig finds the message, and why
+a handler that runs off the dispatch thread can find the wrong one or none at all.</p>
 </div>
 <p>For a named session, repeated calls to <code>SessionManager.get(message)</code> for the same message return the same bound <code>Session</code> object. A message derived from it, <code>message.forward(...)</code>, <code>message.reply(...)</code>, or a bus response, carries that bound object's current state, not a stale copy of the carrier the original message arrived with. Mutate the <code>Session</code> object <code>get</code> returned. Do not edit <code>message.context["session"]</code> directly after calling <code>get</code>: the bound object wins when a derived message is stamped.</p>
 <div class="admonition info">
@@ -1855,33 +1882,34 @@ which gets its own <code>session_id</code>.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">A bare <code>session_id</code> does not carry state — replay the whole session</p>
-<p>An external client (a HiveMind satellite, any non-<code>"default"</code> session) is not tracked
-in-process the way the device-local session is. <code>ovos-core</code> only refreshes what it
-already holds for a given <code>session_id</code>. A <code>session_id</code> this process never folded a full
-session for is carried through untouched, with none of the previous turn's state. To keep
-multi-turn continuity for <code>intent_context</code>, <code>lang</code>, presentation preferences, and the rest,
-a client must send the <strong>complete serialized session</strong> back on each message, not just the
-bare <code>session_id</code> string. From Python that is <code>Session.serialize()</code>. From any other
-language it is the same JSON object echoed back from <code>context.session</code> of the frames
-the server sends you (its exact field list is normative in the OVOS-SESSION-1 spec, not
-this manual, see the <a href="../bus-recipes/#from-a-non-python-client-the-json-round-trip">JSON round trip</a>). Losing that round trip is
-indistinguishable from starting a brand new session every turn. A <code>session_id</code> this
-process has never folded a full session for gets a <strong>fresh</strong> session by design, not an
-error and not a reconstruction from history.</p>
-<p>There is no topic that <em>pushes</em> an updated session from the orchestrator down to a
-client to keep it current. <code>ovos.session.sync</code> is the closest thing, and it runs the
-other way: a client emits it carrying its <em>own</em> snapshot, and the receiver merges that
-snapshot's <code>intent_context</code> onto whatever it already holds for that <code>session_id</code>
-(OVOS-CONTEXT-1 §5.3). This is a pull-shaped merge triggered by the sender, not a broadcast.
-A bare <code>ovos.session.sync</code> with no session carrier is handled differently again: it is
-read as a legacy request for the current <strong>default</strong> session and answered with a
-<code>ovos.session.update_default</code> echo, which only ever concerns the device-local
-<code>"default"</code> session, never an external client's. Multiple clients each carrying their
-own full session converge on consistent state by every one of them adopting this
-same discipline, not by any message that reconciles them from the server side.
-Connecting to the bus does not announce anything either: a client derives its own
-default session from local configuration and converges by adopting what it
-observes on the bus, not from a push at connect time (OVOS-SESSION-2 §2.7).</p>
+<p>A client owns its named session (OVOS-SESSION-2 §2.5). <code>ovos-core</code> keeps no state for a
+named <code>session_id</code> between utterances: it builds the session from the carrier of each
+message alone. So a client must send the <strong>complete serialized session</strong> on each
+message, not only the <code>session_id</code> string. From Python that is <code>Session.serialize()</code>.
+From any other language it is the JSON object in <code>context.session</code> of the frames that
+the server sends you. The OVOS-SESSION-1 spec defines its fields, see the
+<a href="../bus-recipes/#from-a-non-python-client-the-json-round-trip">JSON round trip</a>. A
+message that carries only <code>session_id</code> gets the deployment defaults and an empty
+<code>intent_context</code>.</p>
+<p>Through HiveMind, <code>hivemind-core</code> lays the fields of each message over the session that
+the client declared in its HELLO. So a declared field stays when a message omits it,
+except <code>pipeline</code>. <code>hivemind-core</code> does not add the <code>intent_context</code> that OVOS writes
+during a turn to that declared session, so the client must send it back.</p>
+<p>No topic is dedicated to sending an updated <strong>named</strong> session to a client. The client
+keeps the session from each reply and sends it back. For the <code>"default"</code> session only, <code>ovos-core</code> emits
+the legacy <code>ovos.session.update_default</code> message after it processes an utterance, and
+when a skill changes the activation or response state of that session. The Python bus
+client copies that payload into its own default session.</p>
+<p><code>ovos.session.sync</code> runs the other way: a client emits it with its own session in
+<code>data.session</code> or <code>context.session</code>, and <code>ovos-core</code> listens for it. For the
+<code>"default"</code> session, the receiver merges every carried field into its default session.
+For a named session, only a process whose bus client was built with that <code>session_id</code>
+merges the <code>intent_context</code> (OVOS-CONTEXT-1 §5.3). <code>ovos-core</code> ignores it. A bare
+<code>ovos.session.sync</code> with no session carrier is a legacy request for the current default
+session. The answer is an <code>ovos.session.update_default</code> message.</p>
+<p>Connecting to the bus does not announce anything either: a client derives its own
+default session from local configuration (OVOS-SESSION-2 §2.7). The Python bus client
+does not copy the sessions of observed messages into that default session.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">A present-but-malformed session never crashes the bus client</p>
@@ -1896,9 +1924,9 @@ force every other client into a reconnect loop.</p>
 <h2 id="language-signals">Language signals<a class="headerlink" href="#language-signals" title="Permanent link">&para;</a></h2>
 <p><code>lang</code> is one of <strong>six</strong> BCP-47 language fields a session may carry (SESSION-1 §3.2). Each
 names a different <em>kind</em> of signal. Each is optional and written independently, by
-different components or different stages of the pipeline. Their meanings are fixed. How a
-consumer folds them into one language for a given operation is not fixed, and is left to the stage
-doing the work.</p>
+different components or different stages of the pipeline. Their meanings are fixed.
+OVOS-SESSION-1 §3.2.7 fixes the order that resolves the one language of an utterance. A stage
+that needs a language for a narrower purpose of its own chooses which signal serves that purpose.</p>
 <table>
 <thead>
 <tr>
@@ -1921,7 +1949,7 @@ doing the work.</p>
 <tr>
 <td><code>output_lang</code></td>
 <td>The language the participant wants <strong>replies rendered in</strong>, independently of what they speak</td>
-<td>The client, or a user preference. Consumed by dialog/prompt rendering</td>
+<td>The client, or a user preference. OVOS-SESSION-1 reserves it for reply rendering. The OVOS skill framework and <a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a> do not read it</td>
 </tr>
 <tr>
 <td><code>stt_lang</code></td>
@@ -1940,11 +1968,20 @@ doing the work.</p>
 </tr>
 </tbody>
 </table>
-<p>Rough guidance on which to read: render responses in <code>output_lang</code> when it is set. Constrain a
-detector's candidate set with <code>lang</code> plus <code>secondary_langs</code>. For intent matching, <code>ovos-core</code>
-does not read a single field in isolation. See <a href="../lang-selection/">Language Selection</a> for the
-authoritative resolution order (<code>stt_lang</code> → <code>request_lang</code> → <code>detected_lang</code> → configured
-default). Never assume a field is present, and never assume one equals another.</p>
+<p>Rough guidance on which to read: a component that renders new text can prefer
+<code>output_lang</code>. Skill dialogs do not read it and use the message language. Constrain a
+detector's candidate set with <code>lang</code> plus <code>secondary_langs</code>.</p>
+<p>For intent matching, <code>ovos-core</code> reads only <code>lang</code> of these session fields, as a fallback.
+It reads the keys <code>stt_lang</code>, <code>request_lang</code> and <code>detected_lang</code> at the top level of
+<code>message.context</code>, not in <code>context.session</code>. It takes the first one that matches an enabled
+language. If none matches, it uses the message language: <code>data.lang</code>, then <code>context.lang</code>,
+then <code>session.lang</code>, then the configured <code>lang</code>.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a> writes
+<code>stt_lang</code> there on the wake word event, and on the utterance of a wake word that has a
+configured <code>utterance</code>. The value is the <code>stt_lang</code> of the wake word, or the configured
+<code>lang</code> when the wake word sets none. On the utterance of a recorded command, only an audio
+transformer plugin writes <code>stt_lang</code>. Never assume that a field is present,
+and never assume that one equals another.</p>
 <div class="admonition warning">
 <p class="admonition-title"><code>data.lang</code> is per-payload, not session state</p>
 <p>Many bus topics carry a <code>data.lang</code> describing the language of the content <em>in that
@@ -1971,11 +2008,9 @@ pipeline matching.</p>
 session, but not every field is the plugin's to change. <code>pipeline</code>, the six transformer-chain
 lists (OVOS-TRANSFORM-1 §5), the three blacklist denylists (<code>blacklisted_skills</code>,
 <code>blacklisted_intents</code>, <code>blacklisted_pipelines</code>), and <code>site_id</code> belong to the deployment, not to a
-match round: the orchestrator re-imposes the value it held before the plugin ran onto every one
-of them, discarding whatever the plugin's returned session carried (SESSION-1 §3 / OVOS-PIPELINE-1
-§5.5). A plugin that means to change a deployment-owned field has to change it at the deployment,
-not by writing to the session. Fields the round itself owns, like <code>active_handlers</code> and
-<code>converse_handlers</code>, pass through untouched.</p>
+match round (SESSION-1 §3 / OVOS-PIPELINE-1 §5.5). A plugin must not change these fields in the
+session that it returns. To change a deployment-owned field, change it at the deployment. A plugin
+can change the fields that the round owns, such as <code>active_handlers</code> and <code>converse_handlers</code>.</p>
 <h2 id="presentation-preferences">Presentation preferences<a class="headerlink" href="#presentation-preferences" title="Permanent link">&para;</a></h2>
 <p>Beyond <code>session_id</code> and the language signals, a session carries <strong>presentation
 preferences</strong> that follow the session's originator rather than the device.
@@ -1983,9 +2018,13 @@ This is useful when a remote participant (a HiveMind satellite, a different-loca
 caller) wants times, dates, units, and place-relative answers rendered for
 <em>their</em> locale: <code>location</code>, <code>system_unit</code> (<code>"metric"</code> / <code>"imperial"</code>), <code>time_format</code>
 (<code>"full"</code> for 24-hour, <code>"half"</code> for 12-hour), and <code>date_format</code> (e.g. <code>"DMY"</code> / <code>"MDY"</code>).
-All four are optional. An absence falls back to the deployment default, and <code>location</code>
-is what backs the <code>location</code> / <code>location_pretty</code> / <code>location_timezone</code> magic properties
-below.</p>
+All four are optional. An absence falls back to the deployment default.</p>
+<p><code>location</code> backs the <code>location</code> and <code>location_timezone</code> magic properties below.
+<code>self.location</code> returns the nested <code>mycroft.conf</code> shape (<code>city</code>, <code>coordinate</code>,
+<code>timezone</code>).</p>
+<p>The coordinates and the time zone come from the session, but <code>city</code> comes
+from the configuration of the process that runs the skill. So <code>self.location_pretty</code> names
+the city of that device, not the city of a remote client.</p>
 <p><code>location</code> (OVOS-SESSION-1 §3.5) recognizes exactly three optional keys: <code>lat</code> and <code>lon</code>
 (decimal degrees, WGS84), and <code>tz</code> (an IANA zone name). Everything else, city, country,
 offsets, daylight-saving state, is derived out of band and has no wire shape. The one
@@ -1997,22 +2036,29 @@ to declare it (OVOS-SESSION-1 §4.1 governs a component deriving <em>someone els
 not a session's own origin).</p>
 <p>Every key in <code>location</code> is optional under §3.5, and an object with none of them is the
 same as an omitted field. A session that carries no <code>location</code> therefore resolves at each
-consumer against that consumer's own deployment default. Across a HiveMind link the
-consumer is the master, so a satellite that declares nothing reads as the master's
+consumer against that consumer's own deployment default.</p>
+<p>Across a HiveMind link the
+consumer is on the server side. So a satellite that declares nothing reads as the server's
 timezone, whatever its own configuration says. The omission is conformant, so the way to
 keep the satellite's own timezone is to declare it, not to file a specification defect.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p><code>ovos-bus-client</code> stamps the field. A process that constructs the
-session it originates, and passes no <code>location</code>, declares the <code>lat</code>, <code>lon</code> and <code>tz</code>
-its deployment configures. A session rebuilt from a received carrier keeps what that
-carrier held, so a component that derives a session it did not originate still
-synthesizes nothing, which is what §4.1 requires. A deployment that configures no
-location declares nothing and reads as the paragraph above describes.</p>
+<p><code>ovos-bus-client</code> 2.11.19a1 or later stamps the field
+(<code>pip install -U --pre ovos-bus-client</code>). A process that creates a session and passes no
+<code>location</code> declares the <code>lat</code>, <code>lon</code> and <code>tz</code> of its configuration. The default
+<code>mycroft.conf</code> sets a location (Lawrence, Kansas, <code>America/Chicago</code>). A satellite that
+creates its session with this library and the stock configuration declares that
+position, and it replaces the time zone of the server. Set <code>location.coordinate</code> and
+<code>location.timezone.code</code> on each satellite. A session that is rebuilt from a received
+carrier keeps what the carrier held. So a component that derives a session that it did
+not originate synthesizes nothing, which is what §4.1 requires.</p>
 </div>
 <h2 id="magic-properties">Magic Properties<a class="headerlink" href="#magic-properties" title="Permanent link">&para;</a></h2>
-<p>Skills have some "magic properties." These reflect the current <code>Session</code>'s value when it has
-one, falling back to Configuration otherwise.</p>
+<p>Skills have some "magic properties." Most of them reflect the value of the current
+<code>Session</code>, and fall back to the configuration. <code>self.lang</code> is different: it reads
+<code>data.lang</code> of the message first, then <code>context.lang</code>, then <code>session.lang</code>, then the
+configured <code>lang</code> (see <a href="../lang-selection/">Language Selection</a>). <code>self.resources</code> and
+<code>self.dialog_renderer</code> follow <code>self.lang</code>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>    <span class="c1"># magic properties -&gt; depend on message.context / Session</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="nd">@property</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="k">def</span> <span class="nf">lang</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -2022,46 +2068,65 @@ one, falling back to Configuration otherwise.</p>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="sd">        &quot;&quot;&quot;</span>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="nd">@property</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="k">def</span> <span class="nf">location</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="k">def</span> <span class="nf">system_unit</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="sd">        Get the JSON data struction holding location information.</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="sd">        This info can come from Session</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>    <span class="nd">@property</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>    <span class="k">def</span> <span class="nf">location_pretty</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="sd">        Get a speakable city from the location config if available</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="sd">        This info can come from Session</span>
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>
-</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>    <span class="nd">@property</span>
-</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>    <span class="k">def</span> <span class="nf">location_timezone</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="sd">        Get the timezone code, such as &#39;America/Los_Angeles&#39;</span>
-</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="sd">        This info can come from Session</span>
-</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>
-</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>    <span class="nd">@property</span>
-</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>    <span class="k">def</span> <span class="nf">dialog_renderer</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">MustacheDialogRenderer</span><span class="p">]:</span>
-</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a><span class="sd">        Get a dialog renderer for this skill. Language will be determined by</span>
-</span><span id="__span-1-34"><a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a><span class="sd">        message context to match the language associated with the current</span>
-</span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a><span class="sd">        session or else from Configuration.</span>
-</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="sd">        &quot;&quot;&quot;</span>
-</span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>
-</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a>    <span class="nd">@property</span>
-</span><span id="__span-1-39"><a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a>    <span class="k">def</span> <span class="nf">resources</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SkillResources</span><span class="p">:</span>
-</span><span id="__span-1-40"><a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span id="__span-1-41"><a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a><span class="sd">        Get a SkillResources object for the current language. Objects are</span>
-</span><span id="__span-1-42"><a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a><span class="sd">        initialized for the current Session language as needed.</span>
-</span><span id="__span-1-43"><a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="sd">        &quot;metric&quot; or &quot;imperial&quot;, from the current Session</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="nd">@property</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>    <span class="k">def</span> <span class="nf">date_format</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="sd">        Date format (DMY/MDY/YMD), from the current Session</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>    <span class="nd">@property</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>    <span class="k">def</span> <span class="nf">time_format</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="sd">        &quot;half&quot; or &quot;full&quot;, from the current Session</span>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>    <span class="nd">@property</span>
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>    <span class="k">def</span> <span class="nf">location</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="sd">        Get the JSON data structure holding location information.</span>
+</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="sd">        This info can come from Session</span>
+</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>
+</span><span id="__span-1-34"><a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a>    <span class="nd">@property</span>
+</span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a>    <span class="k">def</span> <span class="nf">location_pretty</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a><span class="sd">        Get a speakable city name from the configuration of this device.</span>
+</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a><span class="sd">        The session does not carry a city.</span>
+</span><span id="__span-1-39"><a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="__span-1-40"><a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a>
+</span><span id="__span-1-41"><a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a>    <span class="nd">@property</span>
+</span><span id="__span-1-42"><a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a>    <span class="k">def</span> <span class="nf">location_timezone</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="__span-1-43"><a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="__span-1-44"><a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a><span class="sd">        Get the timezone code, such as &#39;America/Los_Angeles&#39;</span>
+</span><span id="__span-1-45"><a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a><span class="sd">        This info can come from Session</span>
+</span><span id="__span-1-46"><a id="__codelineno-1-46" name="__codelineno-1-46" href="#__codelineno-1-46"></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="__span-1-47"><a id="__codelineno-1-47" name="__codelineno-1-47" href="#__codelineno-1-47"></a>
+</span><span id="__span-1-48"><a id="__codelineno-1-48" name="__codelineno-1-48" href="#__codelineno-1-48"></a>    <span class="nd">@property</span>
+</span><span id="__span-1-49"><a id="__codelineno-1-49" name="__codelineno-1-49" href="#__codelineno-1-49"></a>    <span class="k">def</span> <span class="nf">dialog_renderer</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">MustacheDialogRenderer</span><span class="p">]:</span>
+</span><span id="__span-1-50"><a id="__codelineno-1-50" name="__codelineno-1-50" href="#__codelineno-1-50"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="__span-1-51"><a id="__codelineno-1-51" name="__codelineno-1-51" href="#__codelineno-1-51"></a><span class="sd">        Get a dialog renderer for this skill. Language will be determined by</span>
+</span><span id="__span-1-52"><a id="__codelineno-1-52" name="__codelineno-1-52" href="#__codelineno-1-52"></a><span class="sd">        message context to match the language associated with the current</span>
+</span><span id="__span-1-53"><a id="__codelineno-1-53" name="__codelineno-1-53" href="#__codelineno-1-53"></a><span class="sd">        session or else from Configuration.</span>
+</span><span id="__span-1-54"><a id="__codelineno-1-54" name="__codelineno-1-54" href="#__codelineno-1-54"></a><span class="sd">        &quot;&quot;&quot;</span>
+</span><span id="__span-1-55"><a id="__codelineno-1-55" name="__codelineno-1-55" href="#__codelineno-1-55"></a>
+</span><span id="__span-1-56"><a id="__codelineno-1-56" name="__codelineno-1-56" href="#__codelineno-1-56"></a>    <span class="nd">@property</span>
+</span><span id="__span-1-57"><a id="__codelineno-1-57" name="__codelineno-1-57" href="#__codelineno-1-57"></a>    <span class="k">def</span> <span class="nf">resources</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SkillResources</span><span class="p">:</span>
+</span><span id="__span-1-58"><a id="__codelineno-1-58" name="__codelineno-1-58" href="#__codelineno-1-58"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span id="__span-1-59"><a id="__codelineno-1-59" name="__codelineno-1-59" href="#__codelineno-1-59"></a><span class="sd">        Get a SkillResources object for the current language. Objects are</span>
+</span><span id="__span-1-60"><a id="__codelineno-1-60" name="__codelineno-1-60" href="#__codelineno-1-60"></a><span class="sd">        initialized for the current Session language as needed.</span>
+</span><span id="__span-1-61"><a id="__codelineno-1-61" name="__codelineno-1-61" href="#__codelineno-1-61"></a><span class="sd">        &quot;&quot;&quot;</span>
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">The default session merges field by field; a named session does not</p>
 <p>The inbound fold onto the <code>"default"</code> session, <code>SessionManager.fold_inbound</code>, is a
-field-by-field merge. A field the message carries replaces the stored value. A field
-it omits leaves the stored value standing. This is why a device that only declares
+field-by-field merge. A field that the message carries replaces the stored value. A field
+that it omits keeps the stored value. <code>intent_context</code> merges entry by entry: a carried
+entry replaces that key, a <code>null</code> entry removes it, and the other keys stay. This is why a device that only declares
 <code>intent_context</code> on one turn keeps its other fields, such as <code>blacklisted_skills</code> and
 presentation preferences, across turns instead of losing them the moment any message
 omits them.</p>
@@ -2103,14 +2168,21 @@ session: there is nothing stored to fill in what it omits.</p>
 </span><span id="__span-2-28"><a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>            <span class="n">utt</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">chat_sessions</span><span class="p">[</span><span class="n">sess</span><span class="o">.</span><span class="n">session_id</span><span class="p">][</span><span class="s2">&quot;prev_stt&quot;</span><span class="p">]</span>
 </span><span id="__span-2-29"><a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;repeat.stt&#39;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;stt&quot;</span><span class="p">:</span> <span class="n">utt</span><span class="p">})</span>
 </span><span id="__span-2-30"><a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>
-</span><span id="__span-2-31"><a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>    <span class="c1"># session specific stop event </span>
-</span><span id="__span-2-32"><a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>    <span class="c1"># if this method returns True then self.stop will NOT be called</span>
-</span><span id="__span-2-33"><a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a>    <span class="k">def</span> <span class="nf">stop_session</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">:</span> <span class="n">Session</span><span class="p">):</span>
-</span><span id="__span-2-34"><a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a>        <span class="k">if</span> <span class="n">session</span><span class="o">.</span><span class="n">session_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">chat_sessions</span><span class="p">:</span>
-</span><span id="__span-2-35"><a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">chat_sessions</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">session_id</span><span class="p">)</span>
-</span><span id="__span-2-36"><a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a>            <span class="k">return</span> <span class="kc">True</span>
-</span><span id="__span-2-37"><a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a>        <span class="k">return</span> <span class="kc">False</span>
+</span><span id="__span-2-31"><a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>    <span class="c1"># required when the skill defines stop_session() or stop()</span>
+</span><span id="__span-2-32"><a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>    <span class="k">def</span> <span class="nf">can_stop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="__span-2-33"><a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a>        <span class="k">return</span> <span class="n">SessionManager</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">message</span><span class="p">)</span><span class="o">.</span><span class="n">session_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">chat_sessions</span>
+</span><span id="__span-2-34"><a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a>
+</span><span id="__span-2-35"><a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a>    <span class="c1"># session specific stop event</span>
+</span><span id="__span-2-36"><a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a>    <span class="c1"># if this method returns True then self.stop will NOT be called</span>
+</span><span id="__span-2-37"><a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a>    <span class="k">def</span> <span class="nf">stop_session</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">:</span> <span class="n">Session</span><span class="p">):</span>
+</span><span id="__span-2-38"><a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a>        <span class="k">if</span> <span class="n">session</span><span class="o">.</span><span class="n">session_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">chat_sessions</span><span class="p">:</span>
+</span><span id="__span-2-39"><a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">chat_sessions</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">session_id</span><span class="p">)</span>
+</span><span id="__span-2-40"><a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a>            <span class="k">return</span> <span class="kc">True</span>
+</span><span id="__span-2-41"><a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a>        <span class="k">return</span> <span class="kc">False</span>
 </span></code></pre></div>
+<p>A skill that defines <code>stop_session()</code> or <code>stop()</code> must also define <code>can_stop()</code>. OVOS calls
+<code>can_stop()</code> to ask an active skill whether it has something to stop (see
+<a href="../stop-pipeline/">Stop Pipeline</a>).</p>
 <p>A full example can be found in the <a href="https://github.com/OpenVoiceOS/ovos-skill-parrot">parrot skill</a></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../statements/">Statements</a>

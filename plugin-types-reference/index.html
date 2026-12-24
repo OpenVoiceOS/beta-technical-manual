@@ -1693,6 +1693,14 @@
 
 
 <h1 id="plugin-types-reference">Plugin Types Reference<a class="headerlink" href="#plugin-types-reference" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: OVOS Plugin Manager plugin types, entry point groups, base classes, deprecated groups and configuration utilities.
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/config.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/pipeline.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-core:ovos_core/transformers.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: plugin-manager.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>The exhaustive lookup table of every plugin type the
@@ -1704,8 +1712,18 @@ walkthrough of writing a plugin, see <a href="../plugin-manager/">Plugin Manager
 </div>
 <hr />
 <h2 id="plugin-types">Plugin Types<a class="headerlink" href="#plugin-types" title="Permanent link">&para;</a></h2>
-<p>All plugin types are defined in the <code>PluginTypes</code> enum (<code>ovos_plugin_manager.utils</code>).
+<p>All plugin types are defined in the
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/ovos_plugin_manager/utils/__init__.py"><code>PluginTypes</code> enum</a>
+(<code>ovos_plugin_manager.utils</code>) of
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>.
 The entry point group is the canonical identifier used in <code>setup.py</code> / <code>pyproject.toml</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable <code>ovos-plugin-manager</code> does not have the plugin types <code>opm.vc</code>,
+<code>opm.transformer.typed_slots</code>, <code>opm.media.provider</code> and <code>opm.control_panel.page</code>. It also
+does not have the module <code>ovos_plugin_manager.transformer_services</code>. To get them, run
+<code>pip install -U --pre ovos-plugin-manager</code>.</p>
+</div>
 <h3 id="core-voice-pipeline-plugins">Core Voice Pipeline Plugins<a class="headerlink" href="#core-voice-pipeline-plugins" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1732,7 +1750,7 @@ The entry point group is the canonical identifier used in <code>setup.py</code> 
 <td><code>ovos_plugin_manager.templates.hotwords.HotWordEngine</code></td>
 </tr>
 <tr>
-<td>Wake-word Verifier</td>
+<td><a href="../ww-verifier/">Wake-word Verifier</a></td>
 <td><code>opm.wake_word.verifier</code></td>
 <td><code>HotWordVerifier</code></td>
 </tr>
@@ -1742,12 +1760,12 @@ The entry point group is the canonical identifier used in <code>setup.py</code> 
 <td><code>VADEngine</code></td>
 </tr>
 <tr>
-<td>Microphone</td>
+<td><a href="../mic-plugins/">Microphone</a></td>
 <td><code>opm.microphone</code></td>
 <td><code>Microphone</code></td>
 </tr>
 <tr>
-<td>G2P (Grapheme-to-Phoneme)</td>
+<td><a href="../g2p-plugins/">G2P</a> (Grapheme-to-Phoneme)</td>
 <td><code>opm.g2p</code></td>
 <td><code>Grapheme2PhonemePlugin</code></td>
 </tr>
@@ -1779,7 +1797,7 @@ The entry point group is the canonical identifier used in <code>setup.py</code> 
 <td><code>PHALPlugin</code></td>
 </tr>
 <tr>
-<td>PHAL (admin/root)</td>
+<td><a href="../phal-authoring/">PHAL</a> (admin/root)</td>
 <td><code>opm.phal.admin</code></td>
 <td><code>AdminPlugin</code></td>
 </tr>
@@ -1800,22 +1818,28 @@ this type, and every installed adapter runs. The stable <code>ovos-gui</code> lo
 </div>
 <div class="admonition note">
 <p class="admonition-title">How many can run at once?</p>
-<p>The core voice-pipeline plugin types (<code>opm.stt</code>, <code>opm.tts</code>, <code>opm.wake_word</code>, <code>opm.VAD</code>,
-<code>opm.microphone</code>) are <strong>singleton per service</strong>: their factory (<code>OVOSSTTFactory</code>,
-<code>OVOSTTSFactory</code>, etc.) reads a single <code>module</code> config key and instantiates exactly one
-active engine. This is unlike the six transformer chains below, which are explicitly
-multi-instance and run all configured plugins of a type in priority order. The
-seventh transformer type, typed slots, is a singleton like the core types: it
+<p><code>opm.stt</code>, <code>opm.tts</code>, <code>opm.VAD</code> and <code>opm.microphone</code> have one configured engine per
+service. Their factory (<code>OVOSSTTFactory</code>, <code>OVOSTTSFactory</code>, etc.) reads the <code>module</code> key of
+its config section. The STT and TTS services can also load a second engine, named by
+<code>fallback_module</code>.</p>
+<p><code>opm.wake_word</code> is different: the listener loads one engine for each active entry of the
+<code>hotwords</code> section. Each entry names its own <code>module</code>. <code>opm.wake_word.verifier</code> is also
+multi-instance: the listener loads every installed verifier, unless
+<code>listener.ww_verifiers.&lt;name&gt;.enabled</code> is <code>false</code>.</p>
+<p>The six transformer chains below are multi-instance too. They run all configured plugins of
+a type in priority order. The seventh transformer type, typed slots, is a singleton: it
 produces one map, so the runner selects a single plugin.</p>
 <p>Discovery is also name-keyed: if two installed packages register the same entry-point
 name under the same group, OPM keys them by that name, so one silently shadows the other
 with no error. Avoid duplicate plugin names across packages.</p>
-<p>For the singleton core types this collision happens <em>before</em> the factory ever runs: the
-factory (<code>OVOSSTTFactory.create()</code>, <code>OVOSTTSFactory.create()</code>, etc.) just asks
-<code>find_*_plugins()</code> for whichever class is registered under the configured <code>module</code> name
-and instantiates it. If two packages registered that same entry-point name, discovery has
-already picked one of them silently at import time. The factory has no way to detect or
-warn about the collision, it only ever sees the single class discovery handed it.</p>
+<p>The factories of the core types (<code>OVOSSTTFactory.create()</code>, <code>OVOSTTSFactory.create()</code>,
+etc.) load the class that discovery returns for the configured <code>module</code> name. If two
+packages register that name, discovery silently returns only one of them. The factory
+cannot detect or warn about the collision, because it sees only that one class.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable <code>ovos-dinkum-listener</code> does not load wake-word verifiers.</p>
 </div>
 <h3 id="transformer-plugins">Transformer Plugins<a class="headerlink" href="#transformer-plugins" title="Permanent link">&para;</a></h3>
 <p>Six of these are the ordered chains of <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1</a>. Each is injected at a fixed point in the utterance lifecycle (audio → utterance → metadata → intent → dialog → tts) and runs every configured plugin in <strong>ascending</strong> priority order. The typed-slots type runs between metadata and the first matcher and selects one plugin instead of chaining.</p>
@@ -1829,22 +1853,22 @@ warn about the collision, it only ever sees the single class discovery handed it
 </thead>
 <tbody>
 <tr>
-<td>Audio Transformer</td>
+<td><a href="../audio-transformers/">Audio Transformer</a></td>
 <td><code>opm.transformer.audio</code></td>
 <td><code>AudioTransformer</code></td>
 </tr>
 <tr>
-<td>Dialog Transformer</td>
+<td><a href="../dialog-transformers/">Dialog Transformer</a></td>
 <td><code>opm.transformer.dialog</code></td>
 <td><code>DialogTransformer</code></td>
 </tr>
 <tr>
-<td>TTS Transformer</td>
+<td><a href="../tts-transformers/">TTS Transformer</a></td>
 <td><code>opm.transformer.tts</code></td>
 <td><code>TTSTransformer</code></td>
 </tr>
 <tr>
-<td><a href="../life-of-an-utterance/">Utterance</a> Transformer</td>
+<td><a href="../utterance-transformers/">Utterance Transformer</a></td>
 <td><code>opm.transformer.text</code></td>
 <td><code>UtteranceTransformer</code></td>
 </tr>
@@ -1854,7 +1878,7 @@ warn about the collision, it only ever sees the single class discovery handed it
 <td><code>MetadataTransformer</code></td>
 </tr>
 <tr>
-<td>Intent Transformer</td>
+<td><a href="../intent-transformers/">Intent Transformer</a></td>
 <td><code>opm.transformer.intent</code></td>
 <td><code>IntentTransformer</code></td>
 </tr>
@@ -1868,7 +1892,8 @@ warn about the collision, it only ever sees the single class discovery handed it
 <h4 id="canonical-chain-runners-ovos_plugin_managertransformer_services">Canonical chain runners: <code>ovos_plugin_manager.transformer_services</code><a class="headerlink" href="#canonical-chain-runners-ovos_plugin_managertransformer_services" title="Permanent link">&para;</a></h4>
 <p><code>ovos_plugin_manager.transformer_services</code> is the single shared implementation of loading,
 ordering, and chaining transformer plugins. <code>ovos-core</code>, <code>ovos-audio</code>,
-<code>ovos-dinkum-listener</code>, HiveMind, and the OVOS TTS/STT servers all build their transformer
+<code>ovos-dinkum-listener</code>, <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a>,
+and the OVOS TTS/STT servers all build their transformer
 chains from this module rather than keeping their own copies. It exposes one runner class
 for each of the six chain types. The runner for typed slots, <code>TypedSlotsTransformersService</code>,
 is in <code>ovos-core</code> (<code>ovos_core/transformers.py</code>):</p>
@@ -1906,13 +1931,34 @@ is in <code>ovos-core</code> (<code>ovos_core/transformers.py</code>):</p>
 </tr>
 </tbody>
 </table>
-<p>Loading is config-gated and opt-in. A plugin only runs if its name appears in the relevant
-config section and its entry does not set <code>"active": false</code>. Ordering follows
+<p>Loading is config-gated and opt-in. Each transformer type has its own config section:
+<code>audio_transformers</code>, <code>utterance_transformers</code>, <code>metadata_transformers</code>,
+<code>intent_transformers</code>, <code>typed_slots_transformers</code>, <code>dialog_transformers</code> and
+<code>tts_transformers</code>. The OVOS services read these top-level sections of <code>mycroft.conf</code>.
+<code>listener.audio_transformers</code> is the deprecated location of <code>audio_transformers</code>.
+<code>hivemind-core</code> reads the utterance, metadata and dialog sections from its own <code>server.json</code>.</p>
+<p>A plugin runs only if its name is in its section, as a key or in the <code>"order"</code> list, and its
+entry does not set <code>"active": false</code>. Ordering follows
 <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1</a> §4:
-plugins run in ascending <code>priority</code> order by default, but an explicit <code>"order"</code> list of
-plugin names in the config section overrides priority-based ordering. Loaded plugins absent
-from that list are not run. A plugin can cancel the rest of the chain by returning both
-<code>"canceled": true</code> and a <code>"cancel_reason"</code> in its context (§8.1).</p>
+plugins run in ascending <code>priority</code> order by default. An explicit <code>"order"</code> list of plugin
+names in the section overrides that order. Loaded plugins absent from that list are not run.</p>
+<p>An audio, utterance, metadata, dialog or TTS transformer can cancel the rest of its chain. It
+returns both <code>"canceled": true</code> and a <code>"cancel_reason"</code> in its context (§8.1). An intent
+transformer cannot cancel, because <code>IntentTransformersService</code> passes only the
+<code>IntentHandlerMatch</code> and reads no context.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable <code>ovos-core</code>, <code>ovos-audio</code> and <code>ovos-dinkum-listener</code> load and order their chains
+with their own code. Those chains run in <strong>descending</strong> <code>priority</code> order, so the highest
+number runs first. They read no <code>"order"</code> list, and a <code>"canceled"</code> flag does not stop a
+chain. The stable <code>ovos-core</code> drops the utterance when the utterance or metadata chain sets
+that flag. The stable <code>hivemind-core</code>, <code>ovos-stt-http-server</code> and <code>ovos-tts-server</code> run no
+transformer chain.</p>
+<p>The stable listener loads only the audio transformers that have a block in
+<code>listener.audio_transformers</code>. Those plugins read their settings from the top-level
+<code>audio_transformers</code> section, so put the block in both sections.
+<code>ovos-dinkum-listener</code> 0.10.1a1 and later read only the top-level <code>audio_transformers</code>.</p>
+</div>
 <h3 id="language-processing-plugins">Language Processing Plugins<a class="headerlink" href="#language-processing-plugins" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1924,12 +1970,12 @@ from that list are not run. A plugin can cancel the rest of the chain by returni
 </thead>
 <tbody>
 <tr>
-<td>Language Translator</td>
+<td><a href="../translation-plugins/">Language Translator</a></td>
 <td><code>opm.lang.translate</code></td>
 <td><code>LanguageTranslator</code></td>
 </tr>
 <tr>
-<td>Language Detector</td>
+<td><a href="../translation-plugins/">Language Detector</a></td>
 <td><code>opm.lang.detect</code></td>
 <td><code>LanguageDetector</code></td>
 </tr>
@@ -1956,7 +2002,8 @@ from that list are not run. A plugin can cancel the rest of the chain by returni
 </tbody>
 </table>
 <h3 id="intent-pipeline-plugins">Intent Pipeline Plugins<a class="headerlink" href="#intent-pipeline-plugins" title="Permanent link">&para;</a></h3>
-<p>A pipeline plugin is a matcher exposing <code>match(utterances, lang, session) → Match | None</code>. The orchestrator runs the configured set in order, <strong>first-match-wins</strong>, with no cross-plugin scoring (<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1</a>).</p>
+<p>A <a href="../pipeline-plugin-authoring/">pipeline plugin</a> is a matcher with one method, <code>match(utterances, lang, message) → IntentHandlerMatch | None</code> (<code>ovos_plugin_manager.templates.pipeline.PipelinePlugin</code>). <code>ConfidenceMatcherPipeline</code> splits that method into <code>match_high</code>, <code>match_medium</code> and <code>match_low</code>.</p>
+<p><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1</a> names the third argument <code>session</code>, but the shipped base classes pass the full utterance <code>Message</code>. Read the session from <code>message.context["session"]</code>. The <a href="../pipelines-overview/">orchestrator</a> runs the configured set in order, <strong>first-match-wins</strong>, with no cross-plugin scoring.</p>
 <table>
 <thead>
 <tr>
@@ -1979,32 +2026,39 @@ from that list are not run. A plugin can cancel the rest of the chain by returni
 <tr>
 <th>Plugin type</th>
 <th>Entry point group</th>
+<th>Template base class</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><a href="../ocp-pipeline/">OCP</a> Stream Extractor</td>
 <td><code>opm.ocp.extractor</code></td>
+<td><code>OCPStreamExtractor</code></td>
 </tr>
 <tr>
-<td>Audio Player</td>
+<td><a href="../media-plugins/">Audio Player</a></td>
 <td><code>opm.media.audio</code></td>
+<td><code>AudioPlayerBackend</code></td>
 </tr>
 <tr>
 <td>Video Player</td>
 <td><code>opm.media.video</code></td>
+<td><code>VideoPlayerBackend</code></td>
 </tr>
 <tr>
 <td>Web Player</td>
 <td><code>opm.media.web</code></td>
+<td><code>WebPlayerBackend</code></td>
 </tr>
 <tr>
 <td>Media Provider</td>
 <td><code>opm.media.provider</code></td>
+<td><code>MediaProvider</code></td>
 </tr>
 <tr>
 <td>Legacy audio backend</td>
 <td><code>mycroft.plugin.audioservice</code> — deprecated but still discovered at runtime; it has no <code>opm.*</code> rename (<code>opm.media.audio</code> is a distinct type, not its replacement). Used by the classic <a href="../ocp-audio-plugin/">audio backends</a></td>
+<td><code>AudioBackend</code></td>
 </tr>
 </tbody>
 </table>
@@ -2015,7 +2069,7 @@ from that list are not run. A plugin can cancel the rest of the chain by returni
 table. The other types need <code>pip install -U --pre ovos-plugin-manager</code>.</p>
 </div>
 <p>Every base class below is in <code>ovos_plugin_manager.templates.agents</code>, except <code>ToolBox</code>, which
-the table marks.</p>
+the table marks. See <a href="../agent-plugins/">Agent Plugins</a>.</p>
 <table>
 <thead>
 <tr>
@@ -2177,8 +2231,8 @@ the table marks.</p>
 </tbody>
 </table>
 <h3 id="deprecated-types">Deprecated Types<a class="headerlink" href="#deprecated-types" title="Permanent link">&para;</a></h3>
-<p>These are still recognized (mapped to canonical names internally) but should not be used
-in new plugins. This section covers <strong>entry-point-level</strong> deprecations, where an old entry
+<p>These are still recognized (mapped to canonical names internally), but do not use them in a
+plugin that you write. This section covers <strong>entry-point-level</strong> deprecations, where an old entry
 point group was renamed to a canonical one. For <strong>repo-level</strong> deprecations, where an entire
 plugin/repository was retired in favor of a different package, see
 <a href="../deprecated-repos/">Deprecated &amp; Archived Repositories</a>.</p>
@@ -2284,13 +2338,23 @@ plugin/repository was retired in favor of a different package, see
 </tr>
 </tbody>
 </table>
-<p>This table mirrors <code>ovos_plugin_manager.utils.DEPRECATED_ENTRYPOINTS</code>. This is the source of truth OPM
-uses at runtime to silently rewrite a plugin's old entry-point group to its canonical one, so
-plugins published under any of the names above load correctly.</p>
+<p>This table mirrors
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/ovos_plugin_manager/utils/__init__.py"><code>ovos_plugin_manager.utils.DEPRECATED_ENTRYPOINTS</code></a>,
+the source of truth that OPM uses at runtime. Discovery also searches the old group of each
+canonical group, and logs a warning for each plugin that it finds there. So plugins published
+under the names above load correctly.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable <code>ovos-plugin-manager</code> does not search the old group <code>ovos.plugin.VAD</code>. It does
+not find a VAD plugin that registers only that group. Register the plugin under <code>opm.VAD</code>.</p>
+</div>
 <p>The <code>opm.agents.*</code> types above supersede the legacy <strong>solver</strong> groups
 (<code>opm.solver.question</code>, <code>opm.solver.chat</code>, <code>opm.solver.summarization</code>,
 <code>opm.solver.entailment</code>, <code>opm.solver.multiple_choice</code>, <code>opm.solver.reading_comprehension</code>)
-and <code>opm.coreference</code>. OPM marks these legacy groups for removal in its next major release. Do not use them in a plugin you write.</p>
+and <code>opm.coreference</code>. OPM marks these legacy groups for removal in its next major release. Do
+not use them in a plugin you write, with one exception: the
+<a href="../cq-pipeline/">Common Query pipeline</a> loads its reranker only from
+<code>opm.solver.multiple_choice</code>.</p>
 <hr />
 <h2 id="configuration-utilities">Configuration Utilities<a class="headerlink" href="#configuration-utilities" title="Permanent link">&para;</a></h2>
 <p><code>ovos_plugin_manager.utils.config</code> provides helpers for resolving plugin configuration
@@ -2308,10 +2372,11 @@ from <code>mycroft.conf</code>.</p>
 <p>Module-specific block: <code>config[section][module]</code></p>
 </li>
 <li>
-<p>Section-level defaults: <code>config[section]</code> (scalar keys only)</p>
+<p>Section-level defaults: <code>config[section]</code> (only keys whose value is not a dictionary)</p>
 </li>
 <li>
-<p>Top-level <code>lang</code>: <code>config['lang']</code></p>
+<p>Top-level <code>lang</code>: <code>config['lang']</code>. The function does not add it for the sections
+   <code>hotwords</code>, <code>VAD</code>, <code>listener</code> and <code>gui</code>, or when you give no section.</p>
 </li>
 </ol>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.utils.config</span> <span class="kn">import</span> <span class="n">get_plugin_config</span>
@@ -2327,13 +2392,16 @@ from <code>mycroft.conf</code>.</p>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">normalize_language_keys</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="nb">dict</span><span class="p">,</span> <span class="nb">list</span><span class="p">]</span>
 </span></code></pre></div>
-<p>Load language/variant configuration for a single plugin by calling its <code>.config</code> entry point.
-Returns <code>{lang: [list_of_config_dicts]}</code>.</p>
+<p>Load the language and variant configuration that one plugin ships in its <code>.config</code> entry point.
+Pass the config type, for example <code>PluginConfigTypes.TTS</code> (from <code>ovos_plugin_manager.utils</code>).
+With the default <code>plug_type=None</code>, the function searches no <code>.config</code> group. It returns
+<code>{lang: [list_of_config_dicts]}</code>, or <code>None</code> when it finds no config (<code>{}</code> with
+<code>normalize_language_keys=True</code>).</p>
 <h3 id="load_configs_for_plugin_type"><code>load_configs_for_plugin_type</code><a class="headerlink" href="#load_configs_for_plugin_type" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">def</span> <span class="nf">load_configs_for_plugin_type</span><span class="p">(</span><span class="n">plug_type</span><span class="p">:</span> <span class="n">PluginTypes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
 </span></code></pre></div>
 <p>Load configs for <strong>all</strong> installed plugins of the given type.
-Returns <code>{plugin_name: {lang: [configs]}}</code>.</p>
+Returns <code>{plugin_name: {lang: [configs]}}</code>. A plugin that ships no config has the value <code>None</code>.</p>
 <h3 id="get_plugin_language_configs"><code>get_plugin_language_configs</code><a class="headerlink" href="#get_plugin_language_configs" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">def</span> <span class="nf">get_plugin_language_configs</span><span class="p">(</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="n">plug_type</span><span class="p">:</span> <span class="n">PluginTypes</span><span class="p">,</span>
@@ -2343,11 +2411,18 @@ Returns <code>{plugin_name: {lang: [configs]}}</code>.</p>
 </span></code></pre></div>
 <p>Return configs for all plugins of <code>plug_type</code> that support <code>lang</code>.
 Returns <code>{plugin_name: [list_of_valid_config_dicts]}</code>.</p>
-<p>When <code>include_dialects=True</code>, configs for closely related dialects (linguistic distance
-of 10 or less, via <code>ovos_spec_tools.lang_matches</code>) are also included. A dialect match has its
-<code>priority</code> raised by 15 (<code>get_valid_plugin_configs</code> in <code>ovos_plugin_manager.utils.config</code>).
-Since lower priority numbers are selected first, this makes dialect matches lower
-precedence than an exact language/locale match.</p>
+<p>When <code>include_dialects=True</code>, the result also contains the configs of each language tag that
+<code>ovos_spec_tools.lang_matches</code> accepts (linguistic distance of 10 or less). The function does
+not change the <code>priority</code> of a dialect match and does not sort the lists. So a dialect config
+can come before an exact one. Sort the result with <code>sort_plugin_configs</code>, as
+<code>get_stt_lang_configs</code> does. That function orders by <code>priority</code> only.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable <code>ovos-plugin-manager</code> has a different <code>get_plugin_language_configs</code>. It does not
+return a map of plugin names: it returns the language map of the last plugin that it reads.
+It raises <code>AttributeError</code> when a plugin ships no config. <code>load_plugin_configs</code> with
+<code>normalize_language_keys=True</code> raises the same error for such a plugin.</p>
+</div>
 <h3 id="get_plugin_supported_languages"><code>get_plugin_supported_languages</code><a class="headerlink" href="#get_plugin_supported_languages" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">def</span> <span class="nf">get_plugin_supported_languages</span><span class="p">(</span><span class="n">plug_type</span><span class="p">:</span> <span class="n">PluginTypes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span>
 </span></code></pre></div>

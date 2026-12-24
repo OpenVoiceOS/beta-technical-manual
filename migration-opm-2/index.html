@@ -1719,8 +1719,8 @@
 
 <h1 id="migrating-wake-word-plugins-to-the-split-hotwordengine-contract">Migrating Wake-word Plugins to the Split HotWordEngine Contract<a class="headerlink" href="#migrating-wake-word-plugins-to-the-split-hotwordengine-contract" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
-covers: the split HotWordEngine update and found_wake_word contract
-source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/hotwords.py
+covers: the HotWordEngine change in ovos-plugin-manager 1.0.0 and how each listener calls a wake-word plugin
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/hotwords.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/wakewords.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/hotwords.py, OpenVoiceOS/ovos-simple-listener:ovos_simple_listener/__init__.py, OpenVoiceOS/mycroft-classic-listener:mycroft_classic_listener/listener.py, OpenVoiceOS/mycroft-classic-listener:mycroft_classic_listener/mic.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/migration-opm-2.md
 see: wake-word-plugin-development.md
@@ -1728,41 +1728,117 @@ see: wake-word-plugin-development.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Wake-word plugin maintainers are affected. <code>ovos-plugin-manager</code> split the old
-single-call <code>found_wake_word(audio_data)</code> contract into a separate
-<code>update(chunk)</code> feed step and a zero-argument poll. Fix it by
-implementing both methods on the new contract.</p>
+<p>Wake-word plugin maintainers are affected.
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a>
+<code>1.0.0</code> removed the audio argument of <code>found_wake_word()</code>. A plugin gets
+audio through <code>update(chunk)</code>. Implement both methods.</p>
 </div>
 <h3 id="wake-word-plugin-found_wake_word-signature-change">Wake-word plugin <code>found_wake_word()</code> signature change<a class="headerlink" href="#wake-word-plugin-found_wake_word-signature-change" title="Permanent link">&para;</a></h3>
-<p>The split pulled apart what had been a single call into two steps: audio is
-fed to the plugin separately now, and detection is polled with no
-arguments at all. A wake-word plugin written for the one-argument form
-still loads and still gets called after the caller-side change lands in a
-listener service, but the call itself throws, since <code>found_wake_word()</code>
-now runs with zero arguments where it used to expect the audio chunk.</p>
-<p>The <code>HotWordEngine</code> contract changed in <code>ovos-plugin-manager</code> <code>1.0.0</code>
-(<code>ce1c97b</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/314" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #314">#314</a>): audio is fed separately, then detection is polled with
-no arguments. Plugins only started breaking when the listener services
-adopted the caller side, in their own commits after that release.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># old (pre-split, opm &lt; 1.0.0)</span>
+<p>Before <code>1.0.0</code>, <code>HotWordEngine</code> had <code>update(chunk)</code> and
+<code>found_wake_word(frame_data)</code>, and it marked <code>frame_data</code> as deprecated. From
+<code>ovos-plugin-manager</code> <code>1.0.0</code> (commit <code>ce1c97b</code>), <code>found_wake_word()</code> takes no
+argument. The base <code>update()</code> raises <code>NotImplementedError</code> instead of doing
+nothing. Each plugin must implement both methods.</p>
+<p>The base constructor changed in the same release. It takes only
+<code>(key_phrase, config=None)</code>, and <code>key_phrase</code> has no default:</p>
+<ul>
+<li>Do not pass <code>lang</code> to <code>super().__init__()</code>. It raises <code>TypeError</code> and the
+  plugin does not load. OVOS then tries the <code>fallback_ww</code> of that wake word, if
+  one is set.</li>
+<li>The base class does not set <code>self.lang</code>, <code>self.listener_config</code>,
+  <code>self.num_phonemes</code> or <code>self.expected_duration</code>. Read what you need from
+  <code>self.config</code> or from <code>Configuration()</code>.</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># before opm 1.0.0</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">class</span> <span class="nc">MyWakeWordPlugin</span><span class="p">(</span><span class="n">HotWordEngine</span><span class="p">):</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="k">def</span> <span class="nf">found_wake_word</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>        <span class="o">...</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># new (opm 1.0.0+)</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># opm 1.0.0 and later</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="k">class</span> <span class="nc">MyWakeWordPlugin</span><span class="p">(</span><span class="n">HotWordEngine</span><span class="p">):</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="k">def</span> <span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chunk</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="o">...</span>  <span class="c1"># feed audio incrementally</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="k">def</span> <span class="nf">found_wake_word</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        <span class="o">...</span>  <span class="c1"># poll with no arguments</span>
 </span></code></pre></div>
-<p>Both listener services in the org landed the caller-side half of this
-change in their own commits: <code>mycroft-classic-listener</code>
-<code>19d9961</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/12" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #12">#12</a>, 2026-01-09) and <code>ovos-simple-listener</code> <code>34e2219</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/20" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #20">#20</a>,
-2026-01-23, commit message: "opm 2.0.0 introduced breaking change"). If
-your wake-word plugin still implements the one-argument form, it will be
-called with zero arguments and raise a <code>TypeError</code> on any listener service
-updated past these commits.</p>
+<p>An old plugin still loads if its constructor is compatible, but it fails at run
+time. Without its own <code>update()</code>, it raises <code>NotImplementedError</code>. With a
+<code>found_wake_word()</code> that requires the audio argument, a zero-argument call raises
+<code>TypeError</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Listener</th>
+<th>What you see</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ovos-dinkum-listener</code></td>
+<td>The error is logged. The wake word never fires.</td>
+</tr>
+<tr>
+<td><code>ovos-simple-listener</code></td>
+<td>The wake word never fires. The error shows only at <code>DEBUG</code> log level.</td>
+</tr>
+<tr>
+<td><code>mycroft-classic-listener</code></td>
+<td>The exception is logged and the microphone thread stops.</td>
+</tr>
+</tbody>
+</table>
+<p>The listener services call the zero-argument form from these versions. The same
+commits raise the minimum <code>ovos-plugin-manager</code> version to <code>1.0.2</code> for
+<code>ovos-dinkum-listener</code> and to <code>2.1.1</code> for the other two:</p>
+<table>
+<thead>
+<tr>
+<th>Listener</th>
+<th>Commit</th>
+<th>First stable release on PyPI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a></td>
+<td><code>b2322ee</code></td>
+<td><code>0.4.1</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/ovos-simple-listener"><code>ovos-simple-listener</code></a></td>
+<td><code>34e2219</code></td>
+<td><code>0.1.0</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/mycroft-classic-listener"><code>mycroft-classic-listener</code></a> (main wake word only)</td>
+<td><code>19d9961</code></td>
+<td>none, see below</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>On PyPI, only prereleases of <code>mycroft-classic-listener</code> (<code>0.1.1a4</code> and later)
+call the zero-argument form. The latest stable release there, <code>0.1.0</code>, requires
+<code>ovos-plugin-manager&lt;1.0.0</code> and passes the audio to <code>found_wake_word()</code>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Stand-up word in mycroft-classic-listener</p>
+<p><code>mycroft-classic-listener</code> calls the engine for <code>listener.stand_up_word</code> (the
+word that ends sleep mode) with one argument, the recorded audio. It does not
+call <code>update()</code> on that engine. A plugin with only the zero-argument form
+raises <code>TypeError</code> there, and the thread that handles recorded audio stops. An
+optional argument prevents this <code>TypeError</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">def</span> <span class="nf">found_wake_word</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frame_data</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="k">if</span> <span class="n">frame_data</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">frame_data</span><span class="p">)</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="o">...</span>
+</span></code></pre></div>
+<p>The optional argument does not make the stand-up word usable on this listener.
+After a detection, the listener leaves sleep mode and then reads an attribute
+that does not exist (<code>self.metrics</code>). The <code>AttributeError</code> stops the same
+thread, and recorded audio is not handled until the listener restarts.</p>
+</div>
 <p>Lifecycle:</p>
 <table>
 <thead>
@@ -1777,14 +1853,14 @@ updated past these commits.</p>
 <tr>
 <td><code>found_wake_word(audio_data)</code> one-arg form</td>
 <td>before opm <code>1.0.0</code></td>
-<td>unverified</td>
-<td>opm <code>1.0.0</code> (<code>ce1c97b</code>) · caller-side landed in <code>19d9961</code> / <code>34e2219</code></td>
+<td>before opm <code>1.0.0</code> (the base class marks the argument as deprecated)</td>
+<td>opm <code>1.0.0</code> (<code>ce1c97b</code>) · caller side in <code>b2322ee</code> / <code>34e2219</code> / <code>19d9961</code></td>
 </tr>
 </tbody>
 </table>
 <hr />
 <p><strong>Read next:</strong> <a href="../updating-from-older-ovos/">Updating From Older OVOS</a>
-<strong>Related:</strong> <a href="../updating-plugins/">For Plugin Maintainers</a> · <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a></p>
+<strong>Related:</strong> <a href="../wake-word-plugin-development/">Writing a Wake-word Plugin</a> · <a href="../wake-word-plugins/">Wake-word Plugins</a> · <a href="../speech-service/">Listener Service</a> · <a href="../updating-plugins/">For Plugin Maintainers</a> · <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a></p>
 
 
 

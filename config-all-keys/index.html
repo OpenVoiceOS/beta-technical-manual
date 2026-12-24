@@ -2105,31 +2105,40 @@
 
 
 <h1 id="all-configuration-keys">All Configuration Keys<a class="headerlink" href="#all-configuration-keys" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: every key and default of the shipped mycroft.conf
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/fallback_service.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py
+generated: partly. tools/gen_reference.py writes the key tables from mycroft.conf, with descriptions from tools/config_descriptions.yaml
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: config-reference.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>This is the full, auto-generated table of every key in the shipped <code>mycroft.conf</code>, with defaults and descriptions where available. Use this page to look up one specific key. For a curated, task-oriented walkthrough of the main settings, see <a href="../config-reference/">Configuration Reference</a>.</p>
 </div>
 <hr />
 <div class="admonition warning">
-<p class="admonition-title">Known wrong upstream description</p>
-<p>The descriptions below reproduce the shipped <code>mycroft.conf</code> comments, and one of those
-comments is wrong: <code>listener.fake_barge_in</code> <strong>lowers</strong> playback volume to
-<code>listener.barge_in_volume</code> (default <code>30</code>, not listed below because the shipped config
-omits it) and restores it afterwards. It never mutes. See
-<a href="../config-reference/">Configuration Reference</a> for the corrected wording.</p>
+<p class="admonition-title">Alpha channel only</p>
+<p>The table lists the <code>mycroft.conf</code> of the <code>ovos-config</code> prerelease
+(<code>pip install -U --pre ovos-config</code>). The stable <code>ovos-config</code> 2.1.1 ships a different file.
+For example, it sets <code>gui_websocket.host</code> to <code>"0.0.0.0"</code>, and it names the pipeline sections
+<code>intents.adapt</code>, <code>intents.padatious</code>, <code>intents.common_query</code> and <code>intents.OCP</code>. It does not
+have <code>typed_slots_transformers</code>, <code>listener.ww_verifiers</code>, <code>listener.vad_pre_wake_enabled</code>,
+<code>tts.ocp_cork</code> or <code>tts.ocp_duck</code>.</p>
 </div>
 <h2 id="all-keys-generated">All Keys (Generated)<a class="headerlink" href="#all-keys-generated" title="Permanent link">&para;</a></h2>
 <!-- ste-lint: exempt. Every table below is emitted by tools/gen_reference.py from the
-     shipped mycroft.conf. The Description cells reproduce upstream config comments
-     verbatim, so their punctuation is not ours to rewrite. -->
+     shipped mycroft.conf. The Description cells come from
+     tools/config_descriptions.yaml, or from the upstream config comment when that file has
+     no entry for the key. Edit that file, not the table. -->
 
 <div class="admonition note">
 <p class="admonition-title">Blank Description cells</p>
-<p>A blank cell in the table below means the generator could not pull a description for that
-key from the upstream source, usually because the shipped default config has no accompanying
-comment there. It does not mean the key is unsupported. Most of these are self-explanatory
-from the key path and default value (for example, <code>sounds.error</code>, <code>location.city.name</code>). For anything
-non-obvious, check the linked source or grep the relevant repo for where the key is read.</p>
+<p>A blank Description cell does not mean that the key is unsupported. It also does not mean
+that the key has no documentation. For such a key, read the comments in
+<a href="https://github.com/OpenVoiceOS/ovos-config/blob/dev/ovos_config/mycroft.conf"><code>mycroft.conf</code></a>,
+or search the source of the component that reads the key.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Telemetry keys are intentionally absent</p>
@@ -2138,6 +2147,59 @@ installer-time prompts, not <code>mycroft.conf</code> keys. See
 <a href="../ovos-installer-scenarios/#anonymous-telemetry">ovos-installer's telemetry section</a> for what
 each one does and where it's actually stored.</p>
 </div>
+<div class="admonition danger">
+<p class="admonition-title">The intent upload is not anonymized</p>
+<p>You opt in when you add a URL to <code>open_data.intent_urls</code>.
+<a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> then sends data to each URL for each
+matched utterance. The data holds the utterance text, the intent name, the language, the
+match data, the session pipeline and the ovos-core version. ovos-core does not anonymize
+the text. See <a href="../privacy-security/">Privacy &amp; Security</a>.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">When the sounds play</p>
+<ul>
+<li><code>sounds.end_listening</code> plays only when <code>recognizer_loop:record_stop</code> or <code>mycroft.stop</code>
+  stops a free recording session (listener state <code>recording</code>). A normal voice command ends
+  without this sound.</li>
+<li><code>sounds.error</code> plays when no pipeline matches the utterance. It also plays when a
+  fallback skill handler raises an error.</li>
+<li>The skill installer does not read <code>sounds.acknowledge</code> or <code>sounds.error</code>. It reads
+  <code>skills.installer.sounds.pip_success</code> and <code>skills.installer.sounds.pip_error</code>.</li>
+</ul>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Four facts above need prereleases. In the stable <code>ovos-dinkum-listener</code> 0.5.0, only
+<code>recognizer_loop:record_stop</code> plays <code>sounds.end_listening</code>. <code>mycroft.stop</code> does not. That
+release also does not check the listener state, so the sound plays when no recording session
+runs. In the stable <code>ovos-core</code> 2.1.1, a fallback skill handler that raises an error plays no
+sound, and the intent upload does not hold the session pipeline or the ovos-core version.</p>
+</div>
+<p><code>listener.barge_in_volume</code> (default <code>30</code>) sets the volume that <code>listener.fake_barge_in</code> lowers
+to. The table does not list this key, because the shipped config omits it.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-gui</code> 1.6 starts no GUI websocket. It does not read <code>gui.idle_display_skill</code>,
+<code>gui.extension</code>, <code>gui.generic.homescreen_supported</code> or the <code>gui_websocket</code> keys. The stable
+<code>ovos-gui</code> 1.3.x release and the 1.5.x alphas read all of these keys except
+<code>gui_websocket.ssl</code>.</p>
+</div>
+<p>Pages for the table sections:
+<a href="../transformer-plugins/">Transformer Plugins</a> ·
+<a href="../pipelines-overview/">Pipelines</a> ·
+<a href="../fallbacks/">Fallbacks</a> ·
+<a href="../converse-pipeline/">Converse</a> ·
+<a href="../speech-service/">Speech Service</a> ·
+<a href="../wake-word-plugins/">Wake Word Plugins</a> ·
+<a href="../stt-plugins/">STT Plugins</a> ·
+<a href="../tts-plugins/">TTS Plugins</a> ·
+<a href="../audio-service/">Audio Service</a> ·
+<a href="../gui-service/">GUI Service</a> ·
+<a href="../session/">Session</a>.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener">ovos-dinkum-listener</a> and
+<a href="https://github.com/OpenVoiceOS/ovos-audio">ovos-audio</a> read many of these keys.
+The installer is <a href="https://github.com/OpenVoiceOS/ovos-installer">ovos-installer</a>.</p>
 <!-- BEGIN GENERATED: mycroft-conf-keys -->
 <!-- This section is auto-generated by tools/gen_reference.py from the upstream source of truth. Do not hand-edit. Re-run the script instead. -->
 <h3 id="top-level">(top level)<a class="headerlink" href="#top-level" title="Permanent link">&para;</a></h3>
@@ -2235,7 +2297,7 @@ each one does and where it's actually stored.</p>
 <tr>
 <td><code>open_data.intent_urls</code></td>
 <td><code>[]</code></td>
-<td>URLs of opt-in open-data collection servers to send anonymized intent matches to. Empty by default. See <a href="../privacy-security/">Privacy &amp; Security</a>.</td>
+<td>URLs of opt-in open-data collection servers. ovos-core sends each matched utterance, as text, with its intent match to each URL. The text is not anonymized. Empty by default. See <a href="../privacy-security/">Privacy &amp; Security</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -2257,17 +2319,17 @@ each one does and where it's actually stored.</p>
 <tr>
 <td><code>sounds.end_listening</code></td>
 <td><code>"snd/end_listening.wav"</code></td>
-<td>Earcon confirming recording stopped and the utterance was captured.</td>
+<td>Earcon played when <code>recognizer_loop:record_stop</code> or <code>mycroft.stop</code> stops a free recording session. A normal voice command ends without it. No OpenVoiceOS package ships the default file.</td>
 </tr>
 <tr>
 <td><code>sounds.acknowledge</code></td>
 <td><code>"snd/acknowledge.mp3"</code></td>
-<td>Earcon a skill plays via <code>self.acknowledge()</code> to confirm a request that produces no spoken reply. Also the default for the skill installer's <code>pip_success</code>.</td>
+<td>Earcon a skill plays via <code>self.acknowledge()</code> to confirm a request that produces no spoken reply.</td>
 </tr>
 <tr>
 <td><code>sounds.error</code></td>
 <td><code>"snd/error.mp3"</code></td>
-<td>Earcon played when no skill or pipeline could handle the utterance (complete intent failure). Also the default for the skill installer's <code>pip_error</code>.</td>
+<td>Earcon played when no pipeline matches the utterance, or when a fallback skill handler raises an error.</td>
 </tr>
 </tbody>
 </table>
@@ -2854,7 +2916,7 @@ each one does and where it's actually stored.</p>
 <tr>
 <td><code>listener.remove_silence</code></td>
 <td><code>true</code></td>
-<td>Strip leading/trailing silence before sending audio to STT.</td>
+<td>Strip leading and trailing silence before the audio goes to STT. This applies only to non-streaming STT plugins.</td>
 </tr>
 <tr>
 <td><code>listener.ww_verifiers.ovos-ww-verifier-silero.threshold</code></td>

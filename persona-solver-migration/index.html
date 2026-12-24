@@ -1369,7 +1369,7 @@ stable release of a package, and that release can lack this content.</p>
 <ol>
 <li>
 <p>Install the packages:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-persona<span class="w"> </span>ovos-openai-plugin
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-persona<span class="w"> </span>ovos-openai-plugin
 </span></code></pre></div>
 </li>
 <li>
@@ -1445,7 +1445,7 @@ stable release of a package, and that release can lack this content.</p>
 </tbody>
 </table>
 <p>Install the package for each name that the persona lists. This command installs all five:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-openai-plugin<span class="w"> </span>ovos-wikipedia-plugin<span class="w"> </span>ovos-ddg-plugin<span class="w"> </span>ovos-wolfram-alpha-plugin<span class="w"> </span>ovos-wordnet-plugin
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-openai-plugin<span class="w"> </span>ovos-wikipedia-plugin<span class="w"> </span>ovos-ddg-plugin<span class="w"> </span>ovos-wolfram-alpha-plugin<span class="w"> </span>ovos-wordnet-plugin
 </span></code></pre></div>
 <p>A persona with one unknown or uninstalled name does not load. The log says:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Failed to load &#39;&lt;persona&gt;&#39;: &#39;&lt;name&gt;&#39; not installed

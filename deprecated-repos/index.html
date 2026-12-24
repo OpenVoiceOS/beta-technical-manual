@@ -1391,9 +1391,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#skills-renamed-or-folded-into-pipelinesservices-22" class="md-nav__link">
+  <a href="#skills-renamed-or-folded-into-pipelinesservices-23" class="md-nav__link">
     <span class="md-ellipsis">
-      Skills (renamed, or folded into pipelines/services) (22)
+      Skills (renamed, or folded into pipelines/services) (23)
     </span>
   </a>
   
@@ -1427,18 +1427,18 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#phal-gui-plugins-16" class="md-nav__link">
+  <a href="#phal-gui-plugins-17" class="md-nav__link">
     <span class="md-ellipsis">
-      PHAL &amp; GUI plugins (16)
+      PHAL &amp; GUI plugins (17)
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#core-libraries-tooling-18" class="md-nav__link">
+  <a href="#core-libraries-tooling-16" class="md-nav__link">
     <span class="md-ellipsis">
-      Core, libraries &amp; tooling (18)
+      Core, libraries &amp; tooling (16)
     </span>
   </a>
   
@@ -1454,9 +1454,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#test-template-internal-repos-17" class="md-nav__link">
+  <a href="#test-template-internal-repos-14" class="md-nav__link">
     <span class="md-ellipsis">
-      Test, template &amp; internal repos (17)
+      Test, template &amp; internal repos (14)
     </span>
   </a>
   
@@ -1543,9 +1543,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#skills-renamed-or-folded-into-pipelinesservices-22" class="md-nav__link">
+  <a href="#skills-renamed-or-folded-into-pipelinesservices-23" class="md-nav__link">
     <span class="md-ellipsis">
-      Skills (renamed, or folded into pipelines/services) (22)
+      Skills (renamed, or folded into pipelines/services) (23)
     </span>
   </a>
   
@@ -1579,18 +1579,18 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#phal-gui-plugins-16" class="md-nav__link">
+  <a href="#phal-gui-plugins-17" class="md-nav__link">
     <span class="md-ellipsis">
-      PHAL &amp; GUI plugins (16)
+      PHAL &amp; GUI plugins (17)
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#core-libraries-tooling-18" class="md-nav__link">
+  <a href="#core-libraries-tooling-16" class="md-nav__link">
     <span class="md-ellipsis">
-      Core, libraries &amp; tooling (18)
+      Core, libraries &amp; tooling (16)
     </span>
   </a>
   
@@ -1606,9 +1606,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#test-template-internal-repos-17" class="md-nav__link">
+  <a href="#test-template-internal-repos-14" class="md-nav__link">
     <span class="md-ellipsis">
-      Test, template &amp; internal repos (17)
+      Test, template &amp; internal repos (14)
     </span>
   </a>
   
@@ -1633,6 +1633,14 @@
 
 
 <h1 id="deprecated-archived-repositories">Deprecated &amp; Archived Repositories<a class="headerlink" href="#deprecated-archived-repositories" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: retired OpenVoiceOS repositories and what replaces each one
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-stt-plugin-whisper:ovos_stt_plugin_whisper/__init__.py, OpenVoiceOS/mycroft-sj201-dkms:docs/rev6-board.md, TigreGotico/phoonnx:phoonnx/voice_index/piper.json
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ecosystem-index.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A reference list of retired OVOS code projects, together with what replaced each one. If you run into a retired package name or an out-of-date guide online, look it up here, see that it is retired, and find the replacement. You do not need to read it top to bottom: treat it as a lookup table. See the <a href="../glossary/">Glossary</a> for terms.</p>
@@ -1641,14 +1649,25 @@
 <a href="../first-skill/">Your First Skill</a> or the <a href="../skill-dev-faq/">Developer FAQ</a>. The list below covers only
 retired public repositories, not how to write skills.</p>
 <div class="admonition warning">
-<p class="admonition-title">These repositories are archived</p>
-<p>The repositories below are <strong>archived</strong> in the <a href="https://github.com/OpenVoiceOS">OpenVoiceOS GitHub organization</a>. They are read-only and not maintained. Use the list to recognize them and find the replacement. Do <strong>not</strong> start new work against them.</p>
+<p class="admonition-title">These repositories are retired</p>
+<p>With four exceptions, the repositories below are <strong>archived</strong> in the <a href="https://github.com/OpenVoiceOS">OpenVoiceOS GitHub organization</a>. Archived repositories are read-only and not maintained. The exceptions are <code>ovos-skill-news</code>, <code>ovos-skill-pyradios</code>, <code>ovos-skill-somafm</code> and <code>ovos-skill-youtube-music</code>: they are deprecated but not archived. Use the list to recognize these repositories and find the replacement. Do <strong>not</strong> start new work against them.</p>
 </div>
 <p>The list covers <strong>repo-level</strong> deprecations (an entire repository retired). For
 <strong>entry-point-level</strong> deprecations, an old OPM entry point group renamed to a
 canonical one while the plugin itself keeps working, see
 <a href="../plugin-types-reference/#deprecated-types">Plugin Types Reference: Deprecated Types</a>.</p>
+<p>For the replacement topics, see <a href="../media-plugins/">Media Plugins</a>, <a href="../ocp-pipeline/">OCP Pipeline</a>, <a href="../stt-plugins/">STT Plugins</a>, <a href="../tts-plugins/">TTS Plugins</a>, <a href="../wake-word-plugins/">Wake Word Plugins</a>, <a href="../vad-plugins/">VAD Plugins</a>, <a href="../phal/">PHAL</a>, <a href="../gui-status/">Screens on OVOS</a>, <a href="../stop-pipeline/">Stop Pipeline</a> and <a href="../personas/">Personas</a>.</p>
 <p>To list every archived repository, run <code>gh repo list OpenVoiceOS --archived --limit 1000</code>. The repositories are grouped by area below. Each row gives the reason and the current replacement where one exists.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Some replacements in the tables are on the prerelease channel only. Install them with <code>pip install -U --pre &lt;name&gt;</code>.</p>
+<ul>
+<li>The <code>ovos-media-provider-*</code> plugins have no stable release. The stable release of <code>ovos-ocp-pipeline-plugin</code> does not read <code>media_providers</code>, so install it with <code>--pre</code> too.</li>
+<li><code>ovos-media-plugin-mpv</code>, <code>ovos-media-plugin-vlc</code>, <code>ovos-gguf-plugin</code>, <code>numtag</code>, <code>wakeforge</code> and <code>ovos-phal-plugin-sj201-leds</code> (the PHAL LED plugin of <code>mycroft-sj201-dkms</code>) have no stable release.</li>
+<li>The stable release of <code>phoonnx</code> does not have the Matxa voices or the Larynx voices.</li>
+<li><code>ovos-yes-no-plugin</code> needs <code>ovos-plugin-manager&gt;=2.4.0a1</code>, which is on the prerelease channel only.</li>
+</ul>
+</div>
 <h2 id="backend-services-removed-architecture-5">Backend services (removed architecture) (5)<a class="headerlink" href="#backend-services-removed-architecture-5" title="Permanent link">&para;</a></h2>
 <p><em>OVOS uses no central backend. These are removed, not replaced.</em></p>
 <table>
@@ -1687,8 +1706,8 @@ canonical one while the plugin itself keeps working, see
 </tr>
 </tbody>
 </table>
-<h2 id="skills-renamed-or-folded-into-pipelinesservices-22">Skills (renamed, or folded into pipelines/services) (22)<a class="headerlink" href="#skills-renamed-or-folded-into-pipelinesservices-22" title="Permanent link">&para;</a></h2>
-<p><em>Archived skills. Most Mycroft-era skills were renamed <code>skill-ovos-*</code> → <code>ovos-skill-*</code> or folded into core pipelines. The media skills were replaced by the <code>ovos-media-provider-*</code> plugins.</em></p>
+<h2 id="skills-renamed-or-folded-into-pipelinesservices-23">Skills (renamed, or folded into pipelines/services) (23)<a class="headerlink" href="#skills-renamed-or-folded-into-pipelinesservices-23" title="Permanent link">&para;</a></h2>
+<p><em>Retired skills. Most Mycroft-era skills were renamed <code>skill-ovos-*</code> → <code>ovos-skill-*</code> or folded into core pipelines. The media skills were replaced by the <code>ovos-media-provider-*</code> plugins.</em></p>
 <table>
 <thead>
 <tr>
@@ -1706,12 +1725,17 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-skills">ovos-skills</a></td>
 <td>ovos-core metapackage for skills daemon</td>
-<td>ovos-core (skills run in-process)</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> (skills run in-process)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/skill-homescreen-lite">skill-homescreen-lite</a></td>
 <td>Minimal homescreen for remote client devices</td>
 <td>None. <a href="https://github.com/OpenVoiceOS/ovos-skill-homescreen">ovos-skill-homescreen</a> is archived too</td>
+</tr>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/ovos-skill-homescreen">ovos-skill-homescreen</a></td>
+<td>Home screen (resting screen) skill</td>
+<td>No replacement. The bundled <code>mycroft.conf</code> still names it in <code>gui.idle_display_skill</code>. See <a href="../homescreen/">Home Screen</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/skill-ovos-alarm">skill-ovos-alarm</a></td>
@@ -1721,32 +1745,32 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/skill-ovos-common-play">skill-ovos-common-play</a></td>
 <td>Mycroft AI official Playback Control Skill - providing Intents for other Skills to use common playback functionality (via Common Play)</td>
-<td>OCP pipeline (ovos-ocp-pipeline-plugin)</td>
+<td>OCP pipeline (<a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin">ovos-ocp-pipeline-plugin</a>)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/skill-ovos-common-query">skill-ovos-common-query</a></td>
 <td>Skill Negotiating for the best source for an answer via Common QA</td>
-<td><a href="https://github.com/OpenVoiceOS/ovos-common-query-pipeline-plugin">ovos-common-query-pipeline-plugin</a></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-common-query-pipeline-plugin">ovos-common-query-pipeline-plugin</a>, see <a href="../common-query/">Common Query</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/skill-ovos-mycroftgui">skill-ovos-mycroftgui</a></td>
 <td>Mycroft skill to take control of the Mycroft GUI QT application.</td>
-<td>GUI rework (ovos-gui)</td>
+<td>No released replacement. See <a href="../gui-status/">Screens on OVOS</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/skill-ovos-settings">skill-ovos-settings</a></td>
 <td>Mycroft skill to take control of OpenVoiceOS it's functions and tools.</td>
-<td>GUI rework: <a href="https://github.com/OpenVoiceOS/pyhtmx-gui-client">pyhtmx-gui-client</a></td>
+<td>No released replacement. See <a href="../gui-status/">Screens on OVOS</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/skill-ovos-setup">skill-ovos-setup</a></td>
 <td>OpenVoiceOS Setup Skill - configure your device and optionally connect it to a backend server</td>
-<td>Removed, OVOS is backendless. Onboarding is via ovos-installer</td>
+<td>Removed, OVOS is backendless. Onboarding is via <a href="https://github.com/OpenVoiceOS/ovos-installer">ovos-installer</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/skill-ovos-stop">skill-ovos-stop</a></td>
 <td>stop whatever the assistant is doing</td>
-<td>Stop pipeline (ovos-stop-pipeline-plugin)</td>
+<td>Stop pipeline (<code>ovos-stop-pipeline-plugin</code>, part of <a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a>)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/skill-ovos-timer">skill-ovos-timer</a></td>
@@ -1834,37 +1858,37 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-mms">ovos-stt-plugin-mms</a></td>
 <td>STT plugin for Meta's MMS (Massively Multilingual Speech) models</td>
-<td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-wav2vec2">ovos-stt-plugin-wav2vec2</a></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-wav2vec2">ovos-stt-plugin-wav2vec2</a> (PyPI <code>ovos-stt-plugin-wav2vec</code>)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-nos">ovos-stt-plugin-nos</a></td>
 <td>Galician STT plugin using Proxecto Nós models</td>
-<td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-wav2vec2">ovos-stt-plugin-wav2vec2</a></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-wav2vec2">ovos-stt-plugin-wav2vec2</a> (PyPI <code>ovos-stt-plugin-wav2vec</code>)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-projectAINA-remote">ovos-stt-plugin-projectAINA-remote</a></td>
 <td>STT plugin calling a remote demo server hosted by Project AINA (Catalan speech models)</td>
-<td>Remote demo server is gone, but it served a Catalan <strong>Whisper</strong> model: run that model locally with <a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-fasterwhisper">ovos-stt-plugin-fasterwhisper</a> or <a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-whisper">ovos-stt-plugin-whisper</a></td>
+<td>The remote demo is gone. The plugin called a Citrinet server first and a Whisper server second. For Catalan speech recognition on the device, use <a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-whisper">ovos-stt-plugin-whisper</a> with <code>"model": "projecte-aina/whisper-large-v3-ca-3catparla"</code></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-MyNorthAI">ovos-stt-plugin-MyNorthAI</a></td>
 <td>Whisper STT plugin that wraps ovos-stt-plugin-whisper</td>
-<td>None named in the repository</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-whisper">ovos-stt-plugin-whisper</a> with <code>"model": "my-north-ai/whisper-small-pt"</code> (or <code>-medium-pt</code>, <code>-large-v3-pt</code>)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-whisper-projectAINA">ovos-stt-plugin-whisper-projectAINA</a></td>
 <td>Whisper STT plugin that wraps ovos-stt-plugin-whisper</td>
-<td>None named in the repository</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-whisper">ovos-stt-plugin-whisper</a> with <code>"model": "projecte-aina/whisper-large-v3-ca-3catparla"</code></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-whisper-turbo">ovos-stt-plugin-whisper-turbo</a></td>
 <td>Whisper STT plugin that wraps ovos-stt-plugin-whisper</td>
-<td>None named in the repository</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-whisper">ovos-stt-plugin-whisper</a>. Its default model is <code>openai/whisper-large-v3-turbo</code></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-xabier-zuazo">ovos-stt-plugin-xabier-zuazo</a></td>
 <td>Whisper STT plugin that wraps ovos-stt-plugin-whisper</td>
-<td>None named in the repository</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-whisper">ovos-stt-plugin-whisper</a> with a <code>zuazo/whisper-*</code> model, for example <code>zuazo/whisper-small-eu</code></td>
 </tr>
 </tbody>
 </table>
@@ -1882,7 +1906,7 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-cotovia-remote">ovos-tts-plugin-cotovia-remote</a></td>
 <td>TTS plugin calling a remote demo server for Cotovia TTS (Galician)</td>
-<td>Removed, unofficial demo server is offline. No replacement</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-cotovia">ovos-tts-plugin-cotovia</a>: runs Cotovia on the device, with the <code>iago</code> and <code>sabela</code> voices. The unofficial demo server is offline</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-matxa-multispeaker-cat">ovos-tts-plugin-matxa-multispeaker-cat</a></td>
@@ -1892,7 +1916,7 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-mimic2">ovos-tts-plugin-mimic2</a></td>
 <td>TTS plugin for Mimic2, MycroftAI's proprietary cloud-hosted Tacotron voice</td>
-<td>Removed: proprietary cloud-hosted Tacotron model, never released. The <code>kusal</code> voice in <a href="https://github.com/TigreGotico/phoonnx">phoonnx</a> was trained on the same dataset and can be used instead.</td>
+<td>Removed: proprietary cloud-hosted Tacotron model, never released. For speech synthesis on the device, use <a href="https://github.com/TigreGotico/phoonnx">phoonnx</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-mimic3">ovos-tts-plugin-mimic3</a></td>
@@ -1912,7 +1936,7 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-piper">ovos-tts-plugin-piper</a></td>
 <td>TTS plugin running Piper ONNX voices</td>
-<td><a href="https://github.com/TigreGotico/phoonnx">phoonnx</a>: runs Piper ONNX voices (incl. the <code>kusal</code> voice)</td>
+<td><a href="https://github.com/TigreGotico/phoonnx">phoonnx</a>: runs Piper ONNX voices</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-lux">ovos-tts-plugin-lux</a></td>
@@ -1935,12 +1959,12 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-vad-plugin-precise">ovos-vad-plugin-precise</a></td>
 <td>tflite GRU VAD detector</td>
-<td><a href="https://github.com/OpenVoiceOS/ovos-vad-plugin-silero">ovos-vad-plugin-silero</a></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-vad-plugin-silero">ovos-vad-plugin-silero</a>. The bundled <code>mycroft.conf</code> still names <code>ovos-vad-plugin-precise</code> as the fallback of Silero</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-nyumaya-legacy">ovos-ww-plugin-nyumaya-legacy</a></td>
 <td>wake-word plugin for mycroft-core</td>
-<td>Removed: use <a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-onnx">ovos-ww-plugin-precise-onnx</a> / openWakeWord</td>
+<td><a href="https://github.com/OVOSHatchery/ovos-ww-plugin-nyumaya">ovos-ww-plugin-nyumaya</a> for Nyumaya models, or <a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-onnx">ovos-ww-plugin-precise-onnx</a> / openWakeWord</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-precise">ovos-ww-plugin-precise</a></td>
@@ -1950,7 +1974,7 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-lite">ovos-ww-plugin-precise-lite</a></td>
 <td>TFLite Precise wake-word plugin</td>
-<td><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-onnx">ovos-ww-plugin-precise-onnx</a>. The bundled <code>mycroft.conf</code> does not use precise-lite. Its <code>hey_mycroft</code> chain is <code>ovos-ww-plugin-precise-onnx</code>, then <code>ovos-ww-plugin-wakeforge</code> with the streaming wakehubert model, then <code>ovos-ww-plugin-wakeforge</code> with the wakehubert model, then <code>ovos-ww-plugin-vosk</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-onnx">ovos-ww-plugin-precise-onnx</a>. The bundled <code>mycroft.conf</code> of the stable <code>ovos-config</code> release starts the <code>hey_mycroft</code> chain with <code>ovos-ww-plugin-precise-lite</code></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-snowboy">ovos-ww-plugin-snowboy</a></td>
@@ -1974,8 +1998,12 @@ canonical one while the plugin itself keeps working, see
 </tr>
 </tbody>
 </table>
-<h2 id="phal-gui-plugins-16">PHAL &amp; GUI plugins (16)<a class="headerlink" href="#phal-gui-plugins-16" title="Permanent link">&para;</a></h2>
-<p><em>Hardware/GUI plugins superseded by the current PHAL set or the GUI rework.</em></p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In the prerelease of <code>ovos-config</code> (<code>pip install -U --pre ovos-config</code>), the bundled <code>mycroft.conf</code> does not use precise-lite. Its <code>hey_mycroft</code> chain is <code>ovos-ww-plugin-precise-onnx</code>, then <code>ovos-ww-plugin-wakeforge</code> with the streaming wakehubert model, then <code>ovos-ww-plugin-wakeforge</code> with the wakehubert model, then <code>ovos-ww-plugin-vosk</code>.</p>
+</div>
+<h2 id="phal-gui-plugins-17">PHAL &amp; GUI plugins (17)<a class="headerlink" href="#phal-gui-plugins-17" title="Permanent link">&para;</a></h2>
+<p><em>Hardware and GUI plugins. The current PHAL set replaces some of them. There is no released GUI replacement, see <a href="../gui-status/">Screens on OVOS</a>.</em></p>
 <table>
 <thead>
 <tr>
@@ -1993,7 +2021,7 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/mycroft-gui-qt5">mycroft-gui-qt5</a></td>
 <td>maintained version of the old QT5 mycroft-gui for OpenVoiceOS</td>
-<td><a href="https://github.com/OpenVoiceOS/mycroft-gui-qt6">mycroft-gui-qt6</a></td>
+<td>No released replacement. <a href="https://github.com/OpenVoiceOS/mycroft-gui-qt6">mycroft-gui-qt6</a> is an experimental, unreleased Qt6 port. See <a href="../gui-status/">Screens on OVOS</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-balena-wifi">ovos-PHAL-plugin-balena-wifi</a></td>
@@ -2003,17 +2031,17 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-brightness-control-rpi">ovos-PHAL-plugin-brightness-control-rpi</a></td>
 <td>PHAL plugin controlling screen brightness on Raspberry Pi devices</td>
-<td>GUI rework: <a href="https://github.com/OpenVoiceOS/pyhtmx-gui-client">pyhtmx-gui-client</a></td>
+<td>No released replacement. See <a href="../gui-status/">Screens on OVOS</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-color-scheme-manager">ovos-PHAL-plugin-color-scheme-manager</a></td>
 <td>OVOS Shell ColorScheme Manager Plugin for OVOS PHAL</td>
-<td>GUI rework: <a href="https://github.com/OpenVoiceOS/pyhtmx-gui-client">pyhtmx-gui-client</a></td>
+<td>No released replacement. See <a href="../gui-status/">Screens on OVOS</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-configuration-provider">ovos-PHAL-plugin-configuration-provider</a></td>
 <td>PHAL plugin to provide configuration in displayable GUI format</td>
-<td>GUI rework: <a href="https://github.com/OpenVoiceOS/pyhtmx-gui-client">pyhtmx-gui-client</a></td>
+<td>No released replacement. See <a href="../gui-status/">Screens on OVOS</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-dashboard">ovos-PHAL-plugin-dashboard</a></td>
@@ -2023,7 +2051,7 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-display-manager-ipc">ovos-PHAL-plugin-display-manager-ipc</a></td>
 <td>Legacy Mark 1 faceplate display-manager plugin, tracking which skill "owns" the display</td>
-<td>Removed: folded into <a href="https://github.com/OpenVoiceOS/ovos-gui">ovos-gui</a></td>
+<td>Removed: a standalone copy of a module that ovos-core dropped. No replacement</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-gui-network-client">ovos-PHAL-plugin-gui-network-client</a></td>
@@ -2038,12 +2066,17 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk2">ovos-PHAL-plugin-mk2</a></td>
 <td>Monolithic Mark 2 hardware PHAL plugin (fan, LEDs, buttons together)</td>
+<td><a href="https://github.com/OpenVoiceOS/mycroft-sj201-dkms">mycroft-sj201-dkms</a>: kernel drivers for the LED ring and the buttons, and a PHAL LED plugin. The drivers also control the fan on the SJ201 rev 6 dev kit</td>
+</tr>
+<tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk2-v6-fan-control">ovos-PHAL-plugin-mk2-v6-fan-control</a></td>
+<td>PHAL plugin that controls the fan of the Mark II dev kit (SJ201 rev 6)</td>
+<td><a href="https://github.com/OpenVoiceOS/mycroft-sj201-dkms">mycroft-sj201-dkms</a>: the kernel sets the fan speed from the CPU temperature. Uninstall this plugin before you install the drivers</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-notification-widgets">ovos-PHAL-plugin-notification-widgets</a></td>
 <td>Notifications and Widgets PHAL plugin</td>
-<td>GUI rework: <a href="https://github.com/OpenVoiceOS/pyhtmx-gui-client">pyhtmx-gui-client</a></td>
+<td>No released replacement. See <a href="../gui-status/">Screens on OVOS</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-wifi-setup">ovos-PHAL-plugin-wifi-setup</a></td>
@@ -2053,21 +2086,21 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-gui-plugin-shell-companion">ovos-gui-plugin-shell-companion</a></td>
 <td>Bus-API companion plugin integrating with the legacy ovos-shell</td>
-<td>GUI rework: <a href="https://github.com/OpenVoiceOS/pyhtmx-gui-client">pyhtmx-gui-client</a></td>
+<td>No released replacement. See <a href="../gui-status/">Screens on OVOS</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-qt5">ovos-media-plugin-qt5</a></td>
-<td>default GUI implementation for OCP framework</td>
-<td>GUI rework (ovos-gui adapters)</td>
+<td>Qt5 playback plugin for ovos-media: audio, video and web players with QML screens</td>
+<td>For audio and video, use <a href="https://github.com/OpenVoiceOS/ovos-media-plugin-mpv">ovos-media-plugin-mpv</a> or <a href="https://github.com/OpenVoiceOS/ovos-media-plugin-vlc">ovos-media-plugin-vlc</a>, see <a href="../media-plugins/">Media Plugins</a>. The web player and the QML player screens have no released replacement</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-shell">ovos-shell</a></td>
 <td>The Qt5 (mycroft-gui-qt5-embedding) shell application for EGLFS display platforms</td>
-<td>GUI rework: <a href="https://github.com/OpenVoiceOS/pyhtmx-gui-client">pyhtmx-gui-client</a></td>
+<td>No released replacement. <a href="https://github.com/OpenVoiceOS/pyhtmx-gui-client">pyhtmx-gui-client</a> is an unreleased web client for the legacy GUI protocol. See <a href="../gui-status/">Screens on OVOS</a></td>
 </tr>
 </tbody>
 </table>
-<h2 id="core-libraries-tooling-18">Core, libraries &amp; tooling (18)<a class="headerlink" href="#core-libraries-tooling-18" title="Permanent link">&para;</a></h2>
+<h2 id="core-libraries-tooling-16">Core, libraries &amp; tooling (16)<a class="headerlink" href="#core-libraries-tooling-16" title="Permanent link">&para;</a></h2>
 <p><em>Old metapackages/utilities, merged elsewhere or retired.</em></p>
 <table>
 <thead>
@@ -2081,12 +2114,12 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-classifiers">ovos-classifiers</a></td>
 <td>Experimental, pre-alpha grab-bag of text/audio classifiers</td>
-<td>Removed: split into focused libs (ovos-utterance-normalizer, ovos-lang-detector-<em>, ovos-</em>-parser)</td>
+<td>Removed: replaced by focused libraries (ovos-utterance-normalizer, ovos-lang-detector-*, <a href="https://github.com/TigreGotico/numtag">numtag</a> for numbers, <a href="https://github.com/TigreGotico/chronologia">chronologia</a> for dates and times)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-cli-client">ovos-cli-client</a></td>
 <td>Standalone debug CLI client, extracted from classic mycroft-core</td>
-<td>Removed: use messagebus tooling (ovos-busmon)</td>
+<td>Removed: use messagebus tooling (<a href="https://github.com/OpenVoiceOS/ovos-busmon">ovos-busmon</a>)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-listener">ovos-listener</a></td>
@@ -2106,17 +2139,17 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos_skill_installer">ovos_skill_installer</a></td>
 <td>A package extraction tool for Python</td>
-<td>ovos-core / ovos-workshop</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> skill installer, disabled unless <code>skills.installer.allow_pip</code> is <code>true</code>. See <a href="../skill-installer/">Skill Installer</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos_skill_manager">ovos_skill_manager</a></td>
 <td>skill installer for OVOS</td>
-<td>ovos-core / ovos-workshop</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> skill installer, disabled unless <code>skills.installer.allow_pip</code> is <code>true</code>. See <a href="../skill-installer/">Skill Installer</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-lingua-franca">ovos-lingua-franca</a></td>
 <td>Mycroft's multilingual text parsing and formatting library</td>
-<td>Split into focused libraries: <a href="https://github.com/OpenVoiceOS/ovos-date-parser">ovos-date-parser</a>, <a href="https://github.com/OpenVoiceOS/ovos-number-parser">ovos-number-parser</a>, and the other <code>ovos-*-parser</code> packages</td>
+<td>Replaced by focused libraries: <a href="https://github.com/TigreGotico/numtag">numtag</a> for numbers (see <a href="../number-parser/">Number Parser</a>), <a href="https://github.com/TigreGotico/chronologia">chronologia</a> for dates and times (see <a href="../date-parser/">Date Parser</a>), and the <a href="../color-parser/">ovos-color-parser</a> and <a href="../lang-parser/">ovos-lang-parser</a> packages</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/mycroft-legacy">mycroft-legacy</a></td>
@@ -2126,7 +2159,7 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/scripts">scripts</a></td>
 <td>Grab-bag of small helper scripts for OVOS maintenance tasks</td>
-<td>Archived; log tooling lives in ovos-utils (<code>ovos-logs</code>)</td>
+<td>Archived; log tooling lives in <a href="https://github.com/OpenVoiceOS/ovos-utils">ovos-utils</a> (<code>ovos-logs</code>), see <a href="../cli-tools/">Command-line Tools</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/zzz-old-ovos-utils">zzz-old-ovos-utils</a></td>
@@ -2141,7 +2174,7 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-solver-plugin-llamacpp">ovos-solver-plugin-llamacpp</a></td>
 <td>Solver that runs LLaMA models through llamacpp-python</td>
-<td>None named in the repository</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-gguf-plugin">ovos-gguf-plugin</a>: runs GGUF models through <code>llama-cpp-python</code>. The chat plugin is <code>ovos-chat-gguf-plugin</code></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-gguf-embeddings-plugin">ovos-gguf-embeddings-plugin</a></td>
@@ -2174,17 +2207,17 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ZZZ-raspOVOS">ZZZ-raspOVOS</a></td>
 <td>Run ovos ontop of RaspberryPiOS</td>
-<td><a href="https://github.com/OpenVoiceOS/raspOVOS">raspOVOS</a>: the current, actively maintained image</td>
+<td><a href="https://github.com/OpenVoiceOS/raspOVOS">raspOVOS</a>: the current, actively maintained image. See <a href="../install-raspovos/">RaspOVOS</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/awesome-ocp-skills">awesome-ocp-skills</a></td>
 <td>Media skills for OCP, music, movies, radio, audiobooks and more!</td>
-<td><a href="https://github.com/OpenVoiceOS/OVOS-skills-store">OVOS-skills-store</a></td>
+<td>MediaProvider plugins (<code>ovos-media-provider-*</code>), see <a href="../ocp-pipeline/#mediaprovider-plugins">OCP Pipeline</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/awesome-ovos-plugins">awesome-ovos-plugins</a></td>
 <td>List of ovos-plugin-manager plugins and projects</td>
-<td><a href="https://github.com/OpenVoiceOS/OVOS-skills-store">OVOS-skills-store</a></td>
+<td><a href="../plugins-index/">Plugins Index</a> and the <a href="../ecosystem-index/">OVOS Repository Index</a></td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/big-tts-cache">big-tts-cache</a></td>
@@ -2214,11 +2247,15 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/precise-lite-models">precise-lite-models</a></td>
 <td>Free models for precise-lite</td>
-<td>Archived, but the bundled <code>mycroft.conf</code> still downloads its <code>hey_mycroft.onnx</code> model from this repository for <code>ovos-ww-plugin-precise-onnx</code></td>
+<td>Archived, but the bundled <code>mycroft.conf</code> of the stable <code>ovos-config</code> release still downloads <code>hey_mycroft.tflite</code> from this repository for <code>ovos-ww-plugin-precise-lite</code></td>
 </tr>
 </tbody>
 </table>
-<h2 id="test-template-internal-repos-17">Test, template &amp; internal repos (17)<a class="headerlink" href="#test-template-internal-repos-17" title="Permanent link">&para;</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In the prerelease of <code>ovos-config</code> (<code>pip install -U --pre ovos-config</code>), the bundled <code>mycroft.conf</code> downloads <code>hey_mycroft.onnx</code> from <code>precise-lite-models</code> for <code>ovos-ww-plugin-precise-onnx</code>.</p>
+</div>
+<h2 id="test-template-internal-repos-14">Test, template &amp; internal repos (14)<a class="headerlink" href="#test-template-internal-repos-14" title="Permanent link">&para;</a></h2>
 <p><em>Scaffolding/test/dummy repos, not user-facing.</em></p>
 <table>
 <thead>
@@ -2252,7 +2289,7 @@ canonical one while the plugin itself keeps working, see
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-solver-YesNo-plugin">ovos-solver-YesNo-plugin</a></td>
 <td>Heuristic yes/no answer classifier, under the old solver plugin type</td>
-<td><a href="https://github.com/OpenVoiceOS/ovos-YesNo-plugin">ovos-YesNo-plugin</a> (needs ovos-plugin-manager&gt;=2.4.0)</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-YesNo-plugin">ovos-YesNo-plugin</a> (PyPI <code>ovos-yes-no-plugin</code>)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/quiet.py">quiet.py</a></td>

@@ -1202,6 +1202,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#list-helpers" class="md-nav__link">
+    <span class="md-ellipsis">
+      List helpers
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#get_config_locations" class="md-nav__link">
     <span class="md-ellipsis">
       get_config_locations()
@@ -1794,6 +1803,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#list-helpers" class="md-nav__link">
+    <span class="md-ellipsis">
+      List helpers
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#get_config_locations" class="md-nav__link">
     <span class="md-ellipsis">
       get_config_locations()
@@ -1835,6 +1853,14 @@
 
 
 <h1 id="locations">Locations<a class="headerlink" href="#locations" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: ovos-config path constants, XDG path helpers, path environment variables, config file formats
+source: OpenVoiceOS/ovos-config:ovos_config/locations.py, OpenVoiceOS/ovos-config:ovos_config/meta.py, OpenVoiceOS/ovos-config:ovos_config/models.py, OpenVoiceOS/ovos-config:ovos_config/config.py, OpenVoiceOS/ovos-utils:ovos_utils/xdg_utils.py, OpenVoiceOS/ovos-utils:ovos_utils/json_helper.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: config-internals.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Like any program, OVOS keeps its settings files in specific folders on your computer. This
@@ -1842,11 +1868,22 @@ developer reference lists where those folders are and the rules OVOS follows to 
 You need it only when you troubleshoot where a setting lives, or write code that reads
 configuration. See the <a href="../glossary/">Glossary</a>.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the prerelease <code>ovos-config</code>. The stable release 2.1.1 has no
+<code>runtime.conf</code> layer. It merges <code>web_cache.json</code> as a config layer. It merges
+<code>/etc/xdg/mycroft/mycroft.conf</code> after your <code>~/.config</code> file, so the <code>/etc/xdg</code> file wins.</p>
+</div>
 <p><strong>Module:</strong> <code>ovos_config.locations</code></p>
 <p>Path constants and XDG path helpers used by the rest of <code>ovos-config</code> to locate configuration files.</p>
 <hr />
 <h2 id="path-constants">Path Constants<a class="headerlink" href="#path-constants" title="Permanent link">&para;</a></h2>
-<p>All paths respect the <code>OVOS_CONFIG_BASE_FOLDER</code> environment variable (default: <code>"mycroft"</code>).</p>
+<p><code>OVOS_CONFIG_BASE_FOLDER</code> (default: <code>"mycroft"</code>) sets the folder name in every default path
+below, except <code>DEFAULT_CONFIG</code>. Other variables replace a whole path. See
+<a href="#environment-variable-influence">Environment Variable Influence</a>.</p>
+<p>OVOS computes these constants, and the layer paths of <code>Configuration</code>, when <code>ovos_config</code> is
+imported. Set the environment variables before the process starts. The path helper functions
+read the variables at each call.</p>
 <table>
 <thead>
 <tr>
@@ -1884,17 +1921,21 @@ configuration. See the <a href="../glossary/">Glossary</a>.</p>
 <tr>
 <td><code>WEB_CONFIG_CACHE</code></td>
 <td><code>~/.config/mycroft/web_cache.json</code></td>
-<td><strong>Deprecated, not merged.</strong> Leftover path for the removed remote-config layer (env: <code>MYCROFT_WEB_CACHE</code>); only <code>RemoteConf</code>, itself a warn-only stub, still reads it</td>
+<td><strong>Deprecated, not a config layer</strong> (env: <code>MYCROFT_WEB_CACHE</code>). If the file exists, <code>AssistantConfig</code> copies into <code>runtime.conf</code> the keys that <code>runtime.conf</code> does not have. It then renames the file with a <code>.migrated</code> suffix. A file that is not valid JSON stays in place</td>
 </tr>
 </tbody>
 </table>
 <p>In addition to <code>USER_CONFIG</code>, every XDG config dir is scanned, so a system-wide
 <code>/etc/xdg/mycroft/mycroft.conf</code> is also merged at the user layer, below your <code>~/.config</code>
-file. See <a href="../config/#config-layer-stack">Configuration: Config Layer Stack</a>. File formats are JSON (<code>.json</code> or <code>.conf</code>, with C-style <code>//</code> comments supported) or
-YAML (<code>.yml</code> or <code>.yaml</code>).</p>
+file. See <a href="../config/#config-layer-stack">Configuration: Config Layer Stack</a>.</p>
+<p>File formats are JSON (<code>.json</code> or <code>.conf</code>) or YAML (<code>.yml</code> or <code>.yaml</code>). In a JSON file, a
+comment must be on its own line and must start with <code>//</code> or <code>#</code>. A comment after a value, or a
+<code>/* */</code> comment, causes a parse error, and OVOS does not load the file.</p>
 <hr />
 <h2 id="xdg-path-helpers">XDG Path Helpers<a class="headerlink" href="#xdg-path-helpers" title="Permanent link">&para;</a></h2>
-<p>These return the canonical XDG-compliant paths for config, data, and cache directories.</p>
+<p>These return the canonical XDG-compliant paths for config, data, and cache directories.
+Each <code>*_save_path()</code> helper takes an optional <code>folder</code> argument that replaces the base folder
+name.</p>
 <h3 id="get_xdg_config_save_path"><code>get_xdg_config_save_path()</code><a class="headerlink" href="#get_xdg_config_save_path" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_config.locations</span> <span class="kn">import</span> <span class="n">get_xdg_config_save_path</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
@@ -1903,7 +1944,8 @@ YAML (<code>.yml</code> or <code>.yaml</code>).</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># e.g. &quot;/home/user/.config/mycroft&quot;</span>
 </span></code></pre></div>
 <p>Returns the XDG config save directory for the current base folder. At import time the module
-creates the user-config directory (also the web-cache directory unless <code>MYCROFT_WEB_CACHE</code> is set). These helpers only build the path string.</p>
+creates the directory of <code>USER_CONFIG</code>. The <code>*_save_path()</code> helpers only build the path
+string.</p>
 <h3 id="get_xdg_data_save_path"><code>get_xdg_data_save_path()</code><a class="headerlink" href="#get_xdg_data_save_path" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_config.locations</span> <span class="kn">import</span> <span class="n">get_xdg_data_save_path</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
@@ -1925,25 +1967,38 @@ creates the user-config directory (also the web-cache directory unless <code>MYC
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">path</span> <span class="o">=</span> <span class="n">find_user_config</span><span class="p">()</span>
 </span></code></pre></div>
-<p>Returns the path to the user config file. It checks <code>USER_CONFIG</code> (XDG) first. If that file does
-not exist on disk, it falls back to the legacy pre-XDG location <code>~/.mycroft/mycroft.conf</code>.</p>
-<h3 id="get_config_locations"><code>get_config_locations()</code><a class="headerlink" href="#get_config_locations" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_config.locations</span> <span class="kn">import</span> <span class="n">get_config_locations</span>
+<p>Returns the path to the user config file, <code>$XDG_CONFIG_HOME/&lt;base&gt;/&lt;file&gt;</code>. In these paths,
+<code>&lt;base&gt;</code> is the base folder and <code>&lt;file&gt;</code> is the config filename. The function returns this path
+also when the file does not exist.</p>
+<p>The code has a fallback to the legacy pre-XDG file <code>~/.mycroft/mycroft.conf</code>. The fallback does
+not work, because the code does not expand <code>~</code>. Thus the function does not find that file in
+your home directory. Move an old <code>~/.mycroft/mycroft.conf</code> to <code>~/.config/mycroft/mycroft.conf</code>.</p>
+<h3 id="list-helpers">List helpers<a class="headerlink" href="#list-helpers" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_config.locations</span> <span class="kn">import</span> <span class="n">get_xdg_config_dirs</span><span class="p">,</span> <span class="n">get_xdg_data_dirs</span><span class="p">,</span> <span class="n">get_xdg_config_locations</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">paths</span> <span class="o">=</span> <span class="n">get_config_locations</span><span class="p">()</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="c1"># returns list of all config paths in stack order</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">get_xdg_config_dirs</span><span class="p">()</span>       <span class="c1"># XDG_CONFIG_DIRS folders, then the XDG_CONFIG_HOME folder</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">get_xdg_data_dirs</span><span class="p">()</span>         <span class="c1"># XDG_DATA_DIRS folders</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">get_xdg_config_locations</span><span class="p">()</span>  <span class="c1"># XDG config files in merge order; the last one wins</span>
+</span></code></pre></div>
+<p><code>get_xdg_config_dirs()</code> and <code>get_xdg_data_dirs()</code> also take the optional <code>folder</code> argument.</p>
+<h3 id="get_config_locations"><code>get_config_locations()</code><a class="headerlink" href="#get_config_locations" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_config.locations</span> <span class="kn">import</span> <span class="n">get_config_locations</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">paths</span> <span class="o">=</span> <span class="n">get_config_locations</span><span class="p">()</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1"># returns a list of well-known config paths (not the load list, see below)</span>
 </span></code></pre></div>
 <p>Returns a list of well-known config paths. Treat it as a rough guide, not as the load list:</p>
 <ul>
-<li><code>~/.mycroft/mycroft.conf</code> is in the list but is never loaded. Only <code>find_user_config()</code>
-  looks at it.</li>
+<li><code>~/.mycroft/mycroft.conf</code> is in the list, but OVOS does not load it. The entry is the literal
+  string with <code>~</code>. Expand it with <code>os.path.expanduser()</code> before you use it.</li>
 <li><code>/etc/xdg/mycroft/mycroft.conf</code> is <strong>not</strong> in the list, but it is loaded — merged just
   before the user config, so the user's own file wins over it.</li>
 <li>The deprecated web-cache path sits fourth in this list, after default, distribution, and
   system. <code>load_all_configs()</code> does not merge it at all. There is no remote-config layer.</li>
-<li>The path environment variables below are ignored — the function rebuilds
-  <code>/usr/share/&lt;base&gt;/&lt;file&gt;</code> and <code>/etc/&lt;base&gt;/&lt;file&gt;</code> literally.</li>
+<li>The function ignores <code>OVOS_DISTRIBUTION_CONFIG</code>, <code>MYCROFT_SYSTEM_CONFIG</code> and
+  <code>MYCROFT_WEB_CACHE</code>. It builds <code>/usr/share/&lt;base&gt;/&lt;file&gt;</code>, <code>/etc/&lt;base&gt;/&lt;file&gt;</code> and the
+  web-cache path itself. It does use <code>OVOS_DEFAULT_CONFIG</code>.</li>
 </ul>
 <p>To see what is actually in play, print <code>get_xdg_config_locations()</code> together with the layer
 paths on <code>Configuration</code>.</p>
@@ -1959,7 +2014,7 @@ paths on <code>Configuration</code>.</p>
 <tbody>
 <tr>
 <td><code>OVOS_CONFIG_BASE_FOLDER</code></td>
-<td>Replaces <code>"mycroft"</code> as the XDG subdirectory name</td>
+<td>Replaces <code>"mycroft"</code> as the folder name in the config, data and cache paths</td>
 </tr>
 <tr>
 <td><code>OVOS_CONFIG_FILENAME</code></td>
@@ -1979,7 +2034,7 @@ paths on <code>Configuration</code>.</p>
 </tr>
 <tr>
 <td><code>MYCROFT_WEB_CACHE</code></td>
-<td>Absolute path to the remote-config cache</td>
+<td>Absolute path to the legacy remote-config cache file</td>
 </tr>
 </tbody>
 </table>
@@ -1987,12 +2042,51 @@ paths on <code>Configuration</code>.</p>
 <code>OVOS_CONFIG_BASE_FOLDER</code> or <code>OVOS_CONFIG_FILENAME</code>. The bundled default config does not use
 the base folder at all: it resolves from <code>OVOS_DEFAULT_CONFIG</code> or the installed package
 directory.</p>
-<p>See <a href="../config/">Configuration Management</a> for the full env var API.</p>
+<p>OVOS also follows the XDG base-directory variables. OVOS ignores a relative path in one of them.</p>
+<table>
+<thead>
+<tr>
+<th>Environment Variable</th>
+<th>Default</th>
+<th>Moves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>XDG_CONFIG_HOME</code></td>
+<td><code>~/.config</code></td>
+<td><code>USER_CONFIG</code>, <code>ASSISTANT_CONFIG</code>, the default web-cache path</td>
+</tr>
+<tr>
+<td><code>XDG_CONFIG_DIRS</code></td>
+<td><code>/etc/xdg</code></td>
+<td>The system-wide XDG config files</td>
+</tr>
+<tr>
+<td><code>XDG_DATA_HOME</code></td>
+<td><code>~/.local/share</code></td>
+<td><code>get_xdg_data_save_path()</code></td>
+</tr>
+<tr>
+<td><code>XDG_DATA_DIRS</code></td>
+<td><code>/usr/local/share/:/usr/share/</code></td>
+<td><code>get_xdg_data_dirs()</code></td>
+</tr>
+<tr>
+<td><code>XDG_CACHE_HOME</code></td>
+<td><code>~/.cache</code></td>
+<td><code>get_xdg_cache_save_path()</code></td>
+</tr>
+</tbody>
+</table>
+<p>See
+<a href="../config-internals/#environment-variable-overrides">Configuration Internals: Environment Variable Overrides</a>
+for the setter functions and the time when OVOS reads these variables.</p>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-config">OpenVoiceOS/ovos-config</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../core/">ovos-core Overview</a> · <a href="../concepts-overview/">Concepts Overview</a>
-<strong>Related:</strong> <a href="../config/">Configuration Overview</a> · <a href="../config-reference/">Configuration Reference</a> · <a href="../composable-deployments/">Composable Deployments</a></p>
+<strong>Related:</strong> <a href="../config/">Configuration Overview</a> · <a href="../config-reference/">Configuration Reference</a> · <a href="../composable-deployments/">Composable Deployments</a> · <a href="../backup-restore/">Backup and Restore</a></p>
 
 
 

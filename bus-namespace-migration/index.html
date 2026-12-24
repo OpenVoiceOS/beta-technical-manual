@@ -1633,12 +1633,36 @@
 
 
 <h1 id="bus-namespace-migration">Bus namespace migration<a class="headerlink" href="#bus-namespace-migration" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the legacy to ovos.* topic bridge, wire twins, bridge flags and .intent suffix compatibility
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/async_client.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/messages.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/intent_topics.py, OpenVoiceOS/ovos-utils:ovos_utils/fakebus.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/opm.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: bus-events.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>The <a href="../architecture-specs/">Formal Specifications</a> renamed many legacy bus topics into the
-<code>ovos.*</code> namespace. <code>ovos-bus-client</code> bridges old and new names automatically, so producers
-and consumers can each switch at their own pace. The bridge is a pending removal. See the
-warning below.</p>
+<code>ovos.*</code> namespace. <a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a>
+bridges legacy and spec names automatically, so producers and consumers can each switch at
+their own pace. The bridge is a pending removal. See the warning below.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The bridge is in the <code>ovos-bus-client</code> 2.x prereleases. The stable release 1.5.0 has no
+bridge. The <code>.intent</code> intent bridge needs 2.8.0a1 or later. The legacy wire twin of a
+namespace topic needs 2.8.3a1 or later. The <code>wire_legacy_twins</code> flag needs 2.8.4a1 or later.
+A client before 2.11.11a1 also sends a <code>.intent</code> twin to its <code>message</code> listeners. A client
+from 2.8.3a1 to 2.11.22a1 drops each marked namespace twin, also when it did not see the
+canonical frame.
+<a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> 9.3.11a2 and later registers
+only the canonical intent topic. The intent bridge of <code>FakeBus</code> needs
+<a href="https://github.com/OpenVoiceOS/ovos-utils"><code>ovos-utils</code></a> 0.13.10a1 or later.</p>
+<p>Clients from 2.6.3a1 to 2.8.2a1 do not know the namespace twin marker. Such a client runs a
+handler twice for a canonical emit of a migrated topic from a 2.8.3a1 or later client.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-bus-client&gt;=2.11.23a1&quot;</span><span class="w"> </span><span class="s2">&quot;ovos-utils&gt;=0.13.10a1&quot;</span>
+</span></code></pre></div>
 </div>
 <h2 id="namespace-migration">Namespace migration<a class="headerlink" href="#namespace-migration" title="Permanent link">&para;</a></h2>
 <p>The <a href="../architecture-specs/">Formal Specifications</a> rename many bus topics into
@@ -1651,10 +1675,14 @@ Renaming a topic across an
 ecosystem of independently-released repos cannot happen in one coordinated step.
 So <strong><code>ovos-bus-client</code> migrates automatically and incrementally</strong>. The legacy
 and the spec names interoperate while components move over.</p>
-<p>The canonical legacy to spec topic map lives in the <code>NamespaceTranslator</code> from
-<a href="../spec-tooling/"><code>ovos-spec-tools</code></a>, and each <code>MessageBusClient</code> applies it in two
-directions. On the <strong>receive</strong> side, an incoming message re-dispatches to local listeners
-under the other spelling (<code>modernize</code>). On the <strong>emit</strong> side, a
+<p>The legacy to spec topic map is <code>MIGRATION_MAP</code> in <code>ovos_spec_tools.messages</code>, from
+<a href="../spec-tools-lib/"><code>ovos-spec-tools</code></a>. The <code>NamespaceTranslator</code> in the same module reads the
+map, and each <code>MessageBusClient</code> applies it in two directions. The translator also maps one
+topic that is built at run time. The targeted stop <code>&lt;skill_id&gt;:stop</code> has the legacy counterpart
+<code>&lt;skill_id&gt;.stop</code>. The reverse direction is not mapped.</p>
+<p>On the <strong>receive</strong> side, an incoming message re-dispatches to local listeners under the other
+spelling. A legacy topic re-dispatches under its <code>ovos.*</code> name (<code>modernize</code>). An <code>ovos.*</code> topic
+re-dispatches under its legacy name (<code>emit_legacy</code>). On the <strong>emit</strong> side, a
 canonical emit of any mapped topic also puts a real, marked legacy-spelled twin frame on
 the wire (gated on <code>emit_legacy</code>; escape hatch <code>OVOS_BUS_WIRE_LEGACY_TWINS</code> env var /
 <code>websocket.wire_legacy_twins</code> config key, default on). Legacy-spelled
@@ -1674,23 +1702,43 @@ topics go through the separate intent bridge instead:</p>
     Client-&gt;&gt;SpecHandler: locally re-dispatch&lt;br/&gt;ovos.utterance.handle</code></pre>
 <p><em>Diagram: a producer emits the legacy recognizer_loop:utterance topic, the bus broadcasts it unchanged, and each receiving MessageBusClient uses the NamespaceTranslator to dispatch it to both the legacy handler and, re-dispatched locally, the spec ovos.utterance.handle handler.</em></p>
 <ul>
-<li>A legacy-spelled or unmapped <code>emit()</code> sends exactly <strong>one</strong> message over the websocket: the
-  topic the caller chose. A canonical emit of a mapped topic sends <strong>two</strong> on current defaults:
-  the canonical frame plus its marked legacy twin (see above).</li>
+<li>An <code>emit()</code> of a legacy topic, or of a topic that neither bridge covers, sends <strong>one</strong> message
+  over the websocket: the topic that the caller chose. With the default flags, two kinds of
+  <code>emit()</code> send <strong>two</strong> messages. A canonical emit of a mapped topic sends the canonical frame,
+  then its marked legacy twin. A canonical intent dispatch <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code> sends the
+  canonical frame, then its marked <code>.intent</code> twin.</li>
 <li>When a frame arrives back over the websocket (to every connected client, including the
   sender), each client's <code>on_message</code> handler locally re-dispatches it under its counterpart
   topic(s) too, using the translator to reshape the payload where the shape changed. This
   re-dispatch is a listener-delivery convenience <em>inside each process</em>, not a wire frame. The
   broadcast server itself never creates counterpart frames; any twin on the wire came from the
   emitting client.</li>
+<li>A twin frame carries a context marker: <code>_namespace_compat_twin</code> on a legacy namespace twin,
+  <code>_intent_compat_twin</code> on a <code>.intent</code> twin. <code>MessageBusClient</code> removes the marker before it
+  calls a topic handler. It does not send a twin to its <code>message</code> listeners. It delivers a
+  <code>.intent</code> twin only to the listeners of the suffixed topic. It drops a namespace twin, because
+  the canonical frame already delivered both names. If the client did not see that canonical
+  frame, it treats the twin as an ordinary message. A program that reads the websocket directly
+  gets both frames. It must not count the marked frame as a second event.</li>
 <li><strong>listen</strong>: subscribing to <em>either</em> name (<code>bus.on(...)</code>) also delivers the counterpart, with
   <strong>de-duplication</strong> so a handler that would match both fires exactly once.</li>
 </ul>
 <p>The result: a producer and a consumer can each switch from a legacy topic to its <code>ovos.*</code>
 spec name <strong>in any order, with no coordination</strong>, without every component switching at once.</p>
 <h3 id="turning-the-bridges-off">Turning the bridges off<a class="headerlink" href="#turning-the-bridges-off" title="Permanent link">&para;</a></h3>
-<p>Each direction is independently controllable (default <code>true</code>), via environment
-variable or bus configuration:</p>
+<p>Each flag has the default <code>true</code>. Set it with the environment variable, or with the key in the
+<code>websocket</code> section of <code>mycroft.conf</code>. The environment variable overrides the key. For the
+environment variable, the values <code>1</code>, <code>true</code>, <code>yes</code> and <code>on</code> turn the flag on, and any other
+value turns it off. For the key, use a JSON boolean. A client reads the flags when you construct
+it, so restart the process after a change.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;websocket&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;modernize&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="nt">&quot;emit_legacy&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nt">&quot;wire_legacy_twins&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="p">}</span>
+</span></code></pre></div>
 <table>
 <thead>
 <tr>
@@ -1705,7 +1753,7 @@ variable or bus configuration:</p>
 <td>modernize</td>
 <td><code>OVOS_BUS_MODERNIZE</code></td>
 <td><code>websocket.modernize</code></td>
-<td>a received <strong>legacy</strong> topic is also locally re-dispatched under its <code>ovos.*</code> counterpart</td>
+<td>a received <strong>legacy</strong> topic is also locally re-dispatched under its <code>ovos.*</code> counterpart. A received <code>.intent</code> intent topic with no twin marker is also re-dispatched under its canonical name</td>
 </tr>
 <tr>
 <td>emit_legacy</td>
@@ -1721,9 +1769,14 @@ variable or bus configuration:</p>
 </tr>
 </tbody>
 </table>
-<p><code>modernize</code> acts only on receive, in the process that sets it. <code>emit_legacy</code> also controls
-the wire twins, so <code>emit_legacy=false</code> stops legacy listeners on other processes from getting
-the legacy topic. A deployment whose components all speak <code>ovos.*</code> can set
+<p><code>modernize</code> and <code>emit_legacy</code> each act in the process that sets them. <code>modernize</code> acts only on
+receive. With <code>emit_legacy=false</code>, a process sends no legacy wire twin and no <code>.intent</code> wire
+twin. It also does not re-dispatch a received <code>ovos.*</code> topic to its own legacy listeners.</p>
+<p>A legacy listener in another process still gets a namespace topic if the bus client of that
+process has <code>emit_legacy</code> on. It does not get the topic if its bus client has no bridge
+(<code>ovos-bus-client</code> 1.x). A <code>.intent</code> listener in another process does not get an intent dispatch
+from a process that has the flag off.</p>
+<p>A deployment whose components all speak <code>ovos.*</code> can set
 <code>emit_legacy=false</code> once no handler on any process still needs the legacy topic, and disable <code>modernize</code> once no legacy producers remain.</p>
 <div class="admonition warning">
 <p class="admonition-title"><code>modernize</code> is required, not cosmetic, on a canonical-only skill container</p>
@@ -1746,37 +1799,39 @@ registers <code>&lt;skill_id&gt;:food.order</code> (OVOS-MSG-1 §2.1.1).</p>
 <p><code>ovos-bus-client</code> bridges the skew with two stateless rules: every canonical intent topic
 emitted also goes out as its <code>.intent</code>-suffixed twin (marked as a twin, so nothing double-fires),
 and every <em>unmarked</em> suffixed topic received is locally re-dispatched under its canonical
-spelling. Config-gated, on by default. Test rigs get the same behavior from <code>FakeBus</code> in <code>ovos-utils</code>.</p>
+spelling. Config-gated, on by default. Test rigs get the same behavior from <code>FakeBus</code> in
+<a href="https://github.com/OpenVoiceOS/ovos-utils"><code>ovos-utils</code></a>.</p>
 <p>Two practical rules for authors:</p>
 <ul>
 <li>Code and tests should <strong>compute</strong> the canonical topic with
   <code>ovos_spec_tools.intent_topics.canonical_intent_topic(...)</code>, rather than hard-coding either
-  spelling. Literal <code>.intent</code> listeners are deprecated but not broken.</li>
+  spelling. Literal <code>.intent</code> listeners are deprecated. For a canonical dispatch, such a listener
+  gets the message only when the same client (or the same <code>FakeBus</code>) has no listener on the
+  canonical topic. The two spellings share one de-duplication guard, so the guard drops the second
+  delivery.</li>
 <li>The spelling goes canonical when <strong>either</strong> side modernizes: the skill registers canonical
-  (<code>ovos-workshop</code>) <strong>or</strong> the matcher canonicalizes (<code>ovos-padatious</code> strips the suffix at
+  (<code>ovos-workshop</code>) <strong>or</strong> the matcher canonicalizes
+  (<a href="https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin"><code>ovos-padatious</code></a> strips the suffix at
   registration. Adapt is unaffected: its intent names come from <code>IntentBuilder</code>, never from
   filenames, so there was no suffix to strip). Pinning one side back does <strong>not</strong> restore the
   old spelling.</li>
 </ul>
 <div class="admonition warning">
-<p class="admonition-title">The bridge is scheduled for removal</p>
-<p><a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/272">ovos-bus-client#272</a> is an
-open kill-switch pull request that deletes the bridge entirely: after it merges,
-clients speak <code>ovos.*</code> spec topics and nothing else, and a client that starts with the
-<code>modernize</code> or <code>emit_legacy</code> flag explicitly enabled raises <code>RuntimeError</code>. Its stated merge condition is a fleet
-already upgraded to spec topics. Migrate remote consumers to the spec names ahead of
-it.</p>
+<p class="admonition-title">The removal of the bridge is planned</p>
+<p>The bridge is a transition layer. Its removal is planned, and no release removes it. Move
+remote producers and consumers to the <code>ovos.*</code> spec names while both spellings work.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Bridged is not the same as conformant</p>
-<p><a href="../spec-tooling/"><code>ovos-test-harness</code></a> asserts spec behavior on the
-canonical <code>ovos.*</code> topics. A component becomes <em>spec-conformant</em> once it
-speaks <code>ovos.*</code> directly. The bridge keeps it <strong>interoperable</strong> in the
-meantime, but it does not make it conformant.</p>
+<p><a href="../spec-test-harness/"><code>ovos-test-harness</code></a> asserts spec behavior on the
+canonical <code>ovos.*</code> topics. A component must speak <code>ovos.*</code> directly to be
+<em>spec-conformant</em>. The topic names are not sufficient: the specs also have
+rules for payloads, context and lifecycle. The bridge keeps a legacy
+component <strong>interoperable</strong>, but it does not make it conformant.</p>
 </div>
 <hr />
 <p><strong>Read next:</strong> <a href="../bus-service/">messagebus Service</a>
-<strong>Related:</strong> <a href="../bus-events/">Bus Events Reference</a> · <a href="../migration-bus-dual-emit/">Bus-Client Dual-Emit Bridge (migration checklist)</a> · <a href="../spec-tooling/">Spec Tooling</a></p>
+<strong>Related:</strong> <a href="../bus-events/">Bus Events Reference</a> · <a href="../migration-bus-dual-emit/">Bus-Client Dual-Emit Bridge (migration checklist)</a> · <a href="../updating-remote-clients/">For Remote Clients</a> · <a href="../spec-tooling/">Spec Tooling</a> · <a href="../spec-test-harness/">ovos-test-harness</a></p>
 
 
 

@@ -1485,6 +1485,14 @@
 
 
 <h1 id="generative-ai-transformer-plugins">Generative AI <a href="../transformer-plugins/">Transformer</a> Plugins<a class="headerlink" href="#generative-ai-transformer-plugins" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: LLM-backed utterance and dialog transformers, their configuration and chain order
+source: OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/dialog_transformers.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/api.py, OpenVoiceOS/ovos-gguf-plugin:ovos_gguf_plugin/dialog_transformers.py, OpenVoiceOS/ovos-gguf-plugin:ovos_gguf_plugin/chat.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-core:ovos_core/transformers.py, OpenVoiceOS/ovos-transcription-validator-plugin:ovos_transcription_validator/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: transformer-plugins.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>These plugins let an AI language model tweak things as the assistant works. They act like an
@@ -1494,28 +1502,42 @@ the assistant's reply before it's spoken aloud. You can stack several of them an
 order they run in. To learn more, see <a href="../transformer-plugins/">Transformer Plugins</a> and the
 <a href="../glossary/">Glossary</a>.</p>
 </div>
-<p><strong>Transformer plugins</strong> intercept the OVOS processing pipeline at two points: before intent
-matching (utterance transformers) and before <a href="../tts-plugins/">TTS</a> synthesis (dialog
-transformers). They operate independently of the persona system but can use the same LLM
-backends.</p>
+<p>OVOS runs <a href="../transformer-plugins/"><strong>transformer plugins</strong></a> at several points of the processing
+pipeline. This page covers two of them: before intent matching (utterance transformers) and
+before <a href="../tts-plugins/">TTS</a> synthesis (dialog transformers). They operate independently of the
+persona system but can use the same LLM backends.</p>
 <ul>
 <li>
-<p><strong><a href="../life-of-an-utterance/">Utterance</a> transformers</strong> (<code>opm.transformer.text</code>): run after <a href="../stt-plugins/">STT</a>, before NLP.</p>
+<p><strong><a href="../utterance-transformers/">Utterance transformers</a></strong> (<code>opm.transformer.text</code>): run after <a href="../stt-plugins/">STT</a>, before NLP.</p>
 </li>
 <li>
-<p><strong>Dialog transformers</strong> (<code>opm.transformer.dialog</code>): run after skill response generation, before TTS.</p>
+<p><strong><a href="../dialog-transformers/">Dialog transformers</a></strong> (<code>opm.transformer.dialog</code>): run after skill response generation, before TTS.</p>
 </li>
 </ul>
-<p>LLM-backed implementations are provided by <code>ovos-openai-plugin</code> / <code>ovos-gguf-plugin</code>
-(dialog transformers).</p>
+<p>LLM-backed dialog transformers come from
+<a href="https://github.com/OpenVoiceOS/ovos-openai-plugin"><code>ovos-openai-plugin</code></a> and
+<a href="https://github.com/OpenVoiceOS/ovos-gguf-plugin"><code>ovos-gguf-plugin</code></a>. An LLM-backed utterance
+transformer comes from
+<a href="https://github.com/OpenVoiceOS/ovos-transcription-validator-plugin"><code>ovos-transcription-validator-plugin</code></a>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>This page describes the prerelease of both plugins:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-openai-plugin<span class="w"> </span>ovos-gguf-plugin
+<p>This page describes the prerelease of the two dialog transformer plugins:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-openai-plugin<span class="w"> </span>ovos-gguf-plugin
 </span></code></pre></div>
 <p>The stable <code>ovos-openai-plugin</code> has the same transformer in the module
-<code>ovos_solver_openai_persona</code>. It ignores the <code>model</code> key and always requests <code>gpt-4o-mini</code>,
-and it does not load without a <code>key</code>. <code>ovos-gguf-plugin</code> has no stable release.</p>
+<code>ovos_solver_openai_persona</code>. It ignores the <code>model</code> and <code>max_tokens</code> keys. It always
+requests <code>gpt-4o-mini</code> with a limit of 100 tokens. It does not load without a <code>key</code>.
+<code>ovos-gguf-plugin</code> has no stable release.</p>
+<p>The <code>"order"</code> list and the rule that a lower <code>priority</code> runs first need the prerelease of
+<code>ovos-core</code> and <code>ovos-audio</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-core<span class="w"> </span>ovos-audio
+</span></code></pre></div>
+<p>The stable releases of these two services ignore <code>"order"</code> and run the higher <code>priority</code>
+first.</p>
+<p>The <code>/openai/v1</code> URL on this page needs the prerelease of <code>ovos-persona-server</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-persona-server
+</span></code></pre></div>
+<p>The stable <code>ovos-persona-server</code> has its chat route at <code>/v1</code>.</p>
 </div>
 <p>Multiple transformers of each type can be stacked. Each plugin sets its own <code>priority</code>
 (lower runs first, OVOS-TRANSFORM-1 §4), and an <code>"order"</code> list of plugin names in the config
@@ -1525,44 +1547,109 @@ section overrides it.</p>
 <p>Utterance transformers normalize or validate ASR output before it reaches the intent pipeline.
 They receive a list of candidate utterances and return a (possibly modified) list plus a context
 dict.</p>
-<p>A typical utterance transformer normalises informal or noisy speech to standard form, or
+<p>A typical utterance transformer normalizes informal or noisy speech to standard form, or
 classifies ASR output as valid or invalid <em>before</em> it reaches intent matching so that garbled
 speech like <code>"Potato stop green light now yes."</code> is discarded. Its place in the chain follows
 the same priority and <code>"order"</code> rules.</p>
+<p><a href="../utterance-transformers/#ovos-transcription-validator-plugin"><code>ovos-transcription-validator-plugin</code></a>
+is an LLM-backed utterance transformer. It asks an OpenAI-compatible model if the transcription
+is valid. When the answer is not <code>True</code>, it cancels the utterance. When the request fails, the
+utterance passes.</p>
+<p>By default, the plugin sends each transcription to the public server
+<code>https://llama.smartgic.io/v1</code>. The entry <code>ovos-transcription-validator-plugin</code> under
+<code>utterance_transformers</code> loads the plugin. The plugin reads <code>api_url</code>, <code>api_key</code> and <code>model</code>
+from a second entry, <code>ovos-transcription-validator</code>.</p>
 <hr />
 <h2 id="dialog-transformers">Dialog Transformers<a class="headerlink" href="#dialog-transformers" title="Permanent link">&para;</a></h2>
 <p>Dialog transformers receive the final response string from the skill and return a rewritten
-version. Only invoked when a <code>rewrite_prompt</code> is configured (via config or per-call context).
-Falls back to the original dialog on API error.</p>
+version.</p>
+<p><code>ovos-audio</code> sends a reply through the chain only when the <code>speak</code> Message carries a skill id
+(<code>data.meta.skill</code> or <code>context.skill_id</code>). It skips the skills listed in
+<code>dialog_transformers.blacklisted_skills</code>. The default list holds
+<code>skill-ovos-icanhazdadjokes.openvoiceos</code>. The dad-joke skill registers as
+<code>ovos-skill-icanhazdadjokes.openvoiceos</code>, so to keep jokes verbatim, set the list yourself:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;dialog_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">&quot;blacklisted_skills&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-skill-icanhazdadjokes.openvoiceos&quot;</span><span class="p">]</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The OpenAI and GGUF transformers below rewrite a reply only when they have a prompt. The prompt
+is the <code>prompt</code> key of the <code>speak</code> Message context, or else <code>rewrite_prompt</code> from the config.
+Without a prompt, they return the dialog unchanged. If the model call raises an error, the
+original dialog is spoken.</p>
 <h3 id="openai-dialog-transformer">OpenAI Dialog Transformer<a class="headerlink" href="#openai-dialog-transformer" title="Permanent link">&para;</a></h3>
 <p><code>OpenAIDialogTransformer</code> — <code>ovos_openai_plugin/dialog_transformers.py:OpenAIDialogTransformer</code></p>
 <p>Entry point: <code>opm.transformer.dialog</code> (<code>ovos-dialog-transformer-openai-plugin</code>)</p>
 <p>Works with any OpenAI-compatible endpoint: OpenAI, Ollama, llama.cpp, or
 <code>ovos-persona-server</code>:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;dialog_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;ovos-dialog-transformer-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://api.openai.com/v1&quot;</span><span class="p">,</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">      </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-...&quot;</span><span class="p">,</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gpt-4o-mini&quot;</span><span class="p">,</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">      </span><span class="nt">&quot;rewrite_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;rewrite the text as if you were explaining it to a 5-year-old&quot;</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;dialog_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">&quot;ovos-dialog-transformer-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">      </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://api.openai.com/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-...&quot;</span><span class="p">,</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gpt-4o-mini&quot;</span><span class="p">,</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">      </span><span class="nt">&quot;rewrite_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;rewrite the text as if you were explaining it to a 5-year-old&quot;</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="p">}</span>
 </span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>api_url</code></td>
+<td><code>https://api.openai.com/v1</code></td>
+<td>Base URL. The plugin appends <code>/chat/completions</code>. For Ollama, use <code>http://localhost:11434/v1</code>. For <a href="../persona-server/"><code>ovos-persona-server</code></a>, use <code>http://localhost:8337/openai/v1</code>.</td>
+</tr>
+<tr>
+<td><code>key</code></td>
+<td>empty</td>
+<td>API key. A local server that needs no key works without it.</td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td><code>gpt-4o-mini</code></td>
+<td>Model name sent to the server.</td>
+</tr>
+<tr>
+<td><code>system_prompt</code></td>
+<td><code>Your task is to rewrite text as if it was spoken by a different character</code></td>
+<td>System message for the rewrite.</td>
+</tr>
+<tr>
+<td><code>max_tokens</code></td>
+<td><code>300</code></td>
+<td>Maximum number of tokens in the reply. A longer rewrite is cut.</td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="../openai-plugin/#dialog-transformer-opmtransformerdialog">OpenAI-compatible plugins</a>.</p>
 <h3 id="gguf-dialog-transformer">GGUF Dialog Transformer<a class="headerlink" href="#gguf-dialog-transformer" title="Permanent link">&para;</a></h3>
 <p><code>GGUFDialogTransformer</code> — <code>ovos_gguf_plugin/dialog_transformers.py:GGUFDialogTransformer</code></p>
 <p>Fully offline alternative using a local GGUF model:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;dialog_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;ovos-dialog-transformer-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/model.gguf&quot;</span><span class="p">,</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">&quot;rewrite_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Rewrite in a warm, friendly tone.&quot;</span><span class="p">,</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;dialog_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nt">&quot;ovos-dialog-transformer-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/model.gguf&quot;</span><span class="p">,</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">      </span><span class="nt">&quot;rewrite_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Rewrite in a warm, friendly tone.&quot;</span><span class="p">,</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">      </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">}</span>
 </span></code></pre></div>
+<p><code>model</code> is required. It is the path of a local GGUF file, or a Hugging Face repository id. For a
+repository id, the plugin downloads the file that matches <code>remote_filename</code> (default
+<code>*Q4_K_M.gguf</code>). Use a local file for a setup without a network. <code>n_gpu_layers</code> defaults to <code>0</code>,
+and <code>system_prompt</code> replaces the built-in rewrite instruction. The model input and the rewrite
+share a context window of 512 tokens. See
+<a href="../gguf-plugin/#dialog-transformer-opmtransformerdialog">GGUF / Local LLM</a>.</p>
 <hr />
 <h2 id="rewrite-prompt-examples">Rewrite Prompt Examples<a class="headerlink" href="#rewrite-prompt-examples" title="Permanent link">&para;</a></h2>
 <p>The <code>rewrite_prompt</code> value is the most important lever. Examples across all transformer
@@ -1603,28 +1690,32 @@ implementations:</p>
 </table>
 <hr />
 <h2 id="stacking-transformers">Stacking Transformers<a class="headerlink" href="#stacking-transformers" title="Permanent link">&para;</a></h2>
-<p>Multiple transformers of the same type can be active at once. Each configured entry under
-<code>dialog_transformers</code> runs in turn, in the <code>"order"</code> list when one is set, else <strong>lower
-<code>priority</code> first</strong>. Both LLM plugins have the fixed priority 10 and ignore a <code>priority</code>
-config key, so set the order with the list. Each one's output feeds into
-the next. For example, you can run a cheap local pass to strip markdown and jargon, then let an
-expensive cloud model add personality on top:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;dialog_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">&quot;order&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-dialog-transformer-gguf-plugin&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-dialog-transformer-openai-plugin&quot;</span><span class="p">],</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">&quot;ovos-dialog-transformer-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/model.gguf&quot;</span><span class="p">,</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="nt">&quot;rewrite_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Remove all markdown and technical jargon; keep it plain and short.&quot;</span><span class="p">,</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">      </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="nt">&quot;ovos-dialog-transformer-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">      </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://api.openai.com/v1&quot;</span><span class="p">,</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">      </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-...&quot;</span><span class="p">,</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gpt-4o-mini&quot;</span><span class="p">,</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">      </span><span class="nt">&quot;rewrite_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Rewrite in the style of a grumpy old pirate.&quot;</span>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="p">}</span>
+<p>Multiple transformers of the same type can be active at once. A plugin loads when its name is a
+key under <code>dialog_transformers</code> or is in the <code>"order"</code> list. An entry with <code>"active": false</code>
+does not load.</p>
+<p>Without an <code>"order"</code> list, all loaded plugins run, <strong>lower <code>priority</code> first</strong>. With an <code>"order"</code>
+list, only the plugins in the list run, in list order. A loaded plugin that is not in the list
+does not run.</p>
+<p>Both LLM dialog plugins have the fixed priority 10 and ignore a <code>priority</code> config key, so set
+the order with the list. Each one's output feeds into the next. For example, you can run a
+cheap local pass to strip markdown and jargon, then let an expensive cloud model add
+personality on top:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;dialog_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">&quot;order&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-dialog-transformer-gguf-plugin&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-dialog-transformer-openai-plugin&quot;</span><span class="p">],</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="nt">&quot;ovos-dialog-transformer-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/model.gguf&quot;</span><span class="p">,</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">      </span><span class="nt">&quot;rewrite_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Remove all markdown and technical jargon; keep it plain and short.&quot;</span><span class="p">,</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">      </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">    </span><span class="nt">&quot;ovos-dialog-transformer-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">      </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://api.openai.com/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">      </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-...&quot;</span><span class="p">,</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gpt-4o-mini&quot;</span><span class="p">,</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">      </span><span class="nt">&quot;rewrite_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Rewrite in the style of a grumpy old pirate.&quot;</span>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>With this configuration, a skill's dialog is rewritten twice before TTS: first the GGUF
 transformer runs locally to clean the raw text, then its output is passed to
@@ -1638,15 +1729,19 @@ ASR output), with lower priority also running first.</p>
 <p><code>ovos-plugin-manager</code> defines the <code>opm.transformer.text</code> / <code>opm.transformer.dialog</code>
 entry-point groups. <code>ovos-core</code> runs the utterance transformers and <code>ovos-audio</code> runs the
 dialog transformers. Neither implements a transformer itself. The LLM-backed implementations documented here live in their own plugin
-repos: <a href="https://github.com/OpenVoiceOS/ovos-openai-plugin"><code>ovos-openai-plugin</code></a> and
-<a href="https://github.com/OpenVoiceOS/ovos-gguf-plugin"><code>ovos-gguf-plugin</code></a>.</p>
+repos: <a href="https://github.com/OpenVoiceOS/ovos-openai-plugin"><code>ovos-openai-plugin</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-gguf-plugin"><code>ovos-gguf-plugin</code></a> and
+<a href="https://github.com/OpenVoiceOS/ovos-transcription-validator-plugin"><code>ovos-transcription-validator-plugin</code></a>.</p>
 </div>
-<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-core">OpenVoiceOS/ovos-core</a> (transformer contract) ·
-<a href="https://github.com/OpenVoiceOS/ovos-openai-plugin">OpenVoiceOS/ovos-openai-plugin</a> ·
-<a href="https://github.com/OpenVoiceOS/ovos-gguf-plugin">OpenVoiceOS/ovos-gguf-plugin</a> (implementations).</em></p>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">OpenVoiceOS/ovos-plugin-manager</a> (transformer contract) ·
+<a href="https://github.com/OpenVoiceOS/ovos-core">OpenVoiceOS/ovos-core</a> and
+<a href="https://github.com/OpenVoiceOS/ovos-audio">OpenVoiceOS/ovos-audio</a> (runners) ·
+<a href="https://github.com/OpenVoiceOS/ovos-openai-plugin">OpenVoiceOS/ovos-openai-plugin</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-gguf-plugin">OpenVoiceOS/ovos-gguf-plugin</a> and
+<a href="https://github.com/OpenVoiceOS/ovos-transcription-validator-plugin">OpenVoiceOS/ovos-transcription-validator-plugin</a> (implementations).</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../transformer-plugins/">Transformers Overview (Pipeline)</a>
-<strong>Related:</strong> <a href="../openai-plugin/">OpenAI-compatible</a> · <a href="../gguf-plugin/">GGUF / Local LLM</a> · <a href="../agent-plugins/">Agent Engine Types</a></p>
+<strong>Related:</strong> <a href="../openai-plugin/">OpenAI-compatible</a> · <a href="../gguf-plugin/">GGUF / Local LLM</a> · <a href="../agent-plugins/">Agent Engine Types</a> · <a href="../utterance-transformers/">Utterance Transformers</a> · <a href="../dialog-transformers/">Dialog Transformers</a> · <a href="../persona-server/">Persona Server</a></p>
 
 
 

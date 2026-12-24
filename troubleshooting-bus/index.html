@@ -1547,10 +1547,18 @@
 
 
 <h1 id="watching-the-bus-ovos-busmon">Watching the Bus: <code>ovos-busmon</code><a class="headerlink" href="#watching-the-bus-ovos-busmon" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: ovos-busmon install, configuration, authentication and a bus walkthrough
+source: OpenVoiceOS/ovos-busmon:ovos_busmon/service.py, OpenVoiceOS/ovos-busmon:static/index.html, OpenVoiceOS/ovos-busmon:pyproject.toml, OpenVoiceOS/ovos-busmon:docker-compose.yaml, OpenVoiceOS/ovos-busmon:Dockerfile, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/async_client.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: troubleshooting.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p><code>ovos-busmon</code> is a small web app that streams every message on the OVOS messagebus live to a
-browser tab, so you can watch an utterance move through the pipeline without tailing six
+browser tab, so you can watch an utterance move through the pipeline without tailing several
 separate log files. The sections below cover install, config, and a walkthrough. For the
 staged decision tree that this tool supports, see <a href="../troubleshooting/">Troubleshooting &amp;
 Debugging</a>.</p>
@@ -1564,51 +1572,74 @@ live to a browser tab, in one filterable, searchable timeline.</p>
 <p class="admonition-title">Bus messages, not logs</p>
 <p><code>ovos-busmon</code> shows <strong>live bus messages only</strong>. It does <strong>not</strong> parse the log files. It
 complements the log tooling (<a href="../cli-tools/#reading-the-logs-ovos-logs"><code>ovos-logs</code></a> and the
-per-service <code>*.log</code> files), it doesn't replace it. For a terminal-based <strong>log</strong> viewer, use
-<a href="https://github.com/andlo/ovos-tui-client"><code>ovos-tui</code></a> — bundled by default in
-<code>ovos-installer</code> virtualenv installs — which reads the OVOS logs directly.</p>
+per-service <code>*.log</code> files), it doesn't replace it. For a terminal client, use
+<a href="https://github.com/andlo/ovos-tui-client"><code>ovos-tui</code></a>. It shows the service logs, the
+conversation and a plain-language feed of the bus, and it takes typed utterances.
+<a href="../ovos-installer/"><code>ovos-installer</code></a> adds it to virtualenv installs, except the satellite
+profile.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Zero-install demo</p>
 <p>A hosted static build is available at
 <a href="https://openvoiceos.github.io/ovos-busmon/">openvoiceos.github.io/ovos-busmon</a>. No <code>pip
 install</code> needed. Because it's the <strong>static-page</strong> build (not the FastAPI-backed server), the
-browser connects straight to the bus itself, so it only works when the <strong>browser runs on the
-same machine as OVOS</strong>. For remote or multi-device use, run the full <code>pip install ovos-busmon</code>
-server below.</p>
+browser connects straight to the bus itself. With the default bus address, it only works when
+the <strong>browser runs on the same machine as OVOS</strong>. For remote or multi-device use, run the
+<code>ovos-busmon</code> service below.</p>
 </div>
-<p>Internally, it is a FastAPI + WebSocket/SSE service that opens an <code>ovos-bus-client</code> connection to
-the messagebus and keeps an in-memory ring buffer of everything it sees. The browser UI lets you:</p>
+<p>Internally, it is a FastAPI + Server-Sent Events service that opens an
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a> connection to the messagebus
+and keeps an in-memory ring buffer of everything it sees. The browser UI lets you:</p>
 <ul>
 <li>filter the live stream by message type (glob patterns, e.g. <code>ovos.*</code> or <code>recognizer_loop:*</code>)</li>
 <li>full-text search across message type, data, context, and session</li>
 <li>filter by session ID, source, and destination</li>
-<li>pause/resume capture and sort newest/oldest first</li>
+<li>hide high-frequency messages by default (<code>ovos.phal.sensor*</code>, <code>ovos.phal.nm.*</code>, <code>*.sync</code>,
+  <code>enclosure.mouth.*</code>, <code>enclosure.eyes.*</code>, <code>mycroft.mic.*</code>, <code>ovos.ipc.*</code>). Click <strong>Show noise</strong> to
+  see them, or filter by their type</li>
+<li>pause and resume the view (capture continues while the view is paused), and sort newest or oldest
+  first</li>
 <li>export the captured buffer as JSON/JSONL for later inspection</li>
 <li>inject an arbitrary message onto the bus from the UI (the same trick as <code>ovos-say-to</code>, but visual)</li>
-<li>group the live stream into a <strong>timeline</strong>: per-session, expandable traces with category badges, so
-  you can follow a single utterance across Stages 2-5 as one interaction instead of scanning the raw feed</li>
+<li>group the live stream into expandable traces (the <strong>Group by session</strong> button). The colour of the
+  left border of each row shows the category of the message. A trace is keyed by <code>context.ident</code> or
+  <code>context.utterance_id</code> when a message has one, and by session ID when it does not. On the alpha
+  channel, <code>ovos-core</code> adds <code>utterance_id</code> when it receives the utterance. So the listener's
+  <code>ovos.utterance.handle</code> message is in the session trace, and the messages that carry the ID are in a
+  second trace. On the stable and testing channels, <code>ovos-core</code> does not add the ID, and the messages
+  stay in the session trace</li>
 <li>type an utterance into the <strong>chat panel</strong> (<code>POST /api/chat</code>). It emits a <code>recognizer_loop:utterance</code>
   with a stable session ID (so multi-turn/converse works), letting you replay a failing interaction
   deterministically without speaking</li>
 </ul>
-<p>There is also a zero-install mode: the UI is a single static page that can open a WebSocket straight
-to <code>ws://&lt;device&gt;:8181/core</code> with no server component at all. This is useful for a one-off look
-without installing anything.</p>
+<p>There is also a zero-install mode: the UI is a single static page that opens a WebSocket to the
+messagebus, by default <code>ws://localhost:8181/core</code>. This is useful for a one-off look without
+installing anything. Set another target with <code>?host=&lt;device&gt;&amp;port=8181</code> or in the connection panel.</p>
+<p>The messagebus listens on <code>127.0.0.1</code> by default (<code>websocket.host</code> in <code>mycroft.conf</code>). From another
+computer, forward the port first and keep <code>localhost</code> as the host:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ssh<span class="w"> </span>-L<span class="w"> </span><span class="m">8181</span>:localhost:8181<span class="w"> </span>&lt;user&gt;@&lt;device&gt;
+</span></code></pre></div>
+<p>If your browser blocks the connection from the hosted page, open <code>static/index.html</code> from a clone of
+the repository in the browser. The chat panel needs the <code>ovos-busmon</code> service.</p>
 <hr />
 <h2 id="installing-and-running-it">Installing and running it<a class="headerlink" href="#installing-and-running-it" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-busmon
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>ovos-busmon
-</span></code></pre></div>
-<p>To hack on it (or track <code>dev</code>), install from a clone instead:</p>
+<p>Install from a clone in editable mode:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/OpenVoiceOS/ovos-busmon
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">cd</span><span class="w"> </span>ovos-busmon
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>pip<span class="w"> </span>install<span class="w"> </span>.
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>ovos-busmon
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>.<span class="w"> </span>.venv/bin/activate
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>ovos-busmon
 </span></code></pre></div>
+<p>Do not use <code>pip install ovos-busmon</code> or <code>pip install .</code>. These commands install a package without
+the web UI files, so <code>/</code> returns 404 while <code>/api/status</code> works
+(<a href="https://github.com/OpenVoiceOS/ovos-busmon/issues/65">ovos-busmon#65</a>).</p>
+<p><code>ovos-busmon</code> needs <code>ovos-bus-client</code> 2.x, which has prereleases only, and <code>pip</code> installs one. The
+separate virtual environment keeps that prerelease out of your OVOS install.</p>
 <p>By default it binds to <code>http://127.0.0.1:8005</code> and connects outward to a messagebus at
-<code>localhost:8181</code>. Both ends are configurable through environment variables (or a <code>.env</code> file next to
-where you run it):</p>
+<code>localhost:8181</code>. Both ends are configurable through environment variables. <code>ovos-busmon</code> also reads
+a <code>.env</code> file. It searches from the directory of its own package upwards, not from the directory
+where you run it. With the clone install, edit the <code>.env</code> file at the root of the clone.</p>
 <table>
 <thead>
 <tr>
@@ -1645,9 +1676,11 @@ where you run it):</p>
 </tr>
 </tbody>
 </table>
-<p>A Docker route is also available (<code>docker compose up --build</code> from the repo), using the image
-<code>jarbasai/ovos-busmon:latest</code>. Its bundled compose file binds the container to <code>127.0.0.1:8005</code> only
-and sets <code>OVOS_BUS_HOST=host.docker.internal</code> so it can reach a bus running on the host.</p>
+<p>The repository also has a <code>Dockerfile</code> and a compose file. On Linux, this route does not work with a
+default OVOS install. The container cannot reach a messagebus that listens on <code>127.0.0.1</code>. The image
+also does not serve the web UI (the packaging problem of
+<a href="https://github.com/OpenVoiceOS/ovos-busmon/issues/65">ovos-busmon#65</a>). The compose file sets the
+user name and password to <code>ovos</code>/<code>ovos</code>, so change them if you use it.</p>
 <div class="admonition warning">
 <p class="admonition-title">Local debugging only: never expose this to the internet</p>
 <p><code>ovos-busmon</code> mirrors <strong>every</strong> message on the bus, including STT transcripts, intent matches,
@@ -1660,26 +1693,45 @@ wider, and never port-forward it to the public internet.</p>
 <hr />
 <h2 id="a-concrete-walkthrough">A concrete walkthrough<a class="headerlink" href="#a-concrete-walkthrough" title="Permanent link">&para;</a></h2>
 <ol>
-<li>Start <code>ovos-busmon</code>. It comes up even if the bus is unreachable: its capture connection
-   auto-reconnects on its own, so you can start it before the OVOS device is up and it
-   begins capturing once the bus becomes reachable, with no restart needed.</li>
-<li>Open <code>http://127.0.0.1:8005</code> in a browser and log in with the configured credentials.</li>
+<li>Start the messagebus first, then start <code>ovos-busmon</code>. The web page is not available until
+   <code>ovos-busmon</code> connects to the bus. It retries every 5 seconds. If the messagebus restarts, restart
+   <code>ovos-busmon</code> too. Its asynchronous client does not have the
+   <a href="../bus-reconnect/">reconnect behavior</a> of <code>MessageBusClient</code>.</li>
+<li>Open <code>http://127.0.0.1:8005</code> in a browser. Authentication is off by default. If you set
+   <code>BUSMON_TOKEN</code>, open <code>http://127.0.0.1:8005/?token=&lt;your-token&gt;</code> one time. The page stores the
+   token.</li>
 <li>Speak (or trigger) an utterance on the OVOS device.</li>
-<li>Filter by <code>recognizer_loop:*</code>. The first hit is the raw utterance leaving the listener
-   (Stage 2 of <a href="../troubleshooting/#stage-2-did-the-micwake-word-fire">Troubleshooting</a>). If
-   nothing appears here, the problem is upstream of the bus entirely (Stage 1).</li>
-<li>Filter by <code>ovos.intent.matched</code> and <code>ovos.utterance.handled</code>. These tell you which pipeline
+<li>Filter by <code>*utterance*</code>. The earliest hit for your utterance is the transcript that leaves the
+   listener (<a href="../troubleshooting/#stage-3-did-stt-produce-text">Stage 3</a> of Troubleshooting). On the
+   alpha channel its name is <code>ovos.utterance.handle</code>, and the <code>ovos-busmon</code> service does not show
+   the legacy copy of it. On the stable and testing channels its name is
+   <code>recognizer_loop:utterance</code>. An utterance from the chat panel or from <code>ovos-say-to</code> always shows
+   as <code>recognizer_loop:utterance</code>. To check the wake word
+   (<a href="../troubleshooting/#stage-2-did-the-micwake-word-fire">Stage 2</a>), filter by
+   <code>recognizer_loop:wakeword</code>. If you speak and neither message appears, the problem is before the
+   bus.</li>
+<li>
+<p>Filter by <code>ovos.intent.matched</code> and <code>ovos.utterance.handled</code>. These tell you which pipeline
    stage claimed the utterance and confirm the lifecycle actually closed (Stage &#8536; of
-   <a href="../troubleshooting/#stage-4-which-pipeline-stage-matched-or-didnt">Troubleshooting</a>).</li>
-<li>Filter by <code>ovos.utterance.speak</code>. Its absence, with everything else present, points at a silent
-   skill handler. Its presence with no audio points at the TTS/playback stage (Stage 6).</li>
+   <a href="../troubleshooting/#stage-4-which-pipeline-stage-matched-or-didnt">Troubleshooting</a>).</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-core</code> emits <code>ovos.intent.matched</code> on the alpha channel only. On the stable and testing
+channels, use <code>ovos.utterance.handled</code> and <code>skills.log</code>.</p>
+</div>
+</li>
+<li>
+<p>Filter by <code>ovos.utterance.speak</code> on the alpha channel, or by <code>speak</code> on the stable and testing
+   channels. Its absence, with everything else present, points at a silent skill handler. Its
+   presence with no audio points at the TTS/playback stage (Stage 6).</p>
+</li>
 </ol>
 <p>Each stage of <a href="../troubleshooting/">Troubleshooting &amp; Debugging</a> cites the exact message type to
 filter on, so this same walkthrough can be repeated stage-by-stage instead of glancing at the
 whole stream at once.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../troubleshooting/">Troubleshooting &amp; Debugging</a>
-<strong>Related:</strong> <a href="../cli-tools/">Command-line Tools</a> · <a href="../bus-service/">Bus Service</a> · <a href="../debugging-intent-matching/">Debugging Intent Matching</a></p>
+<strong>Related:</strong> <a href="../cli-tools/">Command-line Tools</a> · <a href="../bus-service/">Bus Service</a> · <a href="../debugging-intent-matching/">Debugging Intent Matching</a> · <a href="../bus-events/">Bus Events</a> · <a href="../bus-namespace-migration/">Bus Namespace Migration</a></p>
 
 
 

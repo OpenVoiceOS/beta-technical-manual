@@ -1780,6 +1780,14 @@
 
 
 <h1 id="skill-structure">Skill Structure<a class="headerlink" href="#skill-structure" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the files of a skill, its lifecycle methods and its packaging
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-utils:ovos_utils/gui.py, OpenVoiceOS/ovos-utils:ovos_utils/process_utils.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-skill-hello-world:pyproject.toml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: first-skill.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A skill is just a folder of files, organized in a predictable way so OVOS knows where to find everything. Some files hold the words your skill listens for and the phrases it says back, grouped by language so the skill can be translated. Another file holds the actual instructions for what the skill does. The sections below go through that layout piece by piece, so you can recognize each part when you open a skill. New terms are explained in the <a href="../glossary/">Glossary</a>.</p>
@@ -1793,14 +1801,16 @@ For example, Brazilian Portuguese is 'pt-br', German is 'de-de', and Australian 
 <p><code>dialog</code> and <code>vocab</code> are <strong>deprecated</strong>. They are still supported, but we strongly recommend you use <code>locale</code> for new
 skills.</p>
 <div class="admonition note">
-<p class="admonition-title">If both layouts exist for the same resource, <code>locale</code> wins</p>
-<p>Resource lookup (<code>find_resource</code>/<code>load_data_files</code> in <code>ovos_workshop/resource_files.py</code>)
-checks the <code>locale/&lt;lang&gt;/</code> layout before falling back to the legacy <code>dialog/&lt;lang&gt;/</code>,
-<code>vocab/&lt;lang&gt;/</code>, <code>regex/&lt;lang&gt;/</code> layout. If a skill somehow ships the same filename in both
-places, the <code>locale</code> copy is what gets loaded.</p>
+<p class="admonition-title">Do not split a language between the two layouts</p>
+<p>The resource loader (<code>ovos_workshop/resource_files.py</code>) selects one directory for each
+language and resource type. When <code>locale/&lt;lang&gt;/</code> exists, the loader reads the vocabulary,
+regex, dialog and intent files of that language from it. It ignores <code>dialog/&lt;lang&gt;/</code>,
+<code>vocab/&lt;lang&gt;/</code> and <code>regex/&lt;lang&gt;/</code>, also for files that exist only there. Move all the
+files of a language to <code>locale/&lt;lang&gt;/</code> together.</p>
 </div>
 <p>Inside the <code>locale</code> folder you will find subfolders for each language (e.g. <code>en-us</code>). Often all you need to do
-to translate a skill is add a new folder for your language here.</p>
+to translate a skill is add a new folder for your language here.
+To translate an existing skill, use <a href="../ovos-localize-tutorial/">OVOS Localize</a>. It needs no code.</p>
 <p>Each language folder can have the structure it wants. You may see files grouped by type in a subfolder, or all in the base
 folder.</p>
 <p>You will find several unfamiliar file extensions in this folder, but these are simple text files.</p>
@@ -1820,16 +1830,19 @@ folder.</p>
 <p><code>.entity</code> files define a named entity used by template intents</p>
 </li>
 </ul>
+<p><a href="../resource-files/">Resource Files</a> describes the file types and their formats.</p>
 <h3 id="initpy"><strong>init</strong>.py<a class="headerlink" href="#initpy" title="Permanent link">&para;</a></h3>
 <p>The <code>__init__.py</code> file is where most of the Skill is defined using Python code.</p>
 <pre class="mermaid"><code>stateDiagram-v2
-    [*] --&gt; Constructed: __init__()
-    Constructed --&gt; Initialized: initialize()
-    Initialized --&gt; Running: intents registered
+    [*] --&gt; Starting: __init__() calls super().__init__()
+    Starting --&gt; IntentsRegistered: resources loaded, decorated intents registered
+    IntentsRegistered --&gt; Initialized: initialize()
+    Initialized --&gt; Ready: super().__init__() returns
+    Ready --&gt; Running: rest of your __init__()
     Running --&gt; Running: intent_handler / stop()
     Running --&gt; ShuttingDown: shutdown()
     ShuttingDown --&gt; [*]</code></pre>
-<p><em>Diagram:</em> The skill lifecycle starts at construction, moves through initialization to running, and ends after shutdown.</p>
+<p><em>Diagram:</em> The skill loads its resources, registers its decorated intents and calls <code>initialize()</code>. It runs until OVOS unloads it, and ends after shutdown.</p>
 <h4 id="importing-libraries">Importing libraries<a class="headerlink" href="#importing-libraries" title="Permanent link">&para;</a></h4>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.intents</span> <span class="kn">import</span> <span class="n">IntentBuilder</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
@@ -1838,7 +1851,7 @@ folder.</p>
 <p>This section of code imports the required <em>libraries</em>. Some libraries will be required on every Skill, and your skill
 may need to import additional libraries.</p>
 <h4 id="class-definition">Class definition<a class="headerlink" href="#class-definition" title="Permanent link">&para;</a></h4>
-<p>The <code>class</code> definition extends the <code>OVOSSkill</code> class:</p>
+<p>The <code>class</code> definition extends the <a href="../ovos-skill/"><code>OVOSSkill</code></a> class:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">class</span> <span class="nc">HelloWorldSkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
 </span></code></pre></div>
 <p>The class should be named logically, for example "TimeSkill", "WeatherSkill", "NewsSkill", "IPaddressSkill". If you
@@ -1847,7 +1860,7 @@ the <a href="https://matrix.to/#/#openvoiceos-skills:matrix.org">skills Channel 
 <p>Inside the class, methods are then defined.</p>
 <h4 id="init"><strong>init</strong>()<a class="headerlink" href="#init" title="Permanent link">&para;</a></h4>
 <p>This method is the <em>constructor</em>. It is called when the Skill is first constructed. It is often used to declare state
-variables or perform setup actions. It cannot fully use <code>OVOSSkill</code> methods, since the skill is not fully initialized yet at this point.</p>
+variables or perform setup actions. Before the call to <code>super().__init__()</code>, the skill cannot use <code>OVOSSkill</code> methods and properties. After that call, the skill is fully set up and you can use them.</p>
 <p><strong>You usually don't have to include the constructor.</strong></p>
 <p>An example <code>__init__</code> method might be:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
@@ -1856,17 +1869,16 @@ variables or perform setup actions. It cannot fully use <code>OVOSSkill</code> m
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">be_friendly</span> <span class="o">=</span> <span class="kc">True</span>
 </span></code></pre></div>
 <p>The <code>__init__</code> method must accept at least <code>skill_id</code> and <code>bus</code> kwargs and pass them to <code>super()</code>. We recommend passing <code>*args, **kwargs</code> instead, as in the example above.</p>
-<p><strong>NOTE</strong>: <code>self.skill_id</code>, <code>self.file_system</code>, <code>self.settings</code>, and <code>self.bus</code> are only available after the call to <code>super()</code>. If you need them earlier, consider using <code>initialize</code> instead.</p>
+<p><strong>NOTE</strong>: <code>self.skill_id</code>, <code>self.file_system</code>, <code>self.settings</code>, and <code>self.bus</code> are only available after the call to <code>super()</code>.</p>
 <h4 id="initialize">initialize()<a class="headerlink" href="#initialize" title="Permanent link">&para;</a></h4>
-<p>This method is called during <code>__init__</code>. If you implemented <code>__init__</code> in your skill, it is called during <code>super()</code>.</p>
-<p>Perform any final setup needed for the skill here. This function is invoked after the skill is fully constructed and
-registered with the system. Intents are registered and Skill settings are available.</p>
-<p>See the property-availability note above (<code>__init__()</code>). This is where you should access <code>self.skill_id</code>, <code>self.bus</code>, <code>self.settings</code>, and <code>self.file_system</code> if you cannot wait until they are set.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="n">my_setting</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;my_setting&#39;</span><span class="p">)</span>
+<p><code>initialize()</code> is a legacy hook. OVOS calls it from inside <code>super().__init__()</code>, after it loads the resource files and registers the decorated intents. It runs before the code that follows <code>super().__init__()</code> in your constructor. Thus it cannot read the attributes that your constructor sets after that call.</p>
+<p>In new skills, put the setup code in <code>__init__</code>, after the call to <code>super().__init__()</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">my_setting</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;my_setting&#39;</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="intent_handler"><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/intent_handler" title="GitHub User: intent_handler">@intent_handler</a><a class="headerlink" href="#intent_handler" title="Permanent link">&para;</a></h4>
-<p>We can use the <code>initialize</code> function to manually register intents. The <code>@intent_handler</code> decorator is a
+<p>You can register intents by hand in <code>__init__</code>, after <code>super().__init__()</code>. The <code>@intent_handler</code> decorator is a
 cleaner way to do this. We cover the different <a href="../intents/">Intents</a> shortly.</p>
 <p>In skills we can see the two different intent styles.</p>
 <ol>
@@ -1898,21 +1910,35 @@ cleaner way to do this. We cover the different <a href="../intents/">Intents</a>
 case <code>welcome.dialog</code> and <code>how.are.you.dialog</code>.</p>
 <h4 id="stop">stop()<a class="headerlink" href="#stop" title="Permanent link">&para;</a></h4>
 <p>You will usually also have a <code>stop()</code> method.</p>
-<p>The <code>stop</code> method is called anytime a User says "Stop" or a similar command. It is useful for stopping any output or process that a User might want to end without needing to issue a Skill specific utterance such as media playback or an expired alarm notification.</p>
+<p>OVOS calls the <code>stop</code> method when a user says "stop" or a similar command and the <a href="../stop-pipeline/">Stop Pipeline</a> selects your skill. It also calls <code>stop</code> on a global stop, and when it unloads the skill. The method is useful for stopping any output or process that a User might want to end without needing to issue a Skill specific utterance such as media playback or an expired alarm notification.</p>
+<p>A skill that implements <code>stop()</code> or <code>stop_session()</code> must also implement <code>can_stop()</code>. OVOS calls <code>can_stop()</code> to ask if the skill has something to stop.</p>
 <p>In the following example, we call a method <code>stop_beeping</code> to end a notification that our Skill has created.</p>
 <p>If the skill "consumed" the stop signal, it should return True. Otherwise it should return False.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>    <span class="k">def</span> <span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">beeping</span><span class="p">:</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">stop_beeping</span><span class="p">()</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>            <span class="k">return</span> <span class="kc">True</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>        <span class="k">return</span> <span class="kc">False</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>    <span class="k">def</span> <span class="nf">can_stop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">beeping</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="k">def</span> <span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">beeping</span><span class="p">:</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">stop_beeping</span><span class="p">()</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>            <span class="k">return</span> <span class="kc">True</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>        <span class="k">return</span> <span class="kc">False</span>
 </span></code></pre></div>
+<p>A skill that keeps state for each session can also implement <code>stop_session(session)</code>. On a stop command, OVOS calls it before <code>stop()</code>. If it returns True, OVOS does not call <code>stop()</code>.</p>
 <p>If a Skill has any active functionality, the stop() method should terminate the functionality, leaving the Skill in a known good state.</p>
-<p>When the skill returns True, no other skill is stopped. When it returns False, the next active skill attempts to stop, and so on until something consumes the stop signal.</p>
+<p>The stop pipeline asks the active skills if they can stop. It sends the stop to one skill that answers True. If no skill answers True, it sends the stop to the most recent active skill. A False return from <code>stop()</code> does not pass the stop to the next skill.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>When more than one skill answers True, a prerelease <a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> sends the stop to the most recent of them. A skill that waits for a response in <code>get_response</code> comes before the others. A stable <code>ovos-core</code> sends the stop to the skill that answers first.</p>
+</div>
+<p>A global stop reaches every skill. "Stop everything" is a global stop, and so is "stop" when no skill is active.</p>
 <h4 id="shutdown">shutdown()<a class="headerlink" href="#shutdown" title="Permanent link">&para;</a></h4>
-<p>The <code>shutdown</code> method is called during Skill process termination.
+<p>OVOS calls the <code>shutdown</code> method when it unloads the skill: when OVOS stops, or when it deactivates the skill.
 It performs any final actions to ensure all running processes and operations stop safely.
 This is useful for Skills that have scheduled future events, are writing to a file or database, or have started other processes.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> also unloads a skill after the <a href="../skill-installer/">Skill Installer</a> uninstalls its package, and reloads a skill after the installer upgrades its package. A stable <code>ovos-core</code> does neither.</p>
+</div>
 <p>In the following example we cancel a scheduled event and call a method in our Skill to stop a subprocess we initiated.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>    <span class="k">def</span> <span class="nf">shutdown</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">cancel_scheduled_event</span><span class="p">(</span><span class="s1">&#39;my_event&#39;</span><span class="p">)</span>
@@ -1925,47 +1951,70 @@ without it, and only some community config tools still read it.</p>
 <p>Jump to <a href="../skill-settings-meta/">Skill Settings Meta</a> for the format, and <a href="../skill-settings/">Skill Settings</a> for how skills actually read and write settings.</p>
 <h3 id="packaging-and-distribution">Packaging and Distribution<a class="headerlink" href="#packaging-and-distribution" title="Permanent link">&para;</a></h3>
 <p>Modern OVOS skills use <code>pyproject.toml</code> for packaging. This allows your skill to be installed as a standard Python package and registered as a plugin via entry points.</p>
-<h4 id="pyprojecttoml-example"><code>pyproject.toml</code> Example<a class="headerlink" href="#pyprojecttoml-example" title="Permanent link">&para;</a></h4>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[build-system]</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">requires</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;setuptools&gt;=61.0&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;wheel&quot;</span><span class="p">]</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">build-backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;setuptools.build_meta&quot;</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="k">[project]</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-skill-hello-world&quot;</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="n">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;A simple hello world skill for OpenVoiceOS&quot;</span>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="n">readme</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;README.md&quot;</span>
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="n">authors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;Your Name&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">email</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;you@example.com&quot;</span><span class="w"> </span><span class="p">}]</span>
-</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="n">license</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">text</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;Apache-2.0&quot;</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="w">    </span><span class="s2">&quot;ovos-workshop&gt;=0.0.1&quot;</span>
-</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="p">]</span>
-</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>
-</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.skill&quot;</span><span class="k">]</span>
-</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="s2">&quot;ovos-skill-hello-world.yourname&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_skill_hello_world:HelloWorldSkill&quot;</span>
-</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>
-</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a><span class="k">[tool.setuptools.package-data]</span>
-</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a><span class="s2">&quot;*&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;locale/**/*&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ui/**/*&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;*.json&quot;</span><span class="p">]</span>
+<p>The <a href="../plugin-manager/">Plugin Manager</a> (<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>) finds skills through the <code>opm.skill</code> entry point.</p>
+<p>By default, the <a href="../skill-runtime-requirements/">runtime requirements</a> of a skill ask for network and internet before it loads. A skill that works offline declares its own requirements.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> waits for these requirements only when <code>skills.use_deferred_loading</code> is <code>true</code>. With the default configuration, every installed skill that is not in <code>skills.blacklisted_skills</code> loads at startup. A stable <code>ovos-core</code> always waits for them.</p>
+</div>
+<p>A packaged skill has this layout (<a href="https://github.com/OpenVoiceOS/ovos-skill-hello-world">ovos-skill-hello-world</a> is a complete example):</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>ovos-skill-hello-world/
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>├── pyproject.toml
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>└── ovos_skill_hello_world/
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    ├── __init__.py        # the skill class
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    ├── locale/
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    │   └── en-US/
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>    │       ├── skill.json
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    │       ├── dialog/
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    │       ├── intents/
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    │       └── vocab/
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    └── gui/               # optional
 </span></code></pre></div>
-<p>This broad glob is deliberate: <code>locale/**/*</code> picks up every dialog/vocab/intent file
-regardless of how you nest them under a language folder, and <code>ui/**/*</code> bundles GUI (QML/HTML)
-assets alongside the code.</p>
+<h4 id="pyprojecttoml-example"><code>pyproject.toml</code> Example<a class="headerlink" href="#pyprojecttoml-example" title="Permanent link">&para;</a></h4>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">[build-system]</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">requires</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;setuptools&gt;=61.0&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;wheel&quot;</span><span class="p">]</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">build-backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;setuptools.build_meta&quot;</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="k">[project]</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-skill-hello-world&quot;</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="n">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;A simple hello world skill for OpenVoiceOS&quot;</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="n">readme</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;README.md&quot;</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="n">authors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;Your Name&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">email</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;you@example.com&quot;</span><span class="w"> </span><span class="p">}]</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="n">license</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">text</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;Apache-2.0&quot;</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="w">    </span><span class="s2">&quot;ovos-workshop&gt;=0.0.1&quot;</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="p">]</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.skill&quot;</span><span class="k">]</span>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a><span class="s2">&quot;ovos-skill-hello-world.yourname&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_skill_hello_world:HelloWorldSkill&quot;</span>
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a><span class="k">[tool.setuptools]</span>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a><span class="n">packages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos_skill_hello_world&quot;</span><span class="p">]</span>
+</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a>
+</span><span id="__span-9-22"><a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a><span class="k">[tool.setuptools.package-data]</span>
+</span><span id="__span-9-23"><a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a><span class="s2">&quot;*&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;locale/**/*&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;gui/**/*&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;*.json&quot;</span><span class="p">]</span>
+</span></code></pre></div>
+<p>This broad glob is deliberate. <code>locale/**/*</code> picks up every dialog, vocab and intent file,
+however you nest them under a language folder. <code>gui/**/*</code> adds the <a href="../skill-gui/">GUI</a> files:
+the <code>gui/&lt;framework&gt;/</code> pages and the homescreen icons. A <code>ui/</code> directory is the legacy Qt5 layout.</p>
 <h4 id="skilljson"><code>skill.json</code><a class="headerlink" href="#skilljson" title="Permanent link">&para;</a></h4>
 <p>This is an optional, per-language file. It lives alongside your dialog and intent
 files (e.g. <code>locale/en-us/skill.json</code>). At runtime it is read for exactly one purpose:
 registering example utterances with the homescreen, so the launcher can show sample things
 to say for that language.</p>
 <div class="admonition note">
-<p class="admonition-title">Same filename, two roles</p>
-<p>The <code>locale/&lt;lang&gt;/skill.json</code> shown here carries only the runtime <code>examples</code>. The <strong>store
-metadata</strong> file of the same name, carrying <code>source</code>, <code>package_name</code>, <code>pip_spec</code>,
-<code>extra_plugins</code>, <code>tags</code>, <code>icon</code>, etc. for the skills marketplace and installer, is a
-separate, broader schema documented in full on the <a href="../skill-json/">Skill Metadata File</a> page.
-<code>ovos-workshop</code> never installs anything from either file.</p>
+<p class="admonition-title">One file, two readers</p>
+<p>At runtime, <code>ovos-workshop</code> reads only the <code>examples</code> key of <code>locale/&lt;lang&gt;/skill.json</code>.
+The same file can also carry store metadata (<code>source</code>, <code>package_name</code>, <code>pip_spec</code>,
+<code>extra_plugins</code>, <code>tags</code>, <code>icon</code>, etc.) for skill stores. The Skill store requires
+<code>source</code> and <code>package_name</code>. No OVOS tool reads <code>pip_spec</code>. The
+<a href="../skill-json/">Skill Metadata File</a> page documents the full set of keys.
+<code>ovos-workshop</code> never installs anything from this file.</p>
 </div>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="nt">&quot;examples&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;hello&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;say hello&quot;</span><span class="p">]</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">    </span><span class="nt">&quot;examples&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;hello&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;say hello&quot;</span><span class="p">]</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>.</em></p>

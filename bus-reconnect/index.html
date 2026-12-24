@@ -1586,8 +1586,8 @@
 
 <h1 id="bus-restart-reconnect-behavior">Bus restart / reconnect behavior<a class="headerlink" href="#bus-restart-reconnect-behavior" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
-covers: client behaviour when the message bus restarts
-source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py
+covers: client behaviour when the message bus restarts, and the bus over TLS
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py, OpenVoiceOS/ovos-messagebus:ovos_messagebus/ssl_utils.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: bus-service.md
@@ -1596,65 +1596,129 @@ see: bus-service.md
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>When a client's connection to <code>ovos-messagebus</code> fails with a socket error, the client backs
-off and reconnects on its own. A clean close does not start a reconnect. Messages sent during the outage are lost, not queued. The sections below
-cover the reconnect mechanics and how to serve the bus over TLS.</p>
+off and reconnects on its own. The client keeps no replay queue, so a message that it cannot
+send is dropped. The stable and prerelease clients differ in how they handle a close from the
+server and a send during the outage. The sections below cover the reconnect mechanics and how
+to serve the bus over TLS.</p>
 </div>
 <h2 id="bus-restart-reconnect-behavior_1">Bus restart / reconnect behavior<a class="headerlink" href="#bus-restart-reconnect-behavior_1" title="Permanent link">&para;</a></h2>
-<p>Restarting <code>ovos-messagebus</code> is the single most common operational disruption, because every
-other service (<code>ovos-core</code>, <code>ovos-dinkum-listener</code>, <code>ovos-audio</code>, <code>ovos-PHAL</code>) holds a
-<code>MessageBusClient</code> connection to it. What each of those clients does when that connection drops
-is defined once, in <code>ovos-bus-client</code>'s <code>MessageBusClient</code>, and applies identically to every
-service built on it.</p>
+<p>Restarting <a href="https://github.com/OpenVoiceOS/ovos-messagebus"><code>ovos-messagebus</code></a> is the single most
+common operational disruption, because every other service (<code>ovos-core</code>,
+<code>ovos-dinkum-listener</code>, <code>ovos-audio</code>, <code>ovos-PHAL</code>) holds a <code>MessageBusClient</code> connection to it.
+What each of those clients does when that connection drops is defined once, in the
+<code>MessageBusClient</code> of <a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a>, and
+applies identically to every service built on it.</p>
 <p><strong>Detecting the drop.</strong> A socket error reaches the client's <code>on_error</code> handler, for example a
 <code>WebSocketConnectionClosedException</code> or a <code>ConnectionRefusedError</code>/<code>ConnectionResetError</code>.
-<code>on_error</code> clears the "connected" flag, closes the socket, and schedules a reconnect. A clean
-close reaches <code>on_close</code> instead, which clears the flag and emits <code>close</code> but schedules no
-reconnect, so the receive loop ends.</p>
+<code>on_error</code> closes the socket and reconnects after a delay. A close frame from the server reaches
+<code>on_close</code>. In the stable <code>ovos-bus-client</code> 1.x, such a close starts a reconnect only if the
+installed <code>websocket-client</code> also calls <code>on_error</code> for it, as version 1.9.2 does. With a version
+that calls only <code>on_close</code>, for example 1.2.3, the client stays offline until its process
+restarts.</p>
 <p><strong>Backoff.</strong> Reconnection starts at a 5-second delay and doubles on each further failure, capped
-at 60 seconds (<code>self.retry = min(self.retry * 2, 60)</code>), so a device left disconnected for a while
-does not overload the bus with reconnect attempts. A successful reconnect resets the delay back to
-5 seconds for next time.</p>
-<p><strong>In-flight calls during the outage.</strong> <code>emit()</code> (and therefore <code>wait_for_response()</code>, which calls
-<code>emit()</code> internally) waits for the connection to come back rather than failing fast. It waits up
-to 10 seconds, then up to 10 seconds more if the client had already started running. If the
-socket is still down, it logs <code>bus client did not reconnect</code> and drops the message.</p>
-<p><code>wait_for_message()</code> / <code>wait_for_response()</code>'s own reply-timeout only starts counting after
-that send step, so a call made while the bus is down can take about 20 seconds plus the
-<code>timeout</code> value you passed it before it returns <code>None</code>.</p>
-<p><strong>Messages sent during the outage are lost, not queued.</strong> The client does not buffer messages
-while disconnected. Nothing is stored and re-sent once the socket reopens. Any <code>emit()</code> that was
-allowed through only unblocks (and actually sends) after reconnection, but nothing produced by a
-process that isn't running a client at all during the gap is retried later. Downstream services
-should treat a bus restart as a full session reset for anything time-sensitive: the client sends no session sync on connect and keeps the default session it derives from
-its configuration, but any request/response pair straddling the restart is simply lost from the
-requester's point of view until it emits again.</p>
-<p><strong>Malformed frames don't trigger a reconnect.</strong> A frame that fails to deserialize, or whose
-session carrier isn't a JSON object, is dropped and logged. It does not tear the connection down
-or trigger the reconnect path above. Only a genuine socket-level failure does.</p>
+at 60 seconds, so a device left disconnected for a while does not overload the bus with reconnect
+attempts. A successful reconnect resets the delay back to 5 seconds for next time.</p>
+<p><strong>Client events.</strong> Your handlers stay registered across a reconnect. To react to a restart,
+subscribe to the client events with <code>bus.on()</code>. The <code>reconnecting</code> event comes before each
+attempt, and <code>open</code> marks a working connection. The handlers of these events take no argument.
+In the stable client, a socket error does not emit <code>close</code> before the reconnect. Also,
+<code>bus.close()</code> during an outage does not stop the reconnect loop.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-bus-client</code> changes the reconnect mechanics:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-bus-client&gt;=2.11.30a1&quot;</span>
+</span></code></pre></div>
+<ul>
+<li><code>on_error</code> and <code>on_close</code> both clear the "connected" flag and schedule a reconnect. A close
+  from the server starts a reconnect with any <code>websocket-client</code> version.</li>
+<li>Every drop emits <code>close</code> before <code>reconnecting</code>.</li>
+<li>Each wait has a random spread of plus or minus 20 %, so clients that lost the bus together
+  do not retry together.</li>
+<li>The wait values are the class attributes <code>RECONNECT_INITIAL_S</code>, <code>RECONNECT_MAX_S</code> and
+  <code>RECONNECT_JITTER</code> of <code>MessageBusClient</code>.</li>
+<li><code>bus.close()</code> stops the reconnect loop, also during a wait.</li>
+</ul>
+</div>
+<p><strong>In-flight calls during the outage.</strong> With the stable <code>ovos-bus-client</code> 1.x, an <code>emit()</code> after a
+drop does not wait. The send fails, and the client logs the failure and drops the message.
+<code>wait_for_response()</code> then returns <code>None</code> after its <code>timeout</code>. Before the first connection,
+<code>emit()</code> blocks until a started client connects. If nothing started the client with
+<code>run_forever()</code> or <code>run_in_thread()</code>, <code>emit()</code> raises a <code>ValueError</code> after 10 seconds.
+<code>wait_for_message()</code> sends nothing, so it waits only for its <code>timeout</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With a prerelease <code>ovos-bus-client</code>, <code>emit()</code> (and therefore <code>wait_for_response()</code>, which
+calls <code>emit()</code> internally) waits for the connection to come back. It waits up to 10 seconds,
+then up to 10 seconds more if the client had already started running. If the client
+reconnects in that time, it sends the message. If not, it logs <code>bus client did not reconnect</code>
+and drops the message. If nothing started the client, <code>emit()</code> raises a <code>ValueError</code> after
+the first 10 seconds.</p>
+<p><code>wait_for_response()</code> starts its reply timeout after the send step. While the bus is down,
+the send step takes about 20 seconds for one frame. For an intent topic, or an <code>ovos.*</code> topic
+with a legacy twin, <code>emit()</code> sends two frames, so the step can take about 40 seconds.</p>
+</div>
+<p><strong>The client keeps no replay queue.</strong> It does not store a failed message and send it again
+later. A frame sent before the client detects the drop can be lost. A disconnected client also
+misses every message that the bus relays in that time.</p>
+<p><strong>Sessions.</strong> A reconnect does not clear the sessions that the client holds in memory. A request
+and response pair that straddles the restart can be lost, so treat it as failed. The stable
+client sends <code>ovos.session.sync</code> on each connect, to request the default session again.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-bus-client</code> sends no session sync on connect.</p>
+</div>
+<p><strong>Malformed frames.</strong> The stable client does not check for a malformed frame. The error reaches
+<code>on_error</code> and causes a reconnect.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-bus-client</code> drops and logs a frame that fails to deserialize, or whose
+session carrier isn't a JSON object. It does not close the connection or start a reconnect. A
+socket failure, a close from the server, or another error that reaches <code>on_error</code> does.</p>
+</div>
 <p>See <a href="../production-operations/#keep-services-running-systemd-units">Production Operations</a> for how
 this interacts with <code>systemd</code>'s own <code>Restart=</code>/<code>After=</code> ordering across the OVOS services.</p>
 <div class="admonition info">
 <p class="admonition-title">Serving the bus over TLS</p>
-<p>Set <code>websocket.ssl: true</code> and the Tornado <code>ovos-messagebus</code> serves <code>wss://</code> itself — nothing
+<p><a href="../hivemind-agents/">HiveMind</a>
+(<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a>) is one
+route to encrypted transport across hosts. A prerelease <code>ovos-messagebus</code> can also serve
+<code>wss://</code> itself.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>TLS on the server needs a prerelease of <code>ovos-messagebus</code>. The stable release 0.0.10 ignores
+<code>websocket.ssl</code> and serves plaintext <code>ws://</code>.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-messagebus[ssl]&gt;=0.2.7a1&quot;</span>
+</span></code></pre></div>
+<p>Set <code>websocket.ssl: true</code> and the Tornado <code>ovos-messagebus</code> serves <code>wss://</code> itself, so nothing
 needs to sit in front of it. Point it at an existing certificate with <code>websocket.ssl_cert</code>
 and <code>websocket.ssl_key</code>:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>&quot;websocket&quot;: {
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    &quot;ssl&quot;: true,
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    &quot;ssl_cert&quot;: &quot;/etc/ssl/certs/ovos-bus.crt&quot;,
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    &quot;ssl_key&quot;: &quot;/etc/ssl/private/ovos-bus.key&quot;
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>&quot;websocket&quot;: {
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    &quot;ssl&quot;: true,
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    &quot;ssl_cert&quot;: &quot;/etc/ssl/certs/ovos-bus.crt&quot;,
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    &quot;ssl_key&quot;: &quot;/etc/ssl/private/ovos-bus.key&quot;
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>}
 </span></code></pre></div>
 <p>If <code>ssl</code> is on but no cert/key are configured, the bus generates a self-signed pair on first
 start (under <code>$XDG_DATA_HOME/OpenVoiceOS/ovos-messagebus/certs/</code>). This path needs the <code>ssl</code>
-extra, which the prerelease channel carries, and the bus refuses to start rather than fall
-back to plaintext if it's missing. Clients built on <code>ovos-bus-client</code> reach a <code>wss://</code> bus by
-setting the same <code>websocket.ssl: true</code>. <a href="../hivemind-agents/">HiveMind</a> is the other route to
-encrypted transport across hosts. (The alternative <code>webrockets</code> backend does not terminate TLS
-itself. Use the default Tornado backend to serve <code>wss://</code> directly.)</p>
+extra. If the extra is missing, the bus does not fall back to plaintext: it opens no port.
+The process stays up and still logs <code>Message bus service started!</code>, so look for the
+<code>RuntimeError</code> traceback in its error output.</p>
+<p>Clients built on <code>ovos-bus-client</code> 2.11.31a1 or later use <code>wss://</code> when they have the same
+<code>websocket.ssl: true</code>. The <code>MessageBusClient()</code> of the stable 1.5.0 release ignores the key and
+connects to <code>ws://</code>, unless the code passes <code>ssl=True</code>.
+Clients that use <code>wss://</code> verify the server certificate, so they reject the self-signed certificate until they
+trust it. Add <code>ovos-messagebus.crt</code> to the system trust store of each client machine. As an
+alternative, set the environment variable <code>WEBSOCKET_CLIENT_CA_BUNDLE</code> of each client service
+to the path of that file. The client then trusts only the certificates in that file.</p>
+<p>The self-signed certificate is valid only for <code>localhost</code>, <code>127.0.0.1</code> and the hostname of
+the bus machine. For any other address, configure your own certificate. The alternative
+<code>webrockets</code> backend does not terminate TLS itself. Use the default Tornado backend to serve
+<code>wss://</code> directly.</p>
 </div>
 <hr />
 <p><strong>Read next:</strong> <a href="../bus-service/">messagebus Service</a>
-<strong>Related:</strong> <a href="../production-operations/">Production Operations</a> · <a href="../hivemind-agents/">HiveMind</a></p>
+<strong>Related:</strong> <a href="../production-operations/">Production Operations</a> · <a href="../production-hardening/">Production Hardening</a> · <a href="../troubleshooting-bus/">Watching the Bus</a> · <a href="../hivemind-agents/">HiveMind</a></p>
 
 
 

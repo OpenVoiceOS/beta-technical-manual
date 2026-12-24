@@ -960,6 +960,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#install" class="md-nav__link">
+    <span class="md-ellipsis">
+      Install
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#example" class="md-nav__link">
     <span class="md-ellipsis">
       Example
@@ -1501,6 +1510,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#install" class="md-nav__link">
+    <span class="md-ellipsis">
+      Install
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#example" class="md-nav__link">
     <span class="md-ellipsis">
       Example
@@ -1546,54 +1564,84 @@
 
 
 <h1 id="padacioso">Padacioso<a class="headerlink" href="#padacioso" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The Padacioso template intent parser: install, IntentContainer, confidence scores, expansion budget, context and keyword gating, fuzzy mode and pipeline plugin config.
+source: OpenVoiceOS/padacioso:padacioso/__init__.py, OpenVoiceOS/padacioso:padacioso/opm.py, OpenVoiceOS/padacioso:pyproject.toml, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/expansion.py, OpenVoiceOS/ovos-utils:ovos_utils/parse.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/pipeline.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: padatious-pipeline.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Padacioso is a simple tool that figures out what a user <em>meant</em>. It matches what they said against a list of example phrases you write by hand, like a phrasebook. Unlike its smarter sibling Padatious, it does no machine learning and needs no training. It checks the words literally, with some flexibility for optional words and fill-in-the-blank slots. It also pulls out useful pieces, called an "entity" (for example, the city name in "weather in Lisbon"). See the <a href="../glossary/">Glossary</a> for terms like <em>intent</em> and <em>entity</em>.</p>
 </div>
-<p>Not in the default pipeline. Add its stage IDs to <code>intents.pipeline</code> explicitly to use it.</p>
+<p>Padacioso is not in the default pipeline. To use it, add one or more of its stage IDs to <code>intents.pipeline</code>:</p>
+<ul>
+<li><code>ovos-padacioso-pipeline-plugin-high</code></li>
+<li><code>ovos-padacioso-pipeline-plugin-medium</code></li>
+<li><code>ovos-padacioso-pipeline-plugin-low</code></li>
+</ul>
+<p>A stage accepts a match only when the confidence is above its threshold (see <a href="#pipeline-config">Pipeline config</a>). See the <a href="../pipelines-overview/">pipeline overview</a> for the order of the stages.</p>
 <p><em>A lightweight, dead-simple intent parser</em></p>
 <p>Built on top of <a href="https://github.com/tfeldmann/simplematch">simplematch</a>, inspired by <a href="https://github.com/MycroftAI/padaos">Padaos</a>.</p>
 <p>Padacioso matches an utterance against example sentences using plain string templates. It needs no training and no model files. It is the pure-Python sibling of Padatious. Padatious learns from examples, but Padacioso matches them literally, with a few placeholder syntaxes. Each call to <code>calc_intent</code> returns the best match as <code>{"name", "entities", "conf"}</code>, or <code>name: None</code> when nothing matches.</p>
+<h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
+<p><code>ovos-core</code> installs Padacioso as a dependency of <code>ovos-workshop</code>. To use the library alone:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>padacioso
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable release of Padacioso is 1.0.0, and parts of this page do not apply to it. It has no <code>require_keywords</code>, no <code>max_expansions</code>, no <code>{type:name}</code> slots (its typed form is <code>{name:type}</code>) and no OVOS template grammar check. Its pipeline plugin does not read context gates. In 1.0.0, the <code>workers</code> key sets the maximum number of processes that match intents in parallel. Also, a template with a wildcard has a fixed penalty of <code>0.15</code>. To get the behaviour that this page describes, install a prerelease:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;padacioso&gt;=2.5.4a1&quot;</span>
+</span></code></pre></div>
+<p>The stable <code>ovos-workshop</code> requires a Padacioso version below 2.0.0. Do not install this prerelease beside it.</p>
+</div>
 <h2 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">padacioso</span> <span class="kn">import</span> <span class="n">IntentContainer</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">container</span> <span class="o">=</span> <span class="n">IntentContainer</span><span class="p">()</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># plain samples</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">container</span><span class="o">.</span><span class="n">add_intent</span><span class="p">(</span><span class="s1">&#39;hello&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s1">&#39;hello&#39;</span><span class="p">,</span> <span class="s1">&#39;hi&#39;</span><span class="p">,</span> <span class="s1">&#39;how are you&#39;</span><span class="p">,</span> <span class="s2">&quot;what&#39;s up&quot;</span><span class="p">])</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="c1"># &quot;optionally&quot; syntax — [word] is optional</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">container</span><span class="o">.</span><span class="n">add_intent</span><span class="p">(</span><span class="s1">&#39;hello world&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;hello [world]&quot;</span><span class="p">])</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="c1"># &quot;one_of&quot; syntax — any of the alternatives</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="n">container</span><span class="o">.</span><span class="n">add_intent</span><span class="p">(</span><span class="s1">&#39;greeting&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;(hi|hey|hello)&quot;</span><span class="p">])</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="c1"># entity extraction with {placeholders}</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="n">container</span><span class="o">.</span><span class="n">add_intent</span><span class="p">(</span><span class="s1">&#39;search&#39;</span><span class="p">,</span> <span class="p">[</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="s1">&#39;search for </span><span class="si">{query}</span><span class="s1"> on </span><span class="si">{engine}</span><span class="s1">&#39;</span><span class="p">,</span> <span class="s1">&#39;using </span><span class="si">{engine}</span><span class="s1"> (search|look) for </span><span class="si">{query}</span><span class="s1">&#39;</span><span class="p">,</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="s1">&#39;find </span><span class="si">{query}</span><span class="s1"> (with|using) </span><span class="si">{engine}</span><span class="s1">&#39;</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="p">])</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="n">container</span><span class="o">.</span><span class="n">add_entity</span><span class="p">(</span><span class="s1">&#39;engine&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s1">&#39;abc&#39;</span><span class="p">,</span> <span class="s1">&#39;xyz&#39;</span><span class="p">])</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="n">container</span><span class="o">.</span><span class="n">calc_intent</span><span class="p">(</span><span class="s1">&#39;find cats using xyz&#39;</span><span class="p">)</span>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="c1"># {&#39;name&#39;: &#39;search&#39;, &#39;entities&#39;: {&#39;query&#39;: &#39;cats&#39;, &#39;engine&#39;: &#39;xyz&#39;}, &#39;conf&#39;: 0.96}</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="c1"># wildcards — * matches anything; the name is the registered intent name</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="n">container</span><span class="o">.</span><span class="n">add_intent</span><span class="p">(</span><span class="s1">&#39;say&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;say *&quot;</span><span class="p">])</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="n">container</span><span class="o">.</span><span class="n">calc_intent</span><span class="p">(</span><span class="s1">&#39;say something, whatever&#39;</span><span class="p">)</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="c1"># {&#39;name&#39;: &#39;say&#39;, &#39;entities&#39;: {}, &#39;conf&#39;: 0.85}</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">padacioso</span> <span class="kn">import</span> <span class="n">IntentContainer</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">container</span> <span class="o">=</span> <span class="n">IntentContainer</span><span class="p">()</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1"># plain samples</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">container</span><span class="o">.</span><span class="n">add_intent</span><span class="p">(</span><span class="s1">&#39;hello&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s1">&#39;hello&#39;</span><span class="p">,</span> <span class="s1">&#39;hi&#39;</span><span class="p">,</span> <span class="s1">&#39;how are you&#39;</span><span class="p">,</span> <span class="s2">&quot;what&#39;s up&quot;</span><span class="p">])</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1"># &quot;optionally&quot; syntax — [word] is optional</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="n">container</span><span class="o">.</span><span class="n">add_intent</span><span class="p">(</span><span class="s1">&#39;hello world&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;hello [world]&quot;</span><span class="p">])</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="c1"># &quot;one_of&quot; syntax — any of the alternatives</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="n">container</span><span class="o">.</span><span class="n">add_intent</span><span class="p">(</span><span class="s1">&#39;greeting&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;(hi|hey|hello)&quot;</span><span class="p">])</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="c1"># entity extraction with {placeholders}</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="n">container</span><span class="o">.</span><span class="n">add_intent</span><span class="p">(</span><span class="s1">&#39;search&#39;</span><span class="p">,</span> <span class="p">[</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>    <span class="s1">&#39;search for </span><span class="si">{query}</span><span class="s1"> on </span><span class="si">{engine}</span><span class="s1">&#39;</span><span class="p">,</span> <span class="s1">&#39;using </span><span class="si">{engine}</span><span class="s1"> (search|look) for </span><span class="si">{query}</span><span class="s1">&#39;</span><span class="p">,</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>    <span class="s1">&#39;find </span><span class="si">{query}</span><span class="s1"> (with|using) </span><span class="si">{engine}</span><span class="s1">&#39;</span>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="p">])</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="n">container</span><span class="o">.</span><span class="n">add_entity</span><span class="p">(</span><span class="s1">&#39;engine&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s1">&#39;abc&#39;</span><span class="p">,</span> <span class="s1">&#39;xyz&#39;</span><span class="p">])</span>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="n">container</span><span class="o">.</span><span class="n">calc_intent</span><span class="p">(</span><span class="s1">&#39;find cats using xyz&#39;</span><span class="p">)</span>
+</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="c1"># {&#39;name&#39;: &#39;search&#39;, &#39;entities&#39;: {&#39;query&#39;: &#39;cats&#39;, &#39;engine&#39;: &#39;xyz&#39;}, &#39;conf&#39;: 0.96}</span>
+</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="c1"># wildcards — * matches anything; the name is the registered intent name</span>
+</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="n">container</span><span class="o">.</span><span class="n">add_intent</span><span class="p">(</span><span class="s1">&#39;say&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;say *&quot;</span><span class="p">])</span>
+</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="n">container</span><span class="o">.</span><span class="n">calc_intent</span><span class="p">(</span><span class="s1">&#39;say something, whatever&#39;</span><span class="p">)</span>
+</span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="c1"># {&#39;name&#39;: &#39;say&#39;, &#39;entities&#39;: {}, &#39;conf&#39;: 0.85}</span>
 </span></code></pre></div>
 <p>Both <code>padacioso.IntentContainer.add_intent()</code>, called directly as above, and the OVOS
 pipeline's <code>.intent</code>-file path share the same <code>ovos-spec-tools</code> slot-name validator, which
 enforces the OVOS grammar (<code>{lowercase_with_underscores}</code>). A slot name outside that grammar,
-such as <code>{Number}</code>, fails with <code>MalformedTemplate</code>. The colon-typed form <code>{number:int}</code> becomes
-the typed placeholder <code>{int}</code>, and the match binds the value under the name <code>int</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">container</span><span class="o">.</span><span class="n">add_intent</span><span class="p">(</span><span class="s1">&#39;timer&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s1">&#39;set timer {number:int}&#39;</span><span class="p">])</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">container</span><span class="o">.</span><span class="n">calc_intent</span><span class="p">(</span><span class="s1">&#39;set timer 5&#39;</span><span class="p">)</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># {&#39;entities&#39;: {&#39;int&#39;: &#39;5&#39;}, &#39;conf&#39;: 0.96, &#39;name&#39;: &#39;timer&#39;}</span>
-</span></code></pre></div>
-<p>The two paths differ only in how they handle that failure. Calling <code>add_intent()</code> directly
+such as <code>{Number}</code>, fails with <code>MalformedTemplate</code>.</p>
+<p>The two paths handle that failure differently. Calling <code>add_intent()</code> directly
 propagates the exception — it crashes. The pipeline plugin catches it per sample instead:
 the malformed line is skipped with a <code>LOG.warning</code>, and registration only fails outright if
 every sample in the file was malformed.</p>
+<p>A typed slot is written <code>{type:name}</code>, with the type first. The expansion removes the type, and
+the match binds the value under the name:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">container</span><span class="o">.</span><span class="n">add_intent</span><span class="p">(</span><span class="s1">&#39;timer&#39;</span><span class="p">,</span> <span class="p">[</span><span class="s1">&#39;set timer {number:amount}&#39;</span><span class="p">])</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">container</span><span class="o">.</span><span class="n">calc_intent</span><span class="p">(</span><span class="s1">&#39;set timer 5&#39;</span><span class="p">)</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1"># {&#39;entities&#39;: {&#39;amount&#39;: &#39;5&#39;}, &#39;conf&#39;: 0.96, &#39;name&#39;: &#39;timer&#39;}</span>
+</span></code></pre></div>
+<p>A direct <code>IntentContainer</code> does not check the type, so the slot takes any text. The pipeline
+plugin reads the typed-slot map of the utterance (<code>typed_slots</code>). When the map lists values of
+the slot's type, the slot must share a word with one of them. The plugin then binds the slot to
+that value. When the map lists no value of that type, the slot takes any text.</p>
 <p>A wildcard (<code>*</code>) carries a confidence penalty proportional to how much of the template it
 covers: <code>0.05 + 0.20 × (wildcard tokens / total tokens)</code>, so any wildcard costs between
 <code>0.05</code> and <code>0.25</code>. For example, <code>"say *"</code> is one wildcard out of two tokens, dropping the
@@ -1602,21 +1650,25 @@ no wildcard penalty. An entity whose name was never registered with <code>add_en
 matches, at a small <code>0.04</code> penalty (e.g. <code>0.96</code>). A registered entity whose parsed value is
 not among the registered samples is penalized <code>0.1</code>.</p>
 <div class="admonition warning">
-<p class="admonition-title">Bracket/alternation expansion is capped per intent: keep high-cardinality lines narrow</p>
-<p>Each <code>add_intent()</code> call bracket-expands every line (<code>(a|b|c)</code> alternation, <code>[optional]</code>
-words). All of an intent's lines share one fixed sample budget: 50000 total, which a
-deployment can raise or lower per container with <code>max_expansions</code>. A single line
-with a large alternation product, for example
-<code>(what is|what's) the (low|lowest|...) temp (mon|tue|...|sun) (morning|afternoon|...|night)</code>,
-can run into the hundreds of combinations and consume most or all of that budget alone.</p>
-<p>When a line's own expansion exceeds its even share of the budget, padacioso logs a
-warning and keeps a deterministic, uniformly-sampled subset of that line's combinations.
-It does not just keep the first N. Even so, a subset is still a subset, so specific
-phrasings can come back unmatched. Split an overflowing line into several narrower lines
-instead of relying on the sampler to cover it.</p>
+<p class="admonition-title">Bracket and alternation expansion has one budget per intent</p>
+<p>Each <code>add_intent()</code> call expands every line (<code>(a|b|c)</code> alternatives and <code>[optional]</code>
+words). All lines of one intent share one budget of 50000 samples. Padacioso drops no sample
+while the intent total is within the budget, whatever the size of each line. <code>add_entity()</code>
+applies the same budget to entity values.</p>
+<p>When the total is over the budget, a line that fits in its share keeps all its samples. The
+lines that overflow share the remainder. Padacioso logs a warning and keeps a deterministic,
+uniformly sampled subset of each overflowing line, so a dropped phrasing can stay unmatched.
+To prevent this, reduce the number of combinations in the intent. A direct container also
+accepts <code>IntentContainer(max_expansions=...)</code>. The pipeline plugin has no config key for
+this value.</p>
 </div>
 <h2 id="context-and-keyword-gating">Context and keyword gating<a class="headerlink" href="#context-and-keyword-gating" title="Permanent link">&para;</a></h2>
-<p>Intents can be gated at runtime by session context or suppressed by keyword:</p>
+<p>In OVOS, declare context gates on the intent handler with the <code>requires_context</code> and
+<code>excludes_context</code> arguments of <code>@intent_handler</code>. The pipeline plugin reads them from the
+registration and checks them against <code>Session.intent_context</code> for each utterance. It also fills
+a slot that the utterance leaves empty from a live context entry. See <a href="../context/">Context</a>.</p>
+<p>A direct <code>IntentContainer</code> has its own context gates and keyword filters. The pipeline plugin
+does not use these context methods:</p>
 <ul>
 <li><code>set_context(intent_name, context_name, context_val=None)</code> / <code>require_context(intent_name, context_name)</code>: only consider the intent when the given context is active. <code>unset_context</code> / <code>unrequire_context</code> reverse them.</li>
 <li><code>exclude_context(intent_name, context_name)</code>: suppress the intent while a context is active (<code>unexclude_context</code> reverses it).</li>
@@ -1629,8 +1681,12 @@ instead of relying on the sampler to cover it.</p>
 <p>Use it when you want Padatious-style example-based matching with entity extraction, but
 without a training step or model files. It suits tests, tiny scripts, or resource-constrained
 devices. Padacioso also has an optional built-in fuzzy mode. <code>IntentContainer(fuzz=True)</code>
-enables rapidfuzz-based typo-tolerant matching against template variants, scored with a
-confidence penalty. For a dedicated fuzzy parser, use <a href="../nebulento/">Nebulento</a>. For keyword-only
+turns it on, and so does the <code>fuzz</code> key of the pipeline plugin. The fuzzy mode runs for an
+intent only when no template of that intent matches exactly. It tries variants of each
+template: one word replaced by a wildcard, or extra words before or after the template.
+Every other word of the template must match as written, so it does not tolerate errors in
+two words of a template. The confidence of a fuzzy match depends on a <code>difflib</code> similarity
+ratio. For a dedicated fuzzy parser, use <a href="../nebulento/">Nebulento</a>. For keyword-only
 matching, use <a href="../palavreado/">Palavreado</a>. For the full neural version, use
 <a href="../padatious-pipeline/">Padatious</a>.</p>
 </div>
@@ -1651,7 +1707,7 @@ matching, use <a href="../palavreado/">Palavreado</a>. For the full neural versi
 </tbody>
 </table>
 <p>Configure it under <code>intents.ovos-padacioso-pipeline-plugin</code>:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;ovos-padacioso-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;conf_high&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.95</span><span class="p">}}}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;ovos-padacioso-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;conf_high&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.95</span><span class="p">}}}</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -1680,7 +1736,7 @@ matching, use <a href="../palavreado/">Palavreado</a>. For the full neural versi
 <tr>
 <td><code>workers</code></td>
 <td><code>4</code></td>
-<td>Worker processes for parallel intent matching.</td>
+<td>The plugin accepts this key, but it has no effect. Matching is sequential.</td>
 </tr>
 <tr>
 <td><code>fuzz</code></td>
@@ -1689,6 +1745,7 @@ matching, use <a href="../palavreado/">Palavreado</a>. For the full neural versi
 </tr>
 </tbody>
 </table>
+<p>The pipeline plugin does not match an utterance of 50 words or more. No config key changes this limit.</p>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/padacioso">OpenVoiceOS/padacioso</a>.</em></p>
 <hr />

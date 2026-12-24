@@ -955,6 +955,24 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#request-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      Request fields
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bus-topics" class="md-nav__link">
+    <span class="md-ellipsis">
+      Bus topics
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-gets-replayed" class="md-nav__link">
     <span class="md-ellipsis">
       What gets replayed
@@ -1621,6 +1639,24 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#request-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      Request fields
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bus-topics" class="md-nav__link">
+    <span class="md-ellipsis">
+      Bus topics
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-gets-replayed" class="md-nav__link">
     <span class="md-ellipsis">
       What gets replayed
@@ -1675,6 +1711,14 @@
 
 
 <h1 id="scheduled-events">Scheduled Events<a class="headerlink" href="#scheduled-events" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the scheduler's request fields, bus topics, timing forms, misfire policy, restart behavior and ownership rules
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/util/scheduled_events/service.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/util/scheduled_events/schedules.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/util/scheduled_events/validation.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/util/scheduled_events/store.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/util/scheduled_events/legacy.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/scheduler.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/architecture:scheduler-1.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: recipe-reminder-persistence.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A skill that wants something to happen later, a timer, an alarm, a
@@ -1686,6 +1730,16 @@ a skill, this is <code>self.schedule_event</code> and friends. See <a href="../o
 Events</a> for that API. The sections below
 describe what the scheduler itself guarantees underneath it.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the scheduler of
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a>
+<code>&gt;=2.12.5a1</code>. The skill methods use it with <code>ovos-workshop&gt;=9.6.4a1</code>.
+These are prereleases. The stable <code>ovos-core</code> requires
+<code>ovos-bus-client&lt;2.0.0</code>, which has the older <code>mycroft.scheduler.*</code>
+scheduler without these guarantees. See
+<a href="../release-channels/">Release channels</a>.</p>
+</div>
 <details class="info">
 <summary>📐 Formal specification</summary>
 <p><strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/scheduler-1.md">OVOS-SCHEDULER-1 — Scheduled Events</a></strong> is prescriptive: where the shipped scheduler differs from it, the implementation is wrong. See also the <a href="../architecture-specs/">spec index</a>.</p>
@@ -1696,77 +1750,202 @@ fire a named event at a future instant and gets that event back on the bus
 when the time comes. The component does not need to stay running in the
 meantime: the scheduler tracks due dates on its own and survives the
 requester's restart, and its own.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> runs the scheduler
+by default. <code>ovos-core --disable-event-scheduler</code> turns it off.</p>
 <h2 id="identity-and-naming">Identity and naming<a class="headerlink" href="#identity-and-naming" title="Permanent link">&para;</a></h2>
 <p>A schedule belongs to the component that created it, identified by the
 <code>skill_id</code> the request message carried, not by any field in the request
 body. Two components can each use the id <code>"morning"</code> without colliding,
 because a schedule's true identity is the pair (<code>skill_id</code>, <code>id</code>).</p>
 <p>The event a schedule fires must be named <code>&lt;skill_id&gt;.&lt;name&gt;</code>, the owner's
-own namespace plus a name it picks. A schedule can never be made to fire
-an event that impersonates another component's message type, because the
-namespace prefix is enforced at request time. From a skill, this
-enforcement is invisible: <code>self.schedule_event(handler, when, name="tick")</code>
-composes the qualified event name for you.</p>
+own namespace plus a name it picks. An <code>ovos.scheduler.schedule</code> request
+cannot name an event outside the namespace of the <code>skill_id</code> that the
+request states. This is scoping, not authentication: the bus does not
+verify that <code>skill_id</code>. <code>ovos-bus-client</code> also serves the older
+<code>mycroft.scheduler.*</code> topics until version 3.0.0. The namespace and
+ownership rules on this page do not apply to those topics. From a skill,
+the namespace is invisible:
+<code>self.schedule_event(handler, when, name="tick")</code> composes the qualified
+event name for you.</p>
 <h2 id="timing-forms">Timing forms<a class="headerlink" href="#timing-forms" title="Permanent link">&para;</a></h2>
 <p>A schedule expresses its due date in exactly one of four shapes:</p>
 <ul>
 <li><strong><code>at</code></strong> — an absolute instant.</li>
 <li><strong><code>in</code></strong> — a delay from the moment the request is accepted, measured
-  against a monotonic clock so a wall-clock step never moves it early or
-  late while the scheduler keeps running.</li>
+  against a monotonic clock, so a wall-clock step never makes it fire
+  early while the scheduler keeps running. A backward step that is longer
+  than the delay makes it fire late, after a time about equal to the step.</li>
 <li><strong><code>every</code></strong> — a fixed period between occurrences, anchored to a start
-  instant that never shifts, even when one occurrence fires late. A
-  component that re-creates the same recurring schedule on every one of
-  its own restarts keeps the original phase instead of re-anchoring each
-  time, as long as it omits the anchor on the re-creation.</li>
+  instant that does not shift when one occurrence fires late. A component
+  that re-creates the same recurring schedule on every one of its own
+  restarts keeps the original phase instead of re-anchoring each time, as
+  long as it omits the anchor on the re-creation. The skill method
+  <code>self.schedule_repeating_event</code> always sends a start instant. When its
+  <code>when</code> argument is <code>None</code> or a number of seconds, a call after a restart
+  moves the phase.</li>
 <li><strong><code>local</code></strong> — a wall-clock time and set of weekdays evaluated in a
   named time zone, the shape an alarm or a daily reminder wants. A
   daylight-saving transition that skips or repeats a wall-clock instant
   is resolved deterministically: the first instant after a gap, the first
   of two instants during a repeat.</li>
 </ul>
+<h2 id="request-fields">Request fields<a class="headerlink" href="#request-fields" title="Permanent link">&para;</a></h2>
+<p>A request puts these fields in the message <code>data</code>. The owner comes from
+<code>context["skill_id"]</code>. Give exactly one of <code>at</code>, <code>in</code>, <code>every</code> and <code>local</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>required string</td>
+</tr>
+<tr>
+<td><code>event</code></td>
+<td>required, <code>&lt;skill_id&gt;.&lt;name&gt;</code>, with no <code>:</code> in <code>&lt;name&gt;</code></td>
+</tr>
+<tr>
+<td><code>at</code></td>
+<td>RFC 3339 instant with a UTC offset</td>
+</tr>
+<tr>
+<td><code>in</code></td>
+<td><code>{"seconds": n}</code></td>
+</tr>
+<tr>
+<td><code>every</code></td>
+<td><code>{"seconds": n, "start": instant}</code>; <code>start</code> is optional</td>
+</tr>
+<tr>
+<td><code>local</code></td>
+<td><code>{"time": "HH:MM[:SS]", "zone": "Europe/Lisbon", "days": ["mon"]}</code>; without <code>days</code>, every day</td>
+</tr>
+<tr>
+<td><code>data</code></td>
+<td>object, at most 16384 bytes as compact UTF-8 JSON</td>
+</tr>
+<tr>
+<td><code>until</code>, <code>count</code></td>
+<td>limits for <code>every</code> and <code>local</code> only; <code>count</code> is an integer of 1 or more</td>
+</tr>
+<tr>
+<td><code>misfire</code></td>
+<td><code>late</code> (default), <code>skip</code> or <code>all</code></td>
+</tr>
+<tr>
+<td><code>grace_s</code></td>
+<td>seconds, default 60</td>
+</tr>
+<tr>
+<td><code>ephemeral</code></td>
+<td>boolean, default <code>false</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="bus-topics">Bus topics<a class="headerlink" href="#bus-topics" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Payload</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ovos.scheduler.schedule</code>, <code>ovos.scheduler.cancel</code>, <code>ovos.scheduler.get</code>, <code>ovos.scheduler.list</code></td>
+<td>Requests. Each gets one answer on <code>&lt;topic&gt;.response</code> with <code>ok</code>. When <code>ok</code> is <code>false</code>, the answer has <code>error</code> and <code>reason</code>.</td>
+</tr>
+<tr>
+<td><code>ovos.scheduler.ready</code></td>
+<td><code>schedules</code>, <code>missed</code> (count of schedules with an occurrence to replay), <code>clock</code> (<code>synchronized</code> or <code>unsynchronized</code>)</td>
+</tr>
+<tr>
+<td><code>ovos.scheduler.missed</code></td>
+<td><code>id</code>, <code>skill_id</code>, <code>missed</code>, <code>fired_late</code>, <code>truncated</code>, <code>next</code></td>
+</tr>
+</tbody>
+</table>
+<p>A fired event carries <code>message.context["scheduler"]</code> with <code>id</code>,
+<code>skill_id</code>, <code>due</code>, <code>fired</code> and <code>remaining</code>.</p>
+<p>The error codes are <code>invalid_record</code>, <code>bad_instant</code>, <code>bad_recurrence</code>,
+<code>bad_event</code>, <code>payload_too_large</code>, <code>skill_id_mismatch</code> and <code>internal</code>.</p>
 <h2 id="what-gets-replayed">What gets replayed<a class="headerlink" href="#what-gets-replayed" title="Permanent link">&para;</a></h2>
 <p>A schedule's <code>context</code>, everything routing-related about the request that
 created it, is captured at creation and stored untouched. When the
 schedule fires, that context rides the fired event exactly as it was
 given, with one field added describing the occurrence itself: the
-schedule's id, its owning <code>skill_id</code>, when it was due, and when it
-actually fired. This is what lets an alarm set from a remote device ring
+schedule's id, its owning <code>skill_id</code>, when it was due, when it actually
+fired, and how many occurrences remain. This is what lets an alarm set from a remote device ring
 back on that same device: the scheduler never has to understand routing,
 it only has to hand back what it was given.</p>
 <p>A fired event is ordinary bus traffic once it lands. It carries the
 session the request named, but firing it makes no claim that session
-still exists anywhere. A consumer that no longer recognizes the session
+still exists anywhere. A consumer that does not recognize the session
 treats it like any other message naming an unknown one.</p>
 <h2 id="misfire-policy">Misfire policy<a class="headerlink" href="#misfire-policy" title="Permanent link">&para;</a></h2>
 <p>An occurrence the scheduler does not fire within a grace period after its
 due instant, sixty seconds by default, is a <strong>misfire</strong>, whether the
-scheduler was down or just running late. Each schedule picks one of two
-policies for its misfires:</p>
+scheduler was down or just running late. Each schedule sets the grace
+period with <code>grace_s</code>, and picks one of three policies with <code>misfire</code>:</p>
 <ul>
 <li><strong><code>late</code></strong> (the default) — fire the most recent missed occurrence once,
-  dropping any earlier ones the same schedule missed.</li>
+  dropping any earlier ones the same schedule missed. One pass covers at
+  most 10,000 occurrences, so a longer backlog can give one late fire in
+  each pass.</li>
 <li><strong><code>skip</code></strong> — drop every missed occurrence without firing any of them.</li>
+<li><strong><code>all</code></strong> — fire every missed occurrence, oldest first, at most 10,000
+  in one pass. The rest follow in later passes. OVOS-SCHEDULER-1 does not
+  define this value.</li>
 </ul>
-<p>Either way the scheduler announces what it missed on its own topic before
-performing a late fire, so an owner can tell "fired on time" apart from
-"fired late because the device was off" apart from "silently dropped."</p>
+<p>With each policy, the scheduler announces the missed occurrences on
+<code>ovos.scheduler.missed</code> before it fires any of them late. An owner can
+then tell an on-time fire, a late fire and a dropped occurrence apart. At
+start, the report covers the occurrences that came due, including one
+still inside its grace period. <code>fired_late</code> names only the late fires.
+<code>missed</code> and <code>fired_late</code> each hold at most 100 instants, oldest first.
+<code>truncated</code> is <code>true</code> when one of them had more.</p>
 <h2 id="restart-behavior">Restart behavior<a class="headerlink" href="#restart-behavior" title="Permanent link">&para;</a></h2>
 <p>Every accepted schedule is written to disk before the scheduler
 acknowledges it, except one explicitly marked <strong>ephemeral</strong> — a schedule
-whose owner wants it to die with the current process, such as a
-conversation keep-alive timer. A restart discards ephemeral schedules and
-nothing else: every persisted schedule is reloaded, its due date
-recomputed against the current time, and any occurrence it missed while
-the scheduler was down is handled under its misfire policy the moment the
-scheduler comes back up. A component never has to re-create its schedules
-after a restart to keep them alive. It only re-creates them if it wants a
-fresh due date.</p>
+that the scheduler holds in memory only, such as a conversation keep-alive
+timer. A scheduler restart discards ephemeral schedules and nothing else:
+every persisted schedule is reloaded, its due date recomputed against the
+current time, and any occurrence it missed while the scheduler was down is
+handled under its misfire policy when the scheduler starts. The schedules
+are in <code>schedule.json</code> in the XDG state directory, by default
+<code>~/.local/state/mycroft/schedule.json</code>.</p>
+<p>A device without a battery-backed clock can start with a time earlier than
+the newest past time in that file. The scheduler then accepts and stores
+requests, but fires nothing. It starts to fire when the clock passes that
+time, or when a <code>system.clock.synced</code> message arrives. An <code>every</code> schedule
+created or sent again during that wait gets its start instant set again, one
+period after the wait ends. A stored <code>every</code> schedule that is sent again
+during the wait thus loses its original phase.</p>
+<p>A component does not have to re-create a schedule to keep its record. It
+must subscribe its handler again after its own restart. In a skill, call
+<code>self.schedule_event</code> or <code>self.schedule_repeating_event</code> again with the
+same name in <code>initialize()</code>.</p>
+<p><code>ovos-core</code> starts the scheduler before it loads its skills. A missed
+occurrence can thus fire before the skill listens, and the scheduler then
+deletes a one-shot schedule. Keep your own record of each due time, and
+create the schedule again from that record. See
+<a href="../recipe-reminder-persistence/">A reminder skill</a>.</p>
 <p>Sending the same schedule request twice, same owner, same id, has the
 same effect as sending it once: the second request replaces the first
-rather than adding a duplicate. This is what makes "re-create my
-schedules every time I start" a safe pattern for a component that does
-not otherwise track what it already asked for.</p>
+rather than adding a duplicate. This makes "re-create my schedules every
+time I start" a safe pattern for a stored schedule. Three cases differ. An
+<code>every</code> or <code>local</code> request sent again during the clock wait described above
+drops the occurrences that the stored schedule missed, without a report, and
+an <code>every</code> schedule also loses its phase. A second <code>in</code> request starts the
+delay again. A request that repeats a deleted schedule creates it again: a
+past <code>at</code> instant fires a second time under the <code>late</code> policy, and a
+recurring schedule with a spent <code>count</code> starts with the full <code>count</code>. For a
+schedule that <code>until</code> ended, a <code>local</code> request, or an <code>every</code> request
+without <code>start</code>, is refused (<code>bad_recurrence</code>).</p>
 <h2 id="ownership">Ownership<a class="headerlink" href="#ownership" title="Permanent link">&para;</a></h2>
 <p>A component can only read, replace, or cancel a schedule whose owning
 <code>skill_id</code> matches its own. Two components using the same schedule name
@@ -1780,20 +1959,25 @@ the same way (<code>bad_event</code>). Cancelling or reading a schedule that
 belongs to a different <code>skill_id</code> is refused as <code>skill_id_mismatch</code>. An id
 that does not exist for any owner is not an error: a cancel answers
 <code>ok: true</code> with <code>existed: false</code>, and a get answers <code>ok: true</code> with
-<code>existed: false</code> and <code>record</code> and <code>state</code> set to <code>null</code>. A list never
-names one schedule, so it is never refused as a mismatch: it returns only
-the caller's own schedules. An administrative <code>skill_id</code> that the
-deployment grants <code>*</code> (in <code>ovos-bus-client</code>, the <code>scheduler.admins</code> list)
+<code>existed: false</code> and <code>record</code> and <code>state</code> set to <code>null</code>. A list names
+no schedule: it returns only the caller's own schedules. Any request that
+states <code>*</code> itself as its <code>skill_id</code> is refused as <code>skill_id_mismatch</code>.
+An administrative <code>skill_id</code> that the
+deployment grants <code>*</code> (the <code>scheduler.admins</code> list in the configuration)
 may list and cancel the schedules of every component. That grant does
 not let it create a schedule or read one back for another component.</p>
 <p>A schedule outlives the process that created it by default. A component
 that stops and does not want its pending schedules to fire in its absence
-must cancel them, or have created them as ephemeral in the first place. A
-fire with nobody listening is not an error. The scheduler still records
-it as the schedule's most recent fire, so the owner can reconcile by
-reading its own schedules back the next time it starts.</p>
+must cancel them. The <code>ephemeral</code> flag does not do this: the scheduler
+holds an ephemeral schedule and fires it while the scheduler runs.</p>
+<p>A fire with nobody listening is not an error. The scheduler deletes a
+one-shot schedule after it fires or drops the occurrence. It also deletes
+a recurring schedule that has no occurrence left. The owner cannot read a
+deleted schedule back. A recurring schedule with occurrences left stays,
+and its state holds <code>last_fired</code> and <code>missed</code>. An owner that must know
+whether a one-shot ran keeps its own record.</p>
 <hr />
-<p><strong>Related:</strong> <a href="../ovos-skill/#scheduling-events">Scheduling Events</a> · <a href="../recipe-reminder-persistence/">A reminder skill</a> · <a href="../bus-bridge/">Bus Bridges</a> · <a href="../session/">Sessions</a></p>
+<p><strong>Related:</strong> <a href="../ovos-skill/#scheduling-events">Scheduling Events</a> · <a href="../recipe-reminder-persistence/">A reminder skill</a> · <a href="../bus-service/">Bus Service</a> · <a href="../bus-bridge/">Bus Bridges</a> · <a href="../session/">Sessions</a></p>
 
 
 

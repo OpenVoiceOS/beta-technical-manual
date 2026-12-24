@@ -808,6 +808,24 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#run-the-suite-locally" class="md-nav__link">
+    <span class="md-ellipsis">
+      Run the suite locally
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#other-suites" class="md-nav__link">
+    <span class="md-ellipsis">
+      Other suites
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#coverage" class="md-nav__link">
     <span class="md-ellipsis">
       Coverage
@@ -1603,6 +1621,24 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#run-the-suite-locally" class="md-nav__link">
+    <span class="md-ellipsis">
+      Run the suite locally
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#other-suites" class="md-nav__link">
+    <span class="md-ellipsis">
+      Other suites
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#coverage" class="md-nav__link">
     <span class="md-ellipsis">
       Coverage
@@ -1639,6 +1675,14 @@
 
 
 <h1 id="ovos-test-harness">ovos-test-harness<a class="headerlink" href="#ovos-test-harness" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the OVOS architecture conformance harness, its stack model, suites, coverage and cross-repo pre-flight
+source: OpenVoiceOS/ovos-test-harness:README.md, OpenVoiceOS/ovos-test-harness:requirements.txt, OpenVoiceOS/ovos-test-harness:conftest.py, OpenVoiceOS/ovos-test-harness:docs/coverage.md, OpenVoiceOS/ovos-test-harness:test/meta/clause_ledger.tsv, OpenVoiceOS/ovos-test-harness:test/meta/architecture.sha, OpenVoiceOS/ovos-test-harness:.github/workflows/integration.yml, OpenVoiceOS/ovos-test-harness:.github/workflows/channel_compat.yml, OpenVoiceOS/ovos-test-harness:.github/workflows/skills_fleet.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: spec-tooling.md
+-->
+
 <div class="admonition note">
 <p class="admonition-title">Maturity: Beta ⬤⬤⬤◯◯</p>
 <p>In real use but still settling. Watch releases for the occasional breaking change. Rated by <a href="../maturity/">repository health</a>, not version.</p>
@@ -1647,42 +1691,71 @@
 <p class="admonition-title">In a nutshell</p>
 <p><a href="https://github.com/OpenVoiceOS/ovos-test-harness"><strong>ovos-test-harness</strong></a> is the
 executable counterpart of the <a href="../architecture-specs/">Formal Specifications</a>. It
-pins an exact combination of OVOS repos, runs a real stack, and asserts one
-observable bus behavior per normative clause. Use it to pre-flight a cross-repo
-change before merge, not just to check one repo in isolation.</p>
+installs a combination of OVOS repos, runs them, and asserts the behavior that
+spec clauses require. It does not test every normative clause. Use it to
+pre-flight a cross-repo change before merge, not just to check one repo in
+isolation.</p>
 </div>
 <details class="info">
 <summary>Formal specification</summary>
-<p>This suite proves conformance to the <strong><a href="https://github.com/OpenVoiceOS/architecture">OpenVoiceOS/architecture</a></strong> specs. See the <a href="../architecture-specs/">spec index</a>.</p>
+<p>This suite tests conformance to the <strong><a href="https://github.com/OpenVoiceOS/architecture">OpenVoiceOS/architecture</a></strong> specs. See the <a href="../architecture-specs/">spec index</a>.</p>
 </details>
 <hr />
 <p><a href="https://github.com/OpenVoiceOS/ovos-test-harness"><strong>ovos-test-harness</strong></a> is the
-<strong>executable counterpart</strong> of the specs. Each test asserts one observable bus
-behavior a spec mandates, against a <em>real running OVOS stack</em>. If the specs are
-the law, this harness is the courtroom. It puts a concrete combination of OVOS
-repos on trial against the law and returns a verdict per normative clause:
-<strong>pass</strong>, <strong><code>xfail</code></strong> (a documented gap), or <strong>fail</strong>.</p>
+<strong>executable counterpart</strong> of the specs. Most conformance tests assert a behavior
+that a spec mandates, against running OVOS components. A few check compatibility
+with a legacy interface or an implementation detail that no spec requires.
+A clause that has a test gets a verdict: <strong>pass</strong>, <strong><code>xfail</code></strong> (a documented
+gap), skip, or <strong>fail</strong>. A clause with no test gets no verdict. The
+<a href="https://github.com/OpenVoiceOS/ovos-test-harness/blob/dev/test/meta/clause_ledger.tsv">clause ledger</a>
+records the status of each clause: <code>tested</code>, <code>gap</code>, <code>not-observable</code>,
+<code>not-a-clause</code> or <code>todo</code>.</p>
 <h2 id="why-a-separate-repo">Why a separate repo<a class="headerlink" href="#why-a-separate-repo" title="Permanent link">&para;</a></h2>
-<p>A single spec clause is only satisfied when a
-<em>combination</em> of branches across a dozen repos lines up: <code>ovos-core</code>,
-<code>ovos-workshop</code>, <code>ovos-bus-client</code>, the pipeline plugins, fixture skills. You
-cannot prove that from inside any one repo, because that repo's CI installs only
-its own package plus whatever pip resolves, and pip is free to downgrade a
-sibling out of the exact combination you are trying to validate.</p>
+<p>One spec clause can depend on a <em>combination</em> of branches in several repos:
+<a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a>, the pipeline
+plugins, fixture skills. You cannot prove that from inside any one repo. The CI
+of that repo installs only its own package plus whatever pip resolves. pip is
+free to downgrade a sibling out of the combination that you want to validate.</p>
 <h2 id="the-model">The model<a class="headerlink" href="#the-model" title="Permanent link">&para;</a></h2>
 <p>The harness is <strong>not a package</strong>. There is no <code>pip install .</code>.
-Its <a href="https://github.com/OpenVoiceOS/ovos-test-harness"><code>requirements.txt</code></a> is the
+Its <a href="https://github.com/OpenVoiceOS/ovos-test-harness/blob/dev/requirements.txt"><code>requirements.txt</code></a> is the
 <strong>stack under test</strong>. Most lines install a repo from its <code>dev</code> branch (<code>@dev</code>). A
 few lines are floor pins (<code>&gt;=</code>) on a published alpha. CI installs this list
 as one set, so the resolver cannot downgrade a component out of the
-combination. The <code>test/backcompat/</code> matrix installs the stack at two vintages
+combination. The
+<a href="https://github.com/OpenVoiceOS/ovos-test-harness/blob/dev/.github/workflows/integration.yml"><code>integration</code> workflow</a>
+also installs <code>ovos-media</code> (<code>&gt;=2.0.1a1</code>) and <code>ovos-messagebus</code>, which are not in
+<code>requirements.txt</code>. A <code>@dev</code> line follows a moving branch, so two runs can install
+different commits. Each run uploads its <code>pip freeze</code> output as the <code>stack-freeze</code>
+artifact. The <code>test/backcompat/</code> matrix installs the stack at two vintages
 at once, for example an old skill with a new core. Its cells and pruning rules
-are in <a href="https://github.com/OpenVoiceOS/ovos-test-harness/blob/dev/docs/matrix-design.md"><code>docs/matrix-design.md</code></a>.
-Each test then:</p>
+are in <a href="https://github.com/OpenVoiceOS/ovos-test-harness/blob/dev/docs/matrix-design.md"><code>docs/matrix-design.md</code></a>.</p>
+<p>The suites differ in how they drive the code and how they name topics:</p>
 <ul>
-<li>imports the spec vocabulary from <a href="../spec-tools-lib/"><code>ovos-spec-tools</code></a>, so a topic name is <em>provably spec-defined</em> rather than a magic string.</li>
-<li>drives and captures the live bus through <a href="https://github.com/OpenVoiceOS/ovoscope"><code>ovoscope</code></a> (see <a href="../ovoscope-overview/">Testing Skills</a>).</li>
-<li>asserts the spec-mandated behavior and records pass / <code>xfail</code> / fail.</li>
+<li>Most orchestrator suites drive and capture the bus through <a href="https://github.com/OpenVoiceOS/ovoscope"><code>ovoscope</code></a> (see <a href="../ovoscope-overview/">Testing Skills</a>).</li>
+<li>Some suites, for example the transformer, GUI and scheduler suites, call a component directly or use an in-process <code>FakeBus</code>.</li>
+<li>Some suites take topic names from the <code>SpecMessage</code> enum of <a href="https://github.com/OpenVoiceOS/ovos-spec-tools"><code>ovos-spec-tools</code></a> (see <a href="../spec-tools-lib/">the library page</a>). Other suites write the topic strings of the spec in the test.</li>
+</ul>
+<h2 id="run-the-suite-locally">Run the suite locally<a class="headerlink" href="#run-the-suite-locally" title="Permanent link">&para;</a></h2>
+<p>The <code>integration</code> workflow uses Python 3.11. Padatious needs <code>swig</code> and
+<code>libfann</code> to build. Use a virtual environment. Some floor pins, such as the
+<code>ovoscope</code> pin, need prereleases.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/OpenVoiceOS/ovos-test-harness
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>ovos-test-harness
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>swig<span class="w"> </span>libfann-dev
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>pytest-timeout<span class="w"> </span><span class="s2">&quot;ovos-media&gt;=2.0.1a1&quot;</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>pytest<span class="w"> </span>test/<span class="w"> </span>-v<span class="w"> </span>--tb<span class="o">=</span>short<span class="w"> </span>--ignore<span class="o">=</span>test/skills_fleet<span class="w"> </span>--timeout<span class="o">=</span><span class="m">180</span>
+</span></code></pre></div>
+<p>Some test cells need more setup, for example a real message bus. They skip
+without it. The <code>integration</code> workflow shows the setup for the message bus cells.
+The <code>backcompat_matrix</code> workflow shows the setup for the mixed-version cells.</p>
+<h2 id="other-suites">Other suites<a class="headerlink" href="#other-suites" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Release channels.</strong> The <code>channel_compat</code> workflow installs the versions that the stable, testing and alpha constraints files pin. It then runs the suite against them, without the back-compat and fleet tests. The directory <code>test/channel_gaps/</code> lists the known failures of each channel. The workflow runs on each pull request, on each push to <code>dev</code> and once a week. See <a href="../release-channels/">Release Channels</a>.</li>
+<li><strong>Skill fleet routing.</strong> <code>test/skills_fleet/</code> loads many skills into one MiniCroft. It checks that golden utterances reach the skill that owns them. It leaves out the utterances that need a person and the quarantined ones, and it marks the known routing failures as <code>xfail</code>. The <code>skills_fleet</code> workflow runs once a week and on manual start.</li>
 </ul>
 <h2 id="coverage">Coverage<a class="headerlink" href="#coverage" title="Permanent link">&para;</a></h2>
 <p>The harness tests a pinned revision of the architecture specs. The file
@@ -1693,17 +1766,17 @@ traceability matrix, with the specs that have no suite, is in the repo's
 Documented conformance gaps are recorded as <code>xfail</code> entries and catalogued in
 <a href="https://github.com/OpenVoiceOS/ovos-test-harness/blob/dev/docs/known-gaps.md"><code>docs/known-gaps.md</code></a>.</p>
 <h2 id="pre-flighting-a-cross-repo-change">Pre-flighting a cross-repo change<a class="headerlink" href="#pre-flighting-a-cross-repo-change" title="Permanent link">&para;</a></h2>
-<p>To certify an unmerged combination,
+<p>To test an unmerged combination,
 maintainers pin the candidate branches in <code>requirements.txt</code> and open a harness
-PR. CI then installs exactly that stack and runs the full conformance suite
-against it, flipping each ref to <code>@dev</code> as it merges. One structural limit: two
+PR. CI then installs that stack and runs the conformance suite against it. When a
+branch merges, set its ref back to <code>@dev</code>. One structural limit: two
 branches of the <em>same</em> repo cannot both be installed, so pick one ref per repo.</p>
-<p>This is where an implementation is <strong>proven to conform</strong> to the merged
-architecture specs. It is the bridge between the prescriptive Markdown and the code
-that has to honour it.</p>
+<p>A green run shows that the stack passes each conformance test, except the tests
+that the run marks <code>xfail</code> or skips. It does not show conformance to a clause
+that has no test, or to a part of a clause that its tests do not assert.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../spec-tooling/">Specification Tooling</a> · <a href="../spec-tools-lib/">ovos-spec-tools</a>
-<strong>Related:</strong> <a href="../architecture-specs/">Formal Specifications</a> · <a href="../ovoscope-overview/">Testing Skills</a> · <a href="../bus-service/">MessageBus Service</a></p>
+<strong>Related:</strong> <a href="../architecture-specs/">Formal Specifications</a> · <a href="../ovoscope-overview/">Testing Skills</a> · <a href="../bus-service/">MessageBus Service</a> · <a href="../bus-namespace-migration/">Bus namespace migration</a> · <a href="../contributing/">Contributing</a></p>
 
 
 

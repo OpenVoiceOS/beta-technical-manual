@@ -1527,7 +1527,7 @@
 <h1 id="backup-and-restore">Backup and Restore<a class="headerlink" href="#backup-and-restore" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: files to back up, restore onto a fresh install, fleet copies
-source: OpenVoiceOS/ovos-config:ovos_config/locations.py, OpenVoiceOS/ovos-config:ovos_config/models.py, OpenVoiceOS/ovos-workshop:ovos_workshop/settings.py
+source: OpenVoiceOS/ovos-config:ovos_config/locations.py, OpenVoiceOS/ovos-config:ovos_config/models.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/util/scheduled_events/store.py, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-installer:docs/services.md, OpenVoiceOS/ovos-docker:compose/docker-compose.server.yml, JarbasHiveMind/HiveMind-core:hivemind_core/config.py, JarbasHiveMind/hivemind-websocket-client:hivemind_bus_client/identity.py, TigreGotico/json_database:json_database/__init__.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/backup-restore.md
 see: locations-ref.md
@@ -1535,23 +1535,23 @@ see: locations-ref.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Two kinds of state matter on an OVOS device: installed packages and everything under a
-user's config/data directories. The steps below back up and restore the config/data
-directories. See <a href="../staged-upgrades/#staged-upgrades-and-rollback">Staged Upgrades and Rollback</a>
+<p>Two kinds of state matter on an OVOS device: installed packages, and the files in a
+user's config, data and state directories. The steps below back up and restore those
+files. See <a href="../staged-upgrades/#staged-upgrades-and-rollback">Staged Upgrades and Rollback</a>
 for the package side.</p>
 </div>
 <h2 id="backup-and-restore_1">Backup and restore<a class="headerlink" href="#backup-and-restore_1" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart TD
-    Backup["cp ~/.config/mycroft&lt;br/&gt;+ ~/.local/share/mycroft"] --&gt; Store[Store backup&lt;br/&gt;securely]
+    Backup["Copy config, data&lt;br/&gt;and state files"] --&gt; Store[Store backup&lt;br/&gt;securely]
     Store -.-&gt; Install[Install OVOS&lt;br/&gt;on new machine]
     Install --&gt; Stop["systemctl --user stop&lt;br/&gt;ovos.service"]
-    Stop --&gt; CopyBack[Copy config/data&lt;br/&gt;back into place]
+    Stop --&gt; CopyBack[Copy the files&lt;br/&gt;back into place]
     CopyBack --&gt; Restart["systemctl --user start&lt;br/&gt;ovos.service"]
     Restart --&gt; Probe[Re-run readiness probe]</code></pre>
-<p><em>Diagram:</em> The flow starts at backing up the config and data directories and ends at re-running the readiness probe, and the stored backup branches off to a new machine before the service is stopped, restored, and restarted.</p>
-<p>Two kinds of state matter on an OVOS device: the packages that are installed, and everything
-under a user's config/data directories. The staged-upgrade recipe covers packages, see
-<a href="../staged-upgrades/">Staged Upgrades and Rollback</a>. This section covers the directories.</p>
+<p><em>Diagram:</em> The flow starts at the copy of the config, data and state files and ends at re-running the readiness probe, and the stored backup branches off to a new machine before the service is stopped, restored, and restarted.</p>
+<p>Two kinds of state matter on an OVOS device: the packages that are installed, and the files in
+a user's config, data and state directories. The staged-upgrade recipe covers packages, see
+<a href="../staged-upgrades/">Staged Upgrades and Rollback</a>. This section covers the files.</p>
 <table>
 <thead>
 <tr>
@@ -1581,53 +1581,120 @@ under a user's config/data directories. The staged-upgrade recipe covers package
 <td><code>~/.local/share/mycroft/filesystem/skills/&lt;skill_id&gt;/</code></td>
 <td><a href="../skill-filesystem/#storage-path">Filesystem Access: Storage Path</a></td>
 </tr>
+<tr>
+<td>Scheduled events</td>
+<td><code>~/.config/mycroft/schedule.json</code></td>
+<td><a href="../scheduler-service/">Scheduled Events</a></td>
+</tr>
+<tr>
+<td>Your own personas, which can hold API keys</td>
+<td><code>~/.config/ovos_persona/</code></td>
+<td><a href="../personas/">Personas</a></td>
+</tr>
+<tr>
+<td><a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> client identity</td>
+<td><code>~/.config/hivemind/</code></td>
+<td><a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind docs</a></td>
+</tr>
+<tr>
+<td>HiveMind server configuration, client database and certificates</td>
+<td><code>~/.config/hivemind-core/</code>, <code>~/.local/share/hivemind-core/</code>, <code>~/.local/share/hivemind/</code></td>
+<td><a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind docs</a></td>
+</tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a> 2.11.0a1 or later,
+the scheduled events file is <code>~/.local/state/mycroft/schedule.json</code>. A stable install keeps
+it in <code>~/.config/mycroft/</code>. The backup commands below copy both locations.</p>
+</div>
 <p><code>~/.config/mycroft</code> and <code>~/.local/share/mycroft</code> are the effective defaults under the standard
 XDG layout. Both move together if <code>OVOS_CONFIG_BASE_FOLDER</code> renames the <code>mycroft</code> subdirectory
 system-wide (see <a href="../locations-ref/#environment-variable-influence">Locations</a>).</p>
 <h3 id="backup-recipe">Backup recipe<a class="headerlink" href="#backup-recipe" title="Permanent link">&para;</a></h3>
-<p>A copy is enough — none of this needs a database dump. Stop the assistant first:</p>
+<div class="admonition note">
+<p class="admonition-title">Container installs use other paths</p>
+<p>The commands on this page are for the <code>virtualenv</code> install method and for raspOVOS. An
+<a href="../ovos-installer/">ovos-installer</a> install with the <code>containers</code> method has no
+<code>ovos.service</code>. Its configuration, personas and data are in <code>~/ovos/config</code> and
+<code>~/ovos/share</code>. HiveMind containers also use <code>~/hivemind/</code>. The Docker volume
+<code>ovos_local_state</code> holds the state directory. A HiveMind server keeps its configuration and
+client database in the volumes <code>hivemind_core_config</code> and <code>hivemind_core_share</code>. Stop the
+containers that <code>docker ps</code> lists, copy those folders and volumes, and start the containers
+again. See <a href="../docker-deployment/">Docker Deployment</a>.</p>
+</div>
+<p>A copy is enough — none of this needs a database dump. Stop the assistant first. On a HiveMind
+server, also stop the HiveMind server service, and start it again after the copy.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>stop<span class="w"> </span>ovos.service
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">BACKUP_DIR</span><span class="o">=</span>~/ovos-backup-<span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BACKUP_DIR</span><span class="s2">&quot;</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>cp<span class="w"> </span>-a<span class="w"> </span>~/.config/mycroft<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BACKUP_DIR</span><span class="s2">/config&quot;</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>cp<span class="w"> </span>-a<span class="w"> </span>~/.local/share/mycroft<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BACKUP_DIR</span><span class="s2">/data&quot;</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>start<span class="w"> </span>ovos.service
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># Files outside the two mycroft directories. Paths that do not exist are skipped.</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="k">for</span><span class="w"> </span>item<span class="w"> </span><span class="k">in</span><span class="w"> </span>.config/ovos_persona<span class="w"> </span>.config/hivemind<span class="w"> </span>.config/hivemind-core<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">            </span>.local/share/hivemind-core<span class="w"> </span>.local/share/hivemind<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">            </span>.local/state/mycroft/schedule.json<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="o">[</span><span class="w"> </span>-e<span class="w"> </span>~/<span class="s2">&quot;</span><span class="nv">$item</span><span class="s2">&quot;</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$item</span><span class="s2">&quot;</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="k">done</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tar<span class="w"> </span>-C<span class="w"> </span>~<span class="w"> </span>-cf<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BACKUP_DIR</span><span class="s2">/extra.tar&quot;</span><span class="w"> </span>-T<span class="w"> </span>-
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="o">[</span><span class="w"> </span>-f<span class="w"> </span>/etc/mycroft/mycroft.conf<span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>cp<span class="w"> </span>/etc/mycroft/mycroft.conf<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BACKUP_DIR</span><span class="s2">/system-mycroft.conf&quot;</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>start<span class="w"> </span>ovos.service
 </span></code></pre></div>
+<p>Copy the backup folder to storage that is not on the device.</p>
+<p>An <a href="../ovos-installer/">ovos-installer</a> install with Raspberry Pi tuning has system-scope units.
+There, use <code>sudo systemctl stop ovos.service</code> and <code>sudo systemctl start ovos.service</code> in the
+steps on this page. On macOS, use <code>ovos stop ovos</code> and <code>ovos start ovos</code>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Do not copy <code>mycroft.conf</code> while the assistant is running</p>
-<p><code>LocalConf.store()</code> in <code>ovos-config</code> truncates the file and then streams JSON into it,
-without writing to a temporary file and renaming, so there is a window in which
-<code>mycroft.conf</code> on disk is half-written. A <code>cp</code> that lands in that window copies a
-truncated file, and the backup then looks fine until the day you restore it. Per-skill
-<code>settings.json</code> is safe to copy live: <code>JsonStorage.store()</code> in <code>json_database</code> writes to
-a temporary file in the same directory and swaps it in with <code>os.replace</code> (atomic), so a reader always sees either the old file or the new one.</p>
-<p>A skill writes its settings whenever <code>self.settings</code> changes — a <code>settings.json</code> edit,
-a settings-meta change from the web UI, or the skill's own code. That is rare, so a
-live copy usually works, which is exactly what makes the failure hard to trace. Stop
-the service instead.</p>
+<p><code>LocalConf.store()</code> in <a href="https://github.com/OpenVoiceOS/ovos-config"><code>ovos-config</code></a>
+truncates the file and then streams JSON into it, without writing to a temporary file and
+renaming, so there is a window in which <code>mycroft.conf</code> on disk is half-written. A <code>cp</code>
+that lands in that window copies a truncated file, and the backup then looks fine until
+the day you restore it.</p>
+<p>Per-skill <code>settings.json</code> has the same window on a stable install. There,
+<code>JsonStorage.store()</code> in <a href="https://github.com/TigreGotico/json_database"><code>json_database</code></a>
+0.10 writes into the file directly.
+<a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> writes a skill's settings
+on the first run of the skill and when remote settings arrive. It also writes changed
+settings after an event handler and at shutdown. A live copy usually works, which is
+exactly what makes the failure hard to trace. Stop the service instead.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>json_database</code> 1.0.4a1 or later, <code>JsonStorage.store()</code> writes a temporary file in
+the same directory and swaps it in with <code>os.replace</code> (atomic). A reader of
+<code>settings.json</code> then sees the old file or the new one. <code>mycroft.conf</code> keeps its window.</p>
 </div>
 <p>If you cannot take the downtime, copy to a snapshot of the filesystem (LVM, btrfs, ZFS)
 and back that up, rather than copying the live directories.</p>
 <p><code>mycroft.conf</code> can contain plaintext API keys and tokens (see
 <a href="../privacy-security/#mycroftconf-can-contain-plaintext-secrets">Privacy &amp; Security: mycroft.conf can contain plaintext secrets</a>).
-Store the backup with the same care you'd give the original file, and never commit it to a
+Persona files can hold API keys too, and the HiveMind identity file holds the client password.
+Store the backup with the same care you'd give the original files, and never commit it to a
 public repository.</p>
 <h3 id="restore-onto-a-fresh-install">Restore onto a fresh install<a class="headerlink" href="#restore-onto-a-fresh-install" title="Permanent link">&para;</a></h3>
 <ol>
 <li><a href="../ovos-installer/">Install OVOS</a> normally on the new machine, and confirm the stock
     assistant works before restoring anything, so a restore problem is not confused with an
     install problem.</li>
-<li>Stop the services: <code>systemctl --user stop ovos.service</code>.</li>
+<li>Stop the services: <code>systemctl --user stop ovos.service</code>. On a HiveMind server, also stop the
+    HiveMind server service.</li>
 <li>
-<p>Copy the backed-up directories back into place, overwriting the freshly-installed defaults:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cp<span class="w"> </span>-a<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BACKUP_DIR</span><span class="s2">/config/.&quot;</span><span class="w"> </span>~/.config/mycroft/
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cp<span class="w"> </span>-a<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BACKUP_DIR</span><span class="s2">/data/.&quot;</span><span class="w"> </span>~/.local/share/mycroft/
+<p>Copy the backup folder from your storage to the new device. Set <code>BACKUP_DIR</code> to the path of
+    that folder, then copy the files back into place, over the freshly-installed defaults:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">BACKUP_DIR</span><span class="o">=</span>~/ovos-backup-YYYY-MM-DD
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cp<span class="w"> </span>-a<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BACKUP_DIR</span><span class="s2">/config/.&quot;</span><span class="w"> </span>~/.config/mycroft/
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>cp<span class="w"> </span>-a<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BACKUP_DIR</span><span class="s2">/data/.&quot;</span><span class="w"> </span>~/.local/share/mycroft/
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>tar<span class="w"> </span>-C<span class="w"> </span>~<span class="w"> </span>-xpf<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BACKUP_DIR</span><span class="s2">/extra.tar&quot;</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-f<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BACKUP_DIR</span><span class="s2">/system-mycroft.conf&quot;</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span>sudo<span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span>/etc/mycroft
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span>sudo<span class="w"> </span>cp<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BACKUP_DIR</span><span class="s2">/system-mycroft.conf&quot;</span><span class="w"> </span>/etc/mycroft/mycroft.conf
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="k">fi</span>
 </span></code></pre></div>
 </li>
 <li>
-<p>Restart: <code>systemctl --user start ovos.service</code>, then re-run the
+<p>Restart: <code>systemctl --user start ovos.service</code>. On a HiveMind server, also start the
+    HiveMind server service. Then re-run the
     <a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">readiness probe</a>
     before relying on the device.</p>
 </li>
@@ -1640,10 +1707,10 @@ Rollback</a> for that pattern. Verify each
 device's <a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">readiness probe</a>
 individually. A restore that succeeded on the canary can still fail on a device whose
 hardware config differs.</p>
-<p>What each device holds that no other device does is its own <code>~/.config/mycroft/mycroft.conf</code>
-and its skills' settings. Anything fleet-wide belongs in the system config layer instead
-(<code>/etc/mycroft/mycroft.conf</code>, see <a href="../production-operations/#one-config-for-many-devices-the-system-config-layer">one config for many
-devices</a>),
+<p>Each device holds its own state: <code>mycroft.conf</code> (and <code>runtime.conf</code> on the alpha channel), the
+skills' settings and persistent files, and the other items in the table above that the device uses. Anything
+fleet-wide belongs in the system config layer instead (<code>/etc/mycroft/mycroft.conf</code>, see
+<a href="../production-operations/#one-config-for-many-devices-the-system-config-layer">one config for many devices</a>),
 which you back up once rather than 40 times.</p>
 <p>Skills themselves are not part of this backup. They are Python packages, reinstalled the same
 way they were installed originally (see <a href="../skill-installer/">Skill Installer</a> or your own

@@ -1843,7 +1843,7 @@
 <h1 id="ovos-media-mpris-integration">ovos-media MPRIS Integration<a class="headerlink" href="#ovos-media-mpris-integration" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: the ovos-media MPRIS exporter and external player control
-source: OpenVoiceOS/ovos-media:ovos_media/mpris/__init__.py, OpenVoiceOS/ovos-media:ovos_media/mpris/exporter.py, OpenVoiceOS/ovos-media:ovos_media/mpris/manager.py, OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+source: OpenVoiceOS/ovos-media:ovos_media/mpris/__init__.py, OpenVoiceOS/ovos-media:ovos_media/mpris/exporter.py, OpenVoiceOS/ovos-media:ovos_media/mpris/manager.py, OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-media:ovos_media/player/handlers.py, OpenVoiceOS/ovos-media:ovos_media/bus/api.py, OpenVoiceOS/ovos-media:ovos_media/bus/schemas.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/ovos-media-mpris.md
 see: ovos-media.md
@@ -1851,24 +1851,31 @@ see: ovos-media.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p><code>ovos-media</code> can register on the D-Bus session bus as an MPRIS player (so tools like <code>playerctl</code> and desktop media widgets can control it) and, opt-in, can also reflect and take over other MPRIS players already running on the machine. For the core <code>ovos-media</code> service this extends, see <a href="../ovos-media/">ovos-media</a>.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-media"><code>ovos-media</code></a> can register on the D-Bus session bus as an MPRIS player (so tools like <code>playerctl</code> and desktop media widgets can control it) and, opt-in, can also reflect and take over other MPRIS players already running on the machine. For the core <code>ovos-media</code> service this extends, see <a href="../ovos-media/">ovos-media</a>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-media</code> has prereleases only. Install it with <code>pip install -U --pre ovos-media</code>.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">The legacy stack has MPRIS too, but it ships disabled</p>
 <p>The sections below describe <code>ovos-media</code>'s implementation. The default legacy stack
-(<code>ovos-ocp-audio-plugin</code> inside <code>ovos-audio</code>) also registers an MPRIS player, but the
-shipped <code>mycroft.conf</code> sets <code>Audio.backends.OCP.disable_mpris: true</code>, so it is off until
-you turn it on. You do not have to migrate to <code>ovos-media</code> to get MPRIS — see <a href="../ocp-audio-plugin/">OCP Audio
-Plugin</a>.</p>
+(<a href="https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin"><code>ovos-ocp-audio-plugin</code></a> inside
+<a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a>) also registers an MPRIS player, but
+the shipped <code>mycroft.conf</code> sets <code>Audio.backends.OCP.disable_mpris: true</code>, so it is off until
+you turn it on. You do not have to migrate to <code>ovos-media</code> to get MPRIS — see
+<a href="../ocp-audio-plugin/#mpris">MPRIS in the OCP Audio Plugin</a>.</p>
 <p>Note the two stacks spell the setting differently and with opposite polarity: legacy
 <code>disable_mpris</code> (shipped <code>true</code>) versus <code>ovos-media</code>'s <code>media.enable_mpris</code> (on unless
 set to <code>false</code>).</p>
 </div>
 <hr />
 <h2 id="mpris-integration">MPRIS Integration<a class="headerlink" href="#mpris-integration" title="Permanent link">&para;</a></h2>
-<p>OCP integrates with MPRIS, allowing OCP to control and be controlled by external players.
-Via MPRIS (and KDEConnect), OCP can display data from external players and control playback
-in connected devices.</p>
+<p><code>ovos-media</code> integrates with MPRIS in two directions. External MPRIS clients, KDE Connect
+included, can control OCP. With <code>manage_external_players</code> set to <code>true</code>, OCP can also show the
+data of other MPRIS players on the same machine and control their playback. The scan skips the
+KDE Connect proxy players (<code>org.mpris.MediaPlayer2.kdeconnect.*</code>), so OCP does not show or
+control the players of connected devices.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;media&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;enable_mpris&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
@@ -1876,6 +1883,42 @@ in connected devices.</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">}</span>
 </span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Key (in <code>media</code>)</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>enable_mpris</code></td>
+<td style="text-align: left;"><code>true</code></td>
+<td style="text-align: left;">Registers OCP on D-Bus. Only an explicit <code>false</code> turns MPRIS off, external player management included.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>manage_external_players</code></td>
+<td style="text-align: left;"><code>false</code></td>
+<td style="text-align: left;">Reflects and controls other MPRIS players.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>dbus_type</code></td>
+<td style="text-align: left;"><code>"session"</code></td>
+<td style="text-align: left;">Selects the <code>"session"</code> or the <code>"system"</code> D-Bus.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>mpris_poll_interval</code></td>
+<td style="text-align: left;"><code>1</code></td>
+<td style="text-align: left;">Seconds between the steps of the scan.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ignored_players</code></td>
+<td style="text-align: left;"><code>["org.mpris.MediaPlayer2.OCP", "org.mpris.MediaPlayer2.plasma-browser-integration"]</code></td>
+<td style="text-align: left;">Bus names that the scan skips. Your list replaces the default, so keep <code>org.mpris.MediaPlayer2.OCP</code> in it.</td>
+</tr>
+</tbody>
+</table>
 <p>Confirm OCP is registered with dbus:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>dbus-send<span class="w"> </span>--session<span class="w"> </span>--dest<span class="o">=</span>org.freedesktop.DBus<span class="w"> </span>--type<span class="o">=</span>method_call<span class="w"> </span>--print-reply<span class="w"> </span><span class="se">\</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>/org/freedesktop/DBus<span class="w"> </span>org.freedesktop.DBus.ListNames
@@ -1884,22 +1927,26 @@ in connected devices.</p>
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Position units differ between the OCP bus and MPRIS</p>
-<p>Every position/length value on the OCP bus and in the media-backend contract
+<p>Position and length values on the OCP bus and in the media-backend contract
 (<code>seekValue</code>, <code>set_track_position</code>, <code>get_track_position</code>, <code>get_track_length</code>, and the GUI's
-<code>position</code>/<code>duration</code> fields) is <strong>milliseconds</strong>. MPRIS itself uses <strong>microseconds</strong> for its
-<code>Position</code> property, so <code>ovos-media</code> converts when exporting it (multiplying the millisecond
-value by 1000). This conversion is internal to the MPRIS exporter; nothing else in
-<code>ovos-media</code> deals in microseconds.</p>
+<code>position</code>/<code>duration</code> fields) are <strong>milliseconds</strong>. The exception is the <code>seconds</code> field of
+<code>ovos.common_play.seek</code>, a relative offset in seconds. MPRIS uses <strong>microseconds</strong>.
+<code>ovos-media</code> converts when it exports <code>Position</code> and <code>mpris:length</code>, when it handles <code>Seek</code>,
+<code>SetPosition</code> and <code>Seeked</code>, and when it reads the <code>mpris:length</code> of an external player.</p>
 </div>
 <hr />
 <h2 id="external-player-reflection-takeover">External Player Reflection &amp; Takeover<a class="headerlink" href="#external-player-reflection-takeover" title="Permanent link">&para;</a></h2>
 <p><code>OcpMprisExporter</code> (<code>ovos_media/mpris/__init__.py</code>) has two roles, referred to as <strong>Role A</strong> and
-<strong>Role B</strong>. Role A is registering OCP itself on the D-Bus session bus (above), always active
-once <code>enable_mpris</code> is set, and it is what lets an MPRIS client like <code>playerctl</code> control OCP:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>playerctl<span class="w"> </span>--player<span class="o">=</span>org.mpris.MediaPlayer2.OCP<span class="w"> </span>play-pause
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>playerctl<span class="w"> </span>--player<span class="o">=</span>org.mpris.MediaPlayer2.OCP<span class="w"> </span>next
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>playerctl<span class="w"> </span>--player<span class="o">=</span>org.mpris.MediaPlayer2.OCP<span class="w"> </span>metadata
+<strong>Role B</strong>. Role A is registering OCP itself on the D-Bus session bus (above), active unless
+<code>enable_mpris</code> is <code>false</code>, and it is what lets an MPRIS client like <code>playerctl</code> control OCP:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>playerctl<span class="w"> </span>--player<span class="o">=</span>OCP<span class="w"> </span>pause
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>playerctl<span class="w"> </span>--player<span class="o">=</span>OCP<span class="w"> </span>play
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>playerctl<span class="w"> </span>--player<span class="o">=</span>OCP<span class="w"> </span>next
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>playerctl<span class="w"> </span>--player<span class="o">=</span>OCP<span class="w"> </span>metadata
 </span></code></pre></div>
+<p><code>--player=OCP</code> selects the bus name <code>org.mpris.MediaPlayer2.OCP</code>. While a track plays, OCP
+reports <code>CanPlay</code> as <code>false</code>. A client that checks <code>CanPlay</code> before a play-pause request then
+sends nothing, so the example uses <code>pause</code> and <code>play</code>.</p>
 <p>Role B is the opt-in second role, and lets OCP <em>reflect and take over</em> other MPRIS players
 already running on the same machine (Spotify, VLC, Firefox, and so on):</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
@@ -1912,15 +1959,73 @@ already running on the same machine (Spotify, VLC, Firefox, and so on):</p>
 <p>With <code>manage_external_players</code> enabled, OCP periodically scans D-Bus for other
 <code>org.mpris.MediaPlayer2.*</code> players and mirrors their metadata and playback state onto
 its own OCP bus messages, so an external player's now-playing info shows up the same way
-native OCP media does. When an external player takes over, OCP stops its own playback, so only one thing is
-audibly playing at a time. OCP does not resume when the external player stops. OCP's
-skip, pause and play controls are proxied to the active external player, and that
-player's shuffle and repeat state are mirrored into OCP, letting one set of controls
-(voice, GUI, or a remote MPRIS client) drive both native OCP media and third-party
-players interchangeably.</p>
+native OCP media does.</p>
+<p>When an external player sends a <code>Playing</code> signal, OCP stops its own playback. OCP does not
+resume when the external player stops. When OCP starts a track, it stops each external player
+that plays.</p>
+<p>The takeover has these limits:</p>
+<ul>
+<li>A player that already plays when OCP finds it sends no such signal. It becomes the
+  current entry, but the OCP track continues
+  (<a href="https://github.com/OpenVoiceOS/ovos-media/issues/344">ovos-media#344</a>).</li>
+<li>An external player that quits can stay as the current entry
+  (<a href="https://github.com/OpenVoiceOS/ovos-media/issues/352">ovos-media#352</a>).</li>
+<li>A <code>Paused</code> or <code>Stopped</code> signal from any external player changes the state of the current track
+  (<a href="https://github.com/OpenVoiceOS/ovos-media/issues/349">ovos-media#349</a>).</li>
+</ul>
+<p>While an external player is the current entry, the OCP controls act as follows:</p>
+<ul>
+<li>Next and previous go to the active external player while it plays. Resume goes to the same
+  player.</li>
+<li>Pause and stop requests pause each external player that plays.</li>
+<li>The <code>ovos.common_play.shuffle.toggle</code> and <code>ovos.common_play.repeat.toggle</code> messages go to the
+  active external player. OCP mirrors the repeat state of that player. It mirrors shuffle only
+  when a player signals a change, so shuffle that is already on when OCP finds the player shows
+  as off.</li>
+<li>Seek, <code>ovos.common_play.shuffle.set</code>/<code>unset</code> and <code>ovos.common_play.repeat.set</code>/<code>unset</code> do not
+  reach the external player. The voice intents for shuffle and repeat send these messages.</li>
+<li>A write to the MPRIS <code>Shuffle</code> or <code>LoopStatus</code> property of OCP does not reach the external
+  player.</li>
+</ul>
 <p>Not every external player reports an <code>xesam:url</code> in its metadata. When one does not, OCP
 synthesizes a <code>mpris://&lt;player-name&gt;</code> URI so the reflected now-playing entry can still be
 built.</p>
+<p>A separate watcher process can report an external player with the
+<code>ovos.common_play.mpris.now_playing</code> bus message. No published package provides such a watcher:
+<a href="../media-plugins/#ovos-media-plugin-mpris"><code>ovos-media-plugin-mpris</code></a>, which <code>ovos-media</code> names
+for this message, is unpublished. The message takes these keys:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Key</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>external_player</code> or <code>skill_id</code></td>
+<td style="text-align: left;">The MPRIS bus name of the player. Required.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>title</code>, <code>artist</code>, <code>album</code>, <code>image</code></td>
+<td style="text-align: left;">Track metadata.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>length</code></td>
+<td style="text-align: left;">Track length in milliseconds.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>state</code></td>
+<td style="text-align: left;"><code>"Playing"</code> (default), <code>"Paused"</code> or <code>"Stopped"</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>skill_icon</code></td>
+<td style="text-align: left;">Optional icon.</td>
+</tr>
+</tbody>
+</table>
+<p>A <code>Playing</code> report from a new player stops the playback of OCP. If <code>manage_external_players</code> is
+<code>false</code>, the OCP transport controls do not reach that player.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../ovos-media/#configuration">ovos-media Configuration</a>
 <strong>Related:</strong> <a href="../ovos-media/">ovos-media</a> · <a href="../ovos-media-compat/">ovos-media Legacy Compatibility</a> · <a href="../audio-service/">Audio Service</a></p>

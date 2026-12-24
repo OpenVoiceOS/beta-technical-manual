@@ -1709,6 +1709,14 @@
 
 
 <h1 id="stt-plugins">STT Plugins<a class="headerlink" href="#stt-plugins" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: choosing an STT plugin, the STT plugin roster and the ASR model families
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/stt.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/audio.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-stt-plugin-onnx-asr:pyproject.toml, OpenVoiceOS/ovos-stt-plugin-onnx-asr:ovos_stt_plugin_onnxasr/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: stt-plugins-reference.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>STT stands for <em>Speech-to-Text</em>: this is the part that listens to your spoken words and writes them down as text the assistant can read. It is the same idea as the dictation feature on a phone. Different STT plugins offer different trade-offs in speed, accuracy, and whether they run on your own device or in the cloud, so you can pick the one that suits you. See the <a href="../glossary/">Glossary</a> for related terms.</p>
@@ -1720,11 +1728,11 @@
 </details>
 <div class="admonition note">
 <p class="admonition-title">Audio format contract</p>
-<p>Everything upstream of an STT plugin, the <a href="../mic-plugin-development/#the-microphone-interface">microphone plugin</a> and any audio transformers, hands over raw PCM in a fixed shape: <strong>16 kHz sample rate, 16-bit samples, mono, little-endian</strong>, delivered in <strong>4096-byte chunks</strong> by default (the <code>Microphone</code> template's <code>sample_rate</code>/<code>sample_width</code>/<code>sample_channels</code>/<code>chunk_size</code> defaults). A batch <code>STT.execute()</code> plugin gets this bundled into a <code>speech_recognition.AudioData</code> object. A <code>StreamingSTT</code> plugin receives it chunk-by-chunk, still at this same format, unless a deployment explicitly reconfigures the microphone.</p>
-<p>Neither the <code>STT</code> nor the <code>StreamingSTT</code> template resamples on the plugin's behalf. If the wrapped model expects a different native rate, converting the incoming 16 kHz PCM is the plugin's own job.</p>
+<p>Everything upstream of an STT plugin, the <a href="../mic-plugin-development/#the-microphone-interface">microphone plugin</a> and any <a href="../audio-transformers/">audio transformers</a>, hands over raw PCM in a fixed shape: <strong>16 kHz sample rate, 16-bit samples, mono, little-endian</strong>, delivered in <strong>4096-byte chunks</strong> by default (the <code>Microphone</code> template's <code>sample_rate</code>/<code>sample_width</code>/<code>sample_channels</code>/<code>chunk_size</code> defaults). A batch <code>STT.execute()</code> plugin gets this in an <code>ovos_plugin_manager.utils.audio.AudioData</code> object. A <code>StreamingSTT</code> plugin receives it chunk-by-chunk, still at this same format, unless a deployment explicitly reconfigures the microphone.</p>
+<p>Neither the <code>STT</code> nor the <code>StreamingSTT</code> template of <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a> resamples on the plugin's behalf. If the wrapped model expects a different native rate, converting the incoming 16 kHz PCM is the plugin's own job.</p>
 </div>
 <p>STT (Speech-to-Text) plugins convert spoken audio into text. They are the bridge
-between the listener and the intent pipeline.</p>
+between the <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener">listener</a> and the intent pipeline.</p>
 <div class="admonition tip">
 <p class="admonition-title">Recommended: onnx-asr</p>
 <p>For offline, on-device recognition, <code>ovos-stt-plugin-onnx-asr</code> is the recommended
@@ -1737,14 +1745,16 @@ It is recommended here for its offline quality and footprint. Per the
 <a href="../maturity/">Maturity Scale</a>, maturity is not the same as a recommendation.</p>
 <p><strong>Footprint:</strong> as noted in the <a href="../stt-plugins-reference/#ovos-stt-plugin-onnx-asr">plugin's own entry</a>, most models
 in the <a href="https://huggingface.co/collections/OpenVoiceOS/stt-asr-onnx">OpenVoiceOS/stt-asr-onnx</a>
-collection ship both <code>fp32</code> and <code>int8</code> weights. Pick <code>int8</code> for the lower-RAM, lower-compute
-option on constrained hardware. Beyond quantization, footprint is mostly driven by model
-family/size: a small Parakeet/wav2vec2-class model is far lighter than a large
-Whisper-class one, independent of the plugin wrapping it.</p>
+collection ship both <code>fp32</code> and <code>int8</code> weights. Set <code>"quantization": "int8"</code> in the plugin's
+config block for the lower-RAM, lower-compute option on constrained hardware. This key needs
+the prerelease install, see <a href="#using-an-stt-plugin">Using an STT plugin</a>. Beyond
+quantization, footprint is mostly driven by model family/size: a small
+Parakeet/wav2vec2-class model is far lighter than a large Whisper-class one, independent of
+the plugin wrapping it.</p>
 </div>
 <h2 id="using-an-stt-plugin">Using an STT plugin<a class="headerlink" href="#using-an-stt-plugin" title="Permanent link">&para;</a></h2>
-<p>Install a plugin and point your <code>mycroft.conf</code> at it:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-stt-plugin-onnx-asr
+<p>Install a plugin and point your <a href="../config/"><code>mycroft.conf</code></a> at it:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-stt-plugin-onnx-asr[cpu]&quot;</span>
 </span></code></pre></div>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;stt&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1755,7 +1765,34 @@ Whisper-class one, independent of the plugin wrapping it.</p>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>The roster below lists available plugins with a recommended starting configuration for each. This may differ from a plugin's built-in default, noted where relevant.</p>
+<p>A <code>model</code> that you set serves every language, also a language that the model does not cover.
+<code>nemo-parakeet-tdt-0.6b-v3</code> covers 25 European languages.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The install command needs the <code>--pre</code> flag. Without it, pip installs release 0.0.1. That
+release installs no ONNX runtime, and it ignores <code>quantization</code>, <code>use_cuda</code>, <code>lang2model</code> and
+the <code>ONNX_ASR_DEFAULT_&lt;LANG&gt;</code> environment variables. It also does not add the
+<code>wav2vec2-adapters</code> model type, which MMS adapters use.</p>
+<p>The <code>[cpu]</code> extra installs <code>onnxruntime</code>. For a CUDA device, install the <code>[gpu]</code> extra instead
+and set <code>use_cuda</code> to <code>true</code>. Install only one of the two extras.</p>
+<p><code>lang2model</code> names a model for one language, and it overrides <code>model</code>. An
+<code>ONNX_ASR_DEFAULT_&lt;LANG&gt;</code> environment variable also overrides <code>model</code>. For a language that
+your model does not cover, add it to <code>lang2model</code>, or remove <code>model</code>.</p>
+<p>Without <code>model</code>, the built-in registry selects a model for each language that it lists. A
+language that it does not list gets <code>nemo-canary-1b-v2</code>. When <code>cpu_models_only</code> is <code>true</code>, the
+registry drops each model whose name gives 0.6B parameters or more, and a language without a
+registry model gets <code>whisper-base</code>. <code>nemo-canary-1b-v2</code> covers 25 European languages. For a
+language that the fallback model does not cover, use <code>lang2model</code>.</p>
+</div>
+<p>The default configuration sets <code>stt.module</code> to <code>ovos-stt-plugin-server</code> with no <code>urls</code>. With this
+default, your audio goes to <a href="../stt-server/#companion-plugin">public community servers</a>. To keep
+audio on your device, set an offline plugin.</p>
+<p>To add a fallback, set <code>stt.fallback_module</code> to a second STT plugin, with its settings in
+<code>stt.&lt;module&gt;</code>. The listener uses it when the <code>transcribe()</code> method of the first plugin raises an
+error or returns an empty list. An empty text from the first plugin does not start the fallback.
+The default is empty, so there is no fallback.</p>
+<p>The roster below lists the available plugins. The <a href="../stt-plugins-reference/">STT Plugins Reference</a>
+gives a configuration example for most of them.</p>
 <h2 id="stt-plugins-reference">STT Plugins Reference<a class="headerlink" href="#stt-plugins-reference" title="Permanent link">&para;</a></h2>
 <p>Code license is the SPDX license of the plugin's own repository. Where the plugin wraps a
 separately-licensed model, that is called out under "model".</p>
@@ -1789,19 +1826,13 @@ separately-licensed model, that is called out under "model".</p>
 </tr>
 <tr>
 <td><a href="../stt-plugins-reference/#ovos-stt-plugin-mms">ovos-stt-plugin-mms</a></td>
-<td>OVOS plugin for <a href="https://huggingface.co/docs/transformers/main/en/model_doc/mms">The Massively Multilingual Speech (MMS) project</a>. Warning: archived. MMS models also run under <a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-wav2vec2">ovos-stt-plugin-wav2vec2</a>, installed with <code>pip install ovos-stt-plugin-wav2vec</code>, since the PyPI package keeps the old name, or use <a href="../stt-plugins-reference/#ovos-stt-plugin-onnx-asr">onnx-asr</a>, which covers the same wav2vec2 families.</td>
+<td>OVOS plugin for <a href="https://huggingface.co/docs/transformers/main/en/model_doc/mms">The Massively Multilingual Speech (MMS) project</a>. Warning: archived. MMS uses one language adapter for each language. <a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-wav2vec2">ovos-stt-plugin-wav2vec2</a> does not select an adapter, and it rejects a language that is not in its model table. For MMS adapters, use a prerelease of <a href="../stt-plugins-reference/#ovos-stt-plugin-onnx-asr">onnx-asr</a> (see <a href="#using-an-stt-plugin">Using an STT plugin</a>) with the model <code>OpenVoiceOS/mms-1b-all-onnx</code>, an ONNX export of model type <code>wav2vec2-adapters</code>.</td>
 <td>Apache-2.0 (model: see model card)</td>
 <td>Deprecated</td>
 </tr>
 <tr>
 <td><a href="../stt-plugins-reference/#ovos-stt-server-plugin">ovos-stt-plugin-server</a></td>
 <td>Companion plugin for an <a href="https://github.com/OpenVoiceOS/ovos-stt-http-server">OVOS STT Server</a>. Install name is <code>ovos-stt-plugin-server</code>; the repo is <code>ovos-stt-server-plugin</code> (words swapped). <strong>Sends audio to public community servers unless you set <code>urls</code></strong></td>
-<td>Apache-2.0</td>
-<td>Stable</td>
-</tr>
-<tr>
-<td><a href="../stt-plugins-reference/#ovos-stt-http-server">ovos-stt-http-server</a></td>
-<td>Turn any OVOS STT plugin into a micro service!</td>
 <td>Apache-2.0</td>
 <td>Stable</td>
 </tr>
@@ -1819,7 +1850,7 @@ separately-licensed model, that is called out under "model".</p>
 </tr>
 <tr>
 <td><a href="../stt-plugins-reference/#ovos-stt-plugin-fasterwhisper">ovos-stt-plugin-fasterwhisper</a></td>
-<td>OpenVoiceOS STT plugin for <a href="https://github.com/guillaumekln/faster-whisper">Faster Whisper</a></td>
+<td>OpenVoiceOS STT plugin for <a href="https://github.com/SYSTRAN/faster-whisper">Faster Whisper</a></td>
 <td>Apache-2.0 (code default model: <code>large-v3-turbo</code>)</td>
 <td>Stable</td>
 </tr>
@@ -1855,7 +1886,7 @@ separately-licensed model, that is called out under "model".</p>
 </tr>
 <tr>
 <td><a href="../stt-plugins-reference/#ovos-stt-plugin-vosk">ovos-stt-plugin-vosk</a></td>
-<td>Mycroft STT plugin for <a href="https://alphacephei.com/vosk/">Vosk</a></td>
+<td>OVOS STT plugin for <a href="https://alphacephei.com/vosk/">Vosk</a></td>
 <td>Apache-2.0 (model: see model card)</td>
 <td>Stable</td>
 </tr>
@@ -1891,6 +1922,9 @@ separately-licensed model, that is called out under "model".</p>
 </tr>
 </tbody>
 </table>
+<p><a href="../stt-plugins-reference/#ovos-stt-http-server">ovos-stt-http-server</a> is not a plugin, so do not
+set it as <code>stt.module</code>. It serves an STT plugin over HTTP. See <a href="../stt-server/">STT Server</a> and the
+<a href="https://github.com/OpenVoiceOS/ovos-stt-http-server">ovos-stt-http-server repository</a>.</p>
 <p>Maturity rates the health of the source repository (age, commit activity, open issues and pull requests, in-repo docs and tests), not the version number. See the <a href="../maturity/">Maturity Scale</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">License and Maturity are independent axes</p>
@@ -1914,17 +1948,17 @@ causes its signature failure: hallucinated phrases on silence, which is why the 
 ships a <a href="../speech-service/">hallucination filter</a>. It is chunk-based, not streaming, and
 the large checkpoints are the heaviest option here. Prefer <code>large-v3-turbo</code> and int8
 quantization on CPU.</p>
-<p><strong>NVIDIA NeMo Conformer / Parakeet / Canary</strong> (plugins: nemo, citrinet; also via
+<p><strong>NVIDIA NeMo Conformer / Parakeet / Canary</strong> (plugins: nemo, citrinet, HiTZ; also via
 onnx-asr). Best accuracy-per-parameter and much lower latency inside their trained
 language set (<a href="https://arxiv.org/abs/2005.08100">Conformer</a>,
-<a href="https://arxiv.org/abs/2305.05084">Fast Conformer</a>). Parakeet checkpoints are single
-language and ignore <code>lang</code>
-(<a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2">parakeet-tdt-0.6b-v2 card</a>, ~120k
-hours English). Canary is the multilingual branch
+<a href="https://arxiv.org/abs/2305.05084">Fast Conformer</a>). Parakeet checkpoints ignore <code>lang</code>.
+Some are single-language, for example <code>parakeet-tdt-0.6b-v2</code>
+(<a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2">model card</a>, ~120k hours English).
+<code>parakeet-tdt-0.6b-v3</code> covers 25 European languages. Canary is the multilingual branch
 (<a href="https://huggingface.co/nvidia/canary-1b-v2">canary-1b-v2 card</a>, ~1.7M hours across 25
 European languages). <a href="https://arxiv.org/abs/2104.01721">Citrinet</a> is the older CTC-only
 sibling, kept for specific languages such as the Catalan default.</p>
-<p><strong>wav2vec 2.0 / XLS-R / MMS</strong> (plugins: wav2vec, mms, nos, HiTZ; also via onnx-asr).
+<p><strong>wav2vec 2.0 / XLS-R / MMS</strong> (plugins: wav2vec, mms, nos; also via onnx-asr).
 Self-supervised pretraining plus a thin fine-tune
 (<a href="https://arxiv.org/abs/2006.11477">Baevski et al. 2020</a>), which is why this family
 dominates low-resource languages. <a href="https://arxiv.org/abs/2111.09296">XLS-R</a> pretrains on
@@ -1936,12 +1970,14 @@ but per-language quality tracks how much fine-tuning data that language got.</p>
 models (<a href="https://alphacephei.com/vosk/">project page</a>,
 <a href="https://github.com/alphacep/vosk-api">repo</a>). The lightest footprint and true streaming,
 at clearly lower accuracy than the neural families. The right choice for constrained
-hardware and the wrong one for noisy rooms.</p>
+hardware and the wrong one for noisy rooms. To stream, set <code>stt.module</code> to
+<code>ovos-stt-plugin-vosk-streaming</code>, which the same package installs. The module
+<code>ovos-stt-plugin-vosk</code> transcribes after the recording ends.</p>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
-<p>Full technical detail per plugin (repository link, license notes, default configuration) lives on the <a href="../stt-plugins-reference/">STT Plugins Reference</a> page linked from the table above. Writing a plugin instead of choosing one? See <a href="../stt-plugin-development/">Writing an STT Plugin</a>.</p>
+<p>Technical detail for a plugin (repository link, license notes, configuration) is on the <a href="../stt-plugins-reference/">STT Plugins Reference</a> page. For sherpa-onnx, PocketSphinx, ROVER and CoreML, see the repository that the table links. Writing a plugin instead of choosing one? See <a href="../stt-plugin-development/">Writing an STT Plugin</a>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../tts-plugins/">TTS Plugins</a>
-<strong>Related:</strong> <a href="../stt-plugins-reference/">STT Plugins Reference</a> · <a href="../stt-plugin-development/">Writing an STT Plugin</a> · <a href="../wake-word-plugins/">Wake-word Plugins</a> · <a href="../stt-server/">STT Server</a> · <a href="../choosing-plugins/">Choosing Plugins</a> · <a href="https://blog.openvoiceos.org/posts/2026-02-16-onnx-asr">Real-Time Offline Speech Recognition on OVOS (ONNX ASR)</a></p>
+<strong>Related:</strong> <a href="../stt-plugins-reference/">STT Plugins Reference</a> · <a href="../stt-plugin-development/">Writing an STT Plugin</a> · <a href="../wake-word-plugins/">Wake-word Plugins</a> · <a href="../stt-server/">STT Server</a> · <a href="../choosing-plugins/">Choosing Plugins</a> · <a href="../vad-plugins/">VAD Plugins</a> · <a href="../plugin-arena/">Plugin Arena</a> (STT benchmarks) · <a href="https://blog.openvoiceos.org/posts/2026-02-16-onnx-asr">Real-Time Offline Speech Recognition on OVOS (ONNX ASR)</a></p>
 
 
 

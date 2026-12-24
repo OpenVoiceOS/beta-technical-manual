@@ -1605,6 +1605,14 @@
 
 
 <h1 id="ai-agents-personas-in-openvoiceos">AI Agents &amp; Personas in OpenVoiceOS<a class="headerlink" href="#ai-agents-personas-in-openvoiceos" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The agent engine groups, the persona JSON format, persona memory, the PersonaService pipeline and its configuration, and the messagebus chat engine.
+source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/solvers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agents.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/chat.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/longterm.py, OpenVoiceOS/ovos-messagebus-chat-plugin:ovos_messagebus_chat_plugin/__init__.py, OpenVoiceOS/ovos-solver-failure-plugin:ovos_solver_failure_plugin/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: persona-pipeline.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A "persona" is a chosen personality and brain for your assistant. Think of it as deciding <em>who</em> answers you and how they sound, much like picking a character. Behind each persona are interchangeable "engines" (the actual AI pieces that do the thinking), and a routing layer decides which persona should handle each thing you say. This lets you swap or combine brains without rebuilding the whole assistant. To dig deeper see <a href="../tool-plugins/">Tool Plugins</a> and <a href="../persona-memory/">Persona Memory</a>, or the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
@@ -1613,11 +1621,15 @@
 <p class="admonition-title">Just want an LLM (ChatGPT-style) answering your questions? 3 steps</p>
 <ol>
 <li><strong>Install a chat backend</strong>: a cloud <a href="../openai-plugin/">OpenAI-compatible</a> model, or a
-   fully-local <a href="../gguf-plugin/">GGUF</a> model (no account, no internet).</li>
+   fully-local <a href="../gguf-plugin/">GGUF</a> model (no account, and no internet when <code>model</code> is the
+   path of a file on the device).</li>
 <li><strong>Create a persona</strong> that points at it: a small JSON file in <code>~/.config/ovos_persona/</code>
    (see <a href="#personas-named-agent-identities">Defining a persona</a> below).</li>
-<li><strong>Send unanswered questions to it</strong>: enable the <a href="../persona-pipeline/">persona pipeline</a>
-   with <code>handle_fallback: true</code>.</li>
+<li><strong>Send unanswered questions to it</strong>: add <code>ovos-persona-pipeline-plugin-low</code> to
+   <code>intents.pipeline</code>, before <code>ovos-fallback-pipeline-plugin-low</code> (see
+   <a href="#pipeline-placement">Pipeline placement</a>). Set <code>handle_fallback: true</code>, and set
+   <code>default_persona</code> to the name of your persona. The
+   <a href="../persona-pipeline/">persona pipeline</a> page describes the stages.</li>
 </ol>
 <p>After these steps, the LLM answers anything that no skill handles. The sections below give the full
 architecture. You don't need it to get started.</p>
@@ -1626,9 +1638,9 @@ architecture. You don't need it to get started.</p>
 <p class="admonition-title">Alpha channel only</p>
 <p>The <code>opm.agents.chat</code> engines and the <code>handlers</code> key need the prerelease of the persona
 packages:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-persona<span class="w"> </span>ovos-openai-plugin
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-persona<span class="w"> </span>ovos-openai-plugin
 </span></code></pre></div>
-<p>The stable <code>ovos-persona</code> reads only the <code>solvers</code> key. It loads a persona file that has
+<p>The stable <a href="https://github.com/OpenVoiceOS/ovos-persona"><code>ovos-persona</code></a> reads only the <code>solvers</code> key. It loads a persona file that has
 only <code>handlers</code>, but that persona has no LLM and logs no error about it.</p>
 </div>
 <p>OpenVoiceOS (OVOS) provides a flexible, modular system for integrating AI agents into voice-first
@@ -1639,7 +1651,9 @@ runtime.</p>
 <hr />
 <h2 id="agent-engine-plugins-opm-opmagents">Agent Engine Plugins (OPM <code>opm.agents.*</code>)<a class="headerlink" href="#agent-engine-plugins-opm-opmagents" title="Permanent link">&para;</a></h2>
 <p>Agent engines are the building blocks. Each engine type solves one well-defined sub-problem. They
-are discovered and loaded by <code>ovos-plugin-manager</code> at runtime using Python entry points.</p>
+are discovered and loaded by
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a> at runtime using
+Python entry points.</p>
 <p>See <a href="../agent-plugins/">Agent Plugins</a> for the full <code>opm.agents.*</code> entry-point table. The
 engine types used below are:</p>
 <table>
@@ -1663,21 +1677,22 @@ engine types used below are:</p>
 </tr>
 <tr>
 <td><code>opm.agents.toolbox</code></td>
-<td>none</td>
+<td><code>ToolBox</code></td>
 <td>Tool/function-calling registry</td>
 </tr>
 </tbody>
 </table>
-<p>Each group has a parallel <code>*.config</code> group for plugin config metadata. All base classes live in
-<code>ovos_plugin_manager.templates.agents</code>. The <code>AgentMessage</code> dataclass carries messages between
+<p>Each group has a parallel <code>*.config</code> group for plugin config metadata. The chat and memory base
+classes are in <code>ovos_plugin_manager.templates.agents</code>. <code>ToolBox</code> is in
+<code>ovos_plugin_manager.templates.agent_tools</code>. The <code>AgentMessage</code> dataclass carries messages between
 engines:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">AgentMessage</span><span class="p">,</span> <span class="n">MessageRole</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">msg</span> <span class="o">=</span> <span class="n">AgentMessage</span><span class="p">(</span><span class="n">role</span><span class="o">=</span><span class="n">MessageRole</span><span class="o">.</span><span class="n">USER</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="s2">&quot;What is the speed of light?&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <p><code>MessageRole</code> values: <code>SYSTEM</code>, <code>DEVELOPER</code>, <code>USER</code>, <code>ASSISTANT</code>, <code>TOOL</code>.</p>
-<p>See <a href="../agent-plugins/">Agent Plugins</a> for the full engine-type reference and configuration
-examples for OpenAI-compatible and local GGUF models.</p>
+<p>See <a href="../agent-plugins/">Agent Plugins</a> for the engine-type reference. For configuration examples,
+see <a href="../openai-plugin/">OpenAI-compatible</a> and <a href="../gguf-plugin/">GGUF / Local LLM</a>.</p>
 <hr />
 <h2 id="personas-named-agent-identities">Personas (Named Agent Identities)<a class="headerlink" href="#personas-named-agent-identities" title="Permanent link">&para;</a></h2>
 <p>A <strong>persona</strong> is a named conversational identity defined by a JSON file (or an OPM plugin entry
@@ -1695,15 +1710,15 @@ configuration inline.</p>
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>The <code>"solvers"</code> key is an alias for <code>"handlers"</code>. Plugins are tried in order.
-The first non-<code>None</code> response wins.</p>
+The first handler that returns a non-empty answer wins.</p>
 <h3 id="available-personas">Available Personas<a class="headerlink" href="#available-personas" title="Permanent link">&para;</a></h3>
 <p><code>opm.plugin.persona</code> plugins ship a ready-made persona as a static dict, which <code>ovos-persona</code>
 loads directly instead of reading a hand-written JSON file. The dict is the same shape as the
-JSON file: a <code>name</code>, a <code>handlers</code> list naming the plugins to try in order, and one config block
-per named plugin.</p>
+JSON file: a <code>name</code>, a <code>solvers</code> or <code>handlers</code> list that names the plugins to try in order, and
+one config block per named plugin.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">LLAMA_DEMO</span> <span class="o">=</span> <span class="p">{</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Remote LLama&quot;</span><span class="p">,</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="s2">&quot;handlers&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">],</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="s2">&quot;solvers&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">],</span>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span> <span class="p">{</span>
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>        <span class="s2">&quot;api_url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://llama.smartgic.io/v1&quot;</span><span class="p">,</span>
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>        <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;sk-xxxx&quot;</span><span class="p">,</span>
@@ -1712,8 +1727,9 @@ per named plugin.</p>
 </span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">}</span>
 </span></code></pre></div>
 <p><code>Persona.__init__</code> reads <code>handlers</code>, and reads the <code>"solvers"</code> key if <code>handlers</code> is
-absent, and raises <code>ValueError</code> if it finds neither. There is no <code>chat_engine</code> key and no
-<code>system_prompt</code> key at this level — a persona that names one is not loadable.</p>
+absent, and raises <code>ValueError</code> if it finds neither. A top-level <code>chat_engine</code> or
+<code>system_prompt</code> key has no effect. Set <code>system_prompt</code> inside the config block of the chat
+engine.</p>
 <p>This manual only covers plugins backed by an OpenVoiceOS-org repository:</p>
 <table>
 <thead>
@@ -1727,105 +1743,92 @@ absent, and raises <code>ValueError</code> if it finds neither. There is no <cod
 <tr>
 <td><code>Remote Llama</code></td>
 <td><code>ovos-chat-openai-plugin</code></td>
-<td><code>ovos-openai-plugin</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-openai-plugin"><code>ovos-openai-plugin</code></a></td>
 </tr>
 <tr>
 <td><code>WikiHow</code></td>
 <td>WikiHow solver</td>
-<td><code>ovos-skill-wikihow</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-skill-wikihow"><code>ovos-skill-wikihow</code></a></td>
 </tr>
 </tbody>
 </table>
+<p><code>ovos-persona</code> installs <code>ovos-openai-plugin</code>, so <code>Remote Llama</code> loads on each install. A question
+that this persona answers goes to the public demo server <code>https://llama.smartgic.io/v1</code>. It can
+be the default persona when <code>default_persona</code> is not set. To stop it from loading, add
+<code>Remote Llama</code> to <code>persona_blacklist</code>, or set <code>ignore_plugin_personas</code> to <code>true</code>.</p>
 <h3 id="persona-with-session-memory">Persona with session memory<a class="headerlink" href="#persona-with-session-memory" title="Permanent link">&para;</a></h3>
 <p>Pair any chat engine with an <code>opm.agents.memory</code> plugin to persist per-session conversation
-history across turns:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Assistant with Memory&quot;</span><span class="p">,</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">&quot;memory_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-longterm&quot;</span><span class="p">,</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">],</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://api.openai.com/v1&quot;</span><span class="p">,</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-...&quot;</span><span class="p">,</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gpt-4o-mini&quot;</span><span class="p">,</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;You are a helpful assistant.&quot;</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">  </span><span class="nt">&quot;ovos-memory-plugin-longterm&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">    </span><span class="nt">&quot;summarize_every&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">    </span><span class="nt">&quot;recent_window&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span>
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="p">}</span>
+history across turns.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable <code>ovos-persona</code> does not read <code>memory_module</code>. Install the prerelease packages:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-persona<span class="w"> </span>ovos-memory-plugins
 </span></code></pre></div>
-<p>The <code>memory_module</code> key names an <code>opm.agents.memory</code> plugin. The default when omitted is
-<code>"ovos-agents-short-term-memory-plugin"</code>, <code>BasicShortTermMemory</code> from <code>ovos-persona</code>.</p>
-<details class="example">
-<summary>Memory backend reference</summary>
-<table>
-<thead>
-<tr>
-<th>Plugin / entry point</th>
-<th>Package</th>
-<th>Backend</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>ovos-agents-short-term-memory-plugin</code> (<code>BasicShortTermMemory</code>)</td>
-<td><code>ovos-persona</code></td>
-<td>In-RAM short-term history, no API key</td>
-</tr>
-<tr>
-<td><code>ovos-memory-plugin-longterm</code> (<code>LongTermMemory</code>)</td>
-<td><code>ovos-memory-plugins</code></td>
-<td>Rolling LLM summary + recent window (JSON/SQLite)</td>
-</tr>
-<tr>
-<td><code>ovos-memory-plugin-local-rag</code> (<code>LocalRAGMemory</code>)</td>
-<td><code>ovos-memory-plugins</code></td>
-<td>Semantic top-k recall via local embeddings + a vector DB (no external service)</td>
-</tr>
-<tr>
-<td><code>ovos-memory-plugin-lexical</code> (<code>LexicalMemory</code>)</td>
-<td><code>ovos-memory-plugins</code></td>
-<td>BM25 keyword recall (SQLite, stdlib-only)</td>
-</tr>
-<tr>
-<td><code>ovos-memory-plugin-recency</code> (<code>RecencyMemory</code>)</td>
-<td><code>ovos-memory-plugins</code></td>
-<td>Recent-window history</td>
-</tr>
-<tr>
-<td><code>ovos-memory-plugin-entity</code> (<code>EntityMemory</code>)</td>
-<td><code>ovos-memory-plugins</code></td>
-<td>Durable facts about the user</td>
-</tr>
-<tr>
-<td><code>ovos-memory-plugin-composite</code> (<code>CompositeMemory</code>)</td>
-<td><code>ovos-memory-plugins</code></td>
-<td>Ensemble that fuses several of the above</td>
-</tr>
-</tbody>
-</table>
-<p><code>ovos-memory-plugins</code> is <strong>local-first</strong>: most backends need no external service (only
-<code>longterm</code>/<code>entity</code> call an OpenAI-compatible chat endpoint, which can be your own local LLM).
-Server-/cloud-coupled RAG memory lives separately in <a href="../openai-plugin/"><code>ovos-openai-plugin</code></a>
-as <code>PersonaServerRAGMemory</code>. See <a href="../persona-memory/">Persona Memory</a> for the full reference.</p>
-</details>
-<h3 id="non-llm-personas">Non-LLM personas<a class="headerlink" href="#non-llm-personas" title="Permanent link">&para;</a></h3>
-<p>Personas do not require LLMs. Any installed OPM solver plugin can serve as a handler, enabling
-fully local, privacy-preserving conversational agents:</p>
+</div>
+<p>The long-term memory plugin comes from
+<a href="https://github.com/OpenVoiceOS/ovos-memory-plugins"><code>ovos-memory-plugins</code></a>. If the plugin is not
+installed, the persona loads with no memory and logs a warning.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;OldSchoolBot&quot;</span><span class="p">,</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="s2">&quot;ovos-wikipedia-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="s2">&quot;ovos-ddg-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="s2">&quot;ovos-wolfram-alpha-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="s2">&quot;ovos-wordnet-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">    </span><span class="s2">&quot;ovos-solver-failure-plugin&quot;</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">  </span><span class="p">],</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span><span class="nt">&quot;ovos-wolfram-alpha-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;appid&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Y7353-XXX&quot;</span><span class="p">}</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p">}</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Assistant with Memory&quot;</span><span class="p">,</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nt">&quot;memory_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-longterm&quot;</span><span class="p">,</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">],</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://api.openai.com/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-...&quot;</span><span class="p">,</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gpt-4o-mini&quot;</span><span class="p">,</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">    </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;You are a helpful assistant.&quot;</span><span class="p">,</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">    </span><span class="nt">&quot;allow_system_prompts&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">  </span><span class="nt">&quot;ovos-memory-plugin-longterm&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:8000/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">    </span><span class="nt">&quot;summarize_every&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">    </span><span class="nt">&quot;recent_window&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="p">}</span>
 </span></code></pre></div>
-<p><code>ovos-solver-failure-plugin</code> is a terminal handler that always answers with an error dialog, so the persona never goes silent.</p>
+<p>The memory plugin gives the summary to the chat engine as a system message, so set
+<code>allow_system_prompts</code> to <code>true</code>. The <code>api_url</code> of the memory block is the endpoint that writes
+the summaries. It must be an OpenAI-compatible endpoint that needs no API key, because the plugin
+sends none.</p>
+<p>The <code>memory_module</code> key names an <code>opm.agents.memory</code> plugin. The default when omitted is
+<code>"ovos-agents-short-term-memory-plugin"</code>, <code>BasicShortTermMemory</code> from <code>ovos-persona</code>. For the
+other backends, see <a href="../persona-memory/#backends">Persona Memory</a>.</p>
+<h3 id="non-llm-personas">Non-LLM personas<a class="headerlink" href="#non-llm-personas" title="Permanent link">&para;</a></h3>
+<p>A persona does not need an LLM. A handler can be one of these <code>opm.agents.*</code> engines: a chat
+engine, a multimodal chat engine, a retrieval engine, a document indexer or a QA indexer. A
+deprecated question solver or chat solver also works.
+<a href="https://github.com/OpenVoiceOS/ovos-persona/blob/dev/ovos_persona/solvers.py"><code>get_utterance_handler_plugins()</code></a>
+collects these plugins.</p>
+<p>This persona uses no LLM, but it is not offline. The Wikipedia, DuckDuckGo and Wolfram Alpha
+handlers send the question to those online services.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;OldSchoolBot&quot;</span><span class="p">,</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="s2">&quot;ovos-wikipedia-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="s2">&quot;ovos-ddg-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="s2">&quot;ovos-wolfram-alpha-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">    </span><span class="s2">&quot;ovos-wordnet-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">    </span><span class="s2">&quot;ovos-solver-failure-plugin&quot;</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">  </span><span class="p">],</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">  </span><span class="nt">&quot;ovos-wolfram-alpha-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;appid&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Y7353-XXX&quot;</span><span class="p">}</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Each name in <code>handlers</code> must be installed. If one is missing, the persona does not load, and the
+log shows <code>Failed to load</code>. Install the plugins of this example.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A persona loads retrieval engines only with the prerelease of <code>ovos-persona</code>. The Wikipedia,
+DuckDuckGo and Wolfram Alpha plugins have only prereleases:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-persona<span class="w"> </span>ovos-wikipedia-plugin<span class="w"> </span>ovos-ddg-plugin<span class="w"> </span>ovos-wolfram-alpha-plugin<span class="w"> </span>ovos-wordnet-plugin
+</span></code></pre></div>
+</div>
+<p><code>ovos-persona</code> installs
+<a href="https://github.com/OpenVoiceOS/ovos-solver-failure-plugin"><code>ovos-solver-failure-plugin</code></a>. It is a
+terminal handler that always answers with an error dialog, so the persona never goes silent.</p>
+<p>For a persona that answers on the device, list only handlers that work there, for example
+<code>ovos-wordnet-plugin</code> and <code>ovos-solver-failure-plugin</code>. <code>ovos-wordnet-plugin</code> downloads its
+lexicon the first time it needs it. For a language without native definitions, it translates
+English definitions with the configured translation plugin, which can be an online service.</p>
 <hr />
 <h2 id="personaservice-pipeline-plugin">PersonaService — Pipeline Plugin<a class="headerlink" href="#personaservice-pipeline-plugin" title="Permanent link">&para;</a></h2>
 <p><code>PersonaService</code> (<code>ovos_persona.PersonaService</code>) is the runtime component. It registers as an
@@ -1833,30 +1836,41 @@ fully local, privacy-preserving conversational agents:</p>
 <p>Entry point: <code>opm.pipeline = ovos-persona-pipeline-plugin</code></p>
 <pre class="mermaid"><code>flowchart TD
     U[Utterance] --&gt; PS[PersonaService]
-    PS --&gt;|"match_high:&lt;br/&gt;summon/release/&lt;br/&gt;list/check/ask"| MI[Persona mgmt intent?]
-    MI --&gt;|matched| R1[Handle intent]
-    MI --&gt;|no match,&lt;br/&gt;persona active| ML[match_low]
-    PS --&gt;|"match_medium:&lt;br/&gt;keyword fallback"| MM[Summon/ask keyword match]
-    ML --&gt;|handle_fallback +&lt;br/&gt;default_persona| DP[default_persona]
-    DP --&gt; H1[handlers, in order]
-    H1 --&gt;|first non-None&lt;br/&gt;response| A[Answer]</code></pre>
-<p><em>Diagram:</em> The flow starts at the utterance and ends at the answer, branching between a matched persona-management intent, a keyword-matched summon/ask, and a fallback through default_persona's handlers.</p>
+    PS --&gt;|"match_high:&lt;br/&gt;release/summon/&lt;br/&gt;list/check/ask"| MI[Persona command?]
+    MI --&gt;|yes| R1[Handle command]
+    MI --&gt;|no,&lt;br/&gt;persona active| AP[Active persona]
+    PS --&gt;|"match_low:&lt;br/&gt;persona active"| AP
+    PS --&gt;|"match_medium:&lt;br/&gt;keyword fallback"| MM[Release/summon/ask&lt;br/&gt;keyword match]
+    MM --&gt;|matched| R1
+    PS --&gt;|"match_low: no active persona,&lt;br/&gt;handle_fallback"| DP[default_persona]
+    AP --&gt; H1[handlers, in order]
+    DP --&gt; H1
+    H1 --&gt;|first non-empty&lt;br/&gt;response| A[Answer]</code></pre>
+<p><em>Diagram:</em> The flow starts at the utterance. A persona command is handled directly. Other utterances go to the handlers of the active persona, or to those of the default persona.</p>
 <h3 id="pipeline-placement">Pipeline placement<a class="headerlink" href="#pipeline-placement" title="Permanent link">&para;</a></h3>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">      </span><span class="s2">&quot;ovos-persona-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">      </span><span class="s2">&quot;ovos-persona-pipeline-plugin-low&quot;</span><span class="p">,</span>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-low&quot;</span>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="w">    </span><span class="p">]</span>
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a><span class="p">}</span>
+<p>A <code>pipeline</code> list in your file replaces the default list. Keep the default stages and add the
+persona stages:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">      </span><span class="s2">&quot;ovos-m2v-pipeline-high&quot;</span><span class="p">,</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">      </span><span class="s2">&quot;ovos-persona-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="w">      </span><span class="s2">&quot;ovos-persona-pipeline-plugin-low&quot;</span><span class="p">,</span>
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-low&quot;</span>
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a><span class="w">    </span><span class="p">]</span>
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a><span class="p">}</span>
 </span></code></pre></div>
 <h3 id="confidence-levels">Confidence levels<a class="headerlink" href="#confidence-levels" title="Permanent link">&para;</a></h3>
 <table>
@@ -1876,27 +1890,25 @@ fully local, privacy-preserving conversational agents:</p>
 <tr>
 <td>Medium</td>
 <td><code>match_medium()</code></td>
-<td>Keyword fallback for summon/ask when padatious confidence was too low.</td>
+<td>Keyword fallback for release, and for summon/ask when padatious confidence was too low.</td>
 </tr>
 <tr>
 <td>Low</td>
 <td><code>match_low()</code></td>
-<td>If <code>handle_fallback: true</code> and a <code>default_persona</code> is set, routes every unhandled utterance to the default persona.</td>
+<td>Runs the keyword match first. Then it sends the utterance to the active persona. If no persona is active and <code>handle_fallback</code> is <code>true</code>, the default persona gets it. That is <code>default_persona</code>, or the first loaded persona if the key is not set.</td>
 </tr>
 </tbody>
 </table>
 <h3 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h3>
-<p>All keys live under <code>"intents": { "persona": { ... } }</code> in <code>mycroft.conf</code>:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">&quot;persona&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">      </span><span class="nt">&quot;handle_fallback&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">      </span><span class="nt">&quot;default_persona&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;My Assistant&quot;</span><span class="p">,</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">      </span><span class="nt">&quot;personas_path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;~/.config/ovos_persona&quot;</span><span class="p">,</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">      </span><span class="nt">&quot;memory_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-agents-short-term-memory-plugin&quot;</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="p">}</span>
+<p>Put the keys in the <code>intents.persona</code> section of <code>mycroft.conf</code>. The service reads the <code>intents.ovos-persona-pipeline-plugin</code> section first, and it reads <code>intents.persona</code> only when that section is absent or empty. Use one of the two sections, not both:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nt">&quot;persona&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">      </span><span class="nt">&quot;handle_fallback&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">      </span><span class="nt">&quot;default_persona&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;My Assistant&quot;</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="p">}</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -1909,8 +1921,8 @@ fully local, privacy-preserving conversational agents:</p>
 <tbody>
 <tr>
 <td><code>personas_path</code></td>
-<td><code>~/.config/ovos_persona</code></td>
-<td>Directory for user JSON persona files</td>
+<td>XDG config folder <code>ovos_persona/</code> (usually <code>~/.config/ovos_persona</code>)</td>
+<td>Directory for user JSON persona files. Write the full path: <code>~</code> does not expand (<a href="https://github.com/OpenVoiceOS/ovos-persona/issues/270">ovos-persona#270</a>)</td>
 </tr>
 <tr>
 <td><code>default_persona</code></td>
@@ -1925,7 +1937,7 @@ fully local, privacy-preserving conversational agents:</p>
 <tr>
 <td><code>persona_blacklist</code></td>
 <td><code>[]</code></td>
-<td>Persona names to skip when loading</td>
+<td>Personas to skip: the file name without <code>.json</code> for a user file, the entry point name for a plugin persona</td>
 </tr>
 <tr>
 <td><code>ignore_plugin_personas</code></td>
@@ -1936,6 +1948,11 @@ fully local, privacy-preserving conversational agents:</p>
 <td><code>min_intent_confidence</code></td>
 <td><code>0.6</code></td>
 <td>Minimum padatious confidence for persona intents</td>
+</tr>
+<tr>
+<td><code>intent_cache</code></td>
+<td>XDG data folder <code>mycroft/intent_cache/</code></td>
+<td>Cache directory for the Padatious persona intents</td>
 </tr>
 </tbody>
 </table>
@@ -1971,7 +1988,7 @@ fully local, privacy-preserving conversational agents:</p>
 </tr>
 </tbody>
 </table>
-<p>Summon, ask, list, check, and release are <strong>ordinary intents</strong>: locale <code>.intent</code> / <code>.entity</code> resources matched with the same intent machinery any other intent uses. A persona plugin earns no special matching layer of its own. What makes it a persona plugin is that it <em>also</em> catches everything else once a persona is active (the low-confidence catch-all above), not how it recognizes its own commands.</p>
+<p>The persona plugin matches these commands itself. Summon, ask, list, and check use its <code>.intent</code> files in its own Padatious container (Padacioso if Padatious is not installed). For <code>ca-ES</code> and <code>gl-ES</code>, only list and check use that container, and the second keyword matcher below handles summon and ask. Release is a keyword match on <code>Release.voc</code>, and it works only while a persona is active. A second keyword matcher catches summon and ask sentences that name a loaded persona and that the intent files miss. While a persona is active, the plugin also catches every other utterance that reaches it.</p>
 <hr />
 <h2 id="persona-loading">Persona Loading<a class="headerlink" href="#persona-loading" title="Permanent link">&para;</a></h2>
 <p><code>PersonaService.load_personas()</code> loads from two sources:</p>
@@ -1985,43 +2002,57 @@ fully local, privacy-preserving conversational agents:</p>
    group (unless <code>ignore_plugin_personas: true</code>).</p>
 </li>
 </ol>
-<p>User-defined personas take precedence: a plugin persona with the same name as a loaded file is
-silently skipped. Both sources respect <code>persona_blacklist</code>.</p>
+<p>A user persona has precedence: a plugin persona with the same name as a loaded file is skipped,
+and the log records it. <code>persona_blacklist</code> applies to both sources. For a user file, it compares
+the file name without <code>.json</code>, not the <code>name</code> field
+(<a href="https://github.com/OpenVoiceOS/ovos-persona/issues/271">ovos-persona#271</a>). For a plugin
+persona, it compares the entry point name.</p>
+<p>The service reads the persona files when it starts. Restart <code>ovos-core</code> after you add or change a
+file.</p>
 <hr />
 <h2 id="ovos-core-as-a-chat-engine">ovos-core as a Chat Engine<a class="headerlink" href="#ovos-core-as-a-chat-engine" title="Permanent link">&para;</a></h2>
 <p><code>ovos-messagebus-chat-plugin</code> (entry point <code>ovos-messagebus</code>, class <code>OVOSMessagebusChatAgent</code>,
 group <code>opm.agents.chat</code>) exposes a running <code>ovos-core</code> instance as a persona handler. This
 enables OVOS to act as an agent inside another system, for example a Docker network or a
-<a href="../hivemind-agents/">HiveMind</a> satellite, without exposing the <a href="../bus-service/">messagebus</a> directly.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Open Voice OS&quot;</span><span class="p">,</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-messagebus&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-solver-failure-plugin&quot;</span><span class="p">],</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="nt">&quot;ovos-messagebus&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">    </span><span class="nt">&quot;autoconnect&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">    </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;127.0.0.1&quot;</span><span class="p">,</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">    </span><span class="nt">&quot;port&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">8181</span><span class="p">,</span>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">    </span><span class="nt">&quot;timeout&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">    </span><span class="nt">&quot;source_name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;messagebus_chat_agent&quot;</span>
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="p">}</span>
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> server, without exposing the <a href="../bus-service/">messagebus</a> directly.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Open Voice OS&quot;</span><span class="p">,</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-messagebus&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-solver-failure-plugin&quot;</span><span class="p">],</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span><span class="nt">&quot;ovos-messagebus&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="nt">&quot;autoconnect&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;127.0.0.1&quot;</span><span class="p">,</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">    </span><span class="nt">&quot;port&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">8181</span><span class="p">,</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">    </span><span class="nt">&quot;timeout&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w">    </span><span class="nt">&quot;source_name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;messagebus_chat_agent&quot;</span>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="p">}</span>
 </span></code></pre></div>
-<p><code>timeout</code> (default <code>30</code>) is how long the engine waits for a <code>speak</code> reply per utterance; it resets on every <code>speak</code> it receives, so a skill that emits several <code>speak</code> messages in a row does not time out early. <code>source_name</code> (default <code>messagebus_chat_agent</code>) is written to <code>context.source</code> on every bus message the engine sends, so routing rules on the target <code>ovos-core</code> can identify — and exclude — traffic that originated from this engine.</p>
+<p>Set <code>autoconnect</code> to <code>true</code> in a persona file. Its default is <code>false</code>. With <code>false</code>, the engine has no messagebus connection, so each turn fails and the persona tries the next handler. <code>host</code> (default <code>127.0.0.1</code>) and <code>port</code> (default <code>8181</code>) name the messagebus of the target <code>ovos-core</code>.</p>
+<p><code>timeout</code> (default <code>30</code>) is a number of seconds. The engine stops the wait when no <code>speak</code> message and no end of the utterance (<code>ovos.utterance.handled</code>) arrive in that time. A <code>speak</code> message extends the wait, so a skill that emits several <code>speak</code> messages in a row does not time out early. The persona pipeline streams the answer. In a streamed answer, the engine waits for the end of the utterance after the first <code>speak</code>, and <code>timeout</code> does not limit that wait. Without streaming, each <code>timeout</code> period that gets a <code>speak</code> is followed by one more period. <code>source_name</code> (default <code>messagebus_chat_agent</code>) is written to <code>context.source</code> on every bus message the engine sends, so routing rules on the target <code>ovos-core</code> can identify — and exclude — traffic that originated from this engine.</p>
 <p>To use this engine, install
 <a href="https://github.com/OpenVoiceOS/ovos-messagebus-chat-plugin"><code>ovos-messagebus-chat-plugin</code></a> and
 name the <code>ovos-messagebus</code> chat engine in the persona.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-messagebus-chat-plugin</code> has only prereleases:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-persona<span class="w"> </span>ovos-messagebus-chat-plugin
+</span></code></pre></div>
+</div>
 <p><strong>Note:</strong> routing OVOS back through itself creates an infinite loop if this engine is used inside
 a persona that is <em>already</em> loaded by the same running <code>ovos-core</code>. It is intended for
 cross-instance bridging, not local routing. Use <code>source_name</code> to detect or filter such loops on
 the receiving side. For secure remote access see <a href="../hivemind-agents/">HiveMind Agents</a>.</p>
-<p>Multi-turn continuity on the OVOS side (<code>get_response</code>, common query follow-ups, context) comes
-from the target core's own <code>SessionManager</code>, which every bus message carrying a <code>Session</code> keeps
-current — this engine needs no history cache of its own for that. A <a href="../persona-memory/">memory plugin</a>
-layered on top of this engine only affects the LLM-facing <code>messages</code> list; it does not drive
-OVOS-side skill or session continuity.</p>
+<p>OVOS keeps no state for a named session. For <code>get_response</code>, common query follow-ups and context,
+the engine stores the session of each chat. It sends that session with the next turn of the same
+<code>session_id</code>. This needs <code>ovos-messagebus-chat-plugin</code> 0.1.4a1 or later. The engine keeps up to
+<code>max_sessions</code> chats (default <code>256</code>) and first drops the one that was not used for the longest time. The <code>default</code>
+session belongs to OVOS. A <a href="../persona-memory/">memory plugin</a> on top of this engine only affects
+the LLM-facing <code>messages</code> list. It does not drive OVOS-side skill or session continuity.</p>
 <hr />
 <hr />
 <p><strong>Read next:</strong> <a href="../agent-plugins/">Agent Engine Types</a>
-<strong>Related:</strong> <a href="../persona-memory/">Persona Memory</a> · <a href="../persona-server/">Persona Server</a> · <a href="../choosing-plugins/#ai-agents-llm-chat-backends">Choosing Plugins</a> · <a href="../persona-pipeline/">Persona Pipeline</a></p>
+<strong>Related:</strong> <a href="../persona-memory/">Persona Memory</a> · <a href="../persona-server/">Persona Server</a> · <a href="../choosing-plugins/#ai-agents-llm-chat-backends">Choosing Plugins</a> · <a href="../persona-pipeline/">Persona Pipeline</a> · <a href="../personas-and-memory/">Personas and Memory</a></p>
+<p><strong>How-to:</strong> <a href="../persona-remember/">Make a persona remember</a> · <a href="../persona-family-memory/">Memory for each person</a> · <a href="../persona-per-device/">A persona per device</a> · <a href="../persona-several-on-one-server/">Several personas on one server</a> · <a href="../persona-local-documents/">Answer from your documents</a> · <a href="../persona-solver-migration/">Move from solver plugins</a></p>
 
 
 

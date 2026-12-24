@@ -1906,18 +1906,26 @@
 
 
 <h1 id="skill-metadata-file">Skill Metadata File<a class="headerlink" href="#skill-metadata-file" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the skill.json metadata file, the fields that the runtime, the Skill store and CI read, and the opm.skill entry point
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/skills.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/OVOS-skills-store:scripts/apply_submission.py, OpenVoiceOS/OVOS-skills-store:.github/workflows/process_submission.yml, OpenVoiceOS/OVOS-skills-store:frontend/src/utils/icons.tsx, OpenVoiceOS/OVOS-skills-store:frontend/src/utils/audioQr.ts, OpenVoiceOS/gh-automations:scripts/check_skill.py, OpenVoiceOS/ovos-audio-transformer-plugin-ggwave:ovos_audio_transformer_plugin_ggwave/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-structure.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p><code>skill.json</code> is a small "info card" for your skill: its name, a short description, an icon, and a few example phrases. OVOS and skill stores read this card to install your skill and show it in menus and on screens, much like the listing page for an app in an app store. It does not change what the skill does. It just describes it. For the saved-preferences side of things, see <a href="../skill-settings/">Skill Settings</a>. For term definitions, see the <a href="../glossary/">Glossary</a>.</p>
+<p><code>skill.json</code> is a small "info card" for your skill: its name, a short description, an icon, and a few example phrases. Skill stores use a copy of this card to show your skill in their listings, much like the listing page for an app in an app store. The skill framework, <code>ovos-workshop</code>, reads only the example phrases. It does not change what the skill does. It just describes it. For the saved-preferences side of things, see <a href="../skill-settings/">Skill Settings</a>. For term definitions, see the <a href="../glossary/">Glossary</a>.</p>
 </div>
-<p>The <code>skill.json</code> file is an optional way to describe your Open Voice OS (OVOS) skill. It provides metadata used for installation, discovery, and display in GUIs or app stores.</p>
+<p>The <code>skill.json</code> file is an optional way to describe your Open Voice OS (OVOS) skill. It holds metadata for skill stores and CI checks, and the example phrases for the homescreen.</p>
 <h2 id="purpose">Purpose<a class="headerlink" href="#purpose" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
-<p>Helps OVOS identify and install your skill.</p>
+<p>Describes your skill to people and to skill stores.</p>
 </li>
 <li>
-<p>Enhances GUI experiences with visuals and usage examples.</p>
+<p>Supplies the example phrases that the <a href="../homescreen/">homescreen</a> shows.</p>
 </li>
 </ul>
 <hr />
@@ -1942,7 +1950,7 @@
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;skill_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;skill-xxx.exampleauthor&quot;</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">&quot;source&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://github.com/ExampleAuthor/skill-xxx&quot;</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nt">&quot;package_name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-xxx&quot;</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nt">&quot;pip_spec&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;git+https://github.com/ExampleAuthor/skill-xxx@main&quot;</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nt">&quot;pip_spec&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-xxx @ git+https://github.com/ExampleAuthor/skill-xxx@main&quot;</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="nt">&quot;license&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Apache-2.0&quot;</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="nt">&quot;author&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ExampleAuthor&quot;</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="nt">&quot;extra_plugins&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1953,21 +1961,21 @@
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="nt">&quot;media&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-ocp-xxx&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-media-xxx&quot;</span><span class="p">],</span>
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">    </span><span class="nt">&quot;gui&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-gui-extension-xxx&quot;</span><span class="p">]</span>
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">  </span><span class="nt">&quot;icon&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://example.com/icon.svg&quot;</span><span class="p">,</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">  </span><span class="nt">&quot;images&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;http://example.com/logo.png&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;http://example.com/screenshot.png&quot;</span><span class="p">],</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;My Skill&quot;</span><span class="p">,</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Does awesome skill stuff!&quot;</span><span class="p">,</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">  </span><span class="nt">&quot;examples&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">    </span><span class="s2">&quot;do the thing&quot;</span><span class="p">,</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">    </span><span class="s2">&quot;say this to use the skill&quot;</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">  </span><span class="p">],</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">  </span><span class="nt">&quot;tags&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;productivity&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;entertainment&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;aliens&quot;</span><span class="p">]</span>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="p">}</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">  </span><span class="nt">&quot;images&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;http://example.com/logo.png&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;http://example.com/screenshot.png&quot;</span><span class="p">],</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;My Skill&quot;</span><span class="p">,</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Does awesome skill stuff!&quot;</span><span class="p">,</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">  </span><span class="nt">&quot;examples&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">    </span><span class="s2">&quot;do the thing&quot;</span><span class="p">,</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">    </span><span class="s2">&quot;say this to use the skill&quot;</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">  </span><span class="p">],</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">  </span><span class="nt">&quot;tags&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;productivity&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;entertainment&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;aliens&quot;</span><span class="p">]</span>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <h2 id="field-reference">Field Reference<a class="headerlink" href="#field-reference" title="Permanent link">&para;</a></h2>
-<p>None of these fields are enforced by <code>ovos-workshop</code> at runtime. Only <code>examples</code> is actually read (it is registered with the homescreen so it can show sample phrases for the skill). Everything else is a convention followed by skill-store and CI tooling.</p>
-<p>Ecosystem lint tooling (the <code>check_skill.py</code> compliance check used in CI) treats <code>skill_id</code>, <code>name</code>, <code>description</code>, <code>examples</code>, and <code>tags</code> as the fields it expects to be present. Treat the rest as recommended, not mandatory.</p>
+<p>None of these fields are enforced by <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> at runtime. Only <code>examples</code> is actually read (it is registered with the homescreen so it can show sample phrases for the skill). Everything else is a convention followed by skill-store and CI tooling.</p>
+<p>Ecosystem lint tooling (the <code>check_skill.py</code> compliance check used in CI) treats <code>skill_id</code>, <code>name</code>, <code>description</code>, <code>examples</code>, and <code>tags</code> as the fields it expects to be present. Treat the rest as recommended, unless the Skill store requires it.</p>
+<p>The <a href="https://github.com/OpenVoiceOS/gh-automations/blob/dev/.github/workflows/skill-check.yml"><code>skill-check.yml</code></a> workflow runs this check on the <code>en-US</code> file. It treats a repository as a skill only when <code>pyproject.toml</code>, <code>setup.py</code> or <code>setup.cfg</code> contains the text <code>ovos.plugin.skill</code>. It reports a skill that declares only <code>opm.skill</code> as not a skill repository, and it does not fail that skill on its <code>skill.json</code>. See <a href="../gh-automations-repo-skill-checks/#skill-checkyml">Repo and Skill Checks</a>.</p>
 <table>
 <thead>
 <tr>
@@ -1987,14 +1995,14 @@
 <tr>
 <td><code>source</code></td>
 <td>string</td>
-<td>Optional</td>
-<td>Git URL to install from source.</td>
+<td>Required by the store</td>
+<td><code>github.com</code> URL of the skill repository.</td>
 </tr>
 <tr>
 <td><code>package_name</code></td>
 <td>string</td>
-<td>Optional</td>
-<td>Python package name (e.g., for PyPI installs).</td>
+<td>Required by the store</td>
+<td>Python package name: lowercase letters, digits and hyphens.</td>
 </tr>
 <tr>
 <td><code>pip_spec</code></td>
@@ -2018,13 +2026,13 @@
 <td><code>extra_plugins</code></td>
 <td>object</td>
 <td>Optional</td>
-<td>Dependencies to be installed in other OVOS services (not this skill).</td>
+<td>Companion plugins for other OVOS services (not this skill). It is a declaration only: no OVOS tool installs them, so tell your users to install them.</td>
 </tr>
 <tr>
 <td><code>icon</code></td>
 <td>string</td>
 <td>Optional</td>
-<td>URL to a skill icon (SVG recommended).</td>
+<td>Icon of the store card. The store shows only names from its <a href="https://github.com/OpenVoiceOS/OVOS-skills-store/blob/master/frontend/src/utils/icons.tsx">icon list</a>, for example <code>FaSun</code>, and shows a question mark for a URL. The submission validator accepts only a URL, so leave <code>icon</code> out of a submission.</td>
 </tr>
 <tr>
 <td><code>images</code></td>
@@ -2058,43 +2066,50 @@
 </tr>
 </tbody>
 </table>
+<p>The Skill store validator (<a href="https://github.com/OpenVoiceOS/OVOS-skills-store/blob/master/scripts/apply_submission.py"><code>apply_submission.py</code></a>) requires these fields:</p>
+<ul>
+<li><code>skill_id</code>, <code>source</code> and <code>package_name</code>.</li>
+<li><code>name</code>, with 3 to 100 characters.</li>
+<li><code>description</code>, with 10 to 500 characters.</li>
+<li><code>examples</code> and <code>tags</code>, each with at least one entry.</li>
+</ul>
+<p>For the store, <code>skill_id</code> has the form <code>name.author</code>. It contains lowercase letters, digits, hyphens and dots, and no underscores. When <code>license</code> is present, it must be in the validator's <code>ALLOWED_LICENSES</code> list.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>In practice, real-world <code>skill.json</code> files vary quite a bit. Some use
 <code>title</code> instead of <code>name</code>, some carry a <code>category</code> string (e.g. <code>"Daily"</code>,
-<code>"Information"</code>, <code>"Configuration"</code>) that the skill store uses to group
-listings, and older, auto-generated <code>skill.json</code> files
+<code>"Information"</code>, <code>"Configuration"</code>), and older, auto-generated <code>skill.json</code> files
 (from the legacy skills-manager tooling) carry many more fields
 (<code>version</code>, <code>url</code>, <code>requirements</code>, <code>platforms</code>, and more). Stick to the
-fields above when you write a skill. Anything extra is ignored by <code>ovos-workshop</code>.</p>
+fields above when you write a skill. Anything extra is ignored by <code>ovos-workshop</code>.
+The Skill store groups listings by <code>tags</code>, not by <code>category</code>.</p>
 </div>
 <hr />
 <h2 id="language-support">Language Support<a class="headerlink" href="#language-support" title="Permanent link">&para;</a></h2>
 <p>To support multiple languages, place a <code>skill.json</code> file in each corresponding <code>locale/&lt;lang&gt;</code> folder. Fields like <code>name</code>, <code>description</code>, <code>examples</code>, and <code>tags</code> can be translated for that locale.</p>
+<p><code>ovos-workshop</code> reads the file for the configured <code>lang</code> and for each language in <code>secondary_langs</code>. It sends the example phrases in the <code>homescreen.register.examples</code> bus message (<code>skill_id</code>, <code>utterances</code>, <code>lang</code>). See <a href="../homescreen/">Homescreen</a>. The Skill store keeps one entry for each skill, not one for each language.</p>
 <hr />
 <h2 id="installation-behavior">Installation Behavior<a class="headerlink" href="#installation-behavior" title="Permanent link">&para;</a></h2>
-<p><code>pip_spec</code>, <code>package_name</code>, and <code>source</code> are hints for skill-installer /
-skill-store tooling about where to fetch a skill from. <code>ovos-workshop</code>
-itself does not install skills or read these fields. Provide at least one
-so external installers have somewhere to pull the skill from.</p>
+<p><code>package_name</code> and <code>source</code> tell skill-store tooling where a skill comes from. The Skill store requires both. <code>ovos-workshop</code> itself does not install skills or read these fields. No OVOS tool reads <code>pip_spec</code>.</p>
+<p>To install a skill on a running device, see <a href="../skill-installer/">Skill Installer</a>.</p>
 <hr />
 <h2 id="packaging-the-opmskill-entry-point">Packaging: the <code>opm.skill</code> Entry Point<a class="headerlink" href="#packaging-the-opmskill-entry-point" title="Permanent link">&para;</a></h2>
-<p><code>skill.json</code> describes a skill for discovery and display, but it is not how OVOS <em>loads</em> an installed skill. A pip-installed skill is found through the <code>opm.skill</code> entry-point group (singular) declared in its <code>pyproject.toml</code> / <code>setup.py</code>:</p>
+<p><code>skill.json</code> describes a skill for listings and display, but it is not how OVOS <em>loads</em> an installed skill. A pip-installed skill is found through the <code>opm.skill</code> entry-point group (singular) declared in its <code>pyproject.toml</code> / <code>setup.py</code>:</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.skill&quot;</span><span class="k">]</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="s2">&quot;skill-xxx.exampleauthor&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;skill_xxx:MySkill&quot;</span>
 </span></code></pre></div>
-<p>The entry-point name is the <code>skill_id</code> and the value points at the skill class. <code>find_skill_plugins()</code> in <code>ovos-plugin-manager</code> enumerates this group to load skills.</p>
+<p>The entry-point name is the <code>skill_id</code> and the value points at the skill class. <code>find_skill_plugins()</code> in <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a> enumerates this group to load skills.</p>
 <hr />
 <h2 id="tips-caveats">Tips &amp; Caveats<a class="headerlink" href="#tips-caveats" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
-<p>This metadata format is a <strong>standard</strong> part of the OVOS skill discovery process.</p>
+<p><code>skill.json</code> takes no part in skill discovery. OVOS finds an installed skill through its <code>opm.skill</code> entry point.</p>
 </li>
 <li>
 <p><code>extra_plugins</code> allows for declaring companion plugins your skill may require, but that aren't direct Python dependencies.</p>
 </li>
 <li>
-<p>The <a href="https://openvoiceos.github.io/OVOS-skills-store">Skill store</a> and GUI tools like <code>ovos-shell</code> use <code>icon</code>, <code>images</code>, <code>examples</code>, and <code>description</code> to present the skill visually.</p>
+<p>The <a href="https://openvoiceos.github.io/OVOS-skills-store">Skill store</a> shows <code>name</code>, <code>description</code>, <code>examples</code>, <code>tags</code>, <code>icon</code> and <code>author</code> from its own copy of the metadata. The <a href="../homescreen/">homescreen</a> shows <code>examples</code>. Neither the store nor <a href="https://github.com/OpenVoiceOS/ovos-shell"><code>ovos-shell</code></a> displays <code>images</code>.</p>
 </li>
 </ul>
 <hr />
@@ -2102,13 +2117,21 @@ so external installers have somewhere to pull the skill from.</p>
 <p>Once your skill works, publishing it is the same as publishing any Python package:</p>
 <ol>
 <li><strong>Push it to a GitHub repository</strong> under your own account (or the <code>OpenVoiceOS</code> org if you're contributing an official skill). The <code>source</code> field in <code>skill.json</code> should point at it.</li>
-<li><strong>Optionally publish it to PyPI</strong> so it can be installed with a plain <code>pip install</code>, and set <code>package_name</code> in <code>skill.json</code> to that PyPI name. Build the artifact with <code>python -m build</code> (or <code>pip wheel . -w dist --no-deps</code>) and upload it with <code>twine upload dist/*</code>. Install the built wheel into a clean environment and confirm <code>ovos_plugin_manager.skills.find_skill_plugins()</code> lists your skill id before you upload: an editable install can hide a packaging mistake that a wheel exposes. Skills without a PyPI release are still installable directly from git via <code>pip_spec</code> (see the <a href="https://peps.python.org/pep-0508/">PEP 508</a> spec syntax used there).</li>
-<li><strong>List it on the <a href="https://openvoiceos.github.io/OVOS-skills-store">OVOS Skill store</a></strong>. Two submission paths, both feeding the same catalog: fill in the guided <strong>Submit Skill</strong> form on the store site, or open a
+<li><strong>Optionally publish it to PyPI</strong> so it can be installed with a plain <code>pip install</code>, and set <code>package_name</code> in <code>skill.json</code> to that PyPI name. Build the artifact with <code>python -m build</code> (or <code>pip wheel . -w dist --no-deps</code>) and upload it with <code>twine upload dist/*</code>. Install the built wheel into a clean environment and confirm <code>ovos_plugin_manager.skills.find_skill_plugins()</code> lists your skill id before you upload: an editable install can hide a packaging mistake that a wheel exposes. A skill without a PyPI release can still be installed from git, for example <code>pip install git+https://github.com/ExampleAuthor/skill-xxx@main</code>. The install button of the Skill store sends <code>package_name</code> to <code>pip</code>, so that button needs a PyPI release.</li>
+<li>
+<p><strong>List it on the <a href="https://openvoiceos.github.io/OVOS-skills-store">OVOS Skill store</a></strong>. Two submission paths feed the same catalog. Fill in the guided <strong>Submit Skill</strong> form on the store site, which prepares a GitHub issue for you. Or open a
    <a href="https://github.com/OpenVoiceOS/OVOS-skills-store/issues/new?template=skill_submission.yml">skill-submission issue</a>
-   on the <a href="https://github.com/OpenVoiceOS/OVOS-skills-store">OVOS-skills-store</a> repo — the
-   issue form's fields mirror <code>skill.json</code> and generate the store's catalog entry on merge.
-   The store reads the <code>skill.json</code> fields above (<code>name</code>, <code>description</code>, <code>examples</code>, <code>tags</code>, <code>icon</code>, <code>images</code>) to build the listing card, and <code>source</code>/<code>pip_spec</code>/<code>package_name</code> to know how to install it.</li>
+   on the <a href="https://github.com/OpenVoiceOS/OVOS-skills-store">OVOS-skills-store</a> repo yourself.</p>
+<p>The automation reads only the JSON inside a code fence with the <code>json</code> language tag. In the issue that you write, paste your <code>skill.json</code> into the <strong>JSON Payload</strong> field with that fence around it. The automation does not read the other form fields. It runs only when the issue title starts with <code>[submission]</code>. When the JSON passes validation, the automation opens a pull request that adds a file to <code>raw_jsons/</code>. That file does not keep <code>pip_spec</code> or <code>category</code>. The store lists the skill after a maintainer merges that pull request.</p>
+<p>The store does not read the <code>skill.json</code> in your repository. It builds the listing from its own copy in <a href="https://github.com/OpenVoiceOS/OVOS-skills-store/tree/master/raw_jsons"><code>raw_jsons/</code></a>. The listing shows <code>name</code>, <code>description</code>, <code>examples</code>, <code>tags</code>, <code>icon</code> and <code>author</code>, with a link to <code>source</code>.</p>
+<p>The install button of the store plays <code>package_name</code> as sound. A device hears it when <a href="https://github.com/OpenVoiceOS/ovos-audio-transformer-plugin-ggwave">ovos-audio-transformer-plugin-ggwave</a> is installed, has an entry in the <code>audio_transformers</code> configuration section, and its listening is enabled (see <a href="../audio-transformers/">Audio Transformers</a>). The plugin then asks <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> to install that package with <code>pip</code>. <code>ovos-core</code> does this only when <code>skills.installer.allow_pip</code> is <code>true</code> (see <a href="../skill-installer/">Skill Installer</a>).</p>
+<p>To change a listing, open a pull request that edits your file in <code>raw_jsons/</code>. A second submission does not update a listing. The automation finds a duplicate only when <code>raw_jsons/</code> already holds a file named after the <code>skill_id</code>, with each dot replaced by a hyphen (for example <code>skill-xxx-exampleauthor.json</code>).</p>
+</li>
 </ol>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>The <strong>Submit Skill</strong> form writes an icon name, for example <code>FaQuestion</code>, into the JSON block of the issue. The store validator accepts only a URL in <code>icon</code>, so the submission fails. Before you create the issue, delete the <code>"icon"</code> line from the JSON block.</p>
+</div>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
 <p>A complete, accurate <code>skill.json</code> is what makes the difference between a bare repository link
@@ -2120,26 +2143,29 @@ as much as a code change.</p>
 <h3 id="bumping-the-version">Bumping the version<a class="headerlink" href="#bumping-the-version" title="Permanent link">&para;</a></h3>
 <p>A skill's version lives in <code>pyproject.toml</code> (<code>version = "0.0.1"</code> in the <a href="../first-skill/#step-5-make-it-installable">first-skill
 tutorial</a>), the same as any other Python package.
-The manual does not document an OVOS-specific version scheme for skills, so follow the
-general rule: <a href="https://semver.org">semver</a>. A backward-compatible fix or addition bumps the
+Use <a href="https://semver.org">semver</a>. A backward-compatible fix or addition bumps the
 patch or minor number. A change that breaks how the skill is used, its settings, or its
-intents bumps the major number.</p>
+intents bumps the major number. OpenVoiceOS skill repositories keep the version in
+<code>version.py</code> and bump it from pull request labels: see
+<a href="../gh-automations-release/#version-bump-rules">version bump rules</a>.</p>
 <h3 id="new-release-vs-new-skill_id">New release vs. new <code>skill_id</code><a class="headerlink" href="#new-release-vs-new-skill_id" title="Permanent link">&para;</a></h3>
 <p><code>skill_id</code> is derived from the <code>opm.skill</code> entry-point key, in <code>&lt;skill-name&gt;.&lt;author&gt;</code> form
 (see <a href="#packaging-the-opmskill-entry-point">Packaging: the <code>opm.skill</code> Entry Point</a> and
-<a href="../first-skill/#step-5-make-it-installable">first-skill: Step 5</a>). Because installers, the
-skill store, and <code>SkillManager</code> all key off <code>skill_id</code>, treat it the same way you would treat
-a package name:</p>
+<a href="../first-skill/#step-5-make-it-installable">first-skill: Step 5</a>). Because the Skill store,
+<code>SkillManager</code>, and the skill's settings folder all use <code>skill_id</code> as the key, treat it the same
+way you would treat a package name:</p>
 <ul>
 <li>A change to intents, dialog, settings, or behavior that stays compatible, or one that
   intentionally breaks compatibility, is still <strong>the same skill</strong>: release a new version
   under the same <code>skill_id</code>.</li>
 <li>Renaming the skill in a way that changes the entry-point key is a <strong>breaking rename</strong>. It
-  produces a new <code>skill_id</code>, which installers and <code>SkillManager</code> treat as an entirely
-  different skill: old installs won't pick it up automatically, and anyone depending on the
-  old <code>skill_id</code> (other skills, automation, documentation) needs to switch over. Only do this
-  deliberately, and update <code>skill.json</code>'s <code>skill_id</code> field and the entry-point key together
-  so they stay in sync.</li>
+  produces a new <code>skill_id</code>, which <code>SkillManager</code> treats as an entirely different skill.
+  <code>pip</code> identifies the package by its package name, so an upgrade under the same package name
+  installs the renamed skill. The renamed skill does not read the settings saved under the old
+  <code>skill_id</code>, because the settings folder is named after the <code>skill_id</code>. Anyone depending on
+  the old <code>skill_id</code> (other skills, automation, documentation) needs to switch over. Only do
+  this deliberately, and update <code>skill.json</code>'s <code>skill_id</code> field and the entry-point key
+  together so they stay in sync.</li>
 </ul>
 <h3 id="keeping-pip_spec-floors-current">Keeping <code>pip_spec</code> floors current<a class="headerlink" href="#keeping-pip_spec-floors-current" title="Permanent link">&para;</a></h3>
 <p><code>dependencies</code> in <code>pyproject.toml</code> (for example <code>ovos-workshop&gt;=0.0.1</code> in the <a href="../first-skill/#step-5-make-it-installable">first-skill

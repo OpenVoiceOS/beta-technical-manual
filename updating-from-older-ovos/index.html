@@ -1267,9 +1267,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#recently-shipped-conformance-work" class="md-nav__link">
+  <a href="#other-released-changes" class="md-nav__link">
     <span class="md-ellipsis">
-      Recently shipped conformance work
+      Other released changes
     </span>
   </a>
   
@@ -1285,9 +1285,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#verification-gaps" class="md-nav__link">
+  <a href="#further-history-notes" class="md-nav__link">
     <span class="md-ellipsis">
-      Verification gaps
+      Further history notes
     </span>
   </a>
   
@@ -1781,9 +1781,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#recently-shipped-conformance-work" class="md-nav__link">
+  <a href="#other-released-changes" class="md-nav__link">
     <span class="md-ellipsis">
-      Recently shipped conformance work
+      Other released changes
     </span>
   </a>
   
@@ -1799,9 +1799,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#verification-gaps" class="md-nav__link">
+  <a href="#further-history-notes" class="md-nav__link">
     <span class="md-ellipsis">
-      Verification gaps
+      Further history notes
     </span>
   </a>
   
@@ -1843,25 +1843,26 @@ and wants to know exactly what changed since that date.</p>
 <p>Use it like this:</p>
 <ol>
 <li>Find your role in the table below: skill maintainer, plugin maintainer,
-   device or fleet operator, or remote bus client (HiveMind and similar),
+   device or fleet operator, or remote bus client
+   (<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> and similar),
    and open that audience page.</li>
-<li>On that page, read from the top. Entries are in date order. Start at
-   the version that you run — not sure what that is? See
-   <a href="../release-channels/#checking-what-you-have-installed">Checking what you have installed</a> —
-   and read forward to your target version.</li>
+<li>On that page, read every entry that is dated after your version. The
+   entries are not all in date order, so check the date in each heading or
+   lifecycle table. Not sure what you run? See
+   <a href="../release-channels/#checking-what-you-have-installed">Checking what you have installed</a>.</li>
 <li>For the largest breaks, open the linked migration page in the
-   <a href="#big-ticket-migrations">Big-ticket migrations</a> table below. Each page
-   is a standalone deep dive: symbol/config/bus-message tables, code
-   before-and-after, and the full compat lifecycle.</li>
-<li>Each entry names the exact symbol, config key, or bus message that
-   changed, the fix, and the commit that landed it. Use the commit sha to
-   confirm the change against the source repository if you need more detail.</li>
-<li>Every entry also states the compat lifecycle: when the old behavior was
+   <a href="#big-ticket-migrations">Big-ticket migrations</a> table below. Each migration
+   page is a standalone deep dive with symbol, config or bus-message tables.
+   Most also give code or config before-and-after and the full compat
+   lifecycle.</li>
+<li>Most entries name the symbol, config key or bus message that changed,
+   the fix, and the commit that made the change. Use the commit sha to
+   confirm the change against the source repository.</li>
+<li>Most entries also give the compat lifecycle: when the old behavior was
    active, when it was deprecated but still worked, and when it was
-   dropped. If you see "unverified" in a lifecycle column, that phase was
-   not confirmed against the commit history. Check the
-   <a href="#verification-gaps">Verification gaps</a> list at the end before relying
-   on it.</li>
+   dropped. If a lifecycle table says "unverified" for a phase, the commit
+   history does not show that phase. Confirm it in the source repository
+   before you rely on it.</li>
 </ol>
 <table>
 <thead>
@@ -1895,8 +1896,10 @@ and wants to know exactly what changed since that date.</p>
 </tbody>
 </table>
 <div class="admonition tip">
-<p class="admonition-title">What is coming, not what shipped</p>
-<p>This guide covers released changes only. Open pull requests are not released, so do not build against them.</p>
+<p class="admonition-title">Published changes only</p>
+<p>This guide covers published changes only. Open pull requests are not released, so do not build against them.
+A version that ends in <code>aN</code> is a prerelease. A stable-channel install gets that change only when a stable
+release contains it. See <a href="../release-channels/#choosing-a-release-channel">Choosing a Release Channel</a>.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Supporting several versions from one codebase</p>
@@ -1906,10 +1909,19 @@ for the sanctioned shim patterns.</p>
 </div>
 <h2 id="how-ovos-versions-break">How OVOS versions break<a class="headerlink" href="#how-ovos-versions-break" title="Permanent link">&para;</a></h2>
 <p>OVOS is not one project with one version number. It is about a dozen
-independently released repositories (<code>ovos-core</code>, <code>ovos-workshop</code>,
-<code>ovos-utils</code>, <code>ovos-config</code>, <code>ovos-bus-client</code>, <code>ovos-plugin-manager</code>,
-<code>ovos-audio</code>, <code>ovos-media</code>, <code>ovos-messagebus</code>, the listener services, and
-more), each on its own semantic-version line. A device upgrade usually
+independently released repositories
+(<a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-utils"><code>ovos-utils</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-config"><code>ovos-config</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-media"><code>ovos-media</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-messagebus"><code>ovos-messagebus</code></a>,
+the listener services such as
+<a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a>,
+and more), each on its own semantic-version line. A device upgrade usually
 bumps several of these packages together, so a single "OVOS version" does
 not exist. When something breaks after an upgrade, check the changelog of
 the specific repository that owns the symbol or config key, not just
@@ -1926,10 +1938,7 @@ the specific repository that owns the symbol or config key, not just
    or received again.</li>
 </ol>
 <p>Each repository publishes its own changelog and tag history on GitHub
-(<code>OpenVoiceOS/&lt;repo&gt;/releases</code> and <code>CHANGELOG.md</code> where present). When an
-entry below says "nearest release," it means the change could not be
-tied to an exact tag, so the closest
-release date after the commit is given instead.</p>
+(<code>OpenVoiceOS/&lt;repo&gt;/releases</code> and <code>CHANGELOG.md</code> where present).</p>
 <hr />
 <h2 id="upgrade-in-place-or-start-fresh">Upgrade in place, or start fresh?<a class="headerlink" href="#upgrade-in-place-or-start-fresh" title="Permanent link">&para;</a></h2>
 <p>Before working through anything below, decide which path you are on. As a rule of thumb:</p>
@@ -1939,7 +1948,7 @@ release date after the commit is given instead.</p>
   audience page forward from your version and you are done.</li>
 <li><strong>Back up and reinstall</strong> when two or more big-ticket migrations have landed since your
   install (in practice: anything older than about a year, e.g. a <code>0.0.x</code>-era install —
-  <code>0.0.8</code>, the last pre-SemVer release, dates to September 2024). Working through years of
+  <code>ovos-core</code> <code>0.0.9</code>, the last <code>0.0.x</code> release of <code>ovos-core</code>, dates to September 2024). Working through years of
   stacked per-repo breaks in place is slower and more error-prone than a clean
   <a href="../ovos-installer/">ovos-installer</a> run. Back up first (<a href="../backup-restore/">Backup &amp; Restore</a>),
   reinstall, then restore your <code>mycroft.conf</code> <strong>selectively</strong> — re-add your customizations to
@@ -1948,18 +1957,19 @@ release date after the commit is given instead.</p>
   skills from PyPI rather than restoring old checkouts.</li>
 </ul>
 <h2 id="big-ticket-migrations">Big-ticket migrations<a class="headerlink" href="#big-ticket-migrations" title="Permanent link">&para;</a></h2>
-<p>These changes affect the largest number of installs. Each row links a
-standalone deep-dive page: symbol/config/bus-message tables, code
-before-and-after, and the full compat lifecycle.</p>
+<p>These changes affect the largest number of installs. Each row links a page
+with the details. A migration page is a standalone deep dive with symbol,
+config or bus-message tables. Most also give code or config before-and-after
+and the full compat lifecycle.</p>
 <pre class="mermaid"><code>flowchart LR
     A["2024-03&lt;br/&gt;OCP -&gt; ovos-media&lt;br/&gt;config split"] --&gt; B["2024-09&lt;br/&gt;ovos-utils 0.1.0&lt;br/&gt;gutting"]
     B --&gt; C["2025-06-07/08&lt;br/&gt;ovos-workshop&lt;br/&gt;4.0.0 -&gt; 7.0.0"]
-    C --&gt; D["2025-06-16&lt;br/&gt;ovos-config 2.0.0&lt;br/&gt;pipeline renames"]
-    D --&gt; E["2026-01&lt;br/&gt;wake-word&lt;br/&gt;signature split"]
-    E --&gt; F["2026-04-08&lt;br/&gt;CommonQuerySkill&lt;br/&gt;removed"]
-    F --&gt; G["2026-06-25&lt;br/&gt;bus-client dual-emit&lt;br/&gt;bridge +&lt;br/&gt;transformer flip"]</code></pre>
+    C --&gt; E["2025-06-08&lt;br/&gt;wake-word&lt;br/&gt;signature split"]
+    E --&gt; D["2025-06-16&lt;br/&gt;ovos-config 2.0.0&lt;br/&gt;pipeline renames"]
+    D --&gt; F["2026-04-08&lt;br/&gt;CommonQuerySkill&lt;br/&gt;removed"]
+    F --&gt; G["2026-06/07&lt;br/&gt;bus-client dual-emit&lt;br/&gt;bridge +&lt;br/&gt;transformer flip"]</code></pre>
 <p><em>Diagram: the OCP-to-ovos-media split, the ovos-utils gutting, the ovos-workshop
-release train, the ovos-config pipeline renames, the wake-word signature change,
+release train, the wake-word signature change, the ovos-config pipeline renames,
 the CommonQuerySkill removal, and the bus-client dual-emit bridge, in that order.</em></p>
 <table>
 <thead>
@@ -1981,78 +1991,104 @@ the CommonQuerySkill removal, and the bus-client dual-emit bridge, in that order
 </tr>
 <tr>
 <td>2024-09-10</td>
-<td>Almost every <code>ovos_utils.*</code> helper deleted</td>
+<td>Many <code>ovos_utils.*</code> helpers deleted or moved (messagebus, configuration, enclosure, intent, skill and sound helpers)</td>
 <td><code>ovos-utils</code> <code>0.1.0</code></td>
 <td>Anyone importing <code>ovos_utils</code> before late 2024</td>
 <td><a href="../migration-ovos-utils-0-1/">Migrating off ovos-utils 0.1.0</a></td>
 </tr>
 <tr>
 <td>2025-06-07/08</td>
-<td>Four <code>OVOSSkill</code> API breaks landed in about a day</td>
+<td>Four <code>OVOSSkill</code> API breaks landed within eight hours</td>
 <td><code>ovos-workshop</code> <code>4.0.0</code> → <code>7.0.0</code></td>
 <td>Skill maintainers</td>
 <td><a href="../migration-workshop-7/">The ovos-workshop 7.0.0 release train</a></td>
 </tr>
 <tr>
-<td>2025-06-16</td>
-<td><code>core.pipeline</code> stage IDs renamed, <code>lang</code> default casing changed</td>
-<td><code>ovos-config</code> <code>2.0.0</code></td>
-<td>Deployers with a customized <code>core.pipeline</code></td>
-<td><a href="../migration-config-2-0/">ovos-config 2.0.0</a></td>
-</tr>
-<tr>
-<td>2026-01-09/23</td>
-<td><code>found_wake_word()</code> split into <code>update()</code> + zero-arg poll (contract shipped in opm <code>1.0.0</code>; listeners adopted it on the <code>2.0.0</code> bump)</td>
-<td><code>ovos-plugin-manager</code> <code>1.0.0</code></td>
+<td>2025-06-08</td>
+<td><code>found_wake_word()</code> takes no argument, and a wake-word plugin gets audio through <code>update(chunk)</code></td>
+<td><code>ovos-plugin-manager</code> <code>1.0.0</code>; <code>ovos-dinkum-listener</code> <code>b2322ee</code>, first stable <code>0.4.1</code></td>
 <td>Wake-word plugin maintainers</td>
 <td><a href="../migration-opm-2/">Wake-word signature split</a></td>
 </tr>
 <tr>
+<td>2025-06-16</td>
+<td><code>intents.pipeline</code> stage IDs renamed, <code>lang</code> default casing changed</td>
+<td><code>ovos-config</code> <code>2.0.0</code></td>
+<td>Deployers with a customized <code>intents.pipeline</code></td>
+<td><a href="../migration-config-2-0/">ovos-config 2.0.0</a></td>
+</tr>
+<tr>
 <td>2026-04-08</td>
 <td><code>CommonQuerySkill</code> deleted, replaced by the <code>@common_query</code> decorator on plain <code>OVOSSkill</code></td>
-<td><code>ovos-workshop</code> <code>6382d0a</code>, first in <code>8.0.4a3</code></td>
+<td><code>ovos-workshop</code> <code>6382d0a</code>, first on PyPI in <code>8.0.4a4</code></td>
 <td>Skill maintainers using common-query matching</td>
 <td><a href="../migration-workshop-7/">The ovos-workshop 7.0.0 release train</a></td>
 </tr>
 <tr>
 <td>2026-06-25/07-03</td>
 <td>Legacy <code>mycroft.*</code>/<code>recognizer_loop:*</code> topics bridged to <code>ovos.*</code>, dual-emit bugs fixed</td>
-<td><code>ovos-bus-client</code> <code>2.x</code></td>
+<td><code>ovos-bus-client</code> <code>2.2.0a1</code> (on by default from <code>2.3.0a1</code>)</td>
 <td>Remote/HiveMind operators, any bus producer/consumer</td>
 <td><a href="../migration-bus-dual-emit/">The bus-client dual-emit bridge</a></td>
 </tr>
 <tr>
-<td>2026-06-28</td>
-<td>Audio-transformer chain order flipped from descending to ascending <code>priority</code></td>
-<td><code>ovos-dinkum-listener</code> <code>1fd909f</code></td>
-<td>Deployers with more than one audio-transformer plugin</td>
+<td>2026-06-28/07-17</td>
+<td>Transformer chains flipped from descending to ascending <code>priority</code> order (lowest number first)</td>
+<td><code>ovos-dinkum-listener</code> <code>0.8.1a1</code> (<code>1fd909f</code>, audio chain); <code>ovos-core</code> <code>2.5.5a2</code> (utterance, metadata and intent chains); <code>ovos-audio</code> <code>2.1.1a2</code> (dialog and TTS chains)</td>
+<td>Deployers with more than one transformer plugin in one chain</td>
 <td><a href="../migration-audio-transformer-order/">Audio-transformer chain-order flip</a></td>
 </tr>
 <tr>
 <td>2026-08-15</td>
-<td><code>ovos-audio</code> dropped its direct legacy-topic subscriptions, relying on the bus-client bridge instead (floor raised to <code>ovos-bus-client&gt;=2.8.3a1</code>)</td>
+<td><code>ovos-audio</code> dropped its direct subscriptions to six legacy topics (<code>mycroft.stop</code>, <code>mycroft.audio.speech.stop</code>, <code>mycroft.audio.speak.status</code>, <code>mycroft.audio.queue</code>, <code>mycroft.audio.play_sound</code>, <code>speak:b64_audio</code>), relying on the bus-client bridge instead (floor raised to <code>ovos-bus-client&gt;=2.8.3a1</code>)</td>
 <td><code>ovos-audio</code> <code>d83123e</code>, first in <code>2.2.0a2</code></td>
 <td>Deployers pinning an older bus-client</td>
 <td><a href="../bus-namespace-migration/">Bus namespace migration</a></td>
 </tr>
+<tr>
+<td>2026-10-01/11-27</td>
+<td><code>MediaBackend</code> v2: a media plugin reports each <code>PlaybackEvent</code>, and the daemon sends all playback state messages. The <code>ocp_*</code> methods, <code>seek_forward()</code> and <code>seek_backward()</code> are removed, and a plugin implements <code>_stop()</code></td>
+<td><code>ovos-plugin-manager</code> <code>3.0.0a1</code>; <code>ovos-media</code> <code>3.0.0a1</code></td>
+<td>Maintainers of audio, video and web media plugins</td>
+<td><a href="../media-plugin-development/">Media plugin development</a></td>
+</tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Only prereleases carry the changes in these rows:</p>
+<ul>
+<li>the <code>OCP</code> to <code>media</code> rename (<code>ovos-media</code> has no stable release)</li>
+<li>the <code>CommonQuerySkill</code> removal</li>
+<li>the bus-client bridge</li>
+<li>the transformer chain order</li>
+<li>the <code>ovos-audio</code> subscription change</li>
+<li><code>MediaBackend</code> v2</li>
+</ul>
+</div>
 <hr />
-<h2 id="recently-shipped-conformance-work">Recently shipped conformance work<a class="headerlink" href="#recently-shipped-conformance-work" title="Permanent link">&para;</a></h2>
-<p>OVOS-PIPELINE-1 / STOP-1 conformance is released, not pending: the orchestrator owns
+<h2 id="other-released-changes">Other released changes<a class="headerlink" href="#other-released-changes" title="Permanent link">&para;</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Every change in this section is in a prerelease. A stable install does not have these changes.</p>
+</div>
+<p>OVOS-PIPELINE-1 / STOP-1 conformance is released. The orchestrator owns
 <code>ovos.intent.handler.{start,complete,error}</code> around every skill dispatch and
-<code>ovos.intent.matched</code> before it (ovos-core <code>2178788d</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/788" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #788">#788</a>, first tag <code>2.3.0a1</code>), with
-STOP-1 landing in <code>3.0.0a1</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/802" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #802">#802</a>). These emits are unconditional; the once-proposed
-<code>legacy_namespace</code> gating never shipped (its branch was superseded), and legacy interop
-rides the bus-client bridge instead.</p>
+<code>ovos.intent.matched</code> before it (ovos-core <code>2178788d</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/788" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #788">#788</a>, first tag <code>2.3.0a1</code>).
+STOP-1 is first on PyPI in <code>3.0.1a1</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/802" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #802">#802</a>). These emits are unconditional. The
+<a href="../migration-bus-dual-emit/">bus-client bridge</a> does not translate them to legacy topics. See
+<a href="../bus-events/#not-bridged-adopt-the-spec-directly">Not bridged</a>.</p>
 <p><code>EventSchedulerInterface.update_scheduled_event()</code> emitted <code>mycroft.schedule.update_event</code>, missing the
 "r" in "scheduler" — the server-side <code>EventScheduler</code> listens on <code>mycroft.scheduler.update_event</code>,
-so calls never reached the scheduler. Fixed (<code>ovos-bus-client</code> <code>fac29c3</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/222" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #222">#222</a>, first tag
-<code>2.8.5a2</code>). The client still emits the misspelled topic as well, marked deprecated, for one
-stable cycle.</p>
+so calls never reached the scheduler. Fixed (<code>ovos-bus-client</code> <code>fac29c3</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/222" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #222">#222</a>, first on PyPI
+in <code>2.8.6a1</code>). Releases <code>2.8.6a1</code> to <code>2.11.10a1</code> emit only the correct topic. From <code>2.11.11a1</code>,
+the client emits the misspelled topic as well, marked deprecated, for one
+stable cycle. From <code>ovos-bus-client</code> <code>2.11.0a1</code>, <code>update_scheduled_event()</code> is deprecated and
+emits a <code>DeprecationWarning</code>. Use <code>schedule()</code> instead. See
+<a href="../scheduler-service/">Scheduled Events</a>.</p>
 <p><code>ovos-bus-client</code> gained <code>AsyncMessageBusClient</code>, an asyncio-native counterpart to the existing
 threaded <code>MessageBusClient</code>, with coroutine equivalents of the sync client's emit/wait/collect
-helpers (<code>ovos-bus-client</code> <code>185ce7b1</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/200" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #200">#200</a>, first tag <code>2.8.6a2</code>).</p>
+helpers (<code>ovos-bus-client</code> <code>185ce7b1</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/200" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #200">#200</a>, first on PyPI in <code>2.8.7a1</code>).</p>
 <p><code>ovos-plugin-manager</code> dropped the last <code>pkg_resources</code> fallback for plugin entry-point discovery
 in favor of <code>importlib.metadata</code> (<code>ovos-plugin-manager</code> <code>81c5e9bf</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/295" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #295">#295</a>, first tag <code>2.11.4a1</code>).
 No public symbol was removed.</p>
@@ -2060,69 +2096,60 @@ No public symbol was removed.</p>
 runtime writes (skills, plugins, e.g. automatic location detection), so those writes never
 corrupt the user's own config file. This shipped as a <strong>breaking change</strong>, not a
 deprecate-then-remove cycle: the old Mycroft Home / <code>home.mycroft.ai</code> remote-config layer was
-removed outright. <code>Configuration.remote</code> now raises <code>AttributeError</code>; <code>RemoteConf</code> stays
+removed outright. <code>Configuration.remote</code> raises <code>AttributeError</code>; <code>RemoteConf</code> stays
 importable only as a deprecated, warn-on-construction class (<code>ovos-config</code> <code>5a7d1a3</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/194" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #194">#194</a>,
 first tag <code>3.0.0a1</code>). <code>3.0.0a1</code> itself was an incomplete release; <code>3.0.1a1</code> finished the work:
 <code>AssistantConfig</code> gained its own <code>protected_keys.assistant</code> protection list and stopped being
-classified as a "user" layer, so <code>disable_user_config</code> no longer drops it (see
+classified as a "user" layer, so <code>disable_user_config</code> does not drop it (see
 <a href="../config/#protected-keys-and-system-restrictions">Configuration Management</a>). <code>3.0.1a1</code> also
 does a one-time migration of the old <code>web_cache.json</code> (plugin-written location data, etc.) into
 <code>runtime.conf</code>, renaming the old file to <code>web_cache.json.migrated</code> afterward.</p>
 <p><code>ovos-core</code>'s opt-in intent-metrics upload (<code>open_data.intent_urls</code>, empty/disabled by default)
-includes <code>pipeline</code> (the matcher ids from <code>session.pipeline</code> that produced the match) and
+includes <code>pipeline</code> (the whole <code>session.pipeline</code> list, joined with <code>|</code>) and
 <code>core_version</code> in its payload (<code>ovos-core</code> <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/689" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #689">#689</a>, first tag <code>3.0.12a1</code>).</p>
 <h2 id="coming-next">Unreleased work<a class="headerlink" href="#coming-next" title="Permanent link">&para;</a></h2>
 <p>Unmerged work is not released, and you must not build against it.</p>
 <hr />
-<h2 id="verification-gaps">Verification gaps<a class="headerlink" href="#verification-gaps" title="Permanent link">&para;</a></h2>
+<h2 id="further-history-notes">Further history notes<a class="headerlink" href="#further-history-notes" title="Permanent link">&para;</a></h2>
 <p><code>ovos-core</code> is a fork of <code>mycroft-core</code> and carries that project's full
-history, back to the initial commit. The
-items below were pinned against that combined history and against the
-named sibling repositories directly.</p>
+history, back to the initial commit.</p>
 <table>
 <thead>
 <tr>
-<th>Gap</th>
-<th>Status</th>
-<th>Where the answer lives</th>
+<th>Subject</th>
+<th>Facts</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>ovos-media production-readiness policy</td>
-<td>pinned</td>
 <td><code>ovos-media</code> is a proof of concept and not officially released. <code>ovos-audio</code> remains the production audio service, and stock installs keep <code>enable_old_audioservice: true</code> (the default). See <a href="../ovos-media/">Media Service (ovos-media)</a> for its maturity status.</td>
 </tr>
 <tr>
 <td>mycroft.* → ovos_* rename</td>
-<td>pinned</td>
-<td><code>ovos-core</code> <code>5f36bc31b5</code> ("refactor/ovos-core!! (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/313" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #313">#313</a>)", 2023-05-02) is where core logic began moving out of <code>mycroft/</code> into the new <code>ovos_core</code> package. The <code>mycroft/</code> compatibility package itself was fully deleted in <code>2a10fa9c1c</code> ("remove mycroft (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/439" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #439">#439</a>)", 2025-03-04).</td>
+<td><code>ovos-core</code> <code>5f36bc31b5</code> ("refactor/ovos-core!! (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/313" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #313">#313</a>)", 2023-05-02) is where core logic began moving out of <code>mycroft/</code> into the <code>ovos_core</code> package. The <code>mycroft/</code> compatibility package itself was fully deleted in <code>2a10fa9c1c</code> ("remove mycroft (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/439" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #439">#439</a>)", 2025-03-04).</td>
 </tr>
 <tr>
 <td>ovos-utils GUITracker/GUIPlaybackStatus</td>
-<td>pinned</td>
 <td>Removed without replacement. <code>ovos-utils</code> <code>3a77617</code> ("0.1.0 alpha 3 (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/204" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #204">#204</a>)", 2023-12-29) deletes both <code>GUITracker</code> and <code>GUIPlaybackStatus</code> from <code>ovos_utils/gui.py</code>. No successor symbol exists anywhere in <code>ovos-core</code> or <code>ovos-gui</code> history.</td>
 </tr>
 <tr>
 <td>ovos-config <code>ede6243</code> lang key</td>
-<td>pinned</td>
 <td>The <code>autoconfigure</code> command writes the standardized language tag to the top-level <code>lang</code> config key (<code>config["lang"] = stdlang</code>), not nested under <code>stt</code>.</td>
 </tr>
 <tr>
 <td>ovos-media <code>d249e89</code> symbol diff</td>
-<td>pinned</td>
-<td><code>OCPMediaPlayer</code> stopped subclassing <code>OVOSAbstractApplication</code> and became a plain class; <code>bind()</code> was removed; <code>_update_gui</code>, <code>_merged_queue</code>, <code>_queue_index</code>, <code>_resolve_preferred_service</code>, <code>handle_record_end</code>, <code>handle_utterance_handled</code>, and <code>handle_mycroft_stop</code> were added; <code>handle_player_state_update</code> was removed in favor of the new handlers. The commit also adds a large adversarial unit-test suite (queue navigation, duck/uncork, player-state transitions).</td>
+<td><code>OCPMediaPlayer</code> stopped subclassing <code>OVOSAbstractApplication</code> and became a plain class; <code>bind()</code> was removed; <code>_update_gui</code>, <code>_merged_queue</code>, <code>_queue_index</code>, <code>_resolve_preferred_service</code>, <code>handle_record_end</code>, <code>handle_utterance_handled</code>, and <code>handle_mycroft_stop</code> were added; <code>handle_player_state_update</code> was removed, because <code>set_player_state()</code> sets the player state directly and the player does not subscribe to its own <code>ovos.common_play.player.state</code> message. The commit also adds a large adversarial unit-test suite (queue navigation, duck/uncork, player-state transitions).</td>
 </tr>
 <tr>
 <td>ovos-audio extraction point</td>
-<td>pinned</td>
-<td><code>ovos-audio</code> <code>047a0a1</code> ("Feat/audio from core (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/1" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #1">#1</a>)", 2023-03-03) is the extraction commit. <code>ovos-core</code> <code>7f0c0ab22a</code> ("refactor/ovos_audio (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/304" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #304">#304</a>)", 2023-04-28) is the corresponding commit on the <code>ovos-core</code> side: it guts <code>mycroft/audio/*</code> down to thin re-exports of the new <code>ovos_audio</code> package.</td>
+<td><code>ovos-audio</code> <code>047a0a1</code> ("Feat/audio from core (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/1" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #1">#1</a>)", 2023-03-03) is the extraction commit. <code>ovos-core</code> <code>7f0c0ab22a</code> ("refactor/ovos_audio (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/304" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #304">#304</a>)", 2023-04-28) is the corresponding commit on the <code>ovos-core</code> side: it guts <code>mycroft/audio/*</code> down to thin re-exports of the <code>ovos_audio</code> package.</td>
 </tr>
 </tbody>
 </table>
 <hr />
 <p><strong>Read next:</strong> <a href="../updating-skills/">For Skill Maintainers</a> · <a href="../updating-deployers/">For Device &amp; Fleet Operators</a>
-<strong>Related:</strong> <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a> · <a href="../production-operations/">Production Operations</a></p>
+<strong>Related:</strong> <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a> · <a href="../production-operations/">Production Operations</a> · <a href="../staged-upgrades/">Staged Upgrades and Rollback</a> · <a href="../release-rollback/">Rolling Back an OVOS Upgrade</a> · <a href="../timeline/">Project Timeline &amp; History</a></p>
 
 
 

@@ -931,6 +931,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#provider-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      Provider settings
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1585,6 +1594,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#provider-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      Provider settings
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1604,17 +1622,37 @@
 
 
 <h1 id="music-radio">Music &amp; Radio<a class="headerlink" href="#music-radio" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The MediaProvider plugins for internet radio, SomaFM, news feeds and local media files.
+source: OpenVoiceOS/ovos-media-provider-pyradios:ovos_media_provider_pyradios/__init__.py, OpenVoiceOS/ovos-media-provider-somafm:ovos_media_provider_somafm/__init__.py, OpenVoiceOS/ovos-media-provider-news:ovos_media_provider_news/__init__.py, OpenVoiceOS/ovos-media-provider-local:ovos_media_provider_local/indexer.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/media_provider.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ocp-pipeline.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>OVOS plays internet radio, streamed news, and local audio/video files through
-<strong>MediaProvider plugins</strong>, not skills. Install a provider, and the <a href="../ocp-pipeline/">OCP pipeline</a>
-picks it up automatically for any "play ..." request. See <a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugins</a>
-for how the mechanism works.</p>
+<strong>MediaProvider plugins</strong>, not skills. The <a href="../ocp-pipeline/">OCP pipeline</a> loads each installed
+provider when it starts, and asks it about "play ..." requests. See
+<a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugins</a> for how the mechanism works.</p>
 </div>
 <div class="admonition warning">
-<p class="admonition-title">OCP media skills are archived</p>
-<p><code>ovos-skill-pyradios</code>, <code>ovos-skill-somafm</code>, <code>ovos-skill-news</code>, and <code>ovos-skill-local-media</code>
-are archived. Install their MediaProvider plugin replacements below.</p>
+<p class="admonition-title">Alpha channel only</p>
+<p>MediaProvider plugins need <code>ovos-ocp-pipeline-plugin</code> 1.3.0a1 or later. This version and the
+providers on this page are prereleases. Upgrade the pipeline, install your providers, then
+restart <code>ovos-core</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-ocp-pipeline-plugin&gt;=1.3.0a1&quot;</span>
+</span></code></pre></div>
+<p>The <code>stable</code> constraints of <code>ovos-releases</code> keep the pipeline below 1.2.0, so a stable install
+cannot load a provider. It plays these sources with OCP skills. See
+<a href="../release-channels/">Release Channels</a>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">OCP media skills are deprecated</p>
+<p><code>ovos-skill-pyradios</code>, <code>ovos-skill-somafm</code>, and <code>ovos-skill-news</code> are deprecated, and
+<code>ovos-skill-local-media</code> is archived. Their replacements are the MediaProvider plugins below.
+The <code>skills-media</code> extra of <code>ovos-core</code> and the raspOVOS images install these skills.</p>
 </div>
 <h2 id="pyradios">PyRadios<a class="headerlink" href="#pyradios" title="Permanent link">&para;</a></h2>
 <p>A client for the Radio Browser API, a large, community-maintained directory of internet radio
@@ -1624,7 +1662,7 @@ stations.</p>
 <li>play tsf jazz on pyradios</li>
 <li>play tsf jazz radio</li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-media-provider-pyradios
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-media-provider-pyradios
 </span></code></pre></div>
 <p><a href="https://github.com/OpenVoiceOS/ovos-media-provider-pyradios"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z"/></svg></span> OpenVoiceOS/ovos-media-provider-pyradios</a></p>
 <h2 id="somafm">SomaFM<a class="headerlink" href="#somafm" title="Permanent link">&para;</a></h2>
@@ -1635,7 +1673,7 @@ stations.</p>
 <li>play metal detector</li>
 <li>play secret agent</li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-media-provider-somafm
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-media-provider-somafm
 </span></code></pre></div>
 <p><a href="https://github.com/OpenVoiceOS/ovos-media-provider-somafm"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z"/></svg></span> OpenVoiceOS/ovos-media-provider-somafm</a></p>
 <h2 id="news">News<a class="headerlink" href="#news" title="Permanent link">&para;</a></h2>
@@ -1647,21 +1685,86 @@ stations.</p>
 <li>play the news</li>
 <li>play portuguese news</li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-media-provider-news
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-media-provider-news
 </span></code></pre></div>
+<p>Some feeds, such as EuroNews and France24, are YouTube live streams. To play them, the audio player
+needs <a href="../ocp-plugins/#ovos-ocp-youtube-plugin"><code>ovos-ocp-youtube-plugin</code></a>. The <code>extras</code> of
+<code>ovos-audio</code> install it. Without it, the pipeline drops these results. The only French, Romanian,
+and Russian feeds are of this type.</p>
 <p><a href="https://github.com/OpenVoiceOS/ovos-media-provider-news"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z"/></svg></span> OpenVoiceOS/ovos-media-provider-news</a></p>
 <h2 id="local-media">Local Media<a class="headerlink" href="#local-media" title="Permanent link">&para;</a></h2>
-<p>Browse and play audio/video files from a USB drive or local folder. Uses <code>tinytag</code> for metadata
+<p>Browse and play audio/video files from local folders. Uses <code>tinytag</code> for metadata
 rather than the GPL-licensed <code>mutagen</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-media-provider-local
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-media-provider-local
+</span></code></pre></div>
+<p>The provider searches <code>~/Music</code> and <code>~/Videos</code>. The <code>XDG_MUSIC_DIR</code> and <code>XDG_VIDEOS_DIR</code>
+environment variables replace these folders when they are set. It does not detect USB drives. To
+search a USB drive or another folder, list its path in <code>mycroft.conf</code>. Your list replaces the
+default folders:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nt">&quot;ovos-ocp-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">      </span><span class="nt">&quot;media_providers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">        </span><span class="nt">&quot;local&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;paths&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;~/Music&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;/media/usb&quot;</span><span class="p">]}</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">}</span>
 </span></code></pre></div>
 <p><a href="https://github.com/OpenVoiceOS/ovos-media-provider-local"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z"/></svg></span> OpenVoiceOS/ovos-media-provider-local</a></p>
+<h2 id="provider-settings">Provider settings<a class="headerlink" href="#provider-settings" title="Permanent link">&para;</a></h2>
+<p>Set these keys in <code>mycroft.conf</code>, under
+<code>intents.ovos-ocp-pipeline-plugin.media_providers.&lt;name&gt;</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Provider name</th>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>news</code></td>
+<td><code>default_feed</code></td>
+<td>a built-in feed for some languages, such as <code>NPR</code> for <code>en-US</code></td>
+<td>The feed to prefer, by its name in <a href="https://github.com/OpenVoiceOS/ovos-media-provider-news/blob/dev/ovos_media_provider_news/News.json"><code>News.json</code></a></td>
+</tr>
+<tr>
+<td><code>pyradios</code></td>
+<td><code>max_results</code></td>
+<td><code>10</code></td>
+<td>Maximum stations for each search</td>
+</tr>
+<tr>
+<td><code>somafm</code></td>
+<td><code>max_results</code></td>
+<td><code>10</code></td>
+<td>Maximum channels for each search</td>
+</tr>
+<tr>
+<td><code>local</code></td>
+<td><code>max_results</code></td>
+<td><code>10</code></td>
+<td>Maximum files for each search</td>
+</tr>
+<tr>
+<td><code>local</code></td>
+<td><code>min_confidence</code></td>
+<td><code>0.3</code></td>
+<td>Minimum match score of a file, from 0 to 1</td>
+</tr>
+</tbody>
+</table>
+<p>To turn a provider off, set <code>"enabled": false</code> in its block.</p>
 <div class="admonition note">
 <p class="admonition-title">Playing your own music or a streaming service</p>
-<p>Out of the box, OVOS plays internet radio (PyRadios, SomaFM) and local files. It does not
-include Spotify or another streaming-service provider by default. See
-<a href="../showcase/">Cool Things You Can Do</a> and <a href="../media-plugins/">Media Plugins</a> for what's
-available to add.</p>
+<p>A default install does not include a MediaProvider plugin. Install each provider that you want,
+as shown above. Other sources, such as Spotify, YouTube Music, and TuneIn, have
+<a href="../ovos-media/#mediaprovider-plugins-replace-ocp-skills">their own providers</a>. Spotify also needs
+credentials and its playback plugin from <a href="../media-plugins/">Media Plugins</a>. See
+<a href="../showcase/">Cool Things You Can Do</a> for what else you can add.</p>
 </div>
 <hr />
 <p><strong>Read next:</strong> <a href="../skill-examples/">Skill Examples</a>

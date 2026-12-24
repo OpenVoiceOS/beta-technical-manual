@@ -1615,6 +1615,14 @@
 
 
 <h1 id="satellites-one-brain-many-speakers">Satellites: One Brain, Many Speakers<a class="headerlink" href="#satellites-one-brain-many-speakers" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: satellite topologies (raw shared bus, HiveMind satellites), per-satellite language, and thin clients with a shared speech backend.
+source: OpenVoiceOS/ovos-messagebus:ovos_messagebus/event_handler.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, JarbasHiveMind/HiveMind-core:hivemind_core/scripts.py, JarbasHiveMind/HiveMind-core:hivemind_core/config.py, JarbasHiveMind/hivemind-websocket-client:hivemind_bus_client/scripts.py, JarbasHiveMind/hivemind-mic-satellite:hivemind_mic_sat/__init__.py, JarbasHiveMind/hivemind-audio-binary-protocol:hivemind_audio_binary_protocol/protocol.py, OpenVoiceOS/ovos-docker:compose/docker-compose.yml, OpenVoiceOS/ovos-docker:messagebus/Dockerfile
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: hivemind-agents.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A satellite deployment puts one capable server in the middle and several small
@@ -1662,13 +1670,13 @@ listener and an audio service, and both connect back to the server's messagebus.
 </tr>
 <tr>
 <td>Session handling</td>
-<td>One shared <code>ovos-core</code>. All satellites drive the same session and conversation state.</td>
-<td>Same shared agent by default, but HiveMind tracks each client's own connection and permissions.</td>
+<td>One shared <code>ovos-core</code>. All satellites use the same session and conversation state.</td>
+<td>One shared agent. Each client that is not an admin has its own session ID, so its conversation state stays separate.</td>
 </tr>
 <tr>
 <td>Effort to set up</td>
 <td>Low. Edit <code>websocket.host</code> in each service's config and start the services.</td>
-<td>Higher. Provision a client, run <code>hivemind-core</code>, set up identity on each satellite.</td>
+<td>Higher. Provision a client, run <a href="https://github.com/JarbasHiveMind/HiveMind-core"><code>hivemind-core</code></a>, set up identity on each satellite.</td>
 </tr>
 </tbody>
 </table>
@@ -1697,7 +1705,7 @@ control of the assistant, with no login check.</p>
 </tr>
 <tr>
 <td>Each satellite</td>
-<td><code>ovos-dinkum-listener</code>, <code>ovos-audio</code>, <code>ovos-PHAL</code></td>
+<td><a href="../speech-service/"><code>ovos-dinkum-listener</code></a>, <a href="../audio-service/"><code>ovos-audio</code></a>, <a href="../phal/"><code>ovos-PHAL</code></a></td>
 </tr>
 </tbody>
 </table>
@@ -1732,7 +1740,8 @@ for matching server and satellite <code>docker-compose.yml</code> files.</p>
 <p><code>ovos-core</code>, <code>ovos-audio</code>, and <code>ovos-dinkum-listener</code> each assume they are the only
 instance of that service on the bus. Two listeners on two satellites share the same
 <code>ovos-core</code> and the same converse/session state. A conversation started in the kitchen
-can carry into the bedroom's next utterance. This is not a bug to patch around with
+can carry into the bedroom's next utterance. Each reply plays on all satellites at the
+same time. This is not a bug to patch around with
 <code>session_id</code> filtering in a skill. It is a property of the shared bus. See
 <a href="../composable-deployments/#services-are-implicit-singletons-per-bus">Composable Deployments: services are implicit singletons per bus</a>.</p>
 <p>Language is the exception: it is <strong>not</strong> part of the shared state. The listener of each
@@ -1741,22 +1750,26 @@ satellite sends the <code>lang</code> of its own <code>mycroft.conf</code> with 
 languages while still sharing one <code>ovos-core</code>.</p>
 </div>
 <h3 id="per-satellite-language">Per-satellite language<a class="headerlink" href="#per-satellite-language" title="Permanent link">&para;</a></h3>
-<p>To make one satellite listen and answer in a different language, change <strong>that satellite's</strong>
-config, not the server's. Set <code>lang</code> in the satellite's own <code>mycroft.conf</code> (its listener and
-STT plugin follow it). A wake word with its own <code>stt_lang</code> does not select the language of the
-command, because the key
+<p>To make one satellite use a different language, set <code>lang</code> in <strong>that satellite's</strong> own
+<code>mycroft.conf</code> (its listener and STT plugin follow it). Also add the language to
+<code>secondary_langs</code> in the server's <code>mycroft.conf</code>, and restart <code>ovos-core</code>. The server loads
+skills and intents only for <code>lang</code> and <code>secondary_langs</code>.</p>
+<p>A wake word with its own <code>stt_lang</code> does not select the language of the command, because the key
 <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener/issues/292">does not reach the STT plugin</a>.
 The listener sends the language with each utterance (see
 <a href="../lang-selection/">Language Selection</a>). So the server answers in
-the language the satellite heard. A satellite that answers in the wrong language almost
-always means its own config fell through to the server's default. For HiveMind mic-satellites
-(<code>hivemind-mic-satellite</code>), the per-connection language knobs live in that project's own
-documentation. This manual covers only the OVOS-side integration.</p>
+the language the satellite heard. If a satellite gets answers in the wrong language, check
+<code>lang</code> in its own <code>mycroft.conf</code>, then <code>secondary_langs</code> on the server.</p>
+<p>A HiveMind mic satellite (<code>hivemind-mic-satellite</code>) sends no language with the microphone
+audio. The server transcribes all mic satellites in the language of its own STT plugin, so set
+the STT language on the server.</p>
 <div class="admonition warning">
 <p class="admonition-title">Defaults assume localhost</p>
-<p><code>websocket.host</code> defaults to <code>127.0.0.1</code> everywhere. A satellite left on the default
-will start and look healthy, then never reach the server. Set the host explicitly on
-every satellite and check it after any config reset. See
+<p><code>websocket.host</code> defaults to <code>127.0.0.1</code> everywhere. On a satellite left on the default,
+each service starts and logs <code>Connection Refused. Is Messagebus Service running?</code>.
+The listener waits for the bus and never becomes ready. <code>ovos-audio</code> and <code>ovos-PHAL</code>
+do not wait for the bus: they can report ready, but they receive no messages.
+Set the host explicitly on every satellite and check it after any config reset. See
 <a href="../composable-deployments/#defaults-assume-localhost">Composable Deployments: defaults assume localhost</a>.</p>
 </div>
 <hr />
@@ -1766,7 +1779,7 @@ be told apart from one another. This manual covers only the OVOS side. HiveMind 
 separate project with its own protocol and docs.</p>
 <ol>
 <li>
-<p>Install and run the server: <code>pip install --pre hivemind-core</code>, then <code>hivemind-core listen</code>.
+<p>Install and run the server: <code>pip install -U --pre hivemind-core</code>, then <code>hivemind-core listen</code>.
     By default it bridges to a local <code>ovos-core</code> through <code>hivemind-ovos-agent-plugin</code>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
@@ -1776,53 +1789,91 @@ version, and this page describes the prerelease line of both.
 </div>
 </li>
 <li>
-<p>Provision each satellite with its own access key: <code>hivemind-core add-client</code>. A new client's message-type whitelist is empty and denies everything, so grant the message types the satellite sends with <code>hivemind-core allow-msg</code>, or it will connect and stay mute. See <a href="../hivemind-agents/">HiveMind agents</a> for the list.</p>
+<p>Provision each satellite with its own access key: <code>hivemind-core add-client</code>. A new client's message-type whitelist is empty and denies every message type that the client injects, so grant the message types the satellite sends with <code>hivemind-core allow-msg</code>, or it will connect and stay mute. See <a href="../hivemind-agents/">HiveMind agents</a> for the list.</p>
+<p>A mic satellite (step 5) needs two types. The server puts the transcript on the bus in the
+name of the satellite, and the satellite asks for the speech audio:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span>recognizer_loop:utterance<span class="w"> </span>speak:synth<span class="w"> </span>&lt;client_id&gt;
+</span></code></pre></div>
 </li>
 <li>
 <p>On each satellite, install the client and store the key. The distribution is
-    <code>hivemind-bus-client</code>. The repository is <code>hivemind-websocket-client</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>hivemind-bus-client
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>hivemind-client<span class="w"> </span>set-identity<span class="w"> </span>--key<span class="w"> </span>&lt;access_key&gt;<span class="w"> </span>--password<span class="w"> </span>&lt;password&gt;<span class="w"> </span>--host<span class="w"> </span>&lt;hostname-or-ip&gt;<span class="w"> </span>--port<span class="w"> </span><span class="m">5678</span>
+    <code>hivemind-bus-client</code>. The repository is
+    <a href="https://github.com/JarbasHiveMind/hivemind-websocket-client"><code>hivemind-websocket-client</code></a>.
+    Each application has its own identity, which you select with <code>--app</code>. <code>hivemind-mic-sat</code>
+    reads the identity <code>mic-satellite</code>, and HiveMind-voice-relay reads <code>voice-relay</code>.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>hivemind-bus-client
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>hivemind-client<span class="w"> </span>--app<span class="w"> </span>mic-satellite<span class="w"> </span>set-identity<span class="w"> </span>--key<span class="w"> </span>&lt;access_key&gt;<span class="w"> </span>--password<span class="w"> </span>&lt;password&gt;<span class="w"> </span>--host<span class="w"> </span>&lt;hostname-or-ip&gt;<span class="w"> </span>--port<span class="w"> </span><span class="m">5678</span>
 </span></code></pre></div>
-<p><code>set-identity</code> with no arguments raises: it needs at least one of <code>--key</code>, <code>--password</code>,
-<code>--siteid</code>, <code>--host</code> or <code>--port</code>.</p>
+<p>Without <code>--app</code> or <code>--shared</code>, <code>set-identity</code> does not create an identity. On a device with
+no shared identity file, it raises <code>ValueError</code>. <code>set-identity</code> also raises if you give it
+none of <code>--key</code>, <code>--password</code>, <code>--siteid</code>, <code>--host</code> or <code>--port</code>.</p>
 </li>
 <li>
-<p>Verify with <code>hivemind-client test-identity</code> before trusting the link.</p>
+<p>Verify with <code>hivemind-client --app mic-satellite test-identity</code> before you trust the link.</p>
 </li>
 <li>
 <p>For a mic-only satellite that leaves STT/TTS to the server, use
     <a href="https://github.com/JarbasHiveMind/hivemind-mic-satellite"><code>hivemind-mic-satellite</code></a>
-    instead of running a full listener/audio pair locally. Three things the package name
-    does not tell you:</p>
+    (<a href="https://jarbashivemind.github.io/HiveMind-community-docs/satellites/mic-satellite/">docs</a>)
+    instead of running a full listener/audio pair locally. What the package name does not
+    tell you:</p>
 <ul>
-<li>The <strong>server</strong> needs <code>pip install hivemind-audio-binary-protocol</code> and
+<li>
+<p>The package pulls in <strong>no microphone or VAD plugin</strong>. Install it on the satellite with
+  both:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>hivemind-mic-satellite<span class="w"> </span>ovos-microphone-plugin-alsa<span class="w"> </span>ovos-vad-plugin-silero
+</span></code></pre></div>
+<p>Silero runs on onnxruntime and needs no torch. PyPI has onnxruntime wheels for 64-bit ARM
+but not for 32-bit ARM. Thus this pair needs a 64-bit OS, for example on a Pi Zero 2 W. On a
+32-bit Pi Zero, replace <code>ovos-vad-plugin-silero</code> with <code>ovos-vad-plugin-webrtcvad</code> in that
+command, and set <code>listener.VAD.module</code> to <code>ovos-vad-plugin-webrtcvad</code> in the satellite's
+<code>mycroft.conf</code>.</p>
+</li>
+<li>
+<p>The <strong>server</strong> needs
+  <a href="https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol"><code>hivemind-audio-binary-protocol</code></a>
+  (<a href="https://jarbashivemind.github.io/HiveMind-community-docs/server/audio-binary-protocol/">docs</a>).
+  Run <code>pip install -U --pre hivemind-audio-binary-protocol</code>. The stable release of that
+  package replaces a prerelease <code>hivemind-core</code> with 4.0.0. Then set
   <code>"binary_protocol": {"module": "hivemind-audio-binary-protocol-plugin"}</code> in
   <code>~/.config/hivemind-core/server.json</code>. The default is no binary protocol, so
-  without both the server ignores the satellite's audio.</li>
-<li>The satellite's run command is <strong><code>hivemind-mic-sat</code></strong> (after the same
-  <code>set-identity</code> step as above, or pass <code>--key/--password/--host</code> directly).</li>
-<li>The package pulls in <strong>no microphone or VAD plugin</strong>, so install them yourself:
-  <code>pip install --pre ovos-microphone-plugin-alsa ovos-vad-plugin-silero</code>. Silero runs
-  on onnxruntime and needs no torch, so the pair stays light enough for a Pi Zero.</li>
+  without both the server ignores the satellite's audio.</p>
+</li>
+<li>
+<p>The server plugin does not install the speech engines. With the block above, it takes the
+  STT, TTS, VAD and wake word plugins from the server's <code>mycroft.conf</code>. For the default
+  configuration, install these on the server:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-stt-plugin-server<span class="w"> </span>ovos-tts-plugin-server<span class="w"> </span>ovos-vad-plugin-silero<span class="w"> </span>ovos-ww-plugin-precise-onnx
+</span></code></pre></div>
+</li>
+<li>
+<p>The satellite's run command is <strong><code>hivemind-mic-sat</code></strong> (after the same
+  <code>set-identity</code> step as above, or pass <code>--key/--password/--host</code> directly).</p>
+</li>
 </ul>
 <p>The device runs only a microphone and VAD plugin. Cheap hardware like a Pi Zero
 works for this shape, while wake word, STT and TTS all happen server-side. That is
 a satellite, not a full install: a Pi Zero cannot run the whole local stack, which
 <a href="../install-raspovos/">Installing raspOVOS</a> covers. The trade-off: with no
-local wake word, every VAD-detected voice segment streams upstream, costing
-bandwidth and putting the full STT load on the server. This is fine for a homelab
+local wake word, every voice segment that the VAD detects streams to the server. This
+uses bandwidth, and the server runs wake word detection for each satellite. STT runs
+only after the server detects the wake word. This is fine for a homelab
 with a handful of devices. For a local wake word on slightly stronger hardware, use
 <a href="https://github.com/JarbasHiveMind/HiveMind-voice-relay">HiveMind-voice-relay</a>
+(<a href="https://jarbashivemind.github.io/HiveMind-community-docs/satellites/voice-relay/">docs</a>)
 instead.</p>
 </li>
 </ol>
 <p>One firewall note for the OVOS host: <code>hivemind-core listen</code> binds websocket <code>5678</code> on
-<code>0.0.0.0</code>, and its default config declares a second HTTP listener on <code>5679</code> that starts
-only where <code>hivemind-http-protocol</code> is installed. Where it is, a firewall rule covering
-only 5678 leaves the second one open. The mDNS/UPnP presence announcements need the
-optional <code>presence</code> extra, which the prerelease channel carries; with the plain install above, the
-server silently makes no announcements. Changing hosts, ports, or those presence
+<code>0.0.0.0</code>. If <code>hivemind-http-protocol</code> is installed at the first run, <code>server.json</code> also gets
+an HTTP listener on <code>0.0.0.0:5679</code>. Where that listener runs, a firewall rule that covers
+only 5678 leaves the second port open.</p>
+<p>The mDNS/UPnP presence announcements need the optional <code>presence</code> extra, which the prerelease
+channel carries. mDNS also needs the <code>zeroconf</code> package:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;hivemind-core[presence]&quot;</span><span class="w"> </span>zeroconf
+</span></code></pre></div>
+<p>UPnP is off until you set <code>presence.upnp</code> to <code>true</code> in <code>server.json</code>. Without these packages,
+the server makes no announcement and logs no error. Changing hosts, ports, or those presence
 announcements is HiveMind server configuration, covered by the upstream
 <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind community docs</a>, along
 with the identity/credential setup on the satellite side.</p>
@@ -1835,86 +1886,108 @@ with the identity/credential setup on the satellite side.</p>
 capable machine that does the actual speech-to-text and text-to-speech work over HTTP (see
 <a href="../stt-server/">STT server</a> and <a href="../tts-server/">TTS server</a>). Only the heavy STT/TTS
 inference is centralized. Each device keeps its own core, its own session, and its own skills.
-This is a sketch, based on the real container images published by
-<a href="https://github.com/OpenVoiceOS/ovos-docker"><code>ovos-docker</code></a>. For the client-side config keys
-and a worked example on a single LAN IP, see
+This is a sketch, based on the container images of
+<a href="https://github.com/OpenVoiceOS/ovos-docker"><code>ovos-docker</code></a> for the thin client, and of
+<a href="https://github.com/OpenVoiceOS/ovos-docker-stt"><code>ovos-docker-stt</code></a> and
+<a href="https://github.com/OpenVoiceOS/ovos-docker-tts"><code>ovos-docker-tts</code></a> for the speech servers.
+For the client-side config keys and a worked example on a single LAN IP, see
 <a href="../privacy-security/#point-a-device-at-your-own-lan-servers">privacy-security: point a device at your own LAN servers</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Not the shared-brain pattern</p>
 <p>This is not the shared-brain pattern described above. Every device here keeps its own
 <code>ovos-core</code>, so each room is an independent assistant that shares only speech inference.
-For one shared brain and session, use the raw shared bus or HiveMind walkthroughs above
-instead.</p>
+For one shared brain, use the raw shared bus or HiveMind walkthroughs above instead.</p>
 </div>
 <div class="admonition danger">
 <p class="admonition-title">These ports are unauthenticated plain HTTP</p>
-<p><code>8080</code> and <code>9666</code> below serve unauthenticated plain HTTP by default. Never expose them
-to untrusted networks. Add API keys and/or put a reverse proxy in front of them before
-they leave localhost. See <a href="../tts-server/#tips-caveats">tts-server: Tips &amp; Caveats</a> for
-how.</p>
+<p><code>8080</code> and <code>9666</code> below serve unauthenticated plain HTTP. Never expose them to untrusted
+networks. Neither server checks an API key. Before these ports leave localhost, put a
+reverse proxy with its own authentication in front of them. See
+<a href="../stt-server/#tips-caveats">stt-server: Tips &amp; Caveats</a> for an NGINX server block.</p>
 </div>
-<div class="language-yaml highlight"><span class="filename">docker-compose.yml — central speech backend</span><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">services</span><span class="p">:</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">ovos_stt_server</span><span class="p">:</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/smartgic/ovos-stt-server-onnx-asr:${VERSION}</span><span class="w">   </span><span class="c1"># or your own build, see stt-server.md</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;8080:8080&quot;</span><span class="p p-Indicator">]</span><span class="w">  </span><span class="c1"># UNAUTHENTICATED — do not expose beyond localhost/VPN</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="nt">ovos_tts_server</span><span class="p">:</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/smartgic/ovos-tts-server-piper:${VERSION}</span><span class="w">      </span><span class="c1"># or your own build, see tts-server.md</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;9666:9666&quot;</span><span class="p p-Indicator">]</span><span class="w">  </span><span class="c1"># UNAUTHENTICATED — do not expose beyond localhost/VPN</span>
+<div class="language-yaml highlight"><span class="filename">docker-compose.yml — central speech backend</span><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">services</span><span class="p">:</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">ovos_stt_server</span><span class="p">:</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/smartgic/ovos-stt-server-onnx-asr:${VERSION}</span><span class="w">   </span><span class="c1"># or your own build, see stt-server.md</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;8080:8080&quot;</span><span class="p p-Indicator">]</span><span class="w">  </span><span class="c1"># UNAUTHENTICATED — do not expose beyond localhost/VPN</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">  </span><span class="nt">ovos_tts_server</span><span class="p">:</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/smartgic/ovos-tts-server-piper:${VERSION}</span><span class="w">      </span><span class="c1"># or your own build, see tts-server.md</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;9666:9666&quot;</span><span class="p p-Indicator">]</span><span class="w">  </span><span class="c1"># UNAUTHENTICATED — do not expose beyond localhost/VPN</span>
 </span></code></pre></div>
 <p>The speech-server image name encodes the engine baked into it: <code>ovos-stt-server-onnx-asr</code>,
 <code>ovos-stt-server-onnx-asr-cuda</code>, <code>ovos-tts-server-piper</code>, <code>ovos-tts-server-kokoro</code>,
 <code>ovos-tts-server-phoonnx</code> and so on. Pick the variant carrying the plugin you want. There is
 no generic image that loads an arbitrary engine at runtime.</p>
-<div class="language-yaml highlight"><span class="filename">docker-compose.yml — thin client (per device)</span><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">services</span><span class="p">:</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">ovos_messagebus</span><span class="p">:</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/smartgic/ovos-messagebus:${VERSION}</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nt">network_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">host</span><span class="w">  </span><span class="c1"># shares host loopback AND LAN interfaces with every container on this host</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="nt">ovos_listener</span><span class="p">:</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/smartgic/ovos-listener:${VERSION}</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="nt">network_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">host</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ovos_messagebus</span><span class="p p-Indicator">]</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">    </span><span class="nt">devices</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;/dev/snd&quot;</span><span class="p p-Indicator">]</span><span class="w">                      </span><span class="c1"># microphone passthrough</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${XDG_RUNTIME_DIR}/pulse:${XDG_RUNTIME_DIR}/pulse:ro</span>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.config/pulse/cookie:/home/${OVOS_USER}/.config/pulse/cookie:ro</span>
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.config/mycroft:/home/${OVOS_USER}/.config/mycroft</span>
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">    </span><span class="c1"># set stt.module = ovos-stt-plugin-server and stt.ovos-stt-plugin-server.urls to the</span>
-</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">    </span><span class="c1"># central STT server above, in the mounted /home/${OVOS_USER}/.config/mycroft/mycroft.conf</span>
-</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>
-</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="w">  </span><span class="nt">ovos_audio</span><span class="p">:</span>
-</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/smartgic/ovos-audio:${VERSION}</span>
-</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="w">    </span><span class="nt">network_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">host</span>
-</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ovos_messagebus</span><span class="p p-Indicator">]</span>
-</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="w">    </span><span class="nt">devices</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;/dev/snd&quot;</span><span class="p p-Indicator">]</span><span class="w">                      </span><span class="c1"># speaker passthrough</span>
-</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
-</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${XDG_RUNTIME_DIR}/pulse:${XDG_RUNTIME_DIR}/pulse:ro</span>
-</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.config/pulse/cookie:/home/${OVOS_USER}/.config/pulse/cookie:ro</span>
-</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.config/mycroft:/home/${OVOS_USER}/.config/mycroft</span>
-</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ovos_tts_cache:/home/${OVOS_USER}/.cache/mycroft/tts</span>
-</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="w">    </span><span class="c1"># set tts.module = ovos-tts-plugin-server and tts.ovos-tts-plugin-server.host to the</span>
-</span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a><span class="w">    </span><span class="c1"># central TTS server above, in the mounted /home/${OVOS_USER}/.config/mycroft/mycroft.conf</span>
-</span><span id="__span-4-30"><a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>
-</span><span id="__span-4-31"><a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a><span class="w">  </span><span class="nt">ovos_core</span><span class="p">:</span>
-</span><span id="__span-4-32"><a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/smartgic/ovos-core:${VERSION}</span>
-</span><span id="__span-4-33"><a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a><span class="w">    </span><span class="nt">network_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">host</span>
-</span><span id="__span-4-34"><a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a><span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ovos_messagebus</span><span class="p p-Indicator">]</span>
+<div class="language-yaml highlight"><span class="filename">docker-compose.yml — thin client (per device)</span><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nt">services</span><span class="p">:</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">ovos_messagebus</span><span class="p">:</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/smartgic/ovos-messagebus:${VERSION}</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="nt">network_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">host</span><span class="w">  </span><span class="c1"># shares host loopback AND LAN interfaces with every container on this host</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">  </span><span class="nt">ovos_listener</span><span class="p">:</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/smartgic/ovos-listener:${VERSION}</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">    </span><span class="nt">network_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">host</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ovos_messagebus</span><span class="p p-Indicator">]</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">    </span><span class="nt">devices</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;/dev/snd&quot;</span><span class="p p-Indicator">]</span><span class="w">                      </span><span class="c1"># microphone passthrough</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="w">      </span><span class="nt">PULSE_SERVER</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unix:${XDG_RUNTIME_DIR}/pulse/native</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="w">      </span><span class="nt">PULSE_COOKIE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/home/${OVOS_USER}/.config/pulse/cookie</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="w">      </span><span class="nt">XDG_RUNTIME_DIR</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${XDG_RUNTIME_DIR}</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${XDG_RUNTIME_DIR}/pulse:${XDG_RUNTIME_DIR}/pulse:ro</span>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.config/pulse/cookie:/home/${OVOS_USER}/.config/pulse/cookie:ro</span>
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.config/mycroft:/home/${OVOS_USER}/.config/mycroft</span>
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a><span class="w">    </span><span class="c1"># set stt.module = ovos-stt-plugin-server and stt.ovos-stt-plugin-server.urls to the</span>
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a><span class="w">    </span><span class="c1"># central STT server above, in the mounted /home/${OVOS_USER}/.config/mycroft/mycroft.conf</span>
+</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a>
+</span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a><span class="w">  </span><span class="nt">ovos_audio</span><span class="p">:</span>
+</span><span id="__span-8-23"><a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/smartgic/ovos-audio:${VERSION}</span>
+</span><span id="__span-8-24"><a id="__codelineno-8-24" name="__codelineno-8-24" href="#__codelineno-8-24"></a><span class="w">    </span><span class="nt">network_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">host</span>
+</span><span id="__span-8-25"><a id="__codelineno-8-25" name="__codelineno-8-25" href="#__codelineno-8-25"></a><span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ovos_messagebus</span><span class="p p-Indicator">]</span>
+</span><span id="__span-8-26"><a id="__codelineno-8-26" name="__codelineno-8-26" href="#__codelineno-8-26"></a><span class="w">    </span><span class="nt">devices</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">&quot;/dev/snd&quot;</span><span class="p p-Indicator">]</span><span class="w">                      </span><span class="c1"># speaker passthrough</span>
+</span><span id="__span-8-27"><a id="__codelineno-8-27" name="__codelineno-8-27" href="#__codelineno-8-27"></a><span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+</span><span id="__span-8-28"><a id="__codelineno-8-28" name="__codelineno-8-28" href="#__codelineno-8-28"></a><span class="w">      </span><span class="nt">PULSE_SERVER</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unix:${XDG_RUNTIME_DIR}/pulse/native</span>
+</span><span id="__span-8-29"><a id="__codelineno-8-29" name="__codelineno-8-29" href="#__codelineno-8-29"></a><span class="w">      </span><span class="nt">PULSE_COOKIE</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/home/${OVOS_USER}/.config/pulse/cookie</span>
+</span><span id="__span-8-30"><a id="__codelineno-8-30" name="__codelineno-8-30" href="#__codelineno-8-30"></a><span class="w">      </span><span class="nt">XDG_RUNTIME_DIR</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${XDG_RUNTIME_DIR}</span>
+</span><span id="__span-8-31"><a id="__codelineno-8-31" name="__codelineno-8-31" href="#__codelineno-8-31"></a><span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
+</span><span id="__span-8-32"><a id="__codelineno-8-32" name="__codelineno-8-32" href="#__codelineno-8-32"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${XDG_RUNTIME_DIR}/pulse:${XDG_RUNTIME_DIR}/pulse:ro</span>
+</span><span id="__span-8-33"><a id="__codelineno-8-33" name="__codelineno-8-33" href="#__codelineno-8-33"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.config/pulse/cookie:/home/${OVOS_USER}/.config/pulse/cookie:ro</span>
+</span><span id="__span-8-34"><a id="__codelineno-8-34" name="__codelineno-8-34" href="#__codelineno-8-34"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.config/mycroft:/home/${OVOS_USER}/.config/mycroft</span>
+</span><span id="__span-8-35"><a id="__codelineno-8-35" name="__codelineno-8-35" href="#__codelineno-8-35"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ovos_tts_cache:/home/${OVOS_USER}/.cache/mycroft</span>
+</span><span id="__span-8-36"><a id="__codelineno-8-36" name="__codelineno-8-36" href="#__codelineno-8-36"></a><span class="w">    </span><span class="c1"># set tts.module = ovos-tts-plugin-server and tts.ovos-tts-plugin-server.host to the</span>
+</span><span id="__span-8-37"><a id="__codelineno-8-37" name="__codelineno-8-37" href="#__codelineno-8-37"></a><span class="w">    </span><span class="c1"># central TTS server above, in the mounted /home/${OVOS_USER}/.config/mycroft/mycroft.conf</span>
+</span><span id="__span-8-38"><a id="__codelineno-8-38" name="__codelineno-8-38" href="#__codelineno-8-38"></a>
+</span><span id="__span-8-39"><a id="__codelineno-8-39" name="__codelineno-8-39" href="#__codelineno-8-39"></a><span class="w">  </span><span class="nt">ovos_core</span><span class="p">:</span>
+</span><span id="__span-8-40"><a id="__codelineno-8-40" name="__codelineno-8-40" href="#__codelineno-8-40"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker.io/smartgic/ovos-core:${VERSION}</span>
+</span><span id="__span-8-41"><a id="__codelineno-8-41" name="__codelineno-8-41" href="#__codelineno-8-41"></a><span class="w">    </span><span class="nt">network_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">host</span>
+</span><span id="__span-8-42"><a id="__codelineno-8-42" name="__codelineno-8-42" href="#__codelineno-8-42"></a><span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ovos_messagebus</span><span class="p p-Indicator">]</span>
+</span><span id="__span-8-43"><a id="__codelineno-8-43" name="__codelineno-8-43" href="#__codelineno-8-43"></a><span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
+</span><span id="__span-8-44"><a id="__codelineno-8-44" name="__codelineno-8-44" href="#__codelineno-8-44"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.config/mycroft:/home/${OVOS_USER}/.config/mycroft</span>
+</span><span id="__span-8-45"><a id="__codelineno-8-45" name="__codelineno-8-45" href="#__codelineno-8-45"></a>
+</span><span id="__span-8-46"><a id="__codelineno-8-46" name="__codelineno-8-46" href="#__codelineno-8-46"></a><span class="nt">volumes</span><span class="p">:</span>
+</span><span id="__span-8-47"><a id="__codelineno-8-47" name="__codelineno-8-47" href="#__codelineno-8-47"></a><span class="w">  </span><span class="nt">ovos_tts_cache</span><span class="p">:</span>
 </span></code></pre></div>
+<p>The core image contains no skills except <code>ovos-skill-boot-finished</code>. Add the skill containers
+from <a href="https://github.com/OpenVoiceOS/ovos-docker/blob/dev/compose/docker-compose.skills.yml"><code>compose/docker-compose.skills.yml</code></a>,
+or list the skill packages in <code>~/.config/mycroft/skills.list</code>.</p>
 <p><code>depends_on</code> here only orders <strong>container start</strong>. It starts <code>ovos_messagebus</code> first, but does
 not wait for it to actually accept WebSocket connections before starting the services listed
-after it. Use the <a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">readiness probe</a>
-(or Compose's own <code>depends_on: condition: service_healthy</code> against a healthcheck that runs it)
-as the real gate if a dependent service needs the bus to be live, not just the container to
-exist.</p>
+after it. If a dependent service needs a live bus, use <code>condition: service_healthy</code>. The
+<code>ovos-messagebus</code> image has a healthcheck that sends a request to port <code>8181</code>:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">      </span><span class="nt">ovos_messagebus</span><span class="p">:</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">        </span><span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">service_healthy</span>
+</span></code></pre></div>
+<p>Use the <a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">readiness probe</a>
+only to check the whole assistant. Do not use it as the healthcheck of the bus. It waits for
+<code>mycroft.ready</code>, which a skill inside <code>ovos-core</code> sends.</p>
 <p>Audio devices and sockets have to be handed to the containers that touch them: the listener
 needs the microphone, the audio service needs the speaker, and both need the host's PulseAudio
 or PipeWire socket. Anything you want to survive a container rebuild (downloaded models, the
 TTS cache, listener recordings, local state) belongs in a named volume rather than the
 container filesystem. The
 <a href="https://github.com/OpenVoiceOS/ovos-docker/blob/dev/compose/docker-compose.yml">reference compose file</a>
-in <code>ovos-docker</code> is the fuller version of the sketch above, with every volume, device,
-resource limit and healthcheck spelled out.</p>
+in <code>ovos-docker</code> is the fuller version of the sketch above, with every volume, device and
+resource limit spelled out.</p>
 <div class="admonition danger">
 <p class="admonition-title"><code>network_mode: host</code> shares the loopback across every container on that host</p>
 <p>With <code>network_mode: host</code>, <code>127.0.0.1</code> is the <strong>host's</strong> loopback, not a container-private
@@ -1930,9 +2003,8 @@ stable <code>ovos-config</code> 2.1.1, and <code>127.0.0.1</code> from 2.3.8a2. 
 configuration unless a remote display client needs LAN access.</p>
 </div>
 <p>Each thin client still runs its own bus, listener, audio and core. Only the heavy STT/TTS
-inference is centralized. This is the same pattern as
-<a href="../wyoming-bridges/">Wyoming bridges</a> and <a href="../hivemind-agents/">HiveMind</a>, just wired directly
-through the companion server plugins instead of a satellite protocol. See
+inference is centralized. To share speech engines with Home Assistant and other Wyoming
+clients, see <a href="../wyoming-bridges/">Wyoming bridges</a>. See
 <a href="../composable-deployments/">Composable Deployments</a> for the general principle of splitting
 OVOS across machines.</p>
 <hr />
@@ -1944,15 +2016,20 @@ OVOS across machines.</p>
   running, from the satellite's address.</li>
 <li>Confirm <code>websocket.host</code> on the satellite points at the server's real LAN address, not
   <code>127.0.0.1</code>.</li>
-<li>For HiveMind, run <code>hivemind-client test-identity</code> on the satellite. A hang or error
-  usually means the server is not running, the port is wrong, or the access key does not
-  match one printed by <code>hivemind-core add-client</code>.</li>
+<li>For HiveMind, run <code>hivemind-client --app mic-satellite test-identity</code> on the satellite.
+  It stops by itself. With the default <code>--timeout</code> of 30, it can take about one minute when
+  the server does not answer. <code>could not reach HiveMind</code> means that the server is not running
+  or that the host or port is wrong. <code>HiveMind refused this identity</code> is followed by the
+  reason. For a wrong key or password, check that both match what <code>hivemind-core add-client</code>
+  printed. The reason can also say that the server key does not match the pinned key. If you
+  reinstalled or replaced the server, run the <code>forget-server</code> command that the message shows.</li>
 </ul>
 <p><strong>Audio plays on the wrong box.</strong></p>
 <ul>
-<li>On the raw shared bus, every <code>ovos-audio</code> instance on the bus can react to the same
-  <code>speak</code> message. Check that only one <code>ovos-audio</code> process is running per satellite, and
-  that satellites are not accidentally sharing one <code>ovos-audio</code> instance across rooms.</li>
+<li>On the raw shared bus, every satellite plays every reply. The bus sends each <code>speak</code>
+  message to all clients, and all satellites use the <code>default</code> session. No <code>mycroft.conf</code>
+  setting limits a reply to one satellite. To get an answer only on the satellite that
+  asked, use <a href="#build-walkthrough-b-hivemind">HiveMind</a>.</li>
 <li>Confirm each satellite's own <code>websocket.host</code> points at the intended server, not at
   another satellite left on a stale config.</li>
 </ul>

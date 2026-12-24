@@ -1939,7 +1939,7 @@
 <h1 id="ovos-media-legacy-compatibility">ovos-media Legacy Compatibility<a class="headerlink" href="#ovos-media-legacy-compatibility" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: ovos-media bridges for the legacy audio service and CommonPlay
-source: OpenVoiceOS/ovos-media:ovos_media/skill.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/ocp.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/legacy.py, OpenVoiceOS/ovos-media-plugin-mass:ovos_media_plugin_mass/audio.py
+source: OpenVoiceOS/ovos-media:ovos_media/skill.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/ocp.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/legacy.py, OpenVoiceOS/ovos-media-plugin-mass:ovos_media_plugin_mass/audio.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: ovos-media.md
@@ -1947,17 +1947,49 @@ see: ovos-media.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>How <code>ovos-media</code> and its OCP pipeline plugin stay compatible with the legacy audio backend and with old-style pre-OCP skills, plus the known architectural coupling issues carried over from that history. For the core <code>ovos-media</code> service this extends, see <a href="../ovos-media/">ovos-media</a>. For the legacy audio backend itself, see <a href="../audio-service/">Audio Service</a>.</p>
+<p>How <code>ovos-media</code> and its <a href="../ocp-pipeline/">OCP pipeline plugin</a> stay compatible with the legacy audio backend and with old-style pre-OCP skills, plus the known architectural coupling issues carried over from that history. For the core <code>ovos-media</code> service this extends, see <a href="../ovos-media/">ovos-media</a>. For the legacy audio backend itself, see <a href="../audio-service/">Audio Service</a>.</p>
 </div>
 <hr />
 <h2 id="legacy-compatibility">Legacy Compatibility<a class="headerlink" href="#legacy-compatibility" title="Permanent link">&para;</a></h2>
 <h3 id="classicaudioserviceinterface">ClassicAudioServiceInterface<a class="headerlink" href="#classicaudioserviceinterface" title="Permanent link">&para;</a></h3>
-<p>When <code>ovos-media</code> is not running (i.e., the system uses <code>ovos-ocp-audio-plugin</code> inside
-<code>ovos-audio</code>), the pipeline plugin falls back to emitting <code>mycroft.audio.service.*</code> bus messages
-to control the classic audio service via <code>ovos_bus_client.apis.ocp.ClassicAudioServiceInterface</code>.</p>
+<p>By default, the <a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin">OCP pipeline plugin</a>
+looks for an OCP player before it starts or controls playback. It sends <code>ovos.common_play.SEI.get</code> and waits
+1 second for <code>ovos.common_play.SEI.get.response</code>. After a player answers, the plugin does not ask
+again for that Session.</p>
+<p>Two players answer this request:</p>
+<ul>
+<li><a href="https://github.com/OpenVoiceOS/ovos-media"><code>ovos-media</code></a>.</li>
+<li>The classic <a href="../ocp-audio-plugin/">OCP audio plugin</a>
+  (<a href="https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin"><code>ovos-ocp-audio-plugin</code></a>) inside
+  <a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a>.</li>
+</ul>
+<p>With either player, the pipeline plugin uses the <code>ovos.common_play.*</code> bus API.</p>
+<p>The pipeline plugin uses the classic audio service in two cases only:</p>
+<ul>
+<li>No OCP player answers.</li>
+<li><code>intents.ovos-ocp-pipeline-plugin.legacy</code> is <code>true</code> (default <code>false</code>).</li>
+</ul>
+<p>It then emits <code>mycroft.audio.service.*</code> bus messages through
+<code>ovos_bus_client.apis.ocp.ClassicAudioServiceInterface</code>, a deprecated class of
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a>. In this mode the plugin
+plays audio results only.</p>
 <h3 id="legacycommonplay-bridge">LegacyCommonPlay Bridge<a class="headerlink" href="#legacycommonplay-bridge" title="Permanent link">&para;</a></h3>
 <p>For skills that use the old Mycroft <code>CommonPlaySkill</code> base class (pre-OCP), the pipeline
-plugin includes a bridge:</p>
+plugin includes a bridge. The bridge is a separate pipeline stage,
+<code>ovos-ocp-pipeline-plugin-legacy</code> (class <code>MycroftCPSLegacyPipeline</code>), in the same package. See
+<a href="../ocp-pipeline/#pipeline-matchers">OCP Pipeline</a>.</p>
+<p>The default <code>intents.pipeline</code> list does not contain the stage. To enable the bridge, add this ID
+to <code>intents.pipeline</code>. The stage does nothing when
+<code>intents.ovos-ocp-pipeline-plugin-legacy.legacy_cps</code> is <code>false</code> (default <code>true</code>).</p>
+<p>The order of the list is important. When an OCP skill is loaded, <code>ovos-ocp-pipeline-plugin-high</code>
+takes the <code>play</code> requests, and a legacy stage after it does not get them. A legacy stage before it
+takes those requests, and only <code>CommonPlaySkill</code> skills get the search.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A loaded MediaProvider plugin has the same effect as a loaded OCP skill. The stable release of
+<code>ovos-ocp-pipeline-plugin</code> does not load MediaProvider plugins.</p>
+</div>
+<p>The bridge does these steps:</p>
 <ul>
 <li>
 <p>Emits <code>play:query</code> instead of <code>ovos.common_play.query</code></p>
@@ -1969,26 +2001,33 @@ plugin includes a bridge:</p>
 <p>Emits <code>play:start</code> to tell the winning skill to handle playback itself</p>
 </li>
 </ul>
-<p>The bridge is legacy-support code with no confirmed removal date. Its docstring names
-<code>ovos-core 0.1.0</code> as a removal target, a number from an earlier <code>ovos-core</code> numbering scheme
-that does not map to a release.</p>
+<p>The bridge is legacy-support code with no confirmed removal date.</p>
 <hr />
 <h2 id="known-coupling-issues">Known Coupling Issues<a class="headerlink" href="#known-coupling-issues" title="Permanent link">&para;</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-media</code> and <code>ovos-media-plugin-mass</code> have prereleases only. Install them with
+<code>pip install -U --pre ovos-media</code> and <code>pip install -U --pre ovos-media-plugin-mass</code>.</p>
+</div>
 <h3 id="ocpvoiceskill-is-a-skill">OCPVoiceSkill is a skill<a class="headerlink" href="#ocpvoiceskill-is-a-skill" title="Permanent link">&para;</a></h3>
 <p><code>OCPVoiceSkill</code> in <code>ovos_media/skill.py</code> inherits from <code>OVOSCommonPlaybackSkill</code>, constructed
 separately from the player and given a reference to its <code>MediaCatalog</code> (<code>OCPMediaCatalog</code> is
-an alias of the same class). <code>OCPVoiceSkill</code> registers
-<code>ovos-media</code> as a skill on the bus and loads skill infrastructure (settings, locale, etc.). It
-registers <code>@ocp_search()</code> to expose liked songs as a search result. There is no
-<code>@ocp_featured_media()</code> handler.</p>
+an alias of the same class). It is a skill on the bus with the ID
+<code>ovos.common_play.favorites</code>, so it loads skill infrastructure (settings, locale).</p>
+<p>The skill speaks the <code>ovos-media</code> dialogs. It registers the "what is playing", shuffle, repeat, like
+and seek intents. Its <code>@ocp_search()</code> handler returns liked songs and these playlists: Liked
+Songs, <code>Recently Played</code> and <code>Most Played</code>. The two history playlists need <code>media.history.enabled</code>
+(default <code>true</code>). There is no <code>@ocp_featured_media()</code> handler.</p>
 <h3 id="music-assistant-nextprev-delegate-to-the-queue-api">Music Assistant next/prev delegate to the queue API<a class="headerlink" href="#music-assistant-nextprev-delegate-to-the-queue-api" title="Permanent link">&para;</a></h3>
-<p>The Music Assistant audio backend's <code>next()</code>/<code>previous()</code> on the legacy <code>AudioBackend</code>
-interface work. They delegate to Music Assistant's own queue API through the
-<code>py-music-assistant</code> client: <code>next()</code> calls <code>queue_command_next()</code> and <code>previous()</code> calls
-<code>queue_command_previous()</code>. The backend does not implement track skipping itself.</p>
+<p>The <a href="../music-assistant/">Music Assistant</a> audio backend is in
+<a href="https://github.com/OpenVoiceOS/ovos-media-plugin-mass"><code>ovos-media-plugin-mass</code></a>. Its
+<code>next()</code>/<code>previous()</code> on the legacy <code>AudioBackend</code> interface work. They delegate to Music
+Assistant's own queue API through the
+<a href="https://pypi.org/project/py-music-assistant/"><code>py-music-assistant</code></a> client: <code>next()</code> calls
+<code>queue_command_next()</code> and <code>previous()</code> calls <code>queue_command_previous()</code>. The backend does not implement track skipping itself.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../ovos-media/#hivemind-multi-session-gating">ovos-media HiveMind: multi-session gating</a>
-<strong>Related:</strong> <a href="../ovos-media/">ovos-media</a> · <a href="../ovos-media-mpris/">ovos-media MPRIS Integration</a> · <a href="../audio-service/">Audio Service</a></p>
+<strong>Related:</strong> <a href="../ovos-media/">ovos-media</a> · <a href="../ocp-pipeline/">OCP Pipeline</a> · <a href="../ovos-media-pipeline/">ovos-media OCP Pipeline Plugin</a> · <a href="../ocp-audio-plugin/">OCP Audio Plugin</a> · <a href="../audio-service/">Audio Service</a> · <a href="../ovos-media-mpris/">ovos-media MPRIS Integration</a> · <a href="../music-assistant/">Music Assistant</a> · <a href="../migration-ocp-to-media/">Migrating OCP Config to ovos-media</a> · <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a></p>
 
 
 

@@ -1787,17 +1787,30 @@
 
 
 <h1 id="wyoming-bridges">Wyoming Bridges<a class="headerlink" href="#wyoming-bridges" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The Wyoming speech-to-text, text-to-speech and wake-word bridges: install, command line, configuration, events and Home Assistant setup.
+source: OpenVoiceOS/wyoming-ovos-stt:wyoming_ovos_stt/__main__.py, OpenVoiceOS/wyoming-ovos-stt:wyoming_ovos_stt/handler.py, OpenVoiceOS/wyoming-ovos-tts:wyoming_ovos_tts/__main__.py, OpenVoiceOS/wyoming-ovos-tts:wyoming_ovos_tts/voices.py, OpenVoiceOS/wyoming-ovos-wakeword:wyoming_ovos_wakeword/__main__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: wyoming-wakeword-bridge.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>"Wyoming" is a common language (a network protocol) that voice gadgets use to talk to each other. Home Assistant's voice features are the best-known example. These bridges are small adapter programs that let OVOS's own engines speak that common language. Home Assistant and similar tools can then use an OVOS wake word, speech-to-text, or text-to-speech engine without knowing anything about OVOS. Think of them as translators that let OVOS plug into the wider voice-assistant world. See <a href="../stt-plugins/">STT plugins</a>, <a href="../tts-plugins/">TTS plugins</a>, and the <a href="../glossary/">Glossary</a>.</p>
+<p>"Wyoming" is a common language (a network protocol) that voice gadgets use to talk to each other. Home Assistant's voice features are the best-known example. These bridges are small adapter programs that let OVOS's own engines speak that common language. Home Assistant and similar tools can then use an OVOS wake word, speech-to-text, or text-to-speech engine without knowing anything about OVOS. Think of them as translators that let OVOS plug into the wider voice-assistant world. See <a href="../stt-plugins/">STT plugins</a>, <a href="../tts-plugins/">TTS plugins</a>, <a href="../wake-word-plugins/">Wake word plugins</a>, and the <a href="../glossary/">Glossary</a>.</p>
 </div>
 <p><a href="https://github.com/rhasspy/wyoming">Wyoming</a> is a simple TCP-based peer-to-peer protocol
 for voice assistant components, originally developed for Home Assistant's voice pipeline.
 It defines a small set of typed events that flow over a socket connection, covering the
 three main voice pipeline stages: wake-word detection, speech-to-text, and text-to-speech.</p>
-<p>OVOS provides three Wyoming bridge packages that expose any installed OVOS plugin as a
+<p>OVOS provides three Wyoming bridge packages that expose an installed OVOS plugin as a
 Wyoming-compatible server. This allows Home Assistant, Rhasspy, and other Wyoming clients
 to use OVOS engines without knowing anything about the OVOS plugin system.</p>
+<p>The source repositories are <a href="https://github.com/OpenVoiceOS/wyoming-ovos-stt">wyoming-ovos-stt</a>,
+<a href="https://github.com/OpenVoiceOS/wyoming-ovos-tts">wyoming-ovos-tts</a> and
+<a href="https://github.com/OpenVoiceOS/wyoming-ovos-wakeword">wyoming-ovos-wakeword</a>. To run the bridges
+in containers, use <a href="https://github.com/OpenVoiceOS/ovos-wyoming-docker">ovos-wyoming-docker</a>, which
+has its own default ports.</p>
 <table>
 <thead>
 <tr>
@@ -1831,7 +1844,7 @@ to use OVOS engines without knowing anything about the OVOS plugin system.</p>
 <div class="admonition warning">
 <p class="admonition-title">The ports are conventions, not built-in defaults</p>
 <p>You set the port with the <code>--uri</code> flag. The values above are the conventional ports used
-in this manual's examples (the upstream READMEs use overlapping values). <code>wyoming-ovos-stt</code>
+in this manual's examples. <code>wyoming-ovos-stt</code>
 <strong>requires</strong> <code>--uri</code>; <code>wyoming-ovos-tts</code> and <code>wyoming-ovos-wakeword</code> default to <code>stdio://</code>,
 which Home Assistant cannot reach — pass a <code>tcp://</code> URI for HA use.</p>
 </div>
@@ -1841,7 +1854,7 @@ entry-point group and re-exposes it over the Wyoming protocol.</p>
 <p>All three bridges:</p>
 <ul>
 <li>
-<p>Are installed via <code>pip install --pre &lt;package-name&gt;</code></p>
+<p>Are installed via <code>pip install -U --pre &lt;package-name&gt;</code>, with Python 3.11 or later</p>
 </li>
 <li>
 <p>Read plugin configuration from <code>mycroft.conf</code> (standard OVOS config file)</p>
@@ -1850,25 +1863,33 @@ entry-point group and re-exposes it over the Wyoming protocol.</p>
 <p>Run as standalone async Wyoming servers (TCP, Unix socket, or stdio) using the <code>wyoming</code> library</p>
 </li>
 </ul>
+<p>No bridge installs an OVOS plugin. Install the plugin in the same environment as the bridge, for
+example:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>wyoming-ovos-stt<span class="w"> </span>ovos-stt-plugin-fasterwhisper
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>wyoming-ovos-tts<span class="w"> </span>ovos-tts-plugin-espeakng<span class="w">   </span><span class="c1"># also needs the espeak-ng system program</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>wyoming-ovos-wakeword<span class="w"> </span>ovos-ww-plugin-precise-onnx
+</span></code></pre></div>
+<p>The STT and TTS bridges stop at startup if the plugin that <code>--plugin-name</code> names is not installed.</p>
 <hr />
 <h2 id="stt-bridge-wyoming-ovos-stt">STT Bridge (<code>wyoming-ovos-stt</code>)<a class="headerlink" href="#stt-bridge-wyoming-ovos-stt" title="Permanent link">&para;</a></h2>
 <p>Exposes any OVOS STT plugin as a Wyoming ASR server.</p>
 <h3 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Wyoming client                    wyoming-ovos-stt                 OVOS plugin layer
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>(Home Assistant,           ┌─────────────────────────────┐
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a> rhasspy, etc.)            │  AsyncServer (wyoming lib)   │
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>                           │                             │
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a> AudioChunk* ─────────────►  STTAPIEventHandler          │
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a> AudioStop   ─────────────►    .handle_audio_chunk()     │
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a> Transcript  ◄─────────────    .handle_stt()  ──────────►  STT.execute(AudioData)
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>                           │    .handle_audio_end()       │  (OVOSSTTFactory)
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a> Describe    ─────────────►    → write Info event         │
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>                           └─────────────────────────────┘
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Wyoming client               wyoming-ovos-stt                OVOS plugin layer
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>(Home Assistant,      ┌──────────────────────────────┐
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a> rhasspy, etc.)       │  AsyncServer (wyoming lib)   │
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>                      │  STTAPIEventHandler          │
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a> Transcribe  ─────────►    .handle_event()           │
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a> AudioChunk* ─────────►    .handle_event()           │
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a> AudioStop   ─────────►    .handle_event()  ─────────►  STT plugin
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a> Transcript  ◄─────────                              │  (OVOSSTTFactory)
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a> Describe    ─────────►    .handle_event()           │
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a> Info        ◄─────────                              │
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>                      └──────────────────────────────┘
 </span></code></pre></div>
 <p><strong><code>STTAPIEventHandler</code></strong> (<code>wyoming_ovos_stt/handler.py</code>)</p>
 <p>One instance per client connection. Accumulates incoming audio chunks (converted to
-16 kHz / 16-bit / mono via <code>AudioChunkConverter</code>), then on <code>AudioStop</code> calls
-<code>STT.execute(AudioData)</code> and sends a <code>Transcript</code> event.</p>
+16 kHz / 16-bit / mono via <code>AudioChunkConverter</code>), then on <code>AudioStop</code> runs the plugin and
+sends a <code>Transcript</code> event.</p>
 <table>
 <thead>
 <tr>
@@ -1883,11 +1904,11 @@ entry-point group and re-exposes it over the Wyoming protocol.</p>
 </tr>
 <tr>
 <td><code>AudioStop</code></td>
-<td>Call <code>STT.execute()</code>, send <code>Transcript</code>, reset accumulator</td>
+<td>Run the plugin, send one <code>Transcript</code>, and close the connection</td>
 </tr>
 <tr>
 <td><code>Transcribe</code></td>
-<td>Acknowledge (no-op). Signals start of a new request</td>
+<td>Keep the <code>language</code> of the request</td>
 </tr>
 <tr>
 <td><code>Describe</code></td>
@@ -1895,10 +1916,16 @@ entry-point group and re-exposes it over the Wyoming protocol.</p>
 </tr>
 </tbody>
 </table>
-<p>Plugin loading happens once at startup. The plugin instance is shared across all connections.</p>
+<p>Plugin loading happens once at startup. The plugin instance is shared across all connections. Send
+one request for each connection.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A streaming plugin gets the audio in blocks. The shared plugin serves one request at a time. A
+stable install calls <code>STT.execute()</code> for every plugin and lets requests run at the same time.</p>
+</div>
 <h3 id="running">Running<a class="headerlink" href="#running" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>wyoming-ovos-stt
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>wyoming-ovos-stt<span class="w"> </span>--plugin-name<span class="w"> </span>&lt;ovos-stt-plugin-name&gt;<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7891
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>wyoming-ovos-stt
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>wyoming-ovos-stt<span class="w"> </span>--plugin-name<span class="w"> </span>&lt;ovos-stt-plugin-name&gt;<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7891
 </span></code></pre></div>
 <table>
 <thead>
@@ -1943,30 +1970,36 @@ entry-point group and re-exposes it over the Wyoming protocol.</p>
 </tbody>
 </table>
 <p>Examples:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Whisper locally (no audio leaves the machine)</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>wyoming-ovos-stt<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7891<span class="w"> </span>--plugin-name<span class="w"> </span>ovos-stt-plugin-whisper
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># Unix socket</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>wyoming-ovos-stt<span class="w"> </span>--uri<span class="w"> </span>unix:///run/wyoming-stt.sock<span class="w"> </span>--plugin-name<span class="w"> </span>ovos-stt-plugin-vosk
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1"># Proxy to a server plugin — set &quot;urls&quot; to YOUR OWN stt-server (see stt-server.md);</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1"># leaving &quot;urls&quot; unset falls back to public community servers</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>wyoming-ovos-stt<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7891<span class="w"> </span>--plugin-name<span class="w"> </span>ovos-stt-plugin-server
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Whisper locally (no audio leaves the machine)</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>wyoming-ovos-stt<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7891<span class="w"> </span>--plugin-name<span class="w"> </span>ovos-stt-plugin-whisper
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Unix socket</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>wyoming-ovos-stt<span class="w"> </span>--uri<span class="w"> </span>unix:///run/wyoming-stt.sock<span class="w"> </span>--plugin-name<span class="w"> </span>ovos-stt-plugin-vosk
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># Proxy to a server plugin — set &quot;urls&quot; to YOUR OWN stt-server (see stt-server.md);</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="c1"># leaving &quot;urls&quot; unset falls back to public community servers</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>wyoming-ovos-stt<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7891<span class="w"> </span>--plugin-name<span class="w"> </span>ovos-stt-plugin-server
 </span></code></pre></div>
 <h3 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h3>
 <p>Plugin configuration is read from <code>mycroft.conf["stt"][&lt;plugin-name&gt;]</code>.
-Language is taken from <code>cfg["lang"]</code> if present, otherwise from <code>mycroft.conf["lang"]</code>.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nt">&quot;stt&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">&quot;ovos-stt-plugin-server&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="nt">&quot;urls&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;http://localhost:8080/stt&quot;</span><span class="p">]</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nt">&quot;ovos-stt-plugin-whisper&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;base&quot;</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="p">}</span>
+The configured language of the plugin is <code>stt.&lt;plugin-name&gt;.lang</code>, or else the top-level <code>lang</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>language</code> field of the Wyoming <code>Transcribe</code> event comes before the configured language. If
+the client sends no language, or <code>auto</code>, the plugin uses the configured language. A stable
+install always uses the configured language.</p>
+</div>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">&quot;stt&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nt">&quot;ovos-stt-plugin-server&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="nt">&quot;urls&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;http://localhost:8080/stt&quot;</span><span class="p">]</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="nt">&quot;ovos-stt-plugin-whisper&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;openai/whisper-base&quot;</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="p">}</span>
 </span></code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title"><code>ovos-stt-plugin-server</code> without <code>urls</code> uses public servers</p>
@@ -1986,36 +2019,42 @@ entirely: fully <a href="../privacy-security/#a-fully-offline-stack">offline plu
 everything.</p>
 </div>
 <h3 id="wyoming-message-flow">Wyoming message flow<a class="headerlink" href="#wyoming-message-flow" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Client → AudioChunk (rate=16000, width=2, channels=1, PCM bytes)
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>       → AudioChunk ...
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>       → AudioStop
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>Server → Transcript (text=&quot;hello world&quot;)
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>Client → Describe
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>Server → Info(asr=[AsrProgram(name=plugin_name, models=[AsrModel(...)])])
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Client → AudioChunk (rate=16000, width=2, channels=1, PCM bytes)
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>       → AudioChunk ...
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>       → AudioStop
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>Server → Transcript (text=&quot;hello world&quot;)
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>Client → Describe
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>Server → Info(asr=[AsrProgram(name=plugin_name, models=[AsrModel(...)])])
 </span></code></pre></div>
-<p>Audio must be 16 kHz / 16-bit / mono PCM. The bridge converts incoming audio automatically.</p>
+<p>The bridge converts the incoming PCM audio to 16 kHz / 16-bit / mono, so the client does not have
+to send that format.</p>
 <hr />
 <h2 id="tts-bridge-wyoming-ovos-tts">TTS Bridge (<code>wyoming-ovos-tts</code>)<a class="headerlink" href="#tts-bridge-wyoming-ovos-tts" title="Permanent link">&para;</a></h2>
-<p>Exposes any OVOS TTS plugin as a Wyoming TTS server.</p>
+<p>Exposes an OVOS TTS plugin as a Wyoming TTS server. The plugin must write WAV files.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The server does not start with a plugin that writes a different format, such as MP3. A stable
+server starts with such a plugin, and each request then fails.</p>
+</div>
 <h3 id="architecture_1">Architecture<a class="headerlink" href="#architecture_1" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Wyoming client                    wyoming-ovos-tts                  OVOS plugin layer
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>(Home Assistant,           ┌──────────────────────────────┐
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a> rhasspy, etc.)            │  AsyncServer (wyoming lib)    │
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>                           │                              │
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a> Describe    ─────────────►  OVOSTTSEventHandler           │
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a> Info        ◄─────────────   .handle_event()             │
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>                           │                              │
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a> Synthesize  ─────────────►   .handle_synth()  ───────────►  TTS.synth(text)
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a> AudioStart  ◄─────────────   wav_to_chunks()             │  (OVOSTTSFactory)
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a> AudioChunk* ◄─────────────                               │
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a> AudioStop   ◄─────────────                               │
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>                           └──────────────────────────────┘
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Wyoming client                    wyoming-ovos-tts                  OVOS plugin layer
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>(Home Assistant,           ┌──────────────────────────────┐
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a> rhasspy, etc.)            │  AsyncServer (wyoming lib)   │
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>                           │                              │
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a> Describe    ─────────────►  OVOSTTSEventHandler          │
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a> Info        ◄─────────────   .handle_event()             │
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>                           │                              │
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a> Synthesize  ─────────────►   ._synthesize_and_send() ────►  TTS.synth(text)
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a> AudioStart  ◄─────────────   wav_to_chunks()             │  (OVOSTTSFactory)
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a> AudioChunk* ◄─────────────                               │
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a> AudioStop   ◄─────────────                               │
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>                           └──────────────────────────────┘
 </span></code></pre></div>
 <p><strong><code>OVOSTTSEventHandler</code></strong></p>
-<p>One instance per client connection. On <code>Synthesize</code>, calls <code>TTS.synth(text)</code> which returns
-a path to a WAV file. The WAV is split into fixed 1024-sample chunks and streamed
-back as <code>AudioStart</code> + <code>AudioChunk</code>* + <code>AudioStop</code>.</p>
+<p>One instance per client connection. On <code>Synthesize</code>, calls <code>TTS.synth(text)</code>, and the plugin
+writes a WAV file. The WAV is split into chunks (1024 samples by default) and streamed back as
+<code>AudioStart</code> + <code>AudioChunk</code>* + <code>AudioStop</code>.</p>
 <table>
 <thead>
 <tr>
@@ -2030,20 +2069,33 @@ back as <code>AudioStart</code> + <code>AudioChunk</code>* + <code>AudioStop</co
 </tr>
 <tr>
 <td><code>Synthesize</code></td>
-<td>Call the plugin's synth, then stream the WAV back as <code>AudioChunk</code>s (1024 samples per chunk, fixed)</td>
+<td>Call the plugin, then stream the WAV back as <code>AudioChunk</code>s (1024 samples by default, see <code>--samples-per-chunk</code>)</td>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The voice list in <code>Info</code> has these entries:</p>
+<ul>
+<li>The configured voice. It has the name of the plugin.</li>
+<li>The voices that the plugin ships, named <code>&lt;lang&gt;/&lt;voice&gt;</code>, if the plugin accepts a voice in a
+  request.</li>
+<li>One voice for each other language, if the plugin accepts a language in a request.</li>
+</ul>
+<p>A client selects a voice by name or by language. An unknown voice name, or a language with no
+voice, gives a Wyoming <code>Error</code>. A stable install offers one voice, with the name of the plugin,
+and ignores the voice of a request.</p>
+</div>
 <div class="admonition note">
-<p class="admonition-title">Synthesis is whole-utterance</p>
-<p>The bridge handles <code>Describe</code> and <code>Synthesize</code> only. It synthesizes the full text in one
-call and chunks the resulting WAV back over the wire. Sentence-by-sentence text streaming
-is not part of this bridge, so a client that needs it has to split the text itself and send
-one <code>Synthesize</code> per sentence.</p>
+<p class="admonition-title">Sentence streaming</p>
+<p>The bridge also handles <code>SynthesizeStart</code>, <code>SynthesizeChunk</code> and <code>SynthesizeStop</code>, and its
+<code>Info</code> has <code>supports_synthesize_streaming=True</code>. It synthesizes each sentence when the sentence
+is complete. It sends one <code>AudioStart</code> / <code>AudioChunk</code> / <code>AudioStop</code> group for each sentence.
+<code>SynthesizeStopped</code> ends the stream. The <code>--no-streaming</code> flag turns streaming off.</p>
 </div>
 <h3 id="running_1">Running<a class="headerlink" href="#running_1" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>wyoming-ovos-tts
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>wyoming-ovos-tts<span class="w"> </span>--plugin-name<span class="w"> </span>&lt;ovos-tts-plugin-name&gt;<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7892
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>wyoming-ovos-tts
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>wyoming-ovos-tts<span class="w"> </span>--plugin-name<span class="w"> </span>&lt;ovos-tts-plugin-name&gt;<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7892
 </span></code></pre></div>
 <table>
 <thead>
@@ -2059,7 +2111,7 @@ one <code>Synthesize</code> per sentence.</p>
 <td><code>--plugin-name</code></td>
 <td>Yes</td>
 <td>(none)</td>
-<td>OVOS TTS plugin module name (e.g. <code>ovos-tts-plugin-piper</code>)</td>
+<td>OVOS TTS plugin module name (e.g. <code>ovos-tts-plugin-espeakng</code>)</td>
 </tr>
 <tr>
 <td><code>--uri</code></td>
@@ -2068,37 +2120,64 @@ one <code>Synthesize</code> per sentence.</p>
 <td><code>tcp://HOST:PORT</code> or <code>unix:///path/to/socket</code></td>
 </tr>
 <tr>
+<td><code>--samples-per-chunk</code></td>
+<td>No</td>
+<td><code>1024</code></td>
+<td>Audio samples in each <code>AudioChunk</code></td>
+</tr>
+<tr>
+<td><code>--no-streaming</code></td>
+<td>No</td>
+<td><code>False</code></td>
+<td>Turn off sentence streaming</td>
+</tr>
+<tr>
 <td><code>--debug</code></td>
 <td>No</td>
 <td><code>False</code></td>
 <td>Enable DEBUG log level</td>
 </tr>
+<tr>
+<td><code>--log-format</code></td>
+<td>No</td>
+<td><code>BASIC_FORMAT</code></td>
+<td>Format string for log messages</td>
+</tr>
+<tr>
+<td><code>--version</code></td>
+<td>No</td>
+<td>(none)</td>
+<td>Print version and exit</td>
+</tr>
 </tbody>
 </table>
 <p>Examples:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Piper locally (no text leaves the machine)</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>wyoming-ovos-tts<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7892<span class="w"> </span>--plugin-name<span class="w"> </span>ovos-tts-plugin-piper
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># Unix socket</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>wyoming-ovos-tts<span class="w"> </span>--uri<span class="w"> </span>unix:///run/wyoming-tts.sock<span class="w"> </span>--plugin-name<span class="w"> </span>ovos-tts-plugin-espeak
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># Proxy to a server plugin — set &quot;host&quot; to YOUR OWN tts-server (see tts-server.md);</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="c1"># leaving &quot;host&quot; unset falls back to public community servers</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>wyoming-ovos-tts<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7892<span class="w"> </span>--plugin-name<span class="w"> </span>ovos-tts-plugin-server
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># phoonnx (the `phoonnx` package), a local neural voice that also runs Piper voices</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># (no text leaves the machine)</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>wyoming-ovos-tts<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7892<span class="w"> </span>--plugin-name<span class="w"> </span>ovos-tts-plugin-phoonnx
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="c1"># Unix socket</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>wyoming-ovos-tts<span class="w"> </span>--uri<span class="w"> </span>unix:///run/wyoming-tts.sock<span class="w"> </span>--plugin-name<span class="w"> </span>ovos-tts-plugin-espeakng
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="c1"># Proxy to a server plugin — set &quot;host&quot; to YOUR OWN tts-server (see tts-server.md);</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="c1"># leaving &quot;host&quot; unset falls back to public community servers</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>wyoming-ovos-tts<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7892<span class="w"> </span>--plugin-name<span class="w"> </span>ovos-tts-plugin-server
 </span></code></pre></div>
 <h3 id="configuration_1">Configuration<a class="headerlink" href="#configuration_1" title="Permanent link">&para;</a></h3>
-<p>Plugin configuration is read from <code>mycroft.conf["tts"][&lt;plugin-name&gt;]</code>.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="nt">&quot;tts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="nt">&quot;ovos-tts-plugin-server&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">      </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:9666&quot;</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">    </span><span class="nt">&quot;ovos-tts-plugin-piper&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">      </span><span class="nt">&quot;voice&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;en_US-lessac-medium&quot;</span>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="p">}</span>
+<p>Plugin configuration is read from <code>mycroft.conf["tts"][&lt;plugin-name&gt;]</code>. For the settings of a
+plugin, see the <a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-espeakNG#configuration">ovos-tts-plugin-espeakNG README</a> or
+<a href="../tts-plugins-reference/#ovos-tts-plugin-phoonnx">ovos-tts-plugin-phoonnx</a>.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="nt">&quot;tts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nt">&quot;ovos-tts-plugin-server&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">      </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:9666&quot;</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">    </span><span class="nt">&quot;ovos-tts-plugin-espeakng&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">      </span><span class="nt">&quot;voice&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;f1&quot;</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="p">}</span>
 </span></code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title"><code>ovos-tts-plugin-server</code> without <code>host</code> uses public servers</p>
@@ -2118,14 +2197,14 @@ entirely: fully <a href="../privacy-security/#a-fully-offline-stack">offline plu
 everything.</p>
 </div>
 <h3 id="wyoming-message-flow_1">Wyoming message flow<a class="headerlink" href="#wyoming-message-flow_1" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>Client → Synthesize(text=&quot;Hello world&quot;, voice=VoiceSettings(...))
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>Server → AudioStart(rate=22050, width=2, channels=1)
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>       → AudioChunk (1024 samples)
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>       → AudioChunk ...
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>       → AudioStop
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>Client → Describe
-</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>Server → Info(tts=[TtsProgram(name=plugin_name, voices=[TtsVoice(...)])])
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Client → Synthesize(text=&quot;Hello world&quot;, voice=SynthesizeVoice(name=..., language=...))
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>Server → AudioStart(rate=22050, width=2, channels=1)
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>       → AudioChunk (1024 samples)
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>       → AudioChunk ...
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>       → AudioStop
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>Client → Describe
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>Server → Info(tts=[TtsProgram(name=plugin_name, voices=[TtsVoice(...)])])
 </span></code></pre></div>
 <hr />
 <h2 id="wake-word-bridge-wyoming-ovos-wakeword">Wake-word Bridge (<code>wyoming-ovos-wakeword</code>)<a class="headerlink" href="#wake-word-bridge-wyoming-ovos-wakeword" title="Permanent link">&para;</a></h2>

@@ -1802,6 +1802,14 @@
 
 
 <h1 id="intent-service">Intent Service<a class="headerlink" href="#intent-service" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the intent service of ovos-core: utterance flow, language choice, sessions, match dispatch, handler lifecycle and bus topics
+source: OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/dispatcher.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/manifest.py, OpenVoiceOS/ovos-core:ovos_core/transformers.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/handler.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/session.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-utils:ovos_utils/events.py, OpenVoiceOS/architecture:session-1.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: life-of-an-utterance.md
+-->
+
 <div class="admonition success">
 <p class="admonition-title">Maturity: Mature ⬤⬤⬤⬤⬤</p>
 <p>Long-lived, well-tested, and actively maintained. You can depend on it. Rated by <a href="../maturity/">repository health</a>, not version. See also <a href="../intents/">Intent Design</a> for how a skill defines the keyword and template intents this service matches.</p>
@@ -1830,7 +1838,7 @@ How skills declare intents and entities on the bus comes from
 See also the <a href="../architecture-specs/">spec index</a>. <code>IntentService</code> is the reference
 <strong>orchestrator</strong> of this lifecycle. The spec topic names below are canonical.</p>
 </details>
-<p><code>IntentService</code> is the component of <code>ovos-core</code> responsible for routing user utterances through the configured <strong>Intent Pipeline</strong> until a match is found.</p>
+<p><code>IntentService</code> is the component of <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> responsible for routing user utterances through the configured <strong>Intent Pipeline</strong> until a match is found.</p>
 <p><strong>In plain terms:</strong> this is the part that takes the words you said and figures out <em>which</em>
 skill should answer. It runs each matcher in your pipeline in order, such as stop, converse,
 padatious, and adapt, and stops at the first one confident enough to handle the request.</p>
@@ -1849,6 +1857,21 @@ padatious, and adapt, and stops at the first one confident enough to handle the 
 </li>
 </ul>
 </details>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the intent service of the <code>ovos-core</code> prereleases. The stable
+<code>ovos-core</code> 2.1.1 is different. For example:</p>
+<ul>
+<li>It takes utterances from <code>recognizer_loop:utterance</code> only. It does not write
+  <code>context.utterance_id</code>.</li>
+<li>It emits the dispatch message directly. It does not emit <code>ovos.intent.matched</code> or the
+  handler-lifecycle trio, and it does not wait for a done-signal.</li>
+<li>With no match it emits <code>complete_intent_failure</code>, not <code>ovos.intent.unmatched</code>.</li>
+<li>It writes the resolved language to <code>session.lang</code>.</li>
+<li>It does not use <code>session.intent_context</code>. It has no intent manifest and no rule for
+  reserved <code>intent_name</code> values.</li>
+</ul>
+</div>
 <h2 id="utterance-handling-flow">Utterance Handling Flow<a class="headerlink" href="#utterance-handling-flow" title="Permanent link">&para;</a></h2>
 <p>When an <code>ovos.utterance.handle</code> message (legacy: <code>recognizer_loop:utterance</code>) arrives on the bus, it triggers the lifecycle entry point of <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1 §9.1</a>:</p>
 <div class="admonition warning">
@@ -1865,13 +1888,45 @@ padatious, and adapt, and stops at the first one confident enough to handle the 
     MATCH --&gt;|match found| MATCHED["ovos.intent.matched (§9.2) → dispatch → handler trio (§8)"]
     MATCH --&gt;|no match| MATCH
     MATCH --&gt;|no plugin matched| UNMATCHED["ovos.intent.unmatched (§9.3,&lt;br/&gt;legacy: complete_intent_failure)"]</code></pre>
-<p><em>Diagram: an incoming ovos.utterance.handle message flows through utterance and metadata transformers, language and session resolution, and the ordered pipeline-plugin match loop, ending in either a dispatched ovos.intent.matched or, if no plugin matches, ovos.intent.unmatched.</em></p>
+<p><em>Diagram: an incoming ovos.utterance.handle message flows through utterance and metadata transformers, language and session resolution, and the ordered pipeline-plugin match loop, ending in either a dispatched ovos.intent.matched or, if the orchestrator accepts no match, ovos.intent.unmatched.</em></p>
 <p>Reading top to bottom: an incoming utterance is first reshaped by the utterance- and
 metadata-transformer chains. Then the best language and a <code>Session</code> are resolved once, up
-front. Every pipeline plugin after that point sees the same already-prepared utterance,
-language, and session. The plugins themselves are then tried strictly in configured order.
-The first one to return a match wins and short-circuits the rest. If none of them do, the
-lifecycle ends in <code>ovos.intent.unmatched</code> instead of a dispatch.</p>
+front. Every pipeline plugin after that point sees the same already-prepared utterance and
+session. It also sees the same language, unless <a href="#multilingual-matching">multilingual matching</a>
+is on. The plugins themselves are then tried strictly in configured order.</p>
+<p>The first match that the orchestrator accepts wins. The orchestrator refuses a match, and
+continues with the next candidate, when:</p>
+<ul>
+<li><code>match_type</code> is empty.</li>
+<li>The skill is in <code>session.blacklisted_skills</code>.</li>
+<li>The intent is in <code>session.blacklisted_intents</code>.</li>
+<li>A required slot that the intent declares is missing, and the intent context cannot fill it.</li>
+<li>The <code>requires_context</code> or <code>excludes_context</code> gate of the intent is not satisfied.</li>
+</ul>
+<p>If no plugin gives an accepted match, the lifecycle ends in <code>ovos.intent.unmatched</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable <code>ovos-core</code> 2.1.1 refuses a match only for the two blacklists. The other three
+checks need a prerelease.</p>
+</div>
+<p>The diagram does not show cancellation. If a transformer sets <code>context["canceled"]</code>, the
+orchestrator plays the cancel sound (<code>sounds.cancel</code>). It emits <code>ovos.utterance.cancelled</code>
+and then <code>ovos.utterance.handled</code>. No pipeline plugin runs.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><strong>Typed slots.</strong> After the session step and before the first matcher, one typed-slots
+transformer can write <code>message.data["typed_slots"]</code>. Its configuration section is
+<code>typed_slots_transformers</code>. See
+<a href="../transformer-plugins/#7-typed-slots-transformers">Transformer Plugins</a>.</p>
+<p>The orchestrator can also pass over a plugin:</p>
+<ul>
+<li>Each <code>match</code> call has a time limit (<code>intents.match_timeout</code>, default 10 s). A call past
+  the limit counts as a decline. See
+  <a href="../core/#intent-pipeline-limits">Intent pipeline limits</a> for the limit and worker settings.</li>
+<li>A plugin in <code>intents.blacklisted_pipelines</code> is not loaded.</li>
+<li>A plugin in <code>session.blacklisted_pipelines</code> is skipped for that session.</li>
+</ul>
+</div>
 <p>Every lifecycle terminates with exactly one <code>ovos.utterance.handled</code> (§9.5), the universal end-marker, whether or not anything matched.</p>
 <h2 id="language-disambiguation">Language Disambiguation<a class="headerlink" href="#language-disambiguation" title="Permanent link">&para;</a></h2>
 <p>The language for an utterance is chosen based on a priority list from message context keys:</p>
@@ -1886,27 +1941,30 @@ lifecycle ends in <code>ovos.intent.unmatched</code> instead of a dispatch.</p>
 <p><code>detected_lang</code>: detected by a transformer plugin.</p>
 </li>
 <li>
-<p>Config default / <code>message.data["lang"]</code>.</p>
+<p>If none of these applies: <code>message.data["lang"]</code>, then <code>message.context["lang"]</code>, then the <code>lang</code> of the session of the message, then <code>lang</code> from the configuration.</p>
 </li>
 </ol>
-<p>The chosen language is validated against <code>valid_langs</code> from the message context, or the configured languages when the context has none, using <code>closest_lang()</code> (from <code>ovos_spec_tools</code>), which tolerates near-matches such as <code>en</code> vs <code>en-us</code>.</p>
+<p>The orchestrator validates each of the three context signals against the enabled languages. These are <code>valid_langs</code> from the message context or, when the context has none, <code>lang</code> and <code>secondary_langs</code> from the configuration. The comparison uses <code>closest_lang()</code> from <a href="https://github.com/OpenVoiceOS/ovos-spec-tools"><code>ovos_spec_tools</code></a>, which accepts near matches such as <code>en</code> and <code>en-US</code>. A signal that is not enabled is skipped. The fallback in step 4 is not validated.</p>
 <p>The orchestrator writes the resolved tag to <code>message.data["lang"]</code>. It does not change <code>session.lang</code>, which stays the same for the full session (OVOS-SESSION-1 §3.2.1). The dispatch message and <code>ovos.intent.matched</code> carry the match language in <code>data["lang"]</code>.</p>
-<div class="admonition note">
-<p class="admonition-title">This ordering is the orchestrator's own consolidation</p>
-<p>OVOS-SESSION-1 §3.2 treats these language signals as <em>informative</em> and deliberately does
-<strong>not</strong> mandate a fixed precedence. It warns that <code>request_lang</code> is a hint a consumer "MUST
-NOT treat as a guarantee" (§3.2.5), and for intent matching, suggests preferring <code>stt_lang</code> /
-<code>detected_lang</code> then <code>lang</code>. The fixed list above is how <code>ovos-core</code>'s intent service
-consolidates them in practice. Another orchestrator may weigh them differently.</p>
+<div class="admonition warning">
+<p class="admonition-title"><code>ovos-core</code> does not follow the order of the specification</p>
+<p><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/session-1.md">OVOS-SESSION-1 §3.2.7</a>
+makes this order mandatory: <code>data.lang</code>, <code>stt_lang</code>, <code>detected_lang</code>, <code>request_lang</code>, the
+session <code>lang</code>, the deployment default. The first value that is present and enabled wins.
+<code>ovos-core</code> is different in two points. It reads <code>request_lang</code> before <code>detected_lang</code>. It
+reads <code>data.lang</code> only after the three context keys.</p>
 </div>
 <h2 id="multilingual-matching">Multilingual Matching<a class="headerlink" href="#multilingual-matching" title="Permanent link">&para;</a></h2>
 <p>When <code>intents.multilingual_matching</code> is enabled, the language fallback is <strong>per pipeline
 plugin</strong>, not a second whole-pipeline pass. For each plugin in priority order, the
-orchestrator first tries it in the primary language. If that plugin declines, it retries the
-<em>same</em> plugin in every other configured language, and only then advances to the next plugin.
-A consequence is that a lower-priority plugin's alternate-language match can win over a
-higher-priority plugin that was never reached. When the config is off, every plugin is tried
-in the primary language only.</p>
+orchestrator first tries it in the primary language. If that plugin gives no accepted match,
+it retries the <em>same</em> plugin in every other configured language, and only then advances to the
+next plugin. A consequence is that a match of a higher-priority plugin in another language wins
+over a lower-priority plugin that would match in the primary language. The orchestrator never
+tries that lower-priority plugin. When the config is off, every plugin is tried in the primary
+language only.</p>
+<p>This option is off by default. It is an <code>ovos-core</code> extension: OVOS-SESSION-1 §3.2.7 does not
+allow a match in a second language.</p>
 <h2 id="session-management">Session Management<a class="headerlink" href="#session-management" title="Permanent link">&para;</a></h2>
 <p>Each utterance is associated with a <code>Session</code>.</p>
 <ul>
@@ -1920,7 +1978,13 @@ in the primary language only.</p>
   <a href="../session/">Session Aware Skills</a>.</p>
 </li>
 <li>
-<p><strong>Non-default sessions</strong> (e.g., from <a href="../hivemind-agents/">HiveMind</a> clients) are updated but not reset.</p>
+<p><strong>Named sessions</strong> have a <code>session_id</code> other than <code>"default"</code>, for example those from <a href="../hivemind-agents/">HiveMind</a> clients (see the <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a>). The orchestrator reads the session of each utterance from the <code>context.session</code> of its message. The client keeps the returned <code>context.session</code> and sends it with its next utterance.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>ovos-core</code> prereleases keep no copy of a named session after the utterance
+(OVOS-SESSION-2 §2.2). The stable <code>ovos-core</code> 2.1.1 keeps the last copy of each named
+session in <code>SessionManager.sessions</code>.</p>
+</div>
 </li>
 <li>
 <p>Session state (active skills, pipeline, blacklists) is serialized into every reply message under <code>context.session</code>.</p>
@@ -1936,7 +2000,7 @@ in the primary language only.</p>
 <p>Build the dispatch message (<code>message.reply(match.match_type, …)</code>) with <code>match.match_type</code> as the message type.</p>
 </li>
 <li>
-<p>Activate the skill in the session (<code>sess.activate_skill(skill_id)</code>) and emit <code>{skill_id}.activate</code> for the skill's callback.</p>
+<p>Activate the skill in the session (<code>sess.activate_skill(skill_id)</code>) and emit <code>{skill_id}.activate</code> for the skill's callback. The orchestrator skips this step for a match without a <code>skill_id</code>, for a skill that deactivated itself during this utterance, and for the cases in the reserved <code>intent_name</code> note below.</p>
 </li>
 <li>
 <p>Emit <code>ovos.intent.matched</code> (§9.2), a notification that a plugin claimed the utterance.</p>
@@ -1953,11 +2017,23 @@ re-emitted. A handler's own messages (a skill calling <code>self.speak()</code> 
 <code>ovos.utterance.speak</code>) are not part of the trio's bookkeeping.</p>
 <p>What closes the trio, though, is the <strong>framework done-signal</strong>
 <code>mycroft.skill.handler.complete</code> / <code>.error</code>. Dispatch is a bus emit, not a function
-call, so there is no return for the orchestrator to observe. <code>OVOSSkill</code> emits the
+call, so there is no return for the orchestrator to observe. <code>OVOSSkill</code> (from
+<a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a>) emits the
 done-signal for you. A handler that is not an <code>OVOSSkill</code> — a plugin-bundled handler,
 a bridge, a satellite — must emit it itself. If it does not, the dispatch stays
 in-flight until the backstop timer fires (<code>DEFAULT_HANDLER_TIMEOUT</code>, five minutes;
 <code>intents.handler_timeout</code>) and every one of its turns ends as a timeout <code>error</code>.</p>
+<p>Build the done-signal with <code>forward</code> from the dispatch message, so that
+<code>context.session</code>, <code>context.skill_id</code> and <code>context.utterance_id</code> stay. Put
+<code>intent_name</code> in <code>data</code>, and for <code>.error</code> also <code>exception</code>. A signal that carries
+another session does not close the dispatch.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>HandlerLifecycle</code> context manager in <code>ovos_bus_client.handler</code> emits these
+signals. Give it <code>data={"intent_name": ...}</code>. It is in
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a> 2.6.0a1 and
+later. The stable <code>ovos-bus-client</code> 1.5.0 does not have it.</p>
+</div>
 </div>
 </li>
 </ol>
@@ -1967,15 +2043,14 @@ supervises them, not a separate process per skill. Each skill talks to the bus e
 <code>ovos-core</code>'s single shared connection (<code>websocket.shared_connection: true</code>, the default), or,
 if set to <code>false</code>, through its own private connection. See
 <a href="../bus-service/#configuration">messagebus Configuration</a>.</p>
-<p>Each skill's handlers (intents, converse, events) run synchronously inside <code>create_wrapper()</code>,
-on whichever thread delivers the message to that skill's bus subscription. There is no
-per-handler thread pool. This means that when <code>websocket.shared_connection</code> is <code>false</code> and two
-skills each own a private bus connection, they can handle messages concurrently. A single slow
-handler blocks only its own skill's subsequent messages, not other skills'.</p>
-<p>The <strong>default</strong> is
-<code>websocket.shared_connection: true</code>, in which case every skill shares <code>ovos-core</code>'s single bus
-connection, so a slow handler on that connection can delay message delivery to other skills as
-well. See <a href="../bus-service/#configuration">messagebus Configuration</a>.</p>
+<p>Each skill's handlers (intents, converse, events) run inside <code>create_wrapper()</code> (from
+<a href="https://github.com/OpenVoiceOS/ovos-utils"><code>ovos-utils</code></a>). The bus client runs each handler
+call on a thread pool. Handlers therefore run concurrently, and this includes two handlers of
+the same skill. If the handlers of a skill share state, protect that state with a lock.</p>
+<p>With <code>websocket.shared_connection: true</code> (the default), <code>ovos-core</code> and the skills that it
+loads use one bus connection, and thus one pool. The pool has the default size of the Python
+<code>ThreadPoolExecutor</code>. A slow handler holds one worker. Other handlers wait only when all
+workers are busy. With <code>false</code>, each skill has its own connection and its own pool.</p>
 <p><code>create_wrapper()</code> runs the
 handler inside a <code>try</code>/<code>except</code>/<code>finally</code>. An uncaught exception is caught, logged, and
 reported via the handler's <code>.error</code> message, and unless <code>speak_errors=False</code>, spoken back to
@@ -1988,6 +2063,41 @@ failure.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>intent.service.intent.get  {utterance: &quot;...&quot;, lang: &quot;...&quot;}
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  → intent.service.intent.reply  {intent: {...} | null, utterance: &quot;...&quot;}
 </span></code></pre></div>
+<p><code>intent</code> in the reply holds the slots of the match and these fields:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>intent_name</code></td>
+<td>The match type, for example <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code></td>
+</tr>
+<tr>
+<td><code>intent_service</code></td>
+<td>The pipeline entry that matched</td>
+</tr>
+<tr>
+<td><code>skill_id</code></td>
+<td>The skill of the match</td>
+</tr>
+<tr>
+<td><code>handler</code></td>
+<td>The name of the match method</td>
+</tr>
+</tbody>
+</table>
+<p>The query does not run the transformer chains, the multilingual retry, the match time limit,
+or the checks that refuse a match (blacklisted skills and intents, required slots, context
+gates). Its answer can thus be different from the result of a real utterance.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The optional <code>exclude_pipeline</code> key holds a list of substrings. The query skips each
+pipeline entry that contains one of them, for example <code>["converse"]</code>.</p>
+</div>
 <h2 id="bus-events-handled">Bus Events Handled<a class="headerlink" href="#bus-events-handled" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2027,6 +2137,40 @@ failure.</p>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>IntentService</code> also handles these topics, through its dispatcher and its intent manifest:</p>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Handled by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mycroft.skill.handler.complete</code> / <code>.error</code></td>
+<td><code>IntentDispatcher</code></td>
+</tr>
+<tr>
+<td><code>ovos.intent.register.keyword</code> / <code>.template</code>, <code>ovos.intent.deregister</code></td>
+<td><code>IntentManifest</code></td>
+</tr>
+<tr>
+<td><code>ovos.intent.enable</code> / <code>.disable</code></td>
+<td><code>IntentManifest</code></td>
+</tr>
+<tr>
+<td><code>ovos.skill.loaded</code>, <code>ovos.skill.deregister</code></td>
+<td><code>IntentManifest</code></td>
+</tr>
+<tr>
+<td><code>ovos.intent.list</code>, <code>ovos.intent.describe</code>, <code>ovos.skills.list</code></td>
+<td><code>IntentManifest</code></td>
+</tr>
+</tbody>
+</table>
+</div>
 <p>The <code>*_context</code> events (<code>add_context</code> / <code>remove_context</code> / <code>clear_context</code>) are <strong>legacy-compat
 input topics</strong>:
 <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-context.md">OVOS-CONTEXT-1</a> §5.0
@@ -2053,18 +2197,18 @@ keeps a registry of <code>intent_name</code> values leased to a pipeline-plugin 
 a reserved name under INTENT-4. A skill subscribes to the reserved dispatch topic by
 framework convention instead. The spec reserves these names, but <code>ovos-core</code>'s intent
 manifest logs a reserved-name registration at WARN and does not index it.
-A reservation is a namespace lease, not a dispatch change. Reserved-name dispatches fire
-context stamping, routing and the handler trio like any other, except that the
-<code>session.active_handlers</code> push is suppressed, since a reserved name continues or terminates
-an already-active skill's participation rather than starting a fresh one. (<code>ovos-core</code> suppresses the
-push for converse and common-query by pipeline identity, and for stop by the reserved name
-<code>stop</code>. A fallback dispatch pushes an activation. See
-<a href="../life-of-an-utterance/">Life of an Utterance</a>.) See
-<a href="../converse/">Converse</a> for how reserved names interact with converse/context handling.</p>
+A reservation is a namespace lease, not a dispatch change. Reserved-name dispatches get
+context stamping, routing and the handler trio like any other dispatch. The one difference
+is the <code>session.active_handlers</code> push and its <code>{skill_id}.activate</code> message. <code>ovos-core</code>
+suppresses them for the reserved names <code>converse</code>, <code>response</code>, <code>stop</code> and <code>common_query</code>.
+It also suppresses them for every match from the converse and common-query pipeline
+plugins. A <code>fallback</code> dispatch pushes an activation. See
+<a href="../life-of-an-utterance/">Life of an Utterance</a>. See <a href="../converse/">Converse</a> for how
+reserved names interact with converse and context handling.</p>
 </div>
 <hr />
 <p><strong>Read next:</strong> <a href="../skill-installer/">Skill Installer</a> · <a href="../concepts-overview/">Concepts Overview</a>
-<strong>Related:</strong> <a href="../pipelines-overview/">Pipelines Overview</a> · <a href="../intents/">Intent Design</a> · <a href="../architecture-specs/">Formal Specifications</a> · <a href="../speech-service/">Speech Service</a></p>
+<strong>Related:</strong> <a href="../pipelines-overview/">Pipelines Overview</a> · <a href="../life-of-an-utterance/">Life of an Utterance</a> · <a href="../debugging-intent-matching/">Debugging Intent Matching</a> · <a href="../lang-selection/">Language Selection</a> · <a href="../transformer-plugins/">Transformer Plugins</a> · <a href="../intent-transformers/">Intent Transformers</a> · <a href="../bus-events/">Bus Events</a> · <a href="../intents/">Intent Design</a> · <a href="../architecture-specs/">Formal Specifications</a> · <a href="../speech-service/">Speech Service</a></p>
 
 
 

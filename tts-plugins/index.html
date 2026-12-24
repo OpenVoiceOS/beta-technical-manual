@@ -1727,6 +1727,14 @@
 
 
 <h1 id="tts-plugins">TTS Plugins<a class="headerlink" href="#tts-plugins" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the TTS plugin catalog, voice selection, the audio format contract of get_tts, and the TTS engine families
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-config:ovos_config/__main__.py, OpenVoiceOS/ovos-tts-server-plugin:ovos_tts_plugin_server/__init__.py, TigreGotico/phoonnx:phoonnx/opm.py, TigreGotico/phoonnx:pyproject.toml, TigreGotico/phoonnx:docs/choose_voice.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: tts-plugins-reference.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>TTS stands for <em>Text-to-Speech</em>: this is the part that gives your assistant its voice, turning written replies into spoken audio you can hear. It is the opposite of dictation. Instead of listening to you, it talks back. Different TTS plugins offer different voices and qualities, and some run on your own device while others use a cloud service. See the <a href="../glossary/">Glossary</a> for related terms.</p>
@@ -1752,11 +1760,15 @@
 receiving one. <code>get_tts()</code> writes a complete, self-describing audio file to the path it is
 handed and returns that path. The container format must match the plugin's <code>audio_ext</code>
 (default <code>"wav"</code>, set via the <code>TTS.__init__</code> argument), because <code>audio_ext</code> is what names
-the cache file and what playback dispatches on.</p>
+the cache file and what playback dispatches on. The base class is <code>TTS</code> in
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>.</p>
 <p>Sample rate, bit depth and channel count
-are the plugin's own choice and travel inside the file's header. Nothing between
-<code>get_tts()</code> and the speakers resamples, remixes or re-encodes the audio, so whatever the
-engine emits is what is played. The one constraint is that the deployment must have a
+are the plugin's own choice and travel inside the file's header.
+<a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a> (<a href="../audio-service/">Audio Service</a>)
+does not change the audio on its own. A <a href="../tts-transformers/">TTS transformer</a> that you
+configure can change the file after <code>get_tts()</code> and before playback. With no TTS
+transformer, the player gets the file that the engine wrote.</p>
+<p>The one constraint is that the deployment must have a
 player for the extension: playback shells out to the command configured as
 <code>play_wav_cmdline</code>, <code>play_ogg_cmdline</code> or <code>play_mp3_cmdline</code> (falling back to a detected
 system player), so <code>wav</code>, <code>ogg</code> and <code>mp3</code> are the extensions a stock deployment can play.
@@ -1771,24 +1783,43 @@ together, keyed by sentence hash.</p>
 <div class="admonition tip">
 <p class="admonition-title">Recommended: phoonnx</p>
 <p>For fully offline, on-device synthesis, <code>ovos-tts-plugin-phoonnx</code> is the recommended
-starting point: it's OVOS's own ONNX-based multilingual neural TTS engine, installed with
-a single <code>pip install phoonnx</code>, and it fetches its model automatically the first time a
-voice is used. No separate download step. Cloud plugins like <code>ovos-tts-plugin-polly</code>,
+starting point. It is OVOS's own ONNX-based multilingual neural TTS engine. Install it with
+<code>pip install -U --pre "phoonnx[espeak]"</code>. The <code>espeak</code> extra is necessary for eSpeak voices.
+The offline English voices that <code>ovos-config autoconfigure</code> selects are eSpeak voices. The plugin
+downloads a voice model the first time it uses the voice, so there is no separate download
+step. Cloud plugins like <code>ovos-tts-plugin-polly</code>,
 <code>ovos-tts-plugin-azure</code>, <code>ovos-tts-plugin-edge-tts</code> or <code>ovos-tts-plugin-google-tx</code> are a
 fair choice when you need a specific commercial voice or don't want to spend local compute
 on synthesis.</p>
-<p><strong>Footprint:</strong> phoonnx voices are small, single-purpose ONNX models. The class of model
-ONNX Runtime is built to run efficiently on-device, unlike the heavier general-purpose
-engines further down (Coqui, Whisper-class transformers, etc.). Exact size varies
-per voice, since each one is a separate model fetched on first use.</p>
-<p><strong>Licensing:</strong> the phoonnx code is <strong>Apache-2.0</strong>, but individual voices carry their
-own model-card terms — for a commercial or redistributed product, check the model card of
+<p><strong>Footprint:</strong> the download size depends on the voice. In the
+<a href="https://github.com/TigreGotico/phoonnx/blob/dev/docs/choose_voice.md#3-check-the-download-size">phoonnx voice guide</a>,
+the example Piper voice is 64 MB. The OmniVoice example is about 3 GB, and the Orpheus
+example is about 13 GB. On a small device, check the size before you select a voice.</p>
+<p><strong>Licensing:</strong> the phoonnx code is <strong>Apache-2.0</strong>. The <code>espeak</code> extra installs
+<code>scriptconv-copyleft</code> and <code>espyak</code>, which contain GPL-3.0 code. Individual voices carry their
+own model-card terms. For a commercial or redistributed product, check the model card of
 every voice you ship, not just the code license. See <a href="../license/">Licensing</a>.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The phoonnx voice selection that this page describes is in the phoonnx prereleases, not in
+the stable release <code>1.3.3</code>. Keep the <code>--pre</code> flag in the install command. If
+<code>pip show phoonnx</code> reports <code>1.3.3</code>, add <code>-U</code> to the command.</p>
+<p>The <code>ovos-config</code> prereleases select phoonnx voices for offline use in
+<code>ovos-config autoconfigure</code>. The stable releases <code>1.2.2</code> and <code>2.1.1</code> of <code>ovos-config</code> select
+the archived <code>ovos-tts-plugin-piper</code> for offline English.</p>
+</div>
 <h2 id="change-your-voice">Change your voice<a class="headerlink" href="#change-your-voice" title="Permanent link">&para;</a></h2>
+<p>The default configuration sets <code>tts.module</code> to <code>ovos-tts-plugin-server</code>. With no <code>host</code> setting,
+this plugin sends the text to
+<a href="../tts-plugins-reference/#ovos-tts-server-plugin">public community servers</a>. To keep the text on
+your device, select an offline plugin such as <code>ovos-tts-plugin-phoonnx</code>.</p>
 <ol>
-<li>Browse <a href="https://github.com/OpenVoiceOS/voices_demo">voices_demo</a> for audio samples of the
-    available TTS voices, or check a plugin's own catalog entry below for what it offers.</li>
+<li>To list the phoonnx voices for your language, run <code>phoonnx-voices update-cache</code> once. Then run
+    <code>phoonnx-voices list-voices --lang &lt;lang&gt;</code>.
+    <a href="https://github.com/OpenVoiceOS/voices_demo">voices_demo</a> has audio samples of some
+    Portuguese Piper voices. For other plugins, see the plugin's entry in the
+    <a href="../tts-plugins-reference/">TTS Plugins Reference</a>.</li>
 <li>
 <p>Open <code>~/.config/mycroft/mycroft.conf</code> (create it if it doesn't exist) and set the <code>tts</code>
     section's <code>module</code> to the plugin you want, plus any plugin-specific settings (voice name,
@@ -1799,14 +1830,15 @@ every voice you ship, not just the code license. See <a href="../license/">Licen
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w"> </span><span class="p">}</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">}</span>
 </span></code></pre></div>
-    Leaving out a <code>"voice"</code> key like this is a valid, minimal config. The plugin then
-    uses the <code>lang2voice</code> entry for the language, then the <code>PHOONNX_DEFAULT_VOICE_&lt;LANG&gt;</code>
+    Leaving out a <code>"voice"</code> key like this is a valid, minimal config. The stable release of
+    <code>phoonnx</code> then loads the first voice-index entry for the language when the plugin starts.
+    A prerelease (<code>pip install -U --pre phoonnx</code>) uses the <code>lang2voice</code> entry for the language, then the <code>PHOONNX_DEFAULT_VOICE_&lt;LANG&gt;</code>
     environment variable, then the bundled <code>default_voices.json</code> entry for the language, then the first voice-index entry for the language. It downloads
-    that voice on the first synthesis. If no voice matches the language, it raises
+    that voice on the first synthesis. If no voice matches the language, both raise
     <code>ValueError</code>. See the
     <a href="../tts-plugins-reference/#ovos-tts-plugin-phoonnx">ovos-tts-plugin-phoonnx</a> entry for how to pin a
     specific voice.</p>
-<p>Installing a plugin's package (like <code>pip install phoonnx</code>) only makes it available to
+<p>Installing a plugin's package (like <code>pip install -U --pre "phoonnx[espeak]"</code>) only makes it available to
 OVOS if it lands in the same Python environment OVOS itself runs in. Activate that venv
 or container first, the same way <a href="../first-skill/">Your First Skill</a> does before installing
 a skill.</p>
@@ -1818,11 +1850,22 @@ a skill.</p>
     <a href="../personalize/#change-your-voice">Make It Yours</a>.</p>
 </li>
 </ol>
+<p><strong>Fallback voice.</strong> Set <code>tts.fallback_module</code> to a second TTS plugin. If the main plugin raises
+an error during synthesis, <code>ovos-audio</code> speaks the sentence with the fallback plugin. The default
+is empty, which means no fallback. <code>ovos-audio</code> loads the fallback plugin at startup. With
+<code>"preload_fallback": false</code> in the <code>tts</code> section, it loads the fallback at the first failure.
+On the stable and testing channels, <code>ovos-audio</code> does not use a preloaded fallback when neither
+plugin has a settings block. On those channels, give the fallback plugin a settings block, for
+example with a <code>voice</code> value.</p>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
-<p>Don't want to hand-pick a plugin and voice yourself? <code>ovos-config autoconfigure -l &lt;lang&gt; ...</code>
-picks a recommended offline/online voice for your language automatically. See
-<a href="../lang-support/#auto-configuration">Language Support</a>.</p>
+<p>To get a recommended configuration for your language, run
+<code>ovos-config autoconfigure -l &lt;lang&gt; --offline --female</code>. Use <code>--male</code> for a male voice and
+<code>--online</code> for online services. These are public community servers for most languages. For
+some voices, such as the female voices for <code>pt-PT</code> and <code>es-MX</code>, the speech comes from a
+Microsoft or Google service. Without <code>--male</code> or <code>--female</code>, the command does not set a voice. The command also
+sets the speech-to-text plugin. It replaces the <code>tts</code> and <code>stt</code> sections of your user
+configuration. It does not install plugins, so install each plugin that it reports as missing. See <a href="../lang-support/#auto-configuration">Language Support</a>.</p>
 </div>
 <h2 id="train-your-own-voice">Train your own voice<a class="headerlink" href="#train-your-own-voice" title="Permanent link">&para;</a></h2>
 <p>The <a href="https://github.com/OpenVoiceOS/ngi0-notebooks/blob/dev/README.md">ngi0-notebooks</a> repository holds Jupyter notebooks that train a TTS voice for a language, for
@@ -1868,7 +1911,7 @@ separately-licensed model or a paid cloud service, that is called out under "mod
 </tr>
 <tr>
 <td><a href="../tts-plugins-reference/#ovos-tts-plugin-matxa-multispeaker-cat">ovos-tts-plugin-matxa-multispeaker-cat</a></td>
-<td><a href="https://huggingface.co/projecte-aina/matxa-tts-cat-multiaccent">Matxa-TTS</a>, the multispeaker, multidialectal neural TTS model. It works together with the vocoder model <a href="https://huggingface.co/projecte-aina/alvocat-vocos-22khz">alVoCat</a> to generate speech in four Catalan dialects. Warning: archived, deprecated.</td>
+<td><a href="https://huggingface.co/projecte-aina/matxa-tts-cat-multiaccent">Matxa-TTS</a>, the multispeaker, multidialectal neural TTS model. It works together with the vocoder model <a href="https://huggingface.co/projecte-aina/alvocat-vocos-22khz">alVoCat</a> to generate speech in four Catalan dialects. Warning: archived, deprecated. Use the <a href="../tts-plugins-reference/#ovos-tts-plugin-phoonnx">phoonnx</a> voice <code>OpenVoiceOS/matxa-cat-multiaccent-wavenext</code> with <code>speaker_id</code> 0 to 7 (it needs <code>phoonnx[espeak]</code>).</td>
 <td>Apache-2.0 (model: see model card)</td>
 <td>Deprecated</td>
 </tr>
@@ -1880,13 +1923,13 @@ separately-licensed model or a paid cloud service, that is called out under "mod
 </tr>
 <tr>
 <td><a href="../tts-plugins-reference/#ovos-tts-plugin-piper">ovos-tts-plugin-piper</a></td>
-<td>Offline neural TTS with the <a href="https://github.com/rhasspy/piper">Piper</a> engine. Default TTS on the raspOVOS hybrid/offline images. Warning: archived, deprecated — <a href="https://github.com/TigreGotico/phoonnx">phoonnx</a> is the maintained successor.</td>
+<td>Offline neural TTS with the <a href="https://github.com/rhasspy/piper">Piper</a> engine. Warning: archived, deprecated — <a href="https://github.com/TigreGotico/phoonnx">phoonnx</a> is the maintained successor.</td>
 <td>Apache-2.0</td>
 <td>Deprecated</td>
 </tr>
 <tr>
 <td><a href="../tts-plugins-reference/#ovos-tts-plugin-espeakng">ovos-tts-plugin-espeakNG</a></td>
-<td>eSpeak NG offline text-to-speech (robotic, supports many languages). Set <code>module</code> to <code>ovos-tts-plugin-espeakng</code>, in lower case.</td>
+<td>eSpeak NG offline text-to-speech (robotic, supports many languages). Install the prerelease: <code>pip install -U --pre ovos-tts-plugin-espeakng</code>. Then set <code>module</code> to <code>ovos-tts-plugin-espeakng</code>, in lower case. The stable <code>0.0.2</code> has a different plugin id.</td>
 <td>GPL-3.0</td>
 <td>Mature</td>
 </tr>
@@ -1899,7 +1942,7 @@ separately-licensed model or a paid cloud service, that is called out under "mod
 <tr>
 <td><a href="../tts-plugins-reference/#ovos-tts-plugin-cotovia">ovos-tts-plugin-cotovia</a></td>
 <td>OVOS TTS plugin for <a href="https://web.archive.org/web/2023/http://gtm.uvigo.es/cotovia">Cotovia TTS</a></td>
-<td>Apache-2.0</td>
+<td>Apache-2.0 (plugin); GPL-3.0+ (Cotovia program)</td>
 <td>Mature</td>
 </tr>
 <tr>
@@ -1923,7 +1966,7 @@ separately-licensed model or a paid cloud service, that is called out under "mod
 <tr>
 <td><a href="../tts-plugins-reference/#ovos-tts-plugin-ahotts">ovos-tts-plugin-ahotts</a></td>
 <td>OVOS TTS plugin for <a href="https://github.com/aholab/AhoTTS">AhoTTS</a></td>
-<td>Apache-2.0</td>
+<td>Apache-2.0 (plugin); GPL-3.0+ (engine)</td>
 <td>Stable</td>
 </tr>
 <tr>
@@ -1947,7 +1990,7 @@ separately-licensed model or a paid cloud service, that is called out under "mod
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-lux">ovos-tts-plugin-lux</a></td>
 <td>LuxTTS: zipvoice-based voice-cloning TTS (48 kHz, en-US). Warning: archived, deprecated. <em>(not on PyPI, no dedicated section, see repo)</em></td>
-<td>Apache-2.0</td>
+<td>see repo (no license file)</td>
 <td>Deprecated</td>
 </tr>
 <tr>
@@ -2011,10 +2054,10 @@ but speech text leaves the device, an account or API key is usually needed, and
 <a href="https://github.com/rany2/edge-tts">edge-tts</a> ride <em>unofficial</em> endpoints that can break
 without notice.</p>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>
-<p>Full technical detail per plugin (repository link, license notes, default configuration) lives on the <a href="../tts-plugins-reference/">TTS Plugins Reference</a> page linked from the table above. Writing a plugin instead of choosing one? See <a href="../tts-plugin-development/">Writing a TTS Plugin</a>.</p>
+<p>The <a href="../tts-plugins-reference/">TTS Plugins Reference</a> page gives the repository link and a description of each plugin in it. It gives a configuration example for some of them. For license rules and exceptions, see <a href="../license/">Licensing</a>. Writing a plugin instead of choosing one? See <a href="../tts-plugin-development/">Writing a TTS Plugin</a>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../g2p-plugins/">G2P Plugins</a>
-<strong>Related:</strong> <a href="../tts-plugins-reference/">TTS Plugins Reference</a> · <a href="../tts-plugin-development/">Writing a TTS Plugin</a> · <a href="../stt-plugins/">STT Plugins</a> · <a href="../tts-server/">TTS Server</a> · <a href="../tts-transformers/">TTS Transformers</a> · <a href="https://blog.openvoiceos.org/posts/2025-10-06-phoonnx">Introducing phoonnx: OVOS's next-gen TTS engine</a></p>
+<strong>Related:</strong> <a href="../tts-plugins-reference/">TTS Plugins Reference</a> · <a href="../tts-plugin-development/">Writing a TTS Plugin</a> · <a href="../stt-plugins/">STT Plugins</a> · <a href="../tts-server/">TTS Server</a> · <a href="../tts-transformers/">TTS Transformers</a> · <a href="../audio-service/">Audio Service</a> · <a href="../ssml/">SSML</a> · <a href="https://blog.openvoiceos.org/posts/2025-10-06-phoonnx">Introducing phoonnx: OVOS's next-gen TTS engine</a></p>
 
 
 

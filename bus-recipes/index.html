@@ -1685,6 +1685,14 @@ live.</p>
 </div>
 <h2 id="bus-recipes_1">Bus recipes<a class="headerlink" href="#bus-recipes_1" title="Permanent link">&para;</a></h2>
 <p>A few small, runnable patterns for talking to a live bus directly, without going through a skill.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The topics <code>ovos.utterance.handle</code>, <code>ovos.utterance.speak</code>, <code>ovos.utterance.speak.b64</code>,
+<code>ovos.audio.speech</code> and <code>ovos.mic.listen</code> need a prerelease install. A stable
+<code>ovos-core</code> listens for <code>recognizer_loop:utterance</code>, not <code>ovos.utterance.handle</code>. A stable skill
+sends its reply only as <code>speak</code>. A stable <code>ovos-audio</code> takes <code>speak:b64_audio</code> and answers with
+<code>speak:b64_audio.response</code>. It does not emit <code>mycroft.mic.listen</code> afterwards.</p>
+</div>
 <h3 id="connect-emit-and-wait-for-a-response">Connect, emit, and wait for a response<a class="headerlink" href="#connect-emit-and-wait-for-a-response" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client</span> <span class="kn">import</span> <span class="n">MessageBusClient</span><span class="p">,</span> <span class="n">Message</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
@@ -1706,8 +1714,9 @@ live.</p>
 </span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="n">bus</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </span></code></pre></div>
 <div class="admonition warning">
-<p class="admonition-title"><code>ovos.session.sync</code> can't be used this way</p>
-<p>A tempting-looking request/response pair is <code>Message("ovos.session.sync")</code> replying with
+<p class="admonition-title">Alpha channel only</p>
+<p>With a prerelease install, <code>ovos.session.sync</code> can't be used this way. A tempting-looking
+request/response pair is <code>Message("ovos.session.sync")</code> replying with
 <code>ovos.session.update_default</code>. But <code>MessageBusClient.emit()</code> always auto-injects a
 <code>session</code> object into <code>message.context</code> before sending if one isn't already present. That
 turns every <code>ovos.session.sync</code> this client emits into a <em>session sync</em> (carrying context),
@@ -1716,16 +1725,26 @@ reply this way. <code>intent.service.adapt.manifest.get</code> above is a plain 
 with no such caveat.</p>
 </div>
 <p><code>MessageBusClient()</code> with no arguments reads <code>host</code>/<code>port</code>/<code>route</code> from <code>mycroft.conf</code>'s
-<code>websocket</code> section (see <a href="../bus-service/#configuration">messagebus Configuration</a> above).
+<code>websocket</code> section (see <a href="../bus-service/#configuration">messagebus Configuration</a>).
 <code>run_in_thread()</code> starts the WebSocket loop on a daemon thread so the call returns immediately.
 <code>wait_for_response</code> blocks the calling thread until a message of <code>reply_type</code> arrives or the
-timeout elapses, returning <code>None</code> on timeout — but only once the client has connected at least
-once. <code>emit()</code> (which <code>wait_for_response</code> calls internally to send the request) first waits up to
-about 20 seconds for a connection, then drops the message, so the call returns <code>None</code> only after
-that wait plus <code>timeout=3.0</code>. Start the messagebus service before running this
-recipe.</p>
+timeout elapses, and returns <code>None</code> on timeout. Before the client connects for the first time,
+<code>emit()</code> (which <code>wait_for_response</code> calls to send the request) waits for a connection.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>emit()</code> waits up to about 20 seconds for a connection, then drops the message.
+For a topic with a legacy copy, such as <code>ovos.utterance.handle</code>, it sends two frames, so the
+wait can be about 40 seconds. For the manifest request, <code>wait_for_response</code> returns <code>None</code>
+after about 20 seconds plus <code>timeout=3.0</code>. Before the first connection,
+the <code>emit()</code> of the stable <code>ovos-bus-client</code> 1.5.0 waits without a limit. After a lost
+connection it does not wait: it drops the message and logs the failure.</p>
+</div>
+<p>Before you run this recipe, start the messagebus service and <code>ovos-core</code> with the Adapt pipeline
+plugin installed. With only the messagebus, no component answers the manifest request and
+<code>response</code> is <code>None</code>.</p>
 <h3 id="from-the-command-line">From the command line<a class="headerlink" href="#from-the-command-line" title="Permanent link">&para;</a></h3>
-<p>The <a href="../cli-tools/#talking-to-a-running-ovos-ovos-bus-client"><code>ovos-bus-client</code> CLI tools</a> wrap
+<p>The <a href="../cli-tools/#talking-to-a-running-ovos-ovos-bus-client">CLI tools</a> of
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a> wrap
 the same client for quick, no-code interaction with a running assistant:</p>
 <ul>
 <li><code>ovos-say-to "what time is it"</code>: inject an utterance as if spoken.</li>
@@ -1734,37 +1753,78 @@ the same client for quick, no-code interaction with a running assistant:</p>
 </ul>
 <h3 id="watching-the-bus-live">Watching the bus live<a class="headerlink" href="#watching-the-bus-live" title="Permanent link">&para;</a></h3>
 <p>For interactively inspecting every message flowing across the bus (useful when a recipe above
-isn't behaving as expected), run <code>ovos-busmon</code>, a browser-based web UI (FastAPI + WebSocket)
-for live bus traffic. It subscribes like any other client and streams each message to the
-browser as it is broadcast. Install it with <code>pip install ovos-busmon</code>.</p>
+isn't behaving as expected), run <a href="https://github.com/OpenVoiceOS/ovos-busmon"><code>ovos-busmon</code></a>, a
+browser-based web UI (FastAPI + Server-Sent Events) for live bus traffic. It subscribes like any
+other client and streams each message to the browser as it is broadcast. It does not show the marked
+legacy copies that <a href="../bus-namespace-migration/">Bus namespace migration</a> describes.</p>
+<p>The PyPI packages of <code>ovos-busmon</code> do not contain the web page, so <code>GET /</code> answers 404 after
+<code>pip install ovos-busmon</code>
+(<a href="https://github.com/OpenVoiceOS/ovos-busmon/issues/65">ovos-busmon#65</a>). Install it from a clone
+in editable mode:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/OpenVoiceOS/ovos-busmon
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">cd</span><span class="w"> </span>ovos-busmon
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>ovos-busmon
+</span></code></pre></div>
+<p>Then open <code>http://127.0.0.1:8005</code>. For configuration and security notes, see
+<a href="../troubleshooting-bus/">Watching the Bus: ovos-busmon</a>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p><code>ovos-bus-client</code> ships an async/await-native <code>AsyncMessageBusClient</code> beside the
 threaded <code>MessageBusClient</code> used in the recipes above. Use it when the caller already runs an
 asyncio event loop (e.g. FastAPI servers) and must avoid a background thread. It needs the
-<code>async</code> extra: <code>pip install --pre "ovos-bus-client[async]"</code>.</p>
+<code>async</code> extra: <code>pip install -U --pre "ovos-bus-client[async]"</code>.</p>
 </div>
 <h2 id="from-a-non-python-client-the-json-round-trip">From a non-Python client: the JSON round trip<a class="headerlink" href="#from-a-non-python-client-the-json-round-trip" title="Permanent link">&para;</a></h2>
 <p>The bus speaks plain JSON frames over a WebSocket, so any language works: Dart, Kotlin,
 JavaScript, anything with a WebSocket client. This is the full loop a companion app needs.
 (Reminder: the raw bus has no auth. On anything beyond localhost, connect through
-<a href="../hivemind-agents/">HiveMind</a> instead. The frames below stay the same, and HiveMind wraps them.)</p>
+<a href="../hivemind-agents/">HiveMind</a> instead. The frames below stay the same, and HiveMind wraps them.)
+The <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind docs</a> describe the protocol
+and the client libraries.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Install <code>hivemind-core</code> with <code>pip install -U --pre hivemind-core</code>. A prerelease <code>hivemind-core</code>
+denies each message type that you did not allow for the client.</p>
+</div>
+<p>Grant each type that the client sends. In this example, <code>CLIENT_ID</code> is the node ID that
+<code>hivemind-core add-client</code> prints:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span>ovos.utterance.handle<span class="w"> </span>CLIENT_ID
+</span></code></pre></div>
 <p>Send an utterance (text in, as if the user had spoken it):</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos.utterance.handle&quot;</span><span class="p">,</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w"> </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;utterances&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;what time is it&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;en-US&quot;</span><span class="p">},</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w"> </span><span class="nt">&quot;context&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;session&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;session_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;my-app&quot;</span><span class="p">}}}</span>
-</span></code></pre></div>
-<p>The reply arrives as a <code>speak</code> frame (spec topic <code>ovos.utterance.speak</code>):</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos.utterance.speak&quot;</span><span class="p">,</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w"> </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;utterance&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;It is quarter past six&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;en-US&quot;</span><span class="p">},</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w"> </span><span class="nt">&quot;context&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;session&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;session_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;my-app&quot;</span><span class="p">}}}</span>
-</span></code></pre></div>
-<p>To receive the synthesized <strong>audio</strong> over the same channel, instead of the server playing
-it on its own speakers, use the remote-rendering request (spec topic
-<code>ovos.utterance.speak.b64</code>, legacy <code>speak:b64_audio</code>):</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos.utterance.speak.b64&quot;</span><span class="p">,</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w"> </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;utterance&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;It is quarter past six&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;listen&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">},</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos.utterance.handle&quot;</span><span class="p">,</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w"> </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;utterances&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;what time is it&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;en-US&quot;</span><span class="p">},</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w"> </span><span class="nt">&quot;context&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;session&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;session_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;my-app&quot;</span><span class="p">}}}</span>
+</span></code></pre></div>
+<p>The reply arrives on the spec topic <code>ovos.utterance.speak</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos.utterance.speak&quot;</span><span class="p">,</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w"> </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;utterance&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;It is quarter past six&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;expect_response&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;en-US&quot;</span><span class="p">},</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w"> </span><span class="nt">&quot;context&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;session&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;session_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;my-app&quot;</span><span class="p">}}}</span>
+</span></code></pre></div>
+<p>With the default settings, the sender's bus client also puts a copy of the reply on the wire under
+the legacy topic <code>speak</code>. The copy has <code>context._namespace_compat_twin</code> set to <code>true</code>. A component
+that uses the legacy topic sends only <code>speak</code>. Subscribe to both topics. Ignore a frame that has
+that key only when you already received the same message on the <code>ovos.*</code> topic. A legacy component
+can copy the key into its only reply. The same rule applies to <code>ovos.audio.speech</code> (legacy
+<code>speak:b64_audio.response</code>) and <code>ovos.mic.listen</code> (legacy <code>mycroft.mic.listen</code>). See
+<a href="../bus-namespace-migration/">Bus namespace migration</a>.</p>
+<p>When the work for an utterance ends, <code>ovos.utterance.handled</code> arrives with your session in
+<code>context.session</code>. Zero, one or more reply frames can come before it.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-core</code> emits <code>ovos.utterance.handled</code> for each utterance. On a stable install,
+the skill emits it when its intent, converse or fallback handler takes the utterance. A stable
+<code>ovos-core</code> emits it when no intent matches, when the utterance is cancelled, or for a global
+stop. A stable install does not emit it for an utterance that stops one skill.</p>
+</div>
+<p><a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a> plays a reply on its own speakers only
+for the <code>default</code> session. A client with its own <code>session_id</code> gets the text only. To receive the
+synthesized <strong>audio</strong> over the same channel, send the remote-rendering request (spec topic
+<code>ovos.utterance.speak.b64</code>, legacy <code>speak:b64_audio</code>). Set <code>listen</code> to the value of
+<code>data.expect_response</code> from the reply frame:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos.utterance.speak.b64&quot;</span><span class="p">,</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w"> </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;utterance&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;It is quarter past six&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;listen&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">},</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w"> </span><span class="nt">&quot;context&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;session&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;session_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;my-app&quot;</span><span class="p">}}}</span>
 </span></code></pre></div>
 <p><code>ovos-audio</code> answers with <code>ovos.audio.speech</code>: <code>data.audio</code> is the base64-encoded audio
 file, alongside <code>tts_id</code> and the echoed <code>utterance</code>. With <code>"listen": true</code> the service also
@@ -1772,8 +1832,9 @@ emits <code>ovos.mic.listen</code> afterwards, re-opening the client's input cha
 <p>Two things to keep straight for multi-turn state: the session travels <strong>per message</strong>.
 Carry the full serialized session object in <code>context.session</code> on every frame and replay
 what the server sends back, not just the <code>session_id</code> (see
-<a href="../session/">Session Aware Skills</a>). Its exact field list is defined by the OVOS-SESSION-1
-spec rather than this manual. Also filter incoming frames by your own <code>session_id</code>, since
+<a href="../session/">Session Aware Skills</a>). The
+<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/session-1.md">OVOS-SESSION-1 specification</a>
+defines the field list. Also filter incoming frames by your own <code>session_id</code>, since
 the bus broadcasts each valid frame to every client.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../bus-service/">messagebus Service</a>

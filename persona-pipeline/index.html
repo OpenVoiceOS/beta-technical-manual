@@ -1822,6 +1822,14 @@
 
 
 <h1 id="persona-pipeline">Persona Pipeline<a class="headerlink" href="#persona-pipeline" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the persona pipeline stages, their mycroft.conf section, persona JSON handlers, persona voice commands and bus messages
+source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/solvers.py, OpenVoiceOS/ovos-persona:ovos_persona/memory.py, OpenVoiceOS/ovos-persona:ovos_persona/locale/en-US/Release.voc, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/chat.py, OpenVoiceOS/architecture:persona.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: personas.md
+-->
+
 <div class="admonition info">
 <p class="admonition-title">Maturity — Stable ⬤⬤⬤⬤◯</p>
 <p>Established and production-ready, actively maintained. Rated by <a href="../maturity/">repository health</a>, not version.</p>
@@ -1831,6 +1839,12 @@
 <p>A "persona" is a configurable AI character, often powered by a chatbot-style language model, that the assistant can hand your request to. This pipeline decides when to let that persona answer you instead of the usual command-matching skills, which is useful for open-ended chat or questions that no specific skill covers. You can set it to handle everything, or only step in when nothing else fits. See the <a href="../glossary/">Glossary</a> for terms, or <a href="../agent-plugins/">Solver/Agent plugins</a> for the components a persona uses to come up with answers.</p>
 </div>
 <p>Not in the default pipeline. Add its stage IDs to <code>intents.pipeline</code> explicitly to use it.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the prerelease of <code>ovos-persona</code>. The stable release does not have the <code>persona_id</code> session field, the <code>ovos.persona.*</code> bus messages or <code>memory_module</code>. It keeps one active persona for all sessions. It records <code>recognizer_loop:utterance</code> and <code>speak</code> as conversation history. To install the prerelease:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-persona<span class="w"> </span>ovos-openai-plugin
+</span></code></pre></div>
+</div>
 <p>The sections below are for people who deploy or customize OVOS.</p>
 <details class="info">
 <summary>📐 Formal specification</summary>
@@ -1839,8 +1853,9 @@
 <p>The <strong><code>ovos-persona-pipeline-plugin</code></strong> provides a dynamic way to integrate persona-based conversational behavior into the OVOS pipeline system. It allows you to route user utterances to AI personas instead of skill matchers, depending on context and configuration.</p>
 <div class="admonition note">
 <p class="admonition-title">How the spec frames it</p>
-<p>A persona is a <strong>complete conversational agent</strong> that, when active, claims <em>every</em> utterance reaching its pipeline stage (PERSONA-1 §2). The active persona is held in one session field, <strong><code>session.persona_id</code></strong> (PERSONA-1 §3). Absent means no-persona mode (deterministic skills only); set means that persona's plugin catches everything that reaches it. The plugin is a self-matching pipeline plugin (PIPELINE-1 §7.0): its <code>Match.skill_id</code> equals its own <code>pipeline_id</code>.</p>
-<p><strong>Summon</strong> sets <code>persona_id</code> (via <code>Match.updated_session</code>, a client, or a session sync). <strong>Dismiss</strong> clears it, and the stop cascade (OVOS-STOP-1) clears it too, which is how "stop" returns control to the skills. The "full control / hybrid / fallback" strategies below are just different positions for the <code>persona</code> stage (route 2, active-persona catch-all) and an optional <code>persona_fallback</code> stage (route 3) in <code>session.pipeline</code> (PERSONA-1 §10).</p>
+<p>A persona is a <strong>complete conversational agent</strong> that, when active, claims <em>every</em> utterance reaching its pipeline stage (PERSONA-1 §2). The active persona is held in one session field, <strong><code>session.persona_id</code></strong> (PERSONA-1 §3). Absent means no-persona mode (deterministic skills only); set means that persona's plugin catches everything that reaches it. The specification says that a persona plugin is a self-matching pipeline plugin (PIPELINE-1 §7.0): its <code>Match.skill_id</code> equals its own <code>pipeline_id</code>. <code>ovos-persona</code> sets <code>persona.openvoiceos</code> instead (<a href="https://github.com/OpenVoiceOS/ovos-persona/issues/275">ovos-persona#275</a>).</p>
+<p><strong>Summon</strong> sets <code>persona_id</code> (via <code>Match.updated_session</code>, a client, or a session sync). <strong>Dismiss</strong> clears it. To dismiss a persona, say a release phrase, for example "deactivate the chatbot" (see <a href="#stop-conversation">Stop Conversation</a>). A stop from the stop pipeline does not clear <code>persona_id</code>. It only ends an answer that is in progress (<a href="https://github.com/OpenVoiceOS/ovos-persona/issues/286">ovos-persona#286</a>). After a voice summon, a client that removes <code>persona_id</code> does not dismiss the persona (<a href="https://github.com/OpenVoiceOS/ovos-persona/issues/290">ovos-persona#290</a>).</p>
+<p>The "full control / hybrid / fallback" strategies below are different positions for the <code>persona</code> stage (route 2, active-persona catch-all) and an optional <code>persona_fallback</code> stage (route 3) in <code>session.pipeline</code> (PERSONA-1 §10). In <code>mycroft.conf</code>, the <code>persona</code> stage is <code>ovos-persona-pipeline-plugin-high</code>. The <code>persona_fallback</code> stage is <code>ovos-persona-pipeline-plugin-low</code>.</p>
 </div>
 <hr />
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
@@ -1860,8 +1875,8 @@
 <hr />
 <h2 id="plugin-structure">Plugin Structure<a class="headerlink" href="#plugin-structure" title="Permanent link">&para;</a></h2>
 <p>Persona ships as the external <code>ovos-persona</code> package, which registers a single <code>opm.pipeline</code> entry point:</p>
-<div class="language-ini highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[project.entry-points.&quot;opm.pipeline&quot;]</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="na">ovos-persona-pipeline-plugin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;ovos_persona:PersonaService&quot;</span>
+<div class="language-ini highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[project.entry-points.&quot;opm.pipeline&quot;]</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="na">ovos-persona-pipeline-plugin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;ovos_persona:PersonaService&quot;</span>
 </span></code></pre></div>
 <p><code>PersonaService</code> is a <code>ConfidenceMatcherPipeline</code> (and an <code>OVOSAbstractApplication</code>), so the single base ID auto-expands into three confidence-tier matchers you can place in the pipeline:</p>
 <table>
@@ -1893,19 +1908,18 @@
 <p>Insert the tier IDs you need into your <code>mycroft.conf</code> under the <code>intents.pipeline</code> key to activate persona handling at the appropriate stage.</p>
 <hr />
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>{
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  &quot;intents&quot;: {
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    &quot;ovos-persona-pipeline-plugin&quot;: {
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>      &quot;handle_fallback&quot;: true,
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>      &quot;default_persona&quot;: &quot;Remote Llama&quot;,
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>      &quot;min_intent_confidence&quot;: 0.6,
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>      &quot;personas_path&quot;: &quot;~/.config/ovos_persona&quot;
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    },
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    &quot;pipeline&quot;: [
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>      // depending on strategy, insert the persona stage(s) here, see below
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    ]
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>  }
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>{
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  &quot;intents&quot;: {
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    &quot;ovos-persona-pipeline-plugin&quot;: {
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>      &quot;handle_fallback&quot;: true,
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>      &quot;default_persona&quot;: &quot;Remote Llama&quot;,
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>      &quot;min_intent_confidence&quot;: 0.6
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    },
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    &quot;pipeline&quot;: [
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>      // depending on strategy, insert the persona stage(s) here, see below
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    ]
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>  }
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>}
 </span></code></pre></div>
 <h3 id="ovos-persona-pipeline-plugin-section-options"><code>ovos-persona-pipeline-plugin</code> section options:<a class="headerlink" href="#ovos-persona-pipeline-plugin-section-options" title="Permanent link">&para;</a></h3>
 <table>
@@ -1918,11 +1932,11 @@
 <tbody>
 <tr>
 <td><code>handle_fallback</code></td>
-<td>When <code>true</code>, the low tier routes unmatched utterances to the default persona</td>
+<td>When <code>true</code>, the low tier routes utterances to the default persona if no persona is active (default <code>false</code>)</td>
 </tr>
 <tr>
 <td><code>default_persona</code></td>
-<td>Persona used by default (e.g., after boot or reset)</td>
+<td>Persona for the low tier when <code>handle_fallback</code> is <code>true</code>, and for a <code>persona:query</code> with no named or active persona. When unset, the first loaded persona. It does not activate a persona, and the high and medium tiers do not use it</td>
 </tr>
 <tr>
 <td><code>min_intent_confidence</code></td>
@@ -1930,11 +1944,11 @@
 </tr>
 <tr>
 <td><code>personas_path</code></td>
-<td>Directory to load persona JSON files from (defaults to the XDG persona dir)</td>
+<td>Directory to load persona JSON files from (defaults to the XDG persona dir). Write the full path, for example <code>/home/ovos/.config/ovos_persona</code>. The service does not expand <code>~</code> (<a href="https://github.com/OpenVoiceOS/ovos-persona/issues/270">ovos-persona#270</a>)</td>
 </tr>
 <tr>
 <td><code>persona_blacklist</code></td>
-<td>Persona names to exclude</td>
+<td>Personas to exclude. For a JSON file, give the file name without <code>.json</code>, not the <code>name</code> field (<a href="https://github.com/OpenVoiceOS/ovos-persona/issues/271">ovos-persona#271</a>). For a plugin persona, give the entry point name</td>
 </tr>
 <tr>
 <td><code>ignore_plugin_personas</code></td>
@@ -1947,79 +1961,91 @@
 </tbody>
 </table>
 <blockquote>
-<p>Conversation memory is configured <strong>per persona</strong> (the <code>memory_module</code> / <code>max_history</code> keys inside each persona's JSON), not in this pipeline section.</p>
+<p>Conversation memory is configured <strong>per persona</strong>, not in this pipeline section. The <code>memory_module</code> key of the persona JSON names the memory plugin. The options of that plugin go in a block of the persona JSON with the plugin name, for example <code>"ovos-agents-short-term-memory-plugin": {"max_history": 10}</code>. For this default plugin, <code>max_history</code> counts messages, two for each exchange (default <code>5</code>). See <a href="../persona-memory/">Persona Memory</a>.</p>
 </blockquote>
 <hr />
 <h2 id="pipeline-strategies">Pipeline Strategies<a class="headerlink" href="#pipeline-strategies" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart TD
     U[Utterance] --&gt; P1{"Strategy?"}
-    P1 -- "Full Control" --&gt; PA["ovos-persona-pipeline-plugin-high\n(first, before skills)"]
+    P1 -- "Full Control" --&gt; PA["ovos-persona-pipeline-plugin-high\n(after stop, before skills)"]
     P1 -- "Hybrid" --&gt; SK["Padatious/Adapt high\n(skills first)"]
-    SK -- no match --&gt; PB["ovos-persona-pipeline-plugin-high\n(after skills)"]
+    SK -- no match --&gt; PB["ovos-persona-pipeline-plugin-high\n(summoned persona)"]
+    PB -- no active persona --&gt; FB
     P1 -- "Fallback Only" --&gt; FB["ovos-fallback-pipeline-plugin-medium"]
     FB -- no match --&gt; PC["ovos-persona-pipeline-plugin-low\n(default_persona)"]</code></pre>
-<p><em>Diagram: an utterance's route depends on the chosen strategy — Full Control sends it straight to the persona before skills, Hybrid tries skills first and falls back to the persona on no match, and Fallback Only tries the fallback pipeline before falling back to the default persona.</em></p>
+<p><em>Diagram: an utterance's route depends on the chosen strategy. Full Control puts an active persona before the skills. Hybrid tries the skills first, then the persona. Fallback Only tries the fallback pipeline before the default persona.</em></p>
 <h3 id="1-full-control-persona-first">1. <strong>Full Control (Persona-First)</strong><a class="headerlink" href="#1-full-control-persona-first" title="Permanent link">&para;</a></h3>
-<p>In this mode, <strong>personas override</strong> all skills. The persona handles every utterance unless explicitly deactivated.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>{
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  &quot;pipeline&quot;: [
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    &quot;ovos-persona-pipeline-plugin-high&quot;,
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    &quot;ovos-stop-pipeline-plugin-high&quot;,
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    &quot;ovos-converse-pipeline-plugin&quot;,
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    &quot;ovos-padatious-pipeline-plugin-high&quot;,
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    &quot;ovos-adapt-pipeline-plugin-high&quot;
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    // ...remaining stages as needed
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>  ]
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>}
+<p>In this mode, an <strong>active persona overrides</strong> all skills. Before you summon a persona, <code>ovos-persona-pipeline-plugin-high</code> claims only persona commands, so skills work as usual. <code>default_persona</code> has no effect on this tier. After a summon (for example, "connect me to Remote Llama"), the persona handles every utterance that reaches it until you release it.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>{
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  &quot;pipeline&quot;: [
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    &quot;ovos-stop-pipeline-plugin-high&quot;,
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    &quot;ovos-persona-pipeline-plugin-high&quot;,
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    &quot;ovos-converse-pipeline-plugin&quot;,
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    &quot;ovos-padatious-pipeline-plugin-high&quot;,
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    &quot;ovos-adapt-pipeline-plugin-high&quot;
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    // ...remaining stages as needed
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>  ]
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>}
 </span></code></pre></div>
+<p>Keep the stop stage first. Then a bare "stop" still stops what runs while a persona is active. It does not release the persona.</p>
 <ul>
 <li>
 <p>Best for immersive chatbot experiences</p>
 </li>
 <li>
-<p>Skills like music, alarms, and weather will not trigger unless persona is disabled</p>
+<p>While a persona is active, skills like music, alarms, and weather do not trigger</p>
 </li>
 </ul>
 <hr />
 <h3 id="2-hybrid-mode-skills-first">2. <strong>Hybrid Mode (Skills First)</strong><a class="headerlink" href="#2-hybrid-mode-skills-first" title="Permanent link">&para;</a></h3>
-<p>Only unmatched or low-confidence utterances are routed to the persona.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>{
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  &quot;pipeline&quot;: [
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    &quot;ovos-stop-pipeline-plugin-high&quot;,
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    &quot;ovos-converse-pipeline-plugin&quot;,
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    &quot;ovos-padatious-pipeline-plugin-high&quot;,
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    &quot;ovos-adapt-pipeline-plugin-high&quot;,
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    &quot;ovos-persona-pipeline-plugin-high&quot;,
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    &quot;ovos-fallback-pipeline-plugin-medium&quot;
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    // ...remaining stages as needed
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>  ]
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>}
+<p>Only unmatched or low-confidence utterances are routed to the persona. The <code>ovos-persona-pipeline-plugin-high</code> stage serves a persona that is already summoned. The <code>ovos-persona-pipeline-plugin-low</code> stage sends unmatched utterances to the default persona when <code>handle_fallback</code> is <code>true</code>.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>{
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>  &quot;pipeline&quot;: [
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    &quot;ovos-stop-pipeline-plugin-high&quot;,
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    &quot;ovos-converse-pipeline-plugin&quot;,
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    &quot;ovos-padatious-pipeline-plugin-high&quot;,
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    &quot;ovos-adapt-pipeline-plugin-high&quot;,
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    &quot;ovos-persona-pipeline-plugin-high&quot;,
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    &quot;ovos-fallback-pipeline-plugin-medium&quot;,
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    &quot;ovos-persona-pipeline-plugin-low&quot;
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    // ...remaining stages as needed
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>  ]
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>}
 </span></code></pre></div>
 <div class="admonition example">
 <p class="admonition-title">A complete, copy-pasteable <code>mycroft.conf</code> for Hybrid Mode</p>
-<p>This resolves every stage. Nothing is left as "...remaining stages as needed", so you can drop it in as-is and adjust from there.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>{
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>  &quot;intents&quot;: {
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    &quot;ovos-persona-pipeline-plugin&quot;: {
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>      &quot;handle_fallback&quot;: true,
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>      &quot;default_persona&quot;: &quot;Remote Llama&quot;
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    },
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    &quot;pipeline&quot;: [
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>      &quot;ovos-stop-pipeline-plugin-high&quot;,
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>      &quot;ovos-converse-pipeline-plugin&quot;,
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>      &quot;ovos-padatious-pipeline-plugin-high&quot;,
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>      &quot;ovos-adapt-pipeline-plugin-high&quot;,
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>      &quot;ovos-persona-pipeline-plugin-high&quot;,
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>      &quot;ovos-padatious-pipeline-plugin-medium&quot;,
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>      &quot;ovos-adapt-pipeline-plugin-medium&quot;,
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>      &quot;ovos-persona-pipeline-plugin-low&quot;,
-</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>      &quot;ovos-fallback-pipeline-plugin-high&quot;,
-</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>      &quot;ovos-fallback-pipeline-plugin-medium&quot;,
-</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>      &quot;ovos-fallback-pipeline-plugin-low&quot;
-</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>    ]
-</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>  }
-</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>}
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This is the default pipeline of the <code>ovos-config</code> prerelease with two added entries. The default pipeline of the stable <code>ovos-config</code> does not have <code>ovos-padatious-pipeline-plugin-medium</code>.</p>
+</div>
+<p>If you changed your pipeline, add only the two persona entries to it.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>{
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  &quot;intents&quot;: {
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    &quot;ovos-persona-pipeline-plugin&quot;: {
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>      &quot;handle_fallback&quot;: true,
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>      &quot;default_persona&quot;: &quot;Remote Llama&quot;
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    },
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    &quot;pipeline&quot;: [
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>      &quot;ovos-stop-pipeline-plugin-high&quot;,
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>      &quot;ovos-converse-pipeline-plugin&quot;,
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>      &quot;ovos-ocp-pipeline-plugin-high&quot;,
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>      &quot;ovos-padatious-pipeline-plugin-high&quot;,
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>      &quot;ovos-adapt-pipeline-plugin-high&quot;,
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>      &quot;ovos-persona-pipeline-plugin-high&quot;,
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>      &quot;ovos-m2v-pipeline-high&quot;,
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>      &quot;ovos-ocp-pipeline-plugin-medium&quot;,
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>      &quot;ovos-fallback-pipeline-plugin-high&quot;,
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>      &quot;ovos-stop-pipeline-plugin-medium&quot;,
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>      &quot;ovos-padatious-pipeline-plugin-medium&quot;,
+</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>      &quot;ovos-adapt-pipeline-plugin-medium&quot;,
+</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>      &quot;ovos-fallback-pipeline-plugin-medium&quot;,
+</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>      &quot;ovos-persona-pipeline-plugin-low&quot;,
+</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>      &quot;ovos-fallback-pipeline-plugin-low&quot;
+</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a>    ]
+</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>  }
+</span><span id="__span-5-25"><a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a>}
 </span></code></pre></div>
+<p>With <code>handle_fallback: true</code>, the persona low tier claims every utterance that reaches it, if the default persona is loaded. The stages after it then do not run.</p>
 </div>
 <ul>
 <li>
@@ -2031,19 +2057,19 @@
 </ul>
 <hr />
 <h3 id="3-fallback-mode-only">3. <strong>Fallback Mode Only</strong><a class="headerlink" href="#3-fallback-mode-only" title="Permanent link">&para;</a></h3>
-<p>Even when no persona is active, this mode allows the pipeline to fall back to a <strong>default persona</strong> for unmatched utterances.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>{
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  &quot;pipeline&quot;: [
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    // ...earlier stages as needed
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    &quot;ovos-fallback-pipeline-plugin-medium&quot;,
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    &quot;ovos-persona-pipeline-plugin-low&quot;,
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    &quot;ovos-fallback-pipeline-plugin-low&quot;
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>  ]
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>}
+<p>Even when no persona is active, this mode allows the pipeline to fall back to a <strong>default persona</strong> for unmatched utterances. This mode needs <code>"handle_fallback": true</code> in the <code>ovos-persona-pipeline-plugin</code> section.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>{
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>  &quot;pipeline&quot;: [
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    // ...earlier stages as needed
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    &quot;ovos-fallback-pipeline-plugin-medium&quot;,
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    &quot;ovos-persona-pipeline-plugin-low&quot;,
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    &quot;ovos-fallback-pipeline-plugin-low&quot;
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>  ]
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>}
 </span></code></pre></div>
 <ul>
 <li>
-<p>Replaces <code>skill-ovos-fallback-chatgpt</code></p>
+<p>Replaces <a href="https://github.com/OpenVoiceOS/ovos-skill-fallback-chatgpt"><code>skill-ovos-fallback-chatgpt</code></a></p>
 </li>
 <li>
 <p>Fallbacks to a default persona response for a consistent assistant feel</p>
@@ -2065,7 +2091,7 @@
 <p>If a persona is <strong>active</strong>, send utterance to that persona.</p>
 </li>
 <li>
-<p>If no persona is active and <code>handle_fallback</code> is enabled, use the <strong>default_persona</strong>.</p>
+<p>If no persona is active and <code>handle_fallback</code> is enabled, the low tier uses the <strong>default_persona</strong>.</p>
 </li>
 </ul>
 </li>
@@ -2082,23 +2108,24 @@
 <h3 id="example">Example:<a class="headerlink" href="#example" title="Permanent link">&para;</a></h3>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>The <code>handlers</code> key and the <code>ovos-chat-openai-plugin</code> engine need the prerelease:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-persona<span class="w"> </span>ovos-openai-plugin
+<p>The <code>handlers</code> key and the <code>ovos-chat-openai-plugin</code> engine of <a href="https://github.com/OpenVoiceOS/ovos-openai-plugin">ovos-openai-plugin</a> need the prerelease:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-persona<span class="w"> </span>ovos-openai-plugin
 </span></code></pre></div>
 <p>The stable <code>ovos-persona</code> reads only the <code>solvers</code> key.</p>
 </div>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Remote Llama&quot;</span><span class="p">,</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="s2">&quot;ovos-solver-failure-plugin&quot;</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">  </span><span class="p">],</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://llama.smartgic.io/v1&quot;</span><span class="p">,</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">    </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-xxx&quot;</span><span class="p">,</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">    </span><span class="nt">&quot;persona&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;friendly and concise assistant&quot;</span>
-</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Remote Llama&quot;</span><span class="p">,</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">    </span><span class="s2">&quot;ovos-solver-failure-plugin&quot;</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">  </span><span class="p">],</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://llama.smartgic.io/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">    </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-xxx&quot;</span><span class="p">,</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;llama3.1:8b&quot;</span><span class="p">,</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="w">    </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;You are a friendly and concise assistant.&quot;</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>Each persona defines a <code>handlers</code> list (the key <code>solvers</code> is an alias for it).</p>
 <ul>
@@ -2109,7 +2136,10 @@
 <p>The first handler to return a valid result ends the search.</p>
 </li>
 <li>
-<p>Include a <code>"ovos-solver-failure-plugin"</code> as a final fallback for graceful error handling. It always answers with a fixed no-answer line from its <code>no_brain.dialog</code>, so the persona never goes silent.</p>
+<p>Include a <code>"ovos-solver-failure-plugin"</code> (<a href="https://github.com/OpenVoiceOS/ovos-solver-failure-plugin">ovos-solver-failure-plugin</a>) as a final fallback for graceful error handling. It always answers with a fixed no-answer line from its <code>no_brain.dialog</code>, so the persona never goes silent.</p>
+</li>
+<li>
+<p>Install every handler in the list. A persona with a handler that is not installed does not load, and the log shows <code>Failed to load</code>.</p>
 </li>
 </ul>
 <hr />
@@ -2142,6 +2172,7 @@
 </tr>
 </tbody>
 </table>
+<p>In <code>ca-ES</code> and <code>gl-ES</code>, the service does not load <code>summon.intent</code> and <code>ask.intent</code>. In these languages, summon and single-shot questions work only through the keyword match of the medium and low tiers. That match needs the exact persona name in the utterance.</p>
 <p>A spoken persona name is matched against the registered personas by exact case-insensitive name first, then by fuzzy string matching (<code>PARTIAL_TOKEN_SET_RATIO</code>, minimum score <code>0.7</code>), so close matches like "chat gpt" resolve to a persona named "ChatGPT".</p>
 <h3 id="list-personas"><strong>List Personas</strong><a class="headerlink" href="#list-personas" title="Permanent link">&para;</a></h3>
 <p><strong>Example Utterances</strong>:</p>
@@ -2180,6 +2211,7 @@
 <li>"Shut up"</li>
 </ul>
 <p>Releasing a persona (via the <code>Release.voc</code> keyword match) ends the active session. The service clears the session's persona and emits <code>ovos.persona.dismissed</code>, so later utterances flow back through the normal pipeline. To end an in-flight streaming answer, use stop. Persona uses <code>skill_id</code> <code>persona.openvoiceos</code>.</p>
+<p>The release check matches a phrase anywhere in the utterance, before the persona answers. In English, an utterance that contains <code>stop</code>, <code>halt</code>, <code>remove</code>, <code>release</code>, <code>terminate</code>, <code>bye</code>, <code>turn off</code> or <code>switch off</code> releases an active persona. For example, "how do I turn off the water" releases it. A stop stage before the persona stage takes a bare "stop" first. The full list of phrases is in <a href="https://github.com/OpenVoiceOS/ovos-persona/blob/dev/ovos_persona/locale/en-US/Release.voc">Release.voc</a>.</p>
 <hr />
 <h2 id="bus-events">Bus Events<a class="headerlink" href="#bus-events" title="Permanent link">&para;</a></h2>
 <p>The Persona Service listens for these bus events:</p>
@@ -2213,11 +2245,42 @@
 </tr>
 <tr>
 <td><code>ovos.persona.query</code> → <code>ovos.persona.answer</code></td>
-<td>Out-of-band, stateless Q&amp;A to a <strong>named</strong> persona (OVOS-PERSONA-1 §8.5). Bypasses the pipeline and session; never touches <code>session.persona_id</code></td>
+<td>Out-of-band Q&amp;A to a <strong>named</strong> persona (OVOS-PERSONA-1 §8.5). Bypasses the pipeline and never changes <code>session.persona_id</code>. The persona reads the memory of the caller's session and does not record the exchange</td>
 </tr>
 <tr>
 <td><code>ovos.persona.list</code> → <code>ovos.persona.list.response</code></td>
 <td>Out-of-band persona discovery (§8.7)</td>
+</tr>
+</tbody>
+</table>
+<p>The out-of-band messages and the two broadcasts of the service carry these keys:</p>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Payload</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ovos.persona.query</code></td>
+<td><code>persona_id</code>, <code>utterance</code></td>
+</tr>
+<tr>
+<td><code>ovos.persona.answer</code></td>
+<td><code>persona_id</code>, <code>utterance</code>, <code>response</code> (<code>null</code> when the persona is unknown or gives no answer)</td>
+</tr>
+<tr>
+<td><code>ovos.persona.list.response</code></td>
+<td><code>pipeline_id</code> (<code>persona.openvoiceos</code>), <code>personas</code>: a list of <code>{persona_id, name}</code></td>
+</tr>
+<tr>
+<td><code>ovos.persona.activated</code></td>
+<td><code>persona_id</code>, <code>session_id</code>. The service sends it after a summon</td>
+</tr>
+<tr>
+<td><code>ovos.persona.dismissed</code></td>
+<td><code>persona_id</code>, <code>session_id</code>. The service sends it after a release</td>
 </tr>
 </tbody>
 </table>
@@ -2227,7 +2290,7 @@
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-persona">OpenVoiceOS/ovos-persona</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../transformer-plugins/">Transformers Overview</a>
-<strong>Related:</strong> <a href="../personas/">Personas &amp; PersonaService</a> · <a href="../persona-server/">Persona Server</a> · <a href="../agent-plugins/">Agent / Solver Plugins</a> · <a href="../cq-pipeline/">Common Query Pipeline</a></p>
+<strong>Related:</strong> <a href="../personas/">Personas &amp; PersonaService</a> · <a href="../persona-memory/">Persona Memory</a> · <a href="../persona-per-device/">Use a Persona per Device</a> · <a href="../building-your-pipeline/">Building Your Pipeline</a> · <a href="../persona-server/">Persona Server</a> · <a href="../agent-plugins/">Agent / Solver Plugins</a> · <a href="../cq-pipeline/">Common Query Pipeline</a></p>
 
 
 

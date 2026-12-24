@@ -1633,6 +1633,14 @@
 
 
 <h1 id="running-ovos-in-production">Running OVOS in Production<a class="headerlink" href="#running-ovos-in-production" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: systemd units, readiness probe, logs, fleet configuration and metrics for OVOS in production
+source: OpenVoiceOS/raspOVOS:overlays/base_ovos/home/ovos/.config/systemd/user/ovos.service, OpenVoiceOS/ovos-installer:ansible/roles/ovos_services/templates/virtualenv/ovos-core.service.j2, OpenVoiceOS/ovos-skill-boot-finished:__init__.py, OpenVoiceOS/ovos-utils:ovos_utils/process_utils.py, OpenVoiceOS/ovos-utils:ovos_utils/log.py, OpenVoiceOS/ovos-utils:ovos_utils/log_parser.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-config:ovos_config/config.py, OpenVoiceOS/ovos-core:ovos_core/__main__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: observability.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A single OVOS assistant on your desk needs almost no care and feeding. Running many of
@@ -1653,13 +1661,17 @@ an assistant you don't sit next to: keep reading here.</p>
 </div>
 <hr />
 <h2 id="keep-services-running-systemd-units">Keep services running: systemd units<a class="headerlink" href="#keep-services-running-systemd-units" title="Permanent link">&para;</a></h2>
-<p>OVOS itself does not manage process supervision. That is left to the OS. The
-<a href="../ovos-installer/"><code>ovos-installer</code></a> and the <a href="../install-raspovos/">raspOVOS</a> image both use
-<strong>systemd user units</strong> for this. The examples below follow the layout raspOVOS uses
-(<code>overlays/base_ovos/home/ovos/.config/systemd/user/</code> in the
+<p>OVOS itself does not manage process supervision. That is left to the OS. On Linux, the virtualenv
+method of <a href="../ovos-installer/"><code>ovos-installer</code></a>
+(<a href="https://github.com/OpenVoiceOS/ovos-installer">repository</a>) and the
+<a href="../install-raspovos/">raspOVOS</a> image use <strong>systemd user units</strong> for this. On a Raspberry Pi
+with performance tuning, <code>ovos-installer</code> writes system units instead. On macOS, it uses
+<code>launchd</code>. The examples below follow
+the layout raspOVOS uses (<code>overlays/base_ovos/home/ovos/.config/systemd/user/</code> in the
 <a href="https://github.com/OpenVoiceOS/raspOVOS">raspOVOS</a> repository), rewritten for an install
-built from PyPI. Two of raspOVOS's units call binaries that exist only inside its image, so
-they are not copied here verbatim.</p>
+built from PyPI. The core service units of raspOVOS call files that exist only inside its image
+(a Rust messagebus and <code>/usr/libexec</code> wrapper scripts). For this reason, they are not copied here
+verbatim.</p>
 <p>A top-level dummy target groups all the OVOS services so you can start/stop/enable the whole
 stack as one unit:</p>
 <div class="language-ini highlight"><span class="filename">~/.config/systemd/user/ovos.service</span><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[Unit]</span>
@@ -1667,49 +1679,77 @@ stack as one unit:</p>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">[Service]</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="na">Type</span><span class="o">=</span><span class="s">oneshot</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="na">Group</span><span class="o">=</span><span class="s">ovos</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="na">ExecStart</span><span class="o">=</span><span class="s">/bin/true</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="na">RemainAfterExit</span><span class="o">=</span><span class="s">yes</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="k">[Install]</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="na">WantedBy</span><span class="o">=</span><span class="s">default.target</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="na">ExecStart</span><span class="o">=</span><span class="s">/bin/true</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="na">RemainAfterExit</span><span class="o">=</span><span class="s">yes</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="k">[Install]</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="na">WantedBy</span><span class="o">=</span><span class="s">default.target</span>
 </span></code></pre></div>
 <p>Each real service is <code>PartOf=ovos.service</code> and <code>WantedBy=ovos.service</code>, so <code>systemctl --user
-restart ovos.service</code> cascades to all of them, but each can also be restarted individually
-without disturbing its siblings:</p>
+restart ovos.service</code> cascades to all of them, but each can also be restarted individually. One
+restart has a side effect: <code>ovos-core.service</code> below has <code>Requires=ovos-messagebus.service</code>, so a
+restart of the messagebus unit also restarts <code>ovos-core</code>:</p>
 <div class="language-ini highlight"><span class="filename">~/.config/systemd/user/ovos-messagebus.service</span><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[Unit]</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="na">Description</span><span class="o">=</span><span class="s">OVOS Messagebus (Rust)</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="na">Description</span><span class="o">=</span><span class="s">OVOS Messagebus</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="na">PartOf</span><span class="o">=</span><span class="s">ovos.service</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="na">After</span><span class="o">=</span><span class="s">ovos.service</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="k">[Service]</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="na">Group</span><span class="o">=</span><span class="s">ovos</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="na">UMask</span><span class="o">=</span><span class="s">002</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="na">ExecStart</span><span class="o">=</span><span class="s">%h/.venvs/ovos/bin/ovos-messagebus</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="na">Restart</span><span class="o">=</span><span class="s">on-failure</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="k">[Install]</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="na">WantedBy</span><span class="o">=</span><span class="s">ovos.service</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="na">UMask</span><span class="o">=</span><span class="s">002</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="na">ExecStart</span><span class="o">=</span><span class="s">%h/.venvs/ovos/bin/ovos-messagebus</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="na">Restart</span><span class="o">=</span><span class="s">on-failure</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="k">[Install]</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="na">WantedBy</span><span class="o">=</span><span class="s">ovos.service</span>
 </span></code></pre></div>
-<p>The <code>ovos-messagebus</code> package installs that console script. raspOVOS runs a Rust
+<p>The <a href="https://github.com/OpenVoiceOS/ovos-messagebus"><code>ovos-messagebus</code></a> package installs that
+console script. raspOVOS runs a Rust
 reimplementation from <code>/usr/local/bin/ovos_rust_messagebus</code> instead, which is built into the
 image and is not on PyPI, so a from-scratch deployment uses the Python one above.</p>
 <div class="language-ini highlight"><span class="filename">~/.config/systemd/user/ovos-core.service</span><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[Unit]</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="na">Description</span><span class="o">=</span><span class="s">Open Voice OS - Core (skills)</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="na">PartOf</span><span class="o">=</span><span class="s">ovos.service</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="na">Requires</span><span class="o">=</span><span class="s">ovos.service ovos-messagebus.service ovos-phal.service ovos-audio.service</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="k">[Service]</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="na">WorkingDirectory</span><span class="o">=</span><span class="s">%h/.venvs/ovos</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="na">ExecStart</span><span class="o">=</span><span class="s">%h/.venvs/ovos/bin/ovos-core</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="na">ExecReload</span><span class="o">=</span><span class="s">/usr/bin/kill -s HUP $MAINPID</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="na">Requires</span><span class="o">=</span><span class="s">ovos.service ovos-messagebus.service</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="na">After</span><span class="o">=</span><span class="s">ovos.service ovos-messagebus.service</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="k">[Service]</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="na">WorkingDirectory</span><span class="o">=</span><span class="s">%h/.venvs/ovos</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="na">ExecStart</span><span class="o">=</span><span class="s">%h/.venvs/ovos/bin/ovos-core</span>
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="na">Restart</span><span class="o">=</span><span class="s">on-failure</span>
 </span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="na">RestartSec</span><span class="o">=</span><span class="s">5s</span>
 </span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
 </span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="k">[Install]</span>
 </span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="na">WantedBy</span><span class="o">=</span><span class="s">ovos.service</span>
 </span></code></pre></div>
-<p><code>Type=simple</code> means systemd calls this unit active as soon as the process starts, which is
+<p><a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> has no reload signal. To apply a change
+that needs a restart, use <code>systemctl --user restart ovos-core.service</code>.</p>
+<p>For a device with a microphone and a speaker, add three more units. Give each one
+<code>PartOf=ovos.service</code>, <code>After=ovos-messagebus.service</code>, <code>Restart=on-failure</code> and
+<code>WantedBy=ovos.service</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th><code>ExecStart=</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ovos-audio.service</code></td>
+<td><code>%h/.venvs/ovos/bin/ovos-audio</code></td>
+</tr>
+<tr>
+<td><code>ovos-listener.service</code></td>
+<td><code>%h/.venvs/ovos/bin/ovos-dinkum-listener</code></td>
+</tr>
+<tr>
+<td><code>ovos-phal.service</code></td>
+<td><code>%h/.venvs/ovos/bin/ovos_PHAL</code></td>
+</tr>
+</tbody>
+</table>
+<p>Except for <code>ovos.service</code>, the service units above set no <code>Type=</code>, so systemd uses <code>Type=simple</code>. With
+<code>Type=simple</code>, systemd calls a unit active as soon as the process starts, which is
 well before the skills finish loading. raspOVOS avoids that with a <code>Type=notify</code> unit running
 an image-specific wrapper that signals readiness once skills are actually up. Without such a
 wrapper, treat "active" as "the process started" and use a readiness probe for anything that
@@ -1730,37 +1770,48 @@ what a dependent service's existing bus connection does when that happens (short
 reconnects on its own with backoff, so <code>Restart=on-failure</code> on the messagebus unit is enough.
 You do not need to also restart every dependent service).</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>daemon-reload
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>systemctl<span class="w"> </span>--user<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>ovos.service
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>status<span class="w"> </span>ovos-core.service
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>journalctl<span class="w"> </span>--user<span class="w"> </span>-u<span class="w"> </span>ovos-core.service<span class="w"> </span>-f
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>systemctl<span class="w"> </span>--user<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>ovos.service<span class="w"> </span>ovos-messagebus.service<span class="w"> </span>ovos-core.service
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>start<span class="w"> </span>ovos.service
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>status<span class="w"> </span>ovos-core.service
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>journalctl<span class="w"> </span>--user<span class="w"> </span>-u<span class="w"> </span>ovos-core.service<span class="w"> </span>-f
 </span></code></pre></div>
+<p>Enable each service unit by name. <code>WantedBy=ovos.service</code> takes effect only when you enable the
+unit itself. If you add the audio, listener and PHAL units, enable them too.</p>
 <div class="admonition note">
 <p class="admonition-title">System vs user units</p>
-<p>The units above are <strong>user</strong> units (<code>~/.config/systemd/user/</code>), matching how raspOVOS and
-the installer run OVOS as the <code>ovos</code> user. If you need OVOS to start before any user logs
-in (a headless kiosk), install the same unit files under <code>/etc/systemd/system/</code> instead and
-use <code>systemctl enable --now</code> (no <code>--user</code>). You will also need
-<code>loginctl enable-linger ovos</code> if you keep user units but want them running without an
-active login session.</p>
+<p>The units above are <strong>user</strong> units (<code>~/.config/systemd/user/</code>). raspOVOS runs its user units
+as the <code>ovos</code> user. <code>ovos-installer</code> runs its user units as the user who started the
+installer. Both also install the admin PHAL service as a system unit that runs as root.
+<code>ovos-installer</code> does this only for the <code>ovos</code> and <code>listener</code> profiles. To start OVOS before
+any user logs in, keep the user units and run <code>loginctl enable-linger &lt;user&gt;</code>. raspOVOS and
+the user units of <code>ovos-installer</code> use this setting.</p>
+<p>System units in <code>/etc/systemd/system/</code> need changes to the files above. Add <code>User=&lt;user&gt;</code>
+and <code>Environment=HOME=/home/&lt;user&gt;</code> to each service. Replace every <code>%h</code> with <code>/home/&lt;user&gt;</code>.
+For a service that plays or records audio, also set
+<code>Environment=XDG_RUNTIME_DIR=/run/user/&lt;uid&gt;</code>. Then use <code>systemctl enable</code> without <code>--user</code>.</p>
 </div>
 <div class="admonition warning">
-<p class="admonition-title"><code>PIDLock</code> kills the previous process silently</p>
-<p>Most OVOS services use <code>PIDLock</code> (from <code>ovos-utils</code>) to guard against two copies running
-under the same name. On construction, <code>PIDLock</code> kills any existing process holding that
-name's PID file, then writes its own PID. There is no warning or confirmation prompt.</p>
-<p>If you start a service by hand while a systemd-managed copy is already running under the
-same name, <code>PIDLock</code> kills the systemd-managed one. The PID file is deleted on exit via
-<code>SIGINT</code>/<code>SIGTERM</code> handlers, so a process killed harder than that (<code>SIGKILL</code>, power loss)
-can leave a stale PID file behind that the next start-up will happily reuse.</p>
+<p class="admonition-title">Start one copy of each service</p>
+<p>OVOS services have no single-instance guard. A second copy does not stop the first one. A
+second messagebus cannot use the port that the first one holds. A second copy of another
+service connects to the same bus and answers the same messages again. Stop the systemd unit
+before you start that service by hand:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>stop<span class="w"> </span>ovos-core.service
+</span></code></pre></div>
 </div>
 <hr />
 <h2 id="knowing-when-the-assistant-is-actually-ready">Knowing when the assistant is actually ready<a class="headerlink" href="#knowing-when-the-assistant-is-actually-ready" title="Permanent link">&para;</a></h2>
-<p>Services report a rolling status (<code>started</code> → <code>ready</code> → <code>error</code>/<code>stopping</code>) over the bus, and
-the <a href="https://github.com/OpenVoiceOS/ovos-skill-boot-finished"><code>ovos-skill-boot-finished</code></a> skill
-polls each one and emits a single <code>mycroft.ready</code> message once every service it is configured to
-wait on has reported ready. This is the signal to use in health checks, readiness probes, or an
-<code>ExecStartPost</code> step, not "is the process running," which says nothing about whether the
-voice pipeline can actually hear and answer you yet.</p>
+<p>Each service except the messagebus keeps a status (started, alive, ready, error or stopping) and
+answers queries about it. The status does not send a message when it changes. The one exception is
+<code>ovos-core</code>, which sends <code>mycroft.skills.initialized</code> one time, immediately before its <code>skills</code>
+status becomes ready. Send <code>mycroft.&lt;name&gt;.is_alive</code> or <code>mycroft.&lt;name&gt;.is_ready</code>. The reply topic
+adds <code>.response</code>, and its data is <code>{"status": true}</code> or <code>{"status": false}</code>. Names include <code>skills</code>
+(<code>ovos-core</code>), <code>voice</code>, <code>audio</code>, <code>PHAL</code>, <code>gui_service</code> and <code>media</code>.</p>
+<p>The <a href="https://github.com/OpenVoiceOS/ovos-skill-boot-finished"><code>ovos-skill-boot-finished</code></a> skill
+asks each service that it is configured to wait on. It emits <code>mycroft.ready</code> when all of them
+report ready. It emits the message again after each later <code>mycroft.ready.check</code>. This is the
+signal to use in health checks, readiness probes, or an <code>ExecStartPost</code> step. "Is the process
+running" says nothing about whether the voice pipeline can hear and answer you.</p>
 <div class="admonition note">
 <p class="admonition-title">Requires the boot-finished skill to be installed</p>
 <p><code>mycroft.ready</code> is emitted by a skill, not by <code>ovos-core</code> itself. It is pulled in by the
@@ -1769,23 +1820,38 @@ voice pipeline can actually hear and answer you yet.</p>
 headless, or minimal install must include it explicitly for the readiness probe below to
 ever get a response.</p>
 </div>
-<p>A minimal readiness probe using <a href="../bus-service/"><code>ovos-bus-client</code></a>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client</span> <span class="kn">import</span> <span class="n">MessageBusClient</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">MessageBusClient</span><span class="p">()</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">bus</span><span class="o">.</span><span class="n">run_in_thread</span><span class="p">()</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">response</span> <span class="o">=</span> <span class="n">bus</span><span class="o">.</span><span class="n">wait_for_response</span><span class="p">(</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">Message</span><span class="p">(</span><span class="s2">&quot;mycroft.ready.check&quot;</span><span class="p">),</span> <span class="n">reply_type</span><span class="o">=</span><span class="s2">&quot;mycroft.ready&quot;</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">30</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="p">)</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="n">bus</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="k">if</span> <span class="n">response</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">&quot;OVOS did not report ready within 30s&quot;</span><span class="p">)</span>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;OVOS is ready&quot;</span><span class="p">)</span>
+<p>A minimal readiness probe using
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a> (see
+<a href="../bus-service/">Bus Service</a>):</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="ch">#!/home/ovos/.venvs/ovos/bin/python</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client</span> <span class="kn">import</span> <span class="n">MessageBusClient</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">MessageBusClient</span><span class="p">()</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">bus</span><span class="o">.</span><span class="n">run_in_thread</span><span class="p">()</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">response</span> <span class="o">=</span> <span class="n">bus</span><span class="o">.</span><span class="n">wait_for_response</span><span class="p">(</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">Message</span><span class="p">(</span><span class="s2">&quot;mycroft.ready.check&quot;</span><span class="p">),</span> <span class="n">reply_type</span><span class="o">=</span><span class="s2">&quot;mycroft.ready&quot;</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">30</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">)</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">bus</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="k">if</span> <span class="n">response</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">&quot;OVOS did not report ready within 30s&quot;</span><span class="p">)</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;OVOS is ready&quot;</span><span class="p">)</span>
 </span></code></pre></div>
-<p>Save that as <code>/usr/local/bin/ovos-ready-probe</code> and wire it into a unit as a post-start check:</p>
-<div class="language-ini highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="na">ExecStartPost</span><span class="o">=</span><span class="s">/usr/local/bin/ovos-ready-probe</span>
+<p>Save that as <code>/usr/local/bin/ovos-ready-probe</code>. Change the path in the first line to the Python of
+your OVOS venv. Then make the file executable with
+<code>sudo chmod +x /usr/local/bin/ovos-ready-probe</code>.</p>
+<p>Each check that succeeds makes the skill play the ready sound and say that it is ready. Set
+<code>speak_ready</code> and <code>ready_sound</code> to <code>false</code> on a device that you probe. To probe without this side
+effect, ask one service:
+<code>bus.wait_for_response(Message("mycroft.skills.is_ready"), timeout=30)</code>. The reply data is
+<code>{"status": true}</code> when <code>ovos-core</code> is ready.</p>
+<p>To run the probe as a post-start check, add this line to a unit:</p>
+<div class="language-ini highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="na">ExecStartPost</span><span class="o">=</span><span class="s">-/usr/local/bin/ovos-ready-probe</span>
 </span></code></pre></div>
+<p>A failed <code>ExecStartPost=</code> command without the <code>-</code> prefix makes the unit fail, and systemd stops
+the service. The skills can take longer than 30 s to load. With the <code>-</code> prefix, a failed probe
+does not stop the service. You can also run the probe from a timer (see
+<a href="../observability/">Observability</a>).</p>
 <div class="admonition warning">
 <p class="admonition-title">Timeout, not certainty</p>
 <p><code>wait_for_response</code> returns <code>None</code> on timeout. It does not raise. Always check for <code>None</code>.
@@ -1795,32 +1861,55 @@ A bare <code>response.data</code> on a timed-out call raises <code>AttributeErro
 <p class="admonition-title">The 30s timeout only applies once connected</p>
 <p><code>wait_for_response</code> calls <code>emit()</code> internally to send the request. In <code>ovos-bus-client</code>
 releases before 2.11.15a1 (stable 1.5.0 included), <code>emit()</code> waits with <strong>no timeout</strong> when the
-bus was never reachable. Later alphas bound that wait to 10 s and drop the frame. On an
-older client, a probe that runs before the messagebus is up — a real possibility right at
-<code>ExecStartPost</code> — hangs forever instead of failing after 30s, and <code>systemd</code> never
-gets past the post-start check. Give the unit its own <code>TimeoutStartSec</code>, or add a bus-reachability
-check (e.g. a plain socket connect) before calling <code>wait_for_response</code>.</p>
+bus was never reachable. A probe that runs before the messagebus is up then hangs instead of
+failing after 30s. This can happen at <code>ExecStartPost</code>. <code>systemd</code> then waits until
+<code>TimeoutStartSec</code> (90 s by default) and fails the unit, also with the <code>-</code> prefix. Add a
+bus-reachability check (e.g. a plain socket connect) before calling <code>wait_for_response</code>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>From <code>ovos-bus-client</code> 2.11.15a1, <code>emit()</code> waits at most 20 s for the connection and then drops
+the message, so this probe can take about 50 s to fail.</p>
 </div>
 <h3 id="headless-devices-choosing-what-ready-means">Headless devices: choosing what "ready" means<a class="headerlink" href="#headless-devices-choosing-what-ready-means" title="Permanent link">&para;</a></h3>
 <p><a href="https://github.com/OpenVoiceOS/ovos-skill-boot-finished"><code>ovos-skill-boot-finished</code></a> is the
 skill that actually answers <code>mycroft.ready.check</code> and decides what to wait for, via its
 <code>ready_settings</code> setting. By default it waits for <code>skills</code> plus every installed skill to
-register. For a server or a device with no GUI/audio you usually want to name only the
+report ready. For a server or a device with no GUI/audio you usually want to name only the
 services that actually apply:</p>
-<div class="language-yaml highlight"><span class="filename">settings.json for ovos-skill-boot-finished</span><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">ready_settings</span><span class="p">:</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">skills</span><span class="w">     </span><span class="c1"># ovos-core skill loader reported ready</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">voice</span><span class="w">      </span><span class="c1"># ovos-dinkum-listener reported ready (omit on a text-only/server node)</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">audio</span><span class="w">      </span><span class="c1"># ovos-audio reported ready (omit if there is no speaker)</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="nt">speak_ready</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">   </span><span class="c1"># don&#39;t speak a &quot;ready&quot; dialog on a headless box</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nt">ready_sound</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">   </span><span class="c1"># don&#39;t play a ready chime either</span>
+<div class="language-json highlight"><span class="filename">~/.config/mycroft/skills/ovos-skill-boot-finished.openvoiceos/settings.json</span><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;ready_settings&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;skills&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;voice&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;audio&quot;</span><span class="p">],</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">&quot;speak_ready&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="nt">&quot;ready_sound&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="p">}</span>
 </span></code></pre></div>
-<p><code>network</code>/<code>internet</code>/<code>gui_connected</code> are also accepted <code>ready_settings</code> entries, and any
-service exposing an OVOS <code>ProcessStatus</code> (including <code>PHAL</code>) can be named by its status key.</p>
+<ul>
+<li><code>skills</code> is the skill loader of <code>ovos-core</code>.</li>
+<li><code>voice</code> is <code>ovos-dinkum-listener</code>. Leave it out on a text-only or server node.</li>
+<li><code>audio</code> is <code>ovos-audio</code>. Leave it out if there is no speaker.</li>
+<li><code>speak_ready</code> and <code>ready_sound</code> control the spoken "ready" message and the sound. Both default
+  to <code>true</code>.</li>
+</ul>
+<p><code>network</code> and <code>internet</code> are also accepted <code>ready_settings</code> entries. Any service with an OVOS
+<code>ProcessStatus</code> can be named by its status key, for example <code>PHAL</code>, <code>gui_service</code> (ovos-gui) or
+<code>media</code> (ovos-media). <code>gui_connected</code> waits for the <code>mycroft.gui.available</code> message. See
+<a href="../skill-runtime-requirements/">Skill Runtime Requirements</a> for more about readiness.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>From <code>ovos-gui</code> 1.6.0a1, no component sends <code>mycroft.gui.available</code>. With such a release,
+<code>gui_connected</code> needs <code>ovos-skill-boot-finished</code> 0.9.5a1 or later, which also asks <code>ovos-gui</code>
+if a GUI client is connected. With an older skill, the device never reports ready. The entry
+also needs a GUI adapter that reports its clients. The Qt adapter
+<code>ovos-legacy-mycroft-gui-plugin</code> does not report them (see
+<a href="../gui-adapters/#connection-status">Connection status</a>). The stable
+<code>ovos-gui</code> sends the message when a GUI client connects, or at start when its GUI extension
+preloads.</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title"><code>mycroft.ready</code> only covers what you list</p>
 <p><code>mycroft.ready</code> only tracks the components named in <code>ready_settings</code>. By default that is <code>skills</code> and each
-installed skill that is not blacklisted; <code>voice</code> and <code>audio</code> count only when listed. It does <strong>not</strong> track the GUI or the media daemon unless you add
-<code>gui_connected</code> (or a media status key) yourself. That means a fleet can report "ready"
+installed skill; <code>voice</code> and <code>audio</code> count only when listed. It does <strong>not</strong> track the GUI or the media daemon unless you add
+<code>gui_service</code> or <code>media</code> yourself. That means a fleet can report "ready"
 while the screen is stuck (see <a href="../gui-status/">GUI status</a>) or the media daemon
 (see <a href="../ovos-media/">ovos-media</a>) is non-functional. The health check simply never asked
 about them.</p>
@@ -1831,25 +1920,33 @@ about them.</p>
 (typically <code>~/.local/state/mycroft/</code>) by default — even with no <code>logging</code> section in
 <code>mycroft.conf</code>. Check that directory first if you can't find a log file. A <code>logging</code>
 section overrides the location and rotation:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;logging&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">&quot;logs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">      </span><span class="nt">&quot;path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;~/.local/state/mycroft/&quot;</span><span class="p">,</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">      </span><span class="nt">&quot;max_bytes&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">50000000</span><span class="p">,</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">      </span><span class="nt">&quot;backup_count&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;logging&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="nt">&quot;logs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">      </span><span class="nt">&quot;max_bytes&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">50000000</span><span class="p">,</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">      </span><span class="nt">&quot;backup_count&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="p">}</span>
 </span></code></pre></div>
+<p>Leave <code>path</code> out of <code>logs</code> to keep the default directory. If you set <code>path</code>, write an absolute
+path that the service user can write to, for example <code>/var/log/ovos</code>. OVOS does not expand <code>~</code> or
+environment variables in this value.</p>
 <p>Each service gets its own file named after it (<code>skills.log</code>, <code>bus.log</code>, <code>audio.log</code>,
 <code>voice.log</code>, <code>gui.log</code>, ...).</p>
-<p><code>ovos-utils</code> also ships a small CLI, <code>ovos-logs</code>, for navigating those files without hunting
-through each one by hand:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>ovos-logs<span class="w"> </span>show<span class="w"> </span>-l<span class="w"> </span>skills<span class="w">            </span><span class="c1"># page through skills.log (uses $PAGER/less)</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>ovos-logs<span class="w"> </span>slice<span class="w"> </span>-l<span class="w"> </span>bus<span class="w"> </span>-l<span class="w"> </span>skills<span class="w"> </span>-f<span class="w"> </span>~/incident.log<span class="w">   </span><span class="c1"># extract bus+skills since service start</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>ovos-logs<span class="w"> </span>slice<span class="w"> </span>-s<span class="w"> </span><span class="s2">&quot;01-12-2023&quot;</span><span class="w"> </span>-u<span class="w"> </span><span class="s2">&quot;01-12-2023 17:00&quot;</span><span class="w"> </span><span class="c1"># slice a specific window</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>ovos-logs<span class="w"> </span>reduce<span class="w"> </span>-s<span class="w"> </span><span class="m">1000000</span><span class="w">         </span><span class="c1"># trim every log down to ~1MB (keep the tail)</span>
+<p><a href="https://github.com/OpenVoiceOS/ovos-utils"><code>ovos-utils</code></a> also ships a small CLI, <code>ovos-logs</code>,
+for navigating those files without hunting through each one by hand:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>ovos-logs<span class="w"> </span>show<span class="w"> </span>-l<span class="w"> </span>skills<span class="w">            </span><span class="c1"># page through skills.log (uses $PAGER/less)</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>ovos-logs<span class="w"> </span>slice<span class="w"> </span>-l<span class="w"> </span>bus<span class="w"> </span>-l<span class="w"> </span>skills<span class="w"> </span>-f<span class="w"> </span>~/incident.log<span class="w">   </span><span class="c1"># extract bus+skills; add -s &quot;&lt;date time&gt;&quot; to set the start</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>ovos-logs<span class="w"> </span>slice<span class="w"> </span>-s<span class="w"> </span><span class="s2">&quot;01-12-2023&quot;</span><span class="w"> </span>-u<span class="w"> </span><span class="s2">&quot;01-12-2023 17:00&quot;</span><span class="w"> </span><span class="c1"># slice a specific window</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>ovos-logs<span class="w"> </span>list<span class="w"> </span>-e<span class="w"> </span>-x<span class="w"> </span>-l<span class="w"> </span>skills<span class="w">      </span><span class="c1"># show errors and exceptions from skills.log</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>ovos-logs<span class="w"> </span>reduce<span class="w"> </span>-s<span class="w"> </span><span class="m">1000000</span><span class="w">         </span><span class="c1"># trim every log down to ~1MB (keep the tail)</span>
 </span></code></pre></div>
+<p>Without <code>-s</code>, <code>slice</code> starts at the last service start only when <code>skills.log</code> contains DEBUG
+messages. At the default log level, it starts at the first line of <code>skills.log</code>. <code>list</code> does not
+filter by time: it reads each log from its first line. It checks the values of <code>-s</code> and <code>-u</code>, but
+does not use them to select lines. See
+<a href="../cli-tools/#reading-the-logs-ovos-logs">CLI tools</a> for more about these commands.</p>
 <p>For centralized log shipping (many devices to one place), point a standard log-forwarding
 agent (Vector, Fluent Bit, Promtail, <code>rsyslog</code>) at the log directory, or redirect the systemd
 unit's stdout to the journal (the default) and ship <code>journalctl</code> output instead. OVOS itself
@@ -1879,14 +1976,27 @@ your current era. If you maintain custom skills or plugins, see
 <h2 id="one-config-for-many-devices-the-system-config-layer">One config for many devices: the system config layer<a class="headerlink" href="#one-config-for-many-devices-the-system-config-layer" title="Permanent link">&para;</a></h2>
 <p>OVOS reads configuration from several layered files, <a href="../config/">merged in order</a> so that a
 more specific file overrides a more general one. The layer meant for fleet-wide, admin-managed
-settings is the <strong>system config</strong>, at a fixed path:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>/etc/mycroft/mycroft.conf
+settings is the <strong>system config</strong>. Its default path is below. The environment variable
+<code>MYCROFT_SYSTEM_CONFIG</code> changes the path:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>/etc/mycroft/mycroft.conf
 </span></code></pre></div>
 <p>This file sits below each user's own <code>~/.config/mycroft/mycroft.conf</code>, so per-device
 overrides still win, but anything you don't override there comes from the system file. This
 is the layer to drop settings into via configuration management (Ansible, a Debian package
 postinst, a golden image) rather than hand-editing every device's user config. For example,
-pinning the same wake word, STT/TTS servers, or <code>ready_settings</code> across an entire fleet.</p>
+pin the same wake word and STT/TTS servers across an entire fleet.</p>
+<p><code>ready_settings</code> is not a <code>mycroft.conf</code> key. Put it in the <code>settings.json</code> of
+<code>ovos-skill-boot-finished</code> on each device (see <a href="../skill-settings/">Skill Settings</a>).</p>
+<p>To stop a device from overriding a setting, list the key in <code>system.protected_keys.user</code> of the
+system config. Write a nested key with <code>:</code>, for example <code>websocket:host</code>. A <code>system</code> section in the
+distribution config takes priority over the one in the system config. See
+<a href="../config/#protected-keys-and-system-restrictions">Protected Keys and System Restrictions</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-config</code> also reads <code>runtime.conf</code>, the file where OVOS saves its own runtime
+changes. The <code>user</code> list does not apply to that file. To stop it from overriding the setting,
+also list the key in <code>system.protected_keys.assistant</code> of the system config.</p>
+</div>
 <hr />
 <h2 id="thin-clients-a-shared-speech-backend">Thin clients + a shared speech backend<a class="headerlink" href="#thin-clients-a-shared-speech-backend" title="Permanent link">&para;</a></h2>
 <p>Several low-power devices, each running a full <code>ovos-core</code>, all pointed at one shared
@@ -1896,15 +2006,24 @@ for the compose files, the config keys, and the container networking caveats.</p
 <hr />
 <h2 id="security-hardening">Security hardening<a class="headerlink" href="#security-hardening" title="Permanent link">&para;</a></h2>
 <p>Which ports OVOS binds by default, what has auth, what needs a firewall rule before it
-leaves localhost, and the HiveMind alternative to opening the bus directly: see
-<a href="../production-hardening/">Production Hardening</a>.</p>
+leaves localhost, and the <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a>
+(<a href="https://github.com/JarbasHiveMind/hivemind-core">hivemind-core</a>) alternative to opening the bus
+directly: see <a href="../production-hardening/">Production Hardening</a>.</p>
 <hr />
 <h2 id="observability">Observability<a class="headerlink" href="#observability" title="Permanent link">&para;</a></h2>
-<p>OVOS has no built-in metrics endpoint or dashboard. Day-to-day debugging leans on <code>ovos-busmon</code>
-(a live bus monitor) and the logs described above. Fleet-wide alerting is something you build
-yourself on top of the readiness probe. The full picture, including a ready-to-adapt
-<code>systemd</code> timer for polling the readiness probe, is on its own page:
-<strong><a href="../observability/">Observability</a></strong>.</p>
+<p>OVOS has no built-in dashboard. Day-to-day debugging leans on
+<a href="https://github.com/OpenVoiceOS/ovos-busmon"><code>ovos-busmon</code></a> (a live bus monitor) and the logs
+described above. Fleet-wide alerting is something you build yourself on top of the readiness
+probe. The full picture, including a ready-to-adapt <code>systemd</code> timer for polling the readiness
+probe, is on its own page: <strong><a href="../observability/">Observability</a></strong>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-core</code> has a Prometheus metrics endpoint that is off by default. Install the release that
+has it with <code>pip install -U --pre ovos-core</code>. Set <code>OVOS_METRICS_ENABLED=true</code> in the
+environment of the service. Then scrape <code>http://127.0.0.1:9474/metrics</code> for the latency of
+utterance processing and intent matching. <code>OVOS_METRICS_HOST</code> and <code>OVOS_METRICS_PORT</code> change
+the address.</p>
+</div>
 <hr />
 <p><strong>Read next:</strong> <a href="../privacy-security/">Privacy &amp; Security</a>
 <strong>Related:</strong> <a href="../backup-restore/">Backup and Restore</a> · <a href="../staged-upgrades/">Staged Upgrades and Rollback</a> · <a href="../observability/">Observability</a> · <a href="../stt-server/">STT Server</a> · <a href="../updating-from-older-ovos/">Updating from Older OVOS</a> · <a href="../hivemind-agents/">HiveMind</a> · <a href="../release-channels/">Release Channels</a></p>

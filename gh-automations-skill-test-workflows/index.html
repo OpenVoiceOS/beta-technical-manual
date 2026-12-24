@@ -1615,6 +1615,24 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#test-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      Test files
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      Usage
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1634,6 +1652,15 @@
   <a href="#inputs_2" class="md-nav__link">
     <span class="md-ellipsis">
       Inputs
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#test-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      Test file
     </span>
   </a>
   
@@ -1664,9 +1691,18 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#usage" class="md-nav__link">
+  <a href="#usage_1" class="md-nav__link">
     <span class="md-ellipsis">
       Usage
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#row-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      Row format
     </span>
   </a>
   
@@ -1697,7 +1733,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#usage_1" class="md-nav__link">
+  <a href="#usage_2" class="md-nav__link">
     <span class="md-ellipsis">
       Usage
     </span>
@@ -1975,6 +2011,24 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#test-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      Test files
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      Usage
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1994,6 +2048,15 @@
   <a href="#inputs_2" class="md-nav__link">
     <span class="md-ellipsis">
       Inputs
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#test-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      Test file
     </span>
   </a>
   
@@ -2024,9 +2087,18 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#usage" class="md-nav__link">
+  <a href="#usage_1" class="md-nav__link">
     <span class="md-ellipsis">
       Usage
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#row-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      Row format
     </span>
   </a>
   
@@ -2057,7 +2129,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#usage_1" class="md-nav__link">
+  <a href="#usage_2" class="md-nav__link">
     <span class="md-ellipsis">
       Usage
     </span>
@@ -2091,7 +2163,7 @@
 <h1 id="reusable-workflow-reference-skill-test-workflows">Reusable Workflow Reference: Skill Test Workflows<a class="headerlink" href="#reusable-workflow-reference-skill-test-workflows" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: reusable ovoscope, intent, TTS, golden-utterance and locale-lint workflows
-source: OpenVoiceOS/gh-automations:.github/workflows/ovoscope.yml, OpenVoiceOS/gh-automations:.github/workflows/intent-case-tests.yml, OpenVoiceOS/gh-automations:.github/workflows/tts-intelligibility.yml, OpenVoiceOS/gh-automations:.github/workflows/golden-utterances.yml, OpenVoiceOS/gh-automations:.github/workflows/locale-lint.yml
+source: OpenVoiceOS/gh-automations:.github/workflows/ovoscope.yml, OpenVoiceOS/gh-automations:.github/workflows/intent-case-tests.yml, OpenVoiceOS/gh-automations:.github/workflows/tts-intelligibility.yml, OpenVoiceOS/gh-automations:.github/workflows/golden-utterances.yml, OpenVoiceOS/gh-automations:.github/workflows/locale-lint.yml, OpenVoiceOS/gh-automations:scripts/format_ovoscope_results.py, OpenVoiceOS/gh-automations:scripts/locale_gate.py, OpenVoiceOS/ovoscope:ovoscope/golden_minicroft.py, OpenVoiceOS/ovoscope:ovoscope/intent_cases.py
 generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-skill-test-workflows.md
 see: gh-automations-pr-workflows.md
@@ -2101,7 +2173,7 @@ see: gh-automations-pr-workflows.md
 <p class="admonition-title">In a nutshell</p>
 <p>This page documents the shared workflows that execute skill tests: <code>ovoscope.yml</code> for hand-written end-to-end skill tests, <code>intent-case-tests.yml</code> for the bulk generated intent-routing accuracy matrix, <code>tts-intelligibility.yml</code> for synthesize-then-transcribe TTS scoring, <code>golden-utterances.yml</code> for golden-utterance corpora, and <code>locale-lint.yml</code> for locale linting. For build and OVOS-plugin (OPM) checks, see <a href="../gh-automations-build-checks/">Build Checks</a> and <a href="../gh-automations-plugin-repo-checks/">Plugin, License, and Repo Checks</a>. For skill-packaging checks, see <a href="../gh-automations-repo-skill-checks/">Skill and Locale Checks</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
 </div>
-<p>All reusable workflows are in <code>.github/workflows/</code> and are called via:</p>
+<p>All reusable workflows are in <code>.github/workflows/</code> of <a href="https://github.com/OpenVoiceOS/gh-automations">OpenVoiceOS/gh-automations</a>. The workflows on this page run <a href="https://github.com/OpenVoiceOS/ovoscope">ovoscope</a> or, for locale lint, <a href="https://github.com/OpenVoiceOS/ovos-spec-tools">ovos-spec-tools</a>. Call a workflow with:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/&lt;name&gt;.yml@dev</span>
 </span></code></pre></div>
 <blockquote>
@@ -2117,7 +2189,7 @@ see: gh-automations-pr-workflows.md
 </ul>
 <hr />
 <h2 id="ovoscopeyml"><code>ovoscope.yml</code><a class="headerlink" href="#ovoscopeyml" title="Permanent link">&para;</a></h2>
-<p>Runs <a href="../ovoscope-overview/">ovoscope</a> end-to-end skill tests on a <strong>single Python version</strong>. Installs the skill with its test extras (which must include <code>ovoscope</code>), then executes pytest against the end-to-end test directory. Posts a <code>🔌 Skill Tests (ovoscope)</code> section to the OVOS PR Checks comment.</p>
+<p>Runs <a href="../ovoscope-overview/">ovoscope</a> end-to-end skill tests on a <strong>single Python version</strong>. Installs the skill with its test extras (which must include <code>ovoscope</code>), then executes pytest against the end-to-end test directory. Posts a <code>🔌 Skill Tests (ovoscope)</code> section to the OVOS <a href="../gh-automations-pr-comment-scripts/#pr-checks-comment-pattern">PR Checks comment</a>. To write a first skill test, follow <a href="../testing-your-skill/">Test Your Skill</a>.</p>
 <p><strong>Source:</strong> <code>.github/workflows/ovoscope.yml</code></p>
 <!-- BEGIN GENERATED: workflow-io:ovoscope.yml -->
 <!-- This section is auto-generated by tools/gen_reference.py from the upstream source of truth. Do not hand-edit. Re-run the script instead. -->
@@ -2290,6 +2362,10 @@ see: gh-automations-pr-workflows.md
 </thead>
 <tbody>
 <tr>
+<td><code>changed_files</code></td>
+<td>Calls <code>changed-files.yml</code>. A pull request can change only documentation: Markdown, reStructuredText or image files in <code>docs/</code>, a root README, or a root <code>.md</code> file. A changelog or a licence file does not count as documentation. The <code>ovoscope</code> job is skipped on such a pull request.</td>
+</tr>
+<tr>
 <td><code>ovoscope</code></td>
 <td>Installs system deps, then installs the package with test extras plus <code>ovoscope</code> and <code>pytest-json-report</code>. Runs a pipeline availability check (fails fast if <code>require_*</code> inputs are true and the plugin is absent). Executes pytest with <code>--json-report</code>, formats the results, and posts the PR comment section.</td>
 </tr>
@@ -2310,50 +2386,74 @@ see: gh-automations-pr-workflows.md
 </tr>
 <tr>
 <td>Checkout gh-automations scripts</td>
-<td>Checks out <code>OpenVoiceOS/gh-automations@dev</code> into <code>_gh_automations/</code> (PR events only)</td>
+<td>Checks out <code>OpenVoiceOS/gh-automations</code> at <code>gh_automations_ref</code> into <code>_gh_automations/</code> (pull requests with <code>pr_comment: true</code> only)</td>
 </tr>
 <tr>
 <td>Setup Python</td>
-<td><code>actions/setup-python@v6</code></td>
+<td><code>actions/setup-python@v7</code></td>
+</tr>
+<tr>
+<td>Install uv</td>
+<td><code>pip install uv</code></td>
 </tr>
 <tr>
 <td>Install System Dependencies</td>
-<td><code>apt-get install</code> the <code>system_deps</code> list (skipped if empty)</td>
+<td><code>apt-get install</code> of the <code>system_deps</code> list (skipped if empty)</td>
+</tr>
+<tr>
+<td>Install Pipeline Plugin Dependencies</td>
+<td>Installs the package of each <code>require_*</code> input that is <code>true</code>: <code>ovos-adapt-parser</code>, <code>ovos-padatious</code>, <code>ovos-m2v-pipeline</code>, <code>nebulento</code>, <code>palavreado</code></td>
+</tr>
+<tr>
+<td>Pre-install pip requirements</td>
+<td><code>uv pip install</code> of <code>pre_install_pip</code> (skipped if empty)</td>
 </tr>
 <tr>
 <td>Install Package with Test Extras</td>
-<td><code>pip install ".[test]"</code> (or the configured extras) plus <code>pytest pytest-json-report ovoscope</code></td>
+<td><code>uv pip install</code> of <code>pytest</code>, <code>pytest-json-report</code>, <code>pytest-xdist</code>, <code>pytest-timeout</code>, <code>ovos-core</code> (<code>ovos-core[plugins]</code> with <code>require_padatious</code>), <code>ovoscope</code> and the package with <code>install_extras</code>. Then the checkout is installed again with <code>--force-reinstall --no-deps</code></td>
+</tr>
+<tr>
+<td>Post-install pip pins</td>
+<td>Installs <code>post_install_pip</code> with <code>--force-reinstall --no-deps</code> (skipped if empty)</td>
 </tr>
 <tr>
 <td>Check required pipeline availability</td>
 <td>Inline Python reads <code>opm.pipeline</code> entry points and exits 1 if any <code>require_*</code> pipeline is absent</td>
 </tr>
 <tr>
+<td>Resolve the intent cache key and Padatious intent cache</td>
+<td>With <code>intent_cache</code>, computes a key from the intent files, then restores and saves the Padatious intent cache</td>
+</tr>
+<tr>
 <td>Run ovoscope tests</td>
-<td><code>pytest --json-report</code> with <code>continue-on-error: true</code> so the PR comment step always runs</td>
+<td><code>pytest --json-report</code> with <code>pytest_workers</code> and <code>test_timeout</code>, with <code>continue-on-error: true</code> so the PR comment steps always run</td>
 </tr>
 <tr>
 <td>Format ovoscope section for PR comment</td>
-<td>Inline Python reads the JSON report and generates <code>ovoscope-section.md</code> grouped by test class</td>
+<td><code>scripts/format_ovoscope_results.py</code> writes <code>ovoscope-section.md</code>, grouped by test class</td>
 </tr>
 <tr>
-<td>Post ovoscope section to PR comment</td>
-<td>Calls <code>update_pr_comment.py</code> with <code>--section-id ovoscope</code></td>
+<td>Format bus coverage section for PR comment</td>
+<td>Inline Python writes the bus coverage section (<code>bus_coverage</code>)</td>
+</tr>
+<tr>
+<td>Post ovoscope sections to PR comment</td>
+<td>Calls <code>update_pr_comment.py</code> with <code>--section-id ovoscope</code>, and with <code>--section-id bus-coverage</code></td>
 </tr>
 <tr>
 <td>Fail job if tests failed</td>
-<td>Re-raises the pytest failure after the PR comment is posted</td>
+<td>Fails the job after the PR comment is posted</td>
 </tr>
 </tbody>
 </table>
 <h3 id="pr-comment-content">PR comment content<a class="headerlink" href="#pr-comment-content" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>✅ 9/9 passed
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>✅ **9/9** passed
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>✅ **TestConfuciusAdaptEN** — 5/5
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>✅ **TestConfuciusPadaciosaEN** — 2/2
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>✅ **TestConfuciusFixtures** — 2/2
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>✅ **TestConfuciusFixtures** — 2/2
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>✅ **TestConfuciusPadaciosaEN** — 2/2
 </span></code></pre></div>
-<p>On failure, failing classes expand to a per-test table with <code>longrepr</code> for the first 3 failures.</p>
+<p>On failure, each failing class expands to a per-test table. The section shows up to 5 failing subtests for the class. It also shows the last 800 characters of <code>longrepr</code> for its first 3 failing tests. With <code>bus_coverage: true</code>, the workflow also posts a <code>🚌 Bus Coverage</code> section.</p>
 <h3 id="typical-usage">Typical usage<a class="headerlink" href="#typical-usage" title="Permanent link">&para;</a></h3>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ovoscope End-to-End Tests</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">on</span><span class="p">:</span>
@@ -2387,12 +2487,15 @@ see: gh-automations-pr-workflows.md
 <p><code>PADACIOSO_PIPELINE</code> (pure Python padacioso) is always available via <code>ovos-workshop</code>. There is no <code>require_padacioso</code> input.</p>
 </li>
 <li>
-<p>Set <code>require_adapt: true</code> in skill repos that test Adapt intents. This makes CI fail explicitly if the Adapt plugin is missing from <code>[test]</code> deps, rather than silently skipping those tests.</p>
+<p>From <code>1.6.16a1</code>, the <code>ovoscope</code> prereleases depend on <code>ovos-core[plugins]</code>. That extra includes <code>ovos-adapt-parser</code>, <code>ovos-padatious</code> and <code>ovos-m2v-pipeline</code>. A run that installs such a prerelease, which is the default, has these plugins even when the <code>require_*</code> inputs are <code>false</code>.</p>
+</li>
+<li>
+<p>Set <code>require_adapt: true</code> in skill repos that test Adapt intents. The workflow then installs the <code>ovos-adapt-parser</code> package, which provides the <code>ovos-adapt-pipeline-plugin</code> entry point. The job fails if the install fails or if the entry point is absent. This input does not detect a missing dependency in your <code>[test]</code> extra, so declare <code>ovos-adapt-parser</code> there too.</p>
 </li>
 </ul>
 <hr />
 <h2 id="intent-case-testsyml"><code>intent-case-tests.yml</code><a class="headerlink" href="#intent-case-testsyml" title="Permanent link">&para;</a></h2>
-<p>Runs the file-based ovoscope <strong>intent-routing accuracy</strong> matrix. Each <code>&lt;IntentName&gt;.intent.test</code> / <code>no_match.test</code> file under <code>cases/&lt;lang&gt;/</code> is run through every pipeline, producing one test per (pipeline, lang, utterance). Sharded by language (one matrix job per lang) so large suites don't time out. Posts a <code>🎯 Intent-Case Accuracy</code> section.</p>
+<p>Runs the file-based ovoscope <strong>intent-routing accuracy</strong> matrix. Each <code>&lt;IntentName&gt;.intent.test</code> / <code>no_match.test</code> file under <code>cases/&lt;lang&gt;/</code> is run through every pipeline family, producing one test per (family, lang, utterance). Sharded by language (one matrix job per lang) so large suites don't time out. Posts a <code>🎯 Intent-Case Accuracy</code> section.</p>
 <p>Use alongside <a href="#ovoscopeyml"><code>ovoscope.yml</code></a>: <code>ovoscope.yml</code> for hand-written E2E tests and bus coverage, <code>intent-case-tests.yml</code> for the bulk generated intent-routing matrix.</p>
 <p><strong>Source:</strong> <code>.github/workflows/intent-case-tests.yml</code></p>
 <!-- BEGIN GENERATED: workflow-io:intent-case-tests.yml -->
@@ -2520,9 +2623,29 @@ see: gh-automations-pr-workflows.md
 </table>
 <!-- END GENERATED -->
 
+<p>With <code>pre_release: true</code>, each required pipeline plugin comes from the <code>dev</code> branch of its GitHub repository. <code>ovoscope</code> comes from PyPI in both cases.</p>
+<h3 id="test-files">Test files<a class="headerlink" href="#test-files" title="Permanent link">&para;</a></h3>
+<p>Case files alone make no test. Add one test module, for example <code>test/end2end/test_intent_cases.py</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">ovoscope_intent_cases</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="n">skill_id</span><span class="o">=</span><span class="s2">&quot;ovos-skill-personal.openvoiceos&quot;</span><span class="p">,</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="n">handlers</span><span class="o">=</span><span class="p">{</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>        <span class="s2">&quot;who_are_you&quot;</span><span class="p">:</span> <span class="s2">&quot;PersonalSkill.handle_who_are_you_intent&quot;</span><span class="p">,</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="p">},</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="p">)</span>
+</span></code></pre></div>
+<p>Put the case files in a <code>cases/</code> directory next to this module. Each file is <code>cases/&lt;lang&gt;/&lt;IntentName&gt;.intent.test</code>, with one utterance on each line. A <code>no_match.test</code> file lists utterances that must match no intent. Blank lines and <code>#</code> lines are ignored.</p>
+<p><code>handlers</code> needs one entry for each intent that has a case file. If an entry is missing, ovoscope prints <code>ovoscope auto-discovery skipped</code> and generates no test.</p>
+<p>By default each utterance runs on four pipeline families: Padatious, Padacioso, M2V and the default test pipeline. See <a href="https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/intent-cases.md">intent cases</a>.</p>
+<h3 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h3>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">jobs</span><span class="p">:</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">intent-cases</span><span class="p">:</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/intent-case-tests.yml@dev</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">      </span><span class="nt">langs</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;[&quot;en-US&quot;,</span><span class="nv"> </span><span class="s">&quot;de-DE&quot;]&#39;</span>
+</span></code></pre></div>
 <hr />
 <h2 id="tts-intelligibilityyml"><code>tts-intelligibility.yml</code><a class="headerlink" href="#tts-intelligibilityyml" title="Permanent link">&para;</a></h2>
-<p>End-to-end TTS intelligibility scoring. Synthesises speech with the TTS plugin under test, transcribes it back with a reference STT (faster-whisper tiny), and scores the round-trip with WER/CER. Posts a <code>🗣️ TTS Intelligibility</code> section. <strong>Fails by default</strong>: the job fails when mean WER exceeds <code>max_wer</code> or the test errors. Set <code>warn_only: true</code> for engines/langs still being tuned.</p>
+<p>End-to-end TTS intelligibility scoring. Synthesises speech with the TTS plugin under test, transcribes it back with a reference STT (faster-whisper tiny), and scores the round-trip with WER/CER. Posts a <code>🗣️ TTS Intelligibility</code> section. <strong>Gates by default</strong>: the job fails when the test fails or errors. The test itself compares the mean WER with <code>max_wer</code>, as <a href="#test-file">Test file</a> shows. Set <code>warn_only: true</code> for engines or languages that you still tune.</p>
 <p><strong>Source:</strong> <code>.github/workflows/tts-intelligibility.yml</code></p>
 <!-- BEGIN GENERATED: workflow-io:tts-intelligibility.yml -->
 <!-- This section is auto-generated by tools/gen_reference.py from the upstream source of truth. Do not hand-edit. Re-run the script instead. -->
@@ -2619,10 +2742,32 @@ see: gh-automations-pr-workflows.md
 </table>
 <!-- END GENERATED -->
 
+<p>The workflow installs <code>ovoscope[tts]</code> from PyPI. With <code>pre_release: true</code> it reinstalls the latest release, prereleases included, and installs nothing from GitHub.</p>
+<h3 id="test-file">Test file<a class="headerlink" href="#test-file" title="Permanent link">&para;</a></h3>
+<p>The workflow exports <code>max_wer</code> as the environment variable <code>TTS_MAX_WER</code>. ovoscope does not read this variable. The test must compare the mean WER with it, or a bad score does not fail the job. The test must also print one <code>::TTS-INTELLIGIBILITY::</code> line with the report as JSON. The score table in the PR comment comes from these lines.</p>
+<p>This test is for <a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-espeakNG">ovos-tts-plugin-espeakNG</a>, which needs <code>system_deps: 'espeak-ng'</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span> <span class="nn">json</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">import</span> <span class="nn">os</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kn">from</span> <span class="nn">ovoscope.tts_intelligibility</span> <span class="kn">import</span> <span class="n">score_tts_intelligibility</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="kn">from</span> <span class="nn">ovos_tts_plugin_espeakng</span> <span class="kn">import</span> <span class="n">EspeakNGTTS</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="k">def</span> <span class="nf">test_tts_intelligibility</span><span class="p">():</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    <span class="n">tts</span> <span class="o">=</span> <span class="n">EspeakNGTTS</span><span class="p">({</span><span class="s2">&quot;lang&quot;</span><span class="p">:</span> <span class="s2">&quot;en-us&quot;</span><span class="p">})</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    <span class="n">report</span> <span class="o">=</span> <span class="n">score_tts_intelligibility</span><span class="p">(</span><span class="n">tts</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;hello world&quot;</span><span class="p">,</span> <span class="s2">&quot;what time is it&quot;</span><span class="p">],</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>                                       <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en-us&quot;</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;direct&quot;</span><span class="p">)</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;::TTS-INTELLIGIBILITY:: &quot;</span> <span class="o">+</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()))</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>    <span class="k">assert</span> <span class="n">report</span><span class="o">.</span><span class="n">mean_wer</span> <span class="o">&lt;=</span> <span class="nb">float</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;TTS_MAX_WER&quot;</span><span class="p">,</span> <span class="s2">&quot;0.5&quot;</span><span class="p">))</span>
+</span></code></pre></div>
 <hr />
 <h2 id="golden-utterancesyml"><code>golden-utterances.yml</code><a class="headerlink" href="#golden-utterancesyml" title="Permanent link">&para;</a></h2>
-<p>Runs a skill's golden-utterance corpus with <code>ovoscope golden</code>. The workflow installs the skill editable, reads the skill id from the installed entry point, and runs one MiniCroft per locale. Every row fires as an utterance with a Session in the row's language, and the fired intent is read back from the bus. The job uploads <code>scoreboard.json</code> and <code>predictions.jsonl</code> and writes a summary table to the job summary.</p>
+<p>Runs a skill's golden-utterance corpus with <code>ovoscope golden</code>. The workflow installs the skill editable, reads the skill id from the installed entry point, and runs one MiniCroft per locale. Each row fires as an utterance with a Session in the row's language, and the fired intent is read back from the bus. Rows marked <code>needs_manual</code> are skipped. The job uploads <code>scoreboard.json</code> and <code>predictions.jsonl</code> and writes a line with the row counts (matched, failed, skipped) to the job summary.</p>
 <p><strong>Source:</strong> <code>.github/workflows/golden-utterances.yml</code></p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovoscope golden</code> is in the prereleases of <code>ovoscope</code> only, from <code>1.10.0a1</code>. The workflow installs a prerelease itself. To run the command on your machine, install it with <code>pip install -U --pre ovoscope</code>.</p>
+</div>
 <!-- BEGIN GENERATED: workflow-io:golden-utterances.yml -->
 <!-- This section is auto-generated by tools/gen_reference.py from the upstream source of truth. Do not hand-edit. Re-run the script instead. -->
 <h3 id="inputs_3">Inputs<a class="headerlink" href="#inputs_3" title="Permanent link">&para;</a></h3>
@@ -2700,16 +2845,67 @@ see: gh-automations-pr-workflows.md
 </table>
 <!-- END GENERATED -->
 
-<h3 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h3>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">jobs</span><span class="p">:</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">golden-utterances</span><span class="p">:</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/golden-utterances.yml@dev</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="nt">pipeline</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">repo</span>
+<h3 id="usage_1">Usage<a class="headerlink" href="#usage_1" title="Permanent link">&para;</a></h3>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">jobs</span><span class="p">:</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">golden-utterances</span><span class="p">:</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/golden-utterances.yml@dev</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">      </span><span class="nt">pipeline</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">repo</span>
 </span></code></pre></div>
+<p><code>repo</code> is a preset of <code>ovoscope golden</code>. It boots the list in <code>[tool.ovoscope] pipeline</code> of the skill's <code>pyproject.toml</code>. An empty <code>pipeline</code> input does the same. When the skill declares no list, MiniCroft uses its lean default pipeline, which includes the stop pipeline.</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[tool.ovoscope]</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">pipeline</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-padacioso-pipeline-plugin-high&quot;</span><span class="p">]</span>
+</span></code></pre></div>
+<h3 id="row-format">Row format<a class="headerlink" href="#row-format" title="Permanent link">&para;</a></h3>
+<p>Each line of a golden file is one JSON object:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span><span class="nt">&quot;utterance&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;what&#39;s the weather&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;en-US&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;skill_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather.openvoiceos&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;expected_intent&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;weather&quot;</span><span class="p">}</span>
+</span></code></pre></div>
+<p><code>utterance</code>, <code>lang</code> and <code>skill_id</code> are required. <code>"expected_intent": null</code> means that the skill must run no intent. <code>"needs_manual": true</code> skips the row. Blank lines and <code>#</code> lines are ignored.</p>
+<p>A coverage gap is a miss on a machine-drafted row that waits for a native speaker, when the expected name exists. A coverage gap is not scored.</p>
+<p><code>ovoscope golden</code> ends with one of these exit codes:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code></td>
+<td>Every scored row matched</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td>A row missed</td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td>No rows loaded</td>
+</tr>
+<tr>
+<td><code>3</code></td>
+<td>The skill did not load from this checkout</td>
+</tr>
+<tr>
+<td><code>4</code></td>
+<td>Every row is <code>needs_manual</code></td>
+</tr>
+<tr>
+<td><code>5</code></td>
+<td>The run cannot boot</td>
+</tr>
+<tr>
+<td><code>6</code></td>
+<td>No row is scored, because every measured row is a coverage gap</td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/cli.md"><code>ovoscope golden</code></a>.</p>
 <hr />
 <h2 id="locale-lintyml"><code>locale-lint.yml</code><a class="headerlink" href="#locale-lintyml" title="Permanent link">&para;</a></h2>
-<p>Lints a skill's locale folders in two jobs. The <code>spec</code> job runs <code>ovos-spec-lint</code> on every directory named <code>locale</code> or <code>res</code> that holds locale files. With <code>spec_scope: changed</code> it fails only on findings in files the pull request touches. The <code>policy</code> job runs <code>scripts/locale_gate.py</code> on each skill path that holds a <code>locale/</code> directory and compares the findings with the base branch. It runs on <code>pull_request</code> events only; on other events it prints the reason and passes.</p>
+<p>Lints a skill's locale folders in two jobs. The <code>spec</code> job runs <code>ovos-spec-lint</code> on every directory named <code>locale</code> or <code>res</code> that holds locale files. With <code>spec_scope: changed</code> (the default) it fails only on errors and warnings in files that the pull request adds or modifies. In that scope, it skips on an event that has no base branch, such as <code>push</code> or <code>workflow_dispatch</code>. Set <code>spec_scope: all</code> to lint every file on those events.</p>
+<p>The <code>policy</code> job runs <code>scripts/locale_gate.py</code> on each skill path that holds a <code>locale/</code> directory and compares the findings with the base branch. It fails only on findings that the pull request introduces. A file name that the skill must use, for example to mirror an <code>en-US</code> file, does not fail the job. The <code>policy</code> job runs on <code>pull_request</code> events only; on other events it prints the reason and passes.</p>
 <p><strong>Source:</strong> <code>.github/workflows/locale-lint.yml</code></p>
 <!-- BEGIN GENERATED: workflow-io:locale-lint.yml -->
 <!-- This section is auto-generated by tools/gen_reference.py from the upstream source of truth. Do not hand-edit. Re-run the script instead. -->
@@ -2758,10 +2954,10 @@ see: gh-automations-pr-workflows.md
 </table>
 <!-- END GENERATED -->
 
-<h3 id="usage_1">Usage<a class="headerlink" href="#usage_1" title="Permanent link">&para;</a></h3>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">jobs</span><span class="p">:</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">locale-lint</span><span class="p">:</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/locale-lint.yml@dev</span>
+<h3 id="usage_2">Usage<a class="headerlink" href="#usage_2" title="Permanent link">&para;</a></h3>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">jobs</span><span class="p">:</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">locale-lint</span><span class="p">:</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/locale-lint.yml@dev</span>
 </span></code></pre></div>
 <hr />
 <p><strong>Read next:</strong> <a href="../gh-automations-quality-workflows/">Quality Workflows</a>

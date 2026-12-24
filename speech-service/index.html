@@ -1985,6 +1985,14 @@
 
 
 <h1 id="speech-service">Speech Service<a class="headerlink" href="#speech-service" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: listener services, listening modes and states, sleep, listener bus messages, base64 STT, listener configuration, sample upload
+source: OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/hotwords.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/plugins.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/opendata.py, OpenVoiceOS/ovos-simple-listener:ovos_simple_listener/__main__.py, OpenVoiceOS/mycroft-classic-listener:mycroft_classic_listener/service.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/stt.py, OpenVoiceOS/ovos-opendata-server:app/routers/data_intake.py, OpenVoiceOS/architecture:audio-in.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: wake-word-plugins.md
+-->
+
 <div class="admonition info">
 <p class="admonition-title">Maturity: Stable ⬤⬤⬤⬤◯</p>
 <p>Established and production-ready, actively maintained. Rated by <a href="../maturity/">repository health</a>, not version.</p>
@@ -1997,30 +2005,40 @@
 <summary>📐 Formal specification</summary>
 <p>The capture → audio-transformer chain → STT → utterance flow and the listening-lifecycle signals are specified by <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/audio-in.md">OVOS-AUDIO-IN-1: Audio Input Service</a></strong>. The audio-transformer chain that runs on the raw audio before STT is specified by <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1: Transformer Plugins</a></strong> (§3.1). See also the <a href="../architecture-specs/">spec index</a>. <code>ovos-dinkum-listener</code> is the reference implementation. The spec topic names below are canonical, with the legacy name noted once.</p>
 </details>
-<p><code>ovos-dinkum-listener</code> is the service responsible for audio capture, <a href="../wake-word-plugins/">wake word</a> detection, and <a href="../stt-plugins/">Speech-to-Text</a> (<a href="../stt-plugins/">STT</a>). It is the default, full-featured listener. <code>ovos-simple-listener</code> is a lighter alternative that emits the same <code>recognizer_loop:*</code> bus events but without the full state machine.</p>
-<p>A third, even more minimal option is <code>mycroft-classic-listener</code>, the original mycroft-core listener ported to the OVOS plugin ecosystem. It implements the same <code>recognizer_loop:*</code> contract but does <strong>not</strong> support <code>instant_listen</code>, multiple wake words, VAD, listening modes, or fallback STT (fallback wake words via OPM are supported).</p>
+<p><code>ovos-dinkum-listener</code> is the service responsible for audio capture, <a href="../wake-word-plugins/">wake word</a> detection, and <a href="../stt-plugins/">Speech-to-Text</a> (<a href="../stt-plugins/">STT</a>). It is the default, full-featured listener.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-simple-listener"><code>ovos-simple-listener</code></a> is a lighter alternative without the full state machine. It emits <code>recognizer_loop:wakeword</code> (with no payload), the record started and ended events, <code>ovos.utterance.handle</code> and <code>recognizer_loop:speech.recognition.unknown</code>. It does not listen for any bus message, so the commands on this page do not work with it.</p>
+<p>A third option is <a href="https://github.com/OpenVoiceOS/mycroft-classic-listener"><code>mycroft-classic-listener</code></a>, the original mycroft-core listener ported to the OVOS plugin ecosystem. It emits the same wake word, record and utterance events. When STT fails, it emits <code>mycroft.speech.recognition.unknown</code>, not <code>recognizer_loop:speech.recognition.unknown</code>. It does <strong>not</strong> handle <code>recognizer_loop:state.get</code>, <code>recognizer_loop:state.set</code>, <code>recognizer_loop:record_stop</code>, <code>mycroft.mic.mute.toggle</code> or the base64 audio commands. It does <strong>not</strong> support <code>instant_listen</code>, multiple wake words, VAD, listening modes or fallback STT. Fallback wake words through the OVOS Plugin Manager (OPM) are supported.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the prerelease channel of the three listeners. Install a prerelease with <code>pip install -U --pre &lt;name&gt;</code>. The spec <code>ovos.*</code> topics need <code>ovos-dinkum-listener</code> 0.8.0a1 or later. The stable <code>ovos-dinkum-listener</code> 0.5.0, <code>ovos-simple-listener</code> 0.1.0 and <code>mycroft-classic-listener</code> 0.1.0 emit <code>recognizer_loop:utterance</code>, <code>recognizer_loop:record_begin</code> and <code>recognizer_loop:record_end</code>, not the <code>ovos.*</code> names, and the stable <code>ovos-bus-client</code> 1.5.0 has no namespace bridge. <code>ovos-dinkum-listener</code> 0.5.0 listens for <code>mycroft.mic.listen</code> and <code>recognizer_loop:sleep</code>, and it emits <code>mycroft.awoken</code>. In that release, <code>mycroft.stop</code> does not end a recording, <code>bus_event</code> has no effect, a stop hotword emits <code>recognizer_loop:hotword</code>, the wake word context has <code>lang</code> but no <code>stt_lang</code>, the base64 audio commands ignore <code>sample_rate</code> and <code>sample_width</code>, and there is no <code>open_data</code> sample upload.</p>
+</div>
 <hr />
 <details class="abstract">
 <summary>Technical Reference</summary>
 <ul>
 <li>
-<p><code>OVOSDinkumVoiceService</code>: <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener/blob/dev/ovos_dinkum_listener/service.py"><code>ovos_dinkum_listener/service.py</code></a>. This is the service <code>Thread</code>. <code>run()</code> connects to the bus and drives the voice loop.</p>
+<p><code>OVOSDinkumVoiceService</code>: <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener/blob/dev/ovos_dinkum_listener/service.py"><code>ovos_dinkum_listener/service.py</code></a>. This is the service <code>Thread</code>. The constructor connects to the bus and loads the plugins. <code>run()</code> starts the microphone, loads the hotword engines, registers the bus handlers and drives the voice loop.</p>
 </li>
 <li>
 <p><code>DinkumVoiceLoop.run()</code>: <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener/blob/dev/ovos_dinkum_listener/voice_loop/voice_loop.py"><code>ovos_dinkum_listener/voice_loop/voice_loop.py</code></a>. This is the per-chunk state machine that drives <a href="../vad-plugins/">VAD</a>, <a href="../wake-word-plugins/">Wake word</a> and <a href="../stt-plugins/">STT</a> via per-state handlers.</p>
 </li>
 <li>
-<p><code>OVOSDinkumVoiceService._stt_text()</code>: <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener/blob/dev/ovos_dinkum_listener/service.py"><code>ovos_dinkum_listener/service.py</code></a>. It emits the utterance message after <a href="../stt-plugins/">STT</a> returns text. The listener emits the spec topic <code>ovos.utterance.handle</code> (<code>SpecMessage.UTTERANCE</code>) directly, and <code>ovos-bus-client</code>'s <code>NamespaceTranslator</code> (see <a href="../bus-namespace-migration/#namespace-migration">Bus Service</a>) also emits the legacy <code>recognizer_loop:utterance</code> alias for old consumers.</p>
+<p><code>OVOSDinkumVoiceService._stt_text()</code>: <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener/blob/dev/ovos_dinkum_listener/service.py"><code>ovos_dinkum_listener/service.py</code></a>. It emits the utterance message after <a href="../stt-plugins/">STT</a> returns text. The listener emits the spec topic <code>ovos.utterance.handle</code> (<code>SpecMessage.UTTERANCE</code>) directly, and the <code>NamespaceTranslator</code> of <a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a> (see <a href="../bus-namespace-migration/#namespace-migration">Bus namespace migration</a>) also emits the legacy <code>recognizer_loop:utterance</code> alias for old consumers.</p>
 </li>
 </ul>
 <hr />
 </details>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
 <p>The speech service is the "ears" of OpenVoiceOS. It continuously listens to the environment, waiting for a specific <a href="../wake-word-plugins/">Wake word</a>. When the word is detected, it records the user's command and sends it to an <a href="../stt-plugins/">STT</a> engine for transcription.</p>
+<p>Install the listener and run it:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-dinkum-listener[linux,extras]&quot;</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>ovos-dinkum-listener
+</span></code></pre></div>
+<p>The <code>linux</code> extra adds the ALSA microphone plugin. The <code>extras</code> extra adds STT, VAD, wake word and microphone plugins. The service waits for a connection to the <a href="../bus-service/">messagebus</a>.</p>
 <h3 id="key-components">Key Components<a class="headerlink" href="#key-components" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
-<p><strong>Microphone Plugin</strong>: Captures raw audio from the hardware.</p>
+<p><strong><a href="../mic-plugins/">Microphone Plugin</a></strong>: Captures raw audio from the hardware.</p>
 </li>
 <li>
 <p><strong><a href="../vad-plugins/">Voice Activity Detection</a> (<a href="../vad-plugins/">VAD</a>)</strong>: Identifies when a user starts and stops speaking.</p>
@@ -2049,14 +2067,18 @@ over the bus with <code>recognizer_loop:state.set</code> and a <code>mode</code>
 <ul>
 <li>
 <p><strong>Modes</strong> (<code>ListeningMode</code>): <code>wakeword</code> (default, wait for the wake word),
-  <code>continuous</code> (always transcribe), <code>hybrid</code> (continuous but only act after the wake
-  word), <code>sleeping</code>.</p>
+  <code>continuous</code> (always transcribe), <code>hybrid</code> (wake word for the first command, then
+  continuous), <code>sleeping</code>.</p>
 </li>
 <li>
-<p><strong>States</strong> (<code>ListeningState</code>): <code>wakeword</code> → <code>recording</code> → <code>in_cmd</code> → <code>after_cmd</code>,
-  plus <code>sleeping</code> / <code>wake_up</code>, <code>confirmation</code>, <code>before_cmd</code>, <code>pre_wake_vad</code>, and
-  <code>WAITING_CMD = "continuous"</code>, the state used while continuous/hybrid listening waits
-  for an utterance without a wake word.</p>
+<p><strong>States</strong> (<code>ListeningState</code>): a command after a wake word goes <code>wakeword</code> →
+  <code>confirmation</code> (only when the wake word has a listen sound) → <code>before_cmd</code> → <code>in_cmd</code> →
+  <code>after_cmd</code>. In <code>wakeword</code> mode, the loop then waits for the next wake word.
+  When <code>listener.vad_pre_wake_enabled</code> is <code>true</code> (the default of <code>ovos-config</code> 2.1.4a2 and later), it waits in
+  <code>pre_wake_vad</code>, and goes to <code>wakeword</code> when VAD finds speech. <code>recording</code> is the
+  dictation state, not a step of a command. <code>sleeping</code> and <code>wake_up</code> belong to sleep.
+  <code>WAITING_CMD = "continuous"</code> is the state in which continuous or hybrid listening waits
+  for speech without a wake word.</p>
 </li>
 </ul>
 <p>Source: <code>ovos_dinkum_listener/voice_loop/voice_loop.py:36</code> (<code>ListeningState</code>) and <code>:53</code>
@@ -2064,26 +2086,35 @@ over the bus with <code>recognizer_loop:state.set</code> and a <code>mode</code>
 <h3 id="how-usable-is-each-mode">How usable is each mode?<a class="headerlink" href="#how-usable-is-each-mode" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Wake word</strong> is the tested, supported path — everything else in this manual assumes it.</li>
-<li><strong>Sleep</strong> is stable: audio only feeds the wake-word engines checking the stand-up word
-  (<code>listener.stand_up_word</code>, default <code>"wake_up"</code>); nothing reaches STT until the device
-  wakes. Enter it by voice ("go to sleep") or <code>ovos.listener.sleep</code>.</li>
+<li><strong>Sleep</strong> is stable: a wake word does not start a command while the device sleeps. Enter it
+  by voice ("go to sleep", from the
+  <a href="../skill-examples-alerts-time/#naptime-snooze-the-assistant">Naptime skill</a>) or with
+  <code>ovos.listener.sleep</code>. To wake the device by voice, say the wake word (for example "Hey
+  Mycroft"), then say the wake-up word ("wake up") within 10 seconds.</li>
 <li><strong>Continuous</strong> is how you run without a wake word, and it is experimental in practice:
   STT runs on every VAD-segmented stretch of speech, so any conversation, TV, or radio in
   the room becomes an utterance, gated only by your VAD tuning and intent confidence
   thresholds. Expect false activations and a constant CPU cost. Empty transcriptions are
   silently dropped in this mode instead of producing an error sound.</li>
-<li><strong>Hybrid</strong> softens that trade-off: it transcribes continuously but only <em>acts</em> on what
-  follows a wake word. Same CPU cost as continuous, fewer false activations.</li>
+<li><strong>Hybrid</strong> needs the wake word for the first command. After that command, it transcribes
+  every stretch of speech without a wake word. This needs a non-streaming STT plugin. With a
+  streaming STT plugin, the listener stops with an error at the next stretch of speech. The
+  listener does not read <code>listener.listen_timeout</code>, so it does not go back to wake word
+  detection by itself. To go back, send <code>recognizer_loop:state.set</code> with
+  <code>{"state": "wakeword"}</code>. The mode stays <code>hybrid</code>.</li>
 <li><strong>Recording mode</strong> is a niche listening <em>state</em>, not a mode: raw dictation capture to a
-  file under the recordings directory, started over the bus with a <code>recording_name</code>,
-  stopped by the stop hotword (<code>listener.stop_word</code>, default <code>"stop_recording"</code>) or after <code>listener.recording_mode_max_silence_seconds</code> of
-  silence (default <code>30</code>). Alpha quality; used by recording skills rather than end users.</li>
+  file, started over the bus with an optional <code>recording_name</code>. A stop hotword (a hotword with
+  <code>"stopword": true</code>, by default <code>stop_recording</code>) stops it. <code>recognizer_loop:record_stop</code>,
+  <code>mycroft.stop</code> and <code>listener.recording_mode_max_silence_seconds</code> of silence (default <code>30</code>)
+  also stop it. The file is <code>&lt;save_path&gt;/recordings/&lt;recording_name&gt;.wav</code>.
+  <code>listener.save_path</code> defaults to the <code>listener</code> directory in the OVOS data directory. No bus
+  message gives the path. Alpha quality; used by recording skills rather than end users.</li>
 </ul>
 <h2 id="bus-events">Bus Events<a class="headerlink" href="#bus-events" title="Permanent link">&para;</a></h2>
 <p>The listener emits its activity on the OVOS <a href="../bus-service/">messagebus</a>. The most
 useful events for downstream services:</p>
 <p>Canonical (spec) names are shown first, with the legacy name in parentheses. The <code>ovos.listener.*</code> and <code>ovos.utterance.handle</code> names come from <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/audio-in.md">OVOS-AUDIO-IN-1 §5-§6</a>. <code>ovos-dinkum-listener</code> emits the spec <code>ovos.*</code> topics directly for the record/awoken/utterance events (via <code>SpecMessage</code>).</p>
-<p>For those, <code>ovos-bus-client</code>'s <code>NamespaceTranslator</code> runs on every client with both directions on by default (see <a href="../bus-namespace-migration/#namespace-migration">Bus Service</a>). Emitting a spec topic also emits its legacy alias, and vice versa, so subscribers can use either name.</p>
+<p>For those, <code>ovos-bus-client</code>'s <code>NamespaceTranslator</code> runs on every client with both directions on by default (see <a href="../bus-namespace-migration/#namespace-migration">Bus namespace migration</a>). Emitting a spec topic also emits its legacy alias. When a client receives a legacy topic, it also delivers the message to its local handlers of the spec topic, so subscribers that use <code>ovos-bus-client</code> can use either name.</p>
 <p>The wake-word event (<code>recognizer_loop:wakeword</code>) is the exception: it has no spec counterpart in the rename map, so it travels under the legacy name only. See the <a href="../bus-events/#legacy-spec-migration">legacy ↔ spec migration table</a> for the full mapping.</p>
 <table>
 <thead>
@@ -2107,7 +2138,7 @@ useful events for downstream services:</p>
 <tr>
 <td><code>recognizer_loop:wakeword</code></td>
 <td><code>{"utterance": str, "key_phrase": str, …}</code></td>
-<td>Wake word detected. Capture is opening. Legacy-only: the wake-word event is not part of the spec rename (there is no <code>ovos.listener.wakeword</code>). <code>utterance</code> is the spoken key phrase (underscores/hyphens spaced out), <code>key_phrase</code> its raw form. <code>filename</code> is added when <code>listener.record_wake_words</code> is on. A per-wake-word <code>stt_lang</code> override, when configured, rides the message context (surfaced as <code>session.request_lang</code>) rather than the payload</td>
+<td>Wake word detected. Capture is opening. Legacy name only. OVOS-AUDIO-IN-1 §6.5 names this event <code>ovos.listener.wakeword</code>, but the listener does not emit it and <code>ovos-bus-client</code> does not map it. <code>utterance</code> is the spoken key phrase (underscores/hyphens spaced out), <code>key_phrase</code> its raw form. <code>filename</code> is added when <code>listener.record_wake_words</code> is on. <code>stt_lang</code> is the value of the hotword entry (default: the global <code>lang</code>). It is in the payload, and in the message context as <code>lang</code> and <code>stt_lang</code>. It <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener/issues/292">does not change the STT language</a> of the command that follows</td>
 </tr>
 <tr>
 <td><code>ovos.utterance.handle</code> (legacy: <code>recognizer_loop:utterance</code>)</td>
@@ -2124,32 +2155,57 @@ useful events for downstream services:</p>
 <td>none</td>
 <td>Listener woke from sleep (§6.4)</td>
 </tr>
+<tr>
+<td><code>recognizer_loop:hotword</code>, <code>recognizer_loop:stopword</code>, <code>recognizer_loop:wakeupword</code></td>
+<td>hotword data</td>
+<td>A hotword without <code>listen: true</code> fired. A hotword with <code>bus_event</code> emits that topic instead. A hotword with <code>utterance</code> emits <code>ovos.utterance.handle</code> with that text instead</td>
+</tr>
 </tbody>
 </table>
+<p>The listener also does not emit <code>ovos.stt.failed</code> (§5). It emits <code>recognizer_loop:speech.recognition.unknown</code>. It does not listen for <code>ovos.listener.wake</code> (§6.4), so send <code>recognizer_loop:wake_up</code>. See <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener/issues/288">ovos-dinkum-listener#288</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Whisper-style hallucinations are filtered before emission</p>
 <p>Transcripts that exactly match a known hallucination list are dropped before
 <code>ovos.utterance.handle</code> fires, because Whisper-family STT commonly invents phrases like
-<em>"thanks for watching!"</em> on silent audio. Controlled by <code>listener.filter_hallucinations</code>
-(default <code>true</code>) and the overridable <code>listener.hallucination_list</code>; when every transcript
+<em>"thanks for watching!"</em> on silent audio. The top-level <code>mycroft.conf</code> keys
+<code>filter_hallucinations</code> (default <code>true</code>) and <code>hallucination_list</code> control the filter. The
+listener does not read them from the <code>listener</code> section. It removes spaces and quote
+characters from the ends of each transcript and compares it in lower case, so write the list
+entries in lower case. Your list replaces the built-in list. When every transcript
 is filtered out, the listener treats it as an empty transcription: it emits
 <code>recognizer_loop:speech.recognition.unknown</code>, except in continuous listening mode,
-where empty results are silently ignored.</p>
+where empty results are silently ignored. The <code>recognizer_loop:b64_audio</code> command does not
+use this filter.</p>
 </div>
 <p>It also reacts to inbound commands:</p>
 <ul>
+<li><code>ovos.mic.listen</code> (legacy: <code>mycroft.mic.listen</code>) starts a command capture without a wake word. The listener ignores the message when its context has a <code>destination</code> that is not in <code>Audio.native_sources</code> (default <code>["debug_cli", "audio", "mycroft-gui"]</code>).</li>
+<li><code>mycroft.mic.mute</code>, <code>mycroft.mic.unmute</code> and <code>mycroft.mic.mute.toggle</code> mute and unmute the microphone.</li>
+<li><code>mycroft.mic.get_status</code> gets the reply <code>mycroft.mic.get_status.response</code> with <code>{"muted": bool}</code>.</li>
 <li><code>ovos.listener.sleep</code> (legacy: <code>recognizer_loop:sleep</code>) suspends capture.</li>
 <li><code>recognizer_loop:wake_up</code> resumes capture.</li>
-<li><code>recognizer_loop:record_stop</code> stops the current recording.</li>
+<li><code>recognizer_loop:record_stop</code> and <code>mycroft.stop</code> end a recording in recording mode. They do not end a normal command capture.</li>
 <li><code>recognizer_loop:state.get</code> reads the current mode/state.</li>
 <li><code>recognizer_loop:state.set</code> changes the listening mode/state at runtime by sending <code>state</code> and/or <code>mode</code> in <code>message.data</code>. The handler replies with <code>recognizer_loop:state</code>, just like <code>state.get</code>.</li>
 </ul>
-<p>The full table lives in the bus-message spec (<code>message_spec/dinkum.md</code>).</p>
+<p><code>state</code> accepts these values:</p>
+<ul>
+<li><code>wakeword</code> or <code>continuous</code> returns to the idle state of the current mode.</li>
+<li><code>sleeping</code> puts the device to sleep.</li>
+<li><code>recording</code> starts recording mode, with an optional <code>recording_name</code>.</li>
+</ul>
+<p><code>mode</code> accepts <code>wakeword</code>, <code>continuous</code>, <code>hybrid</code> and <code>sleeping</code>. To put the device to sleep, set <code>state</code>, not <code>mode</code>. With <code>mode</code> set to <code>sleeping</code>, no wake word starts a command until another <code>state.set</code> message changes the mode. To leave continuous or hybrid mode, send <code>{"mode": "wakeword"}</code> and then <code>{"state": "wakeword"}</code> as two messages. One message applies <code>state</code> before <code>mode</code>, so in continuous mode the <code>continuous</code> state stays.</p>
+<p>The <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener/blob/dev/docs/service.md#bus-events-handled">handler table of ovos-dinkum-listener</a> lists the messages that the listener handles.</p>
 <h3 id="base64-audio-stt-over-the-bus">Base64 audio STT over the bus<a class="headerlink" href="#base64-audio-stt-over-the-bus" title="Permanent link">&para;</a></h3>
-<p>Remote clients without a local mic (e.g. HiveMind) can push audio to the listener for
-transcription via two inbound commands. Both take <code>{"audio": &lt;base64 str&gt;}</code> in
-<code>message.data</code>, with optional <code>lang</code>, <code>sample_rate</code>, and <code>sample_width</code> (defaulting to the
-STT/loop values):</p>
+<p>Remote clients that have a microphone but no local STT engine (for example
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellites) can push
+audio to the listener for transcription via two inbound commands. Both take
+<code>{"audio": &lt;base64 str&gt;}</code> in <code>message.data</code>, with optional <code>lang</code>, <code>sample_rate</code>, and
+<code>sample_width</code> (defaulting to the STT/loop values). The audio is mono PCM frames with no WAV
+header. Each item of <code>transcriptions</code> is a <code>[text, confidence]</code> pair. The <code>b64_transcribe</code>
+reply has the topic <code>recognizer_loop:b64_transcribe.response</code>.</p>
+<p>These commands need a non-streaming STT plugin. The base class of streaming STT plugins
+ignores the audio in the message.</p>
 <table>
 <thead>
 <tr>
@@ -2173,44 +2229,141 @@ STT/loop values):</p>
 <p><code>ovos.listener.sleep</code> rides a session like every other message, but sleep mode is a
 <strong>physical device state</strong> (AUDIO-IN-1 §6.3). Entering or leaving sleep therefore
 affects the whole device, not only the session that carried the request. Sleep entry
-is unacknowledged by design. The only sleep-related emission is <code>ovos.listener.awoken</code>
-on the sleep→awake transition.</p>
-<p>A sleeping listener still feeds audio to the <a href="../wake-word-plugins/">wake word</a> engines
-flagged <code>wakeup: true</code> (or matching <code>listener.stand_up_word</code>) — that is the only way it
-can hear a spoken "wake up" and leave sleep. No audio reaches STT or the intent
-pipeline while asleep: a wake-up word only exits sleep mode, it is never transcribed or
-matched as an intent.</p>
+is unacknowledged by design. The specification has one sleep-related emission,
+<code>ovos.listener.awoken</code>, on the sleep→awake transition. <code>ovos-dinkum-listener</code> also emits
+<code>recognizer_loop:wakeupword</code> when it hears the wake-up word, and it emits
+<code>ovos.listener.awoken</code> for each <code>recognizer_loop:wake_up</code> message, also when it is awake.</p>
+<p>A sleeping listener feeds audio to the <a href="../wake-word-plugins/">wake word</a> engines that
+open a command (<code>listen: true</code>, or the <code>listener.wake_word</code> entry). After one of them
+fires, the listener feeds audio for 10 seconds to the wake-up words, which are the
+hotwords with <code>"wakeup": true</code>. A wake-up word alone does not wake the device.
+<code>listener.stand_up_word</code> (default <code>"wake_up"</code>) only activates the hotword entry of that
+name when the entry has no <code>active</code> key. The entry also needs <code>"wakeup": true</code>.</p>
+<p>While the device sleeps, a wake word still emits <code>recognizer_loop:wakeword</code> and
+<code>ovos.listener.record.started</code>. <code>ovos.listener.record.ended</code> follows only when the listener
+hears the wake-up word. A wake word or speech sends no audio to STT or the intent
+pipeline while the device sleeps. A wake-up word only exits sleep mode, it is never
+transcribed or matched as an intent. The <code>ovos.mic.listen</code> message and the base64 audio
+commands do not check for sleep. An <code>ovos.mic.listen</code> capture takes the listener out of
+the sleep state, and the listener does not emit <code>ovos.listener.awoken</code>.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Gotcha — utterance namespace</p>
 <p>The listener publishes the transcribed command on the spec topic
 <code>ovos.utterance.handle</code>. <code>ovos-bus-client</code>'s namespace translator (on by default)
 also emits the legacy <code>recognizer_loop:utterance</code> alias, so subscribers can use
-either topic name. See <a href="../bus-namespace-migration/#namespace-migration">Bus Service: Namespace migration</a>
+either topic name. See <a href="../bus-namespace-migration/#namespace-migration">Bus namespace migration</a>
 for how to turn that aliasing off once every consumer speaks the spec namespace.</p>
 </div>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p>The speech service is configured in the <code>listener</code>, <code>hotwords</code>, and <code>stt</code> sections of <code>mycroft.conf</code>. The audio-transformer chain reads its plugins from the <code>audio_transformers</code> section. The default configuration does not contain this section.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;microphone&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-microphone-plugin-alsa&quot;</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="nt">&quot;VAD&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-vad-plugin-silero&quot;</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="nt">&quot;stt&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-stt-plugin-server&quot;</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">}</span>
+<p>The speech service is configured in the <code>listener</code>, <code>hotwords</code>, and <code>stt</code> sections of <code>mycroft.conf</code>, and by some top-level keys. The <a href="../audio-transformers/">audio-transformer</a> chain reads its plugins from the <code>audio_transformers</code> section. The default configuration does not contain this section.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The listener reads only the top-level <code>audio_transformers</code> section in <code>ovos-dinkum-listener</code> 0.10.1a1 or later. The stable <code>ovos-dinkum-listener</code> 0.5.0 loads only the plugins that have a block in <code>listener.audio_transformers</code>. Those plugins read their settings from the top-level section. With the stable release, put the plugin block in both sections.</p>
+</div>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;microphone&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-microphone-plugin-alsa&quot;</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nt">&quot;VAD&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-vad-plugin-silero&quot;</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span><span class="nt">&quot;stt&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-stt-plugin-server&quot;</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="p">}</span>
 </span></code></pre></div>
+<p>The main keys, with the values of the default configuration. <code>listener.min_stt_confidence</code> is not in the default configuration; <code>0.6</code> is the default of the listener:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Key</th>
+<th style="text-align: left;">Default</th>
+<th style="text-align: left;">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>listener.wake_word</code></td>
+<td style="text-align: left;"><code>"hey_mycroft"</code></td>
+<td style="text-align: left;">Main wake word.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>listener.vad_pre_wake_enabled</code></td>
+<td style="text-align: left;"><code>true</code></td>
+<td style="text-align: left;">The wake word engines get audio only after VAD finds speech. Only <code>ovos-config</code> 2.1.4a2 or later sets this key. With the stable <code>ovos-config</code> 2.1.1, the gate is off.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>listener.instant_listen</code></td>
+<td style="text-align: left;"><code>true</code></td>
+<td style="text-align: left;">Capture starts without a wait for the listen sound to end.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>listener.speech_begin</code></td>
+<td style="text-align: left;"><code>0.3</code></td>
+<td style="text-align: left;">Seconds of speech that start a command.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>listener.silence_end</code></td>
+<td style="text-align: left;"><code>0.7</code></td>
+<td style="text-align: left;">Seconds of silence that end a command.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>listener.recording_timeout</code></td>
+<td style="text-align: left;"><code>10.0</code></td>
+<td style="text-align: left;">Maximum length of a command capture in seconds.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>listener.recording_timeout_with_silence</code></td>
+<td style="text-align: left;"><code>3.0</code></td>
+<td style="text-align: left;">Seconds to wait for speech to start.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>listener.min_stt_confidence</code></td>
+<td style="text-align: left;"><code>0.6</code></td>
+<td style="text-align: left;">The listener ignores transcripts with a lower score. A microphone command keeps the best one when all are lower.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>listener.remove_silence</code></td>
+<td style="text-align: left;"><code>true</code></td>
+<td style="text-align: left;">Trims silence before a non-streaming STT plugin gets the audio.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>listener.mute_during_output</code></td>
+<td style="text-align: left;"><code>false</code></td>
+<td style="text-align: left;">Mutes the microphone while the device plays audio output.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>listener.fake_barge_in</code></td>
+<td style="text-align: left;"><code>true</code></td>
+<td style="text-align: left;">Lowers the volume to <code>listener.barge_in_volume</code> (<code>30</code>) during capture.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>listener.save_utterances</code></td>
+<td style="text-align: left;"><code>false</code></td>
+<td style="text-align: left;">Saves each command under <code>&lt;save_path&gt;/utterances</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>stt.fallback_module</code></td>
+<td style="text-align: left;"><code>""</code></td>
+<td style="text-align: left;">STT plugin to use when the <code>transcribe()</code> method of the main plugin raises an error or returns an empty list. An empty text does not start it.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>confirm_listening</code></td>
+<td style="text-align: left;"><code>true</code></td>
+<td style="text-align: left;">Plays <code>sounds.start_listening</code> when capture starts, unless the wake word has its own <code>sound</code>.</td>
+</tr>
+</tbody>
+</table>
 <div class="admonition tip">
 <p class="admonition-title">Saving wake-word audio locally</p>
 <p>Set <code>listener.record_wake_words: true</code> and the listener writes each detected
 wake word clip to disk (under its <code>wake_words</code> save directory) and adds the
 <code>filename</code> to the wake word message. This is handy for gathering training data or
-debugging false triggers. These clips stay on the device.</p>
+debugging false triggers. The listener does not upload these clips unless
+<code>open_data.ww_urls</code> is set.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Uploading samples to an open data server</p>
@@ -2233,7 +2386,7 @@ URLs. With no URL set, it uploads nothing. The default configuration sets no URL
 <tr>
 <td style="text-align: left;"><code>open_data.stt_urls</code></td>
 <td style="text-align: left;">string or list</td>
-<td style="text-align: left;">Each STT audio clip goes to each URL, with the transcript, language and plugin.</td>
+<td style="text-align: left;">Each audio clip of a microphone command that has a transcript goes to each URL, with the transcript, language and plugin.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>open_data.api_key</code></td>
@@ -2247,13 +2400,16 @@ URLs. With no URL set, it uploads nothing. The default configuration sets no URL
 </tr>
 </tbody>
 </table>
+<p>Give the full endpoint in each URL. For ovos-opendata-server, a <code>ww_urls</code> entry ends in
+<code>/wake_word</code> and a <code>stt_urls</code> entry ends in <code>/stt</code>. That server answers <code>404</code> to a
+<code>User-Agent</code> other than <code>ovos-metrics</code>, so do not change <code>user_agent</code> for it.</p>
 <p>The listener sends each sample as a multipart POST in a background thread, with a
 5 s timeout. The receiving server is
 <a href="https://github.com/OpenVoiceOS/ovos-opendata-server">ovos-opendata-server</a>.</p>
 </div>
 <hr />
 <p><strong>Read next:</strong> <a href="../audio-service/">Audio Service</a> · <a href="../concepts-overview/">Concepts Overview</a>
-<strong>Related:</strong> <a href="../wake-word-plugins/">Wake-word Plugins</a> · <a href="../stt-plugins/">STT Plugins</a> · <a href="../intent-service/">Intent Service</a> · <a href="../vad-plugins/">VAD Plugins</a></p>
+<strong>Related:</strong> <a href="../wake-word-plugins/">Wake-word Plugins</a> · <a href="../stt-plugins/">STT Plugins</a> · <a href="../intent-service/">Intent Service</a> · <a href="../vad-plugins/">VAD Plugins</a> · <a href="../ww-verifier/">Wake-word Verifiers</a></p>
 
 
 

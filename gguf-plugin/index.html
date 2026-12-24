@@ -1243,6 +1243,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#text-embeddings-opmembeddingstext" class="md-nav__link">
+    <span class="md-ellipsis">
+      Text Embeddings (opm.embeddings.text)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#model-selection-guide" class="md-nav__link">
     <span class="md-ellipsis">
       Model Selection Guide
@@ -1551,6 +1560,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#text-embeddings-opmembeddingstext" class="md-nav__link">
+    <span class="md-ellipsis">
+      Text Embeddings (opm.embeddings.text)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#model-selection-guide" class="md-nav__link">
     <span class="md-ellipsis">
       Model Selection Guide
@@ -1587,27 +1605,35 @@
 
 
 <h1 id="gguf-local-llm-agent-plugin-ovos-gguf-plugin">GGUF / Local LLM Agent Plugin (<code>ovos-gguf-plugin</code>)<a class="headerlink" href="#gguf-local-llm-agent-plugin-ovos-gguf-plugin" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: Local GGUF models as chat, summarizer, translation, language detection, dialog transformer and text embeddings plugins.
+source: OpenVoiceOS/ovos-gguf-plugin:ovos_gguf_plugin/chat.py, OpenVoiceOS/ovos-gguf-plugin:ovos_gguf_plugin/summarizer.py, OpenVoiceOS/ovos-gguf-plugin:ovos_gguf_plugin/translate.py, OpenVoiceOS/ovos-gguf-plugin:ovos_gguf_plugin/dialog_transformers.py, OpenVoiceOS/ovos-gguf-plugin:ovos_gguf_plugin/embeddings.py, OpenVoiceOS/ovos-gguf-plugin:ovos_gguf_plugin/prompts.py, OpenVoiceOS/ovos-gguf-plugin:pyproject.toml, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: agent-plugins.md
+-->
+
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>The prerelease channel carries this content. A stable or testing install
-does not have it. Install with <code>--pre</code>. Without <code>--pre</code>, <code>pip</code> can take a
-stable release of a package, and that release can lack this content.</p>
-<p><code>--pre</code> alone does not upgrade an installed package. To upgrade it, add
-<code>-U</code>. Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
+<p><code>ovos-gguf-plugin</code> has no stable release on PyPI. Read <a href="../release-channels/">Release Channels</a>
+before you mix channels.</p>
 </div>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>This plugin runs an AI language model <em>entirely on your own device</em>. No internet, no accounts, and nothing sent to a company's servers. This is ideal when privacy or offline use matters. ("GGUF" is the file format these downloadable models come in.) It can chat, summarize, translate, detect languages, and more. See <a href="../personas/">AI Agents &amp; Personas</a> for the bigger picture and the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
+<p>This plugin runs an AI language model <em>entirely on your own device</em>. No accounts, and your text is not sent to a company's servers. With a model file on the device, it needs no internet. This is ideal when privacy or offline use matters. ("GGUF" is the file format these downloadable models come in.) It can chat, summarize, translate, detect languages, and more. See <a href="../personas/">AI Agents &amp; Personas</a> for the bigger picture and the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
 <p><code>ovos-gguf-plugin</code> runs local GGUF models through
-<a href="https://github.com/abetlen/llama-cpp-python"><code>llama-cpp-python</code></a>. It needs no API keys and no network,
-so it suits offline, air-gapped, or privacy-sensitive deployments. It provides a chat engine,
-a summarizer, translation and language-detection, a text-embeddings plugin, and a dialog
-transformer.</p>
+<a href="https://github.com/abetlen/llama-cpp-python"><code>llama-cpp-python</code></a>. It needs no API keys. With a
+local <code>.gguf</code> file it needs no network, so it suits offline, air-gapped, or privacy-sensitive
+deployments.</p>
+<p>It provides a chat engine, a summarizer, translation and language-detection, a
+text-embeddings plugin, and a dialog transformer.</p>
 <p>Models load from a <a href="https://huggingface.co">Hugging Face Hub</a> repository (downloaded on first
 use) or from a local <code>.gguf</code> file path. Each engine loads its own <code>llama_cpp.Llama</code> instance.
 You can share one <code>Llama</code> between engines by passing <code>gguf_engine=</code> in code.</p>
-<p>Install: <code>pip install --pre ovos-gguf-plugin</code></p>
+<p>Install: <code>pip install -U --pre ovos-gguf-plugin</code></p>
+<p>PyPI has <code>llama-cpp-python</code> as source code only, so the install compiles it. Install a C and C++
+compiler first. On Debian or Raspberry Pi OS, run <code>sudo apt install build-essential</code>.</p>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-gguf-plugin">OpenVoiceOS/ovos-gguf-plugin</a></p>
 <hr />
 <h2 id="plugins-overview">Plugins Overview<a class="headerlink" href="#plugins-overview" title="Permanent link">&para;</a></h2>
@@ -1689,7 +1715,7 @@ reranker plugin such as <code>ovos-flashrank-reranker-plugin</code> (no OVOS org
 <td><code>remote_filename</code></td>
 <td><code>str</code></td>
 <td><code>*Q4_K_M.gguf</code></td>
-<td>Glob selecting the GGUF file from a Hub repo (ignored for local-file <code>model</code>).</td>
+<td>Glob that selects the GGUF file in a Hub repo. It must match exactly one file, or the load fails. The match is case-sensitive on Linux and macOS. Ignored for a local-file <code>model</code>.</td>
 </tr>
 <tr>
 <td><code>n_gpu_layers</code></td>
@@ -1707,7 +1733,7 @@ reranker plugin such as <code>ovos-flashrank-reranker-plugin</code> (no OVOS org
 <td><code>max_tokens</code></td>
 <td><code>int</code></td>
 <td><code>null</code></td>
-<td>Maximum tokens in the completion (<code>null</code> = model/llama.cpp default).</td>
+<td>Maximum tokens in the completion. With <code>null</code>, the answer can use the rest of the context window.</td>
 </tr>
 <tr>
 <td><code>verbose</code></td>
@@ -1727,8 +1753,35 @@ reranker plugin such as <code>ovos-flashrank-reranker-plugin</code> (no OVOS org
 <td><code>false</code></td>
 <td>When <code>true</code>, caller system messages are merged with the configured prompt. When <code>false</code>, they are stripped.</td>
 </tr>
+<tr>
+<td><code>end_markers</code></td>
+<td><code>list</code> or <code>str</code></td>
+<td><code>END_MARKERS</code> in <code>chat.py</code></td>
+<td>Chat-template end markers that the streaming methods remove. <code>[]</code> stops the removal. <code>continue_chat</code> does not remove them.</td>
+</tr>
+<tr>
+<td><code>drop_incomplete_sentences</code></td>
+<td><code>bool</code></td>
+<td><code>true</code></td>
+<td><code>stream_sentences</code> drops a last fragment with no end punctuation, unless it is the only text.</td>
+</tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">The context window is 512 tokens</p>
+<p>The chat engine does not set <code>n_ctx</code>, so <code>llama-cpp-python</code> uses its default of 512 tokens.
+The summarizer, translator, language detector, and dialog transformer use the chat engine,
+so the limit applies to them too. The system prompt, the history, and the answer share the
+512 tokens. A longer prompt fails with <code>Requested tokens (...) exceed context window of 512</code>.
+An answer that reaches the limit is cut. An <code>n_ctx</code> config key has no effect on these engines.</p>
+<p>For a larger window, load the model in Python and give it to the engine:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">llama_cpp</span> <span class="kn">import</span> <span class="n">Llama</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span> <span class="nn">ovos_gguf_plugin.chat</span> <span class="kn">import</span> <span class="n">GGUFChatEngine</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">llama</span> <span class="o">=</span> <span class="n">Llama</span><span class="p">(</span><span class="n">model_path</span><span class="o">=</span><span class="s2">&quot;/path/to/model.gguf&quot;</span><span class="p">,</span> <span class="n">n_ctx</span><span class="o">=</span><span class="mi">4096</span><span class="p">)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">engine</span> <span class="o">=</span> <span class="n">GGUFChatEngine</span><span class="p">(</span><span class="n">gguf_engine</span><span class="o">=</span><span class="n">llama</span><span class="p">)</span>
+</span></code></pre></div>
+</div>
 <p>A <code>model</code> value that is an existing file path is loaded with <code>Llama(model_path=...)</code>. Otherwise
 it is treated as a Hub repo id and loaded with <code>Llama.from_pretrained(repo_id=..., filename=...)</code>.</p>
 <div class="admonition note">
@@ -1739,54 +1792,69 @@ it is treated as a Hub repo id and loaded with <code>Llama.from_pretrained(repo_
 the language detector still requires it explicitly.</p>
 </div>
 <h3 id="minimal-configuration-hub-model">Minimal configuration (Hub model)<a class="headerlink" href="#minimal-configuration-hub-model" title="Permanent link">&para;</a></h3>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;microsoft/Phi-3-mini-4k-instruct-gguf&quot;</span><span class="p">,</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">&quot;remote_filename&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;*q4.gguf&quot;</span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;microsoft/Phi-3-mini-4k-instruct-gguf&quot;</span><span class="p">,</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">&quot;remote_filename&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;*q4.gguf&quot;</span><span class="p">,</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="p">}</span>
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">First run downloads the model</p>
 <p>The first time a Hub <code>model</code> is used, <code>Llama.from_pretrained</code> downloads the matching GGUF
-file from Hugging Face and caches it locally. Later runs are instant. For the example
+file from Hugging Face and caches it locally. For the example
 above, the quantized file (<code>Phi-3-mini-4k-instruct-q4.gguf</code>) is about <strong>2.2 GiB</strong>. Expect
 anywhere from under a minute to several minutes, depending on your internet connection.
-Larger models (7B+) commonly run several GiB and take longer. The download
-only happens once per file. No data is sent anywhere afterward: inference is fully
-offline.</p>
+Larger models (7B+) commonly run several GiB and take longer. The file downloads only once.</p>
+<p>Each time the engine loads a Hub repo id, <code>llama-cpp-python</code> asks Hugging Face for the file
+list of the repo. A Hub repo id therefore needs a network connection at each start. To run
+with no network, download the <code>.gguf</code> file and set <code>model</code> to its path (see
+<a href="#local-file-configuration">Local file configuration</a>). The plugin then makes no network
+request, and inference runs on the device.</p>
 </div>
 <h3 id="local-file-configuration">Local file configuration<a class="headerlink" href="#local-file-configuration" title="Permanent link">&para;</a></h3>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/home/user/models/llama-3.1-8b.gguf&quot;</span><span class="p">,</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/home/user/models/llama-3.1-8b.gguf&quot;</span><span class="p">,</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <h2 id="chat-engine-opmagentschat">Chat Engine (<code>opm.agents.chat</code>)<a class="headerlink" href="#chat-engine-opmagentschat" title="Permanent link">&para;</a></h2>
 <p><strong>Class:</strong> <code>GGUFChatEngine</code> (<code>ovos_gguf_plugin/chat.py:GGUFChatEngine</code>)</p>
 <p><strong>OPM plugin name:</strong> <code>ovos-chat-gguf-plugin</code></p>
 <p>Multi-turn conversational LLM using a local GGUF model. Implements <code>continue_chat</code>,
-<code>stream_tokens</code>, and <code>stream_sentences</code>. It is API-compatible with <code>OpenAIChatEngine</code> for offline use.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;microsoft/Phi-3-mini-4k-instruct-gguf&quot;</span><span class="p">,</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">&quot;remote_filename&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;*q4.gguf&quot;</span><span class="p">,</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;You are a helpful assistant.&quot;</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="p">}</span>
+<code>stream_tokens</code>, and <code>stream_sentences</code>.</p>
+<p>It has the same <code>ChatEngine</code> interface as
+<code>OpenAIChatEngine</code>, so a persona can use it for offline chat. It does not support tool calls
+(<code>supports_tools</code> is <code>False</code>) and ignores the <code>tools</code> argument. For tool calls, use the
+<a href="../openai-plugin/">OpenAI-compatible</a> engine.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;microsoft/Phi-3-mini-4k-instruct-gguf&quot;</span><span class="p">,</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">&quot;remote_filename&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;*q4.gguf&quot;</span><span class="p">,</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;You are a helpful assistant.&quot;</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="p">}</span>
 </span></code></pre></div>
 <h3 id="offline-persona-example">Offline persona example<a class="headerlink" href="#offline-persona-example" title="Permanent link">&para;</a></h3>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Local Phi-3&quot;</span><span class="p">,</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-chat-gguf-plugin&quot;</span><span class="p">],</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;microsoft/Phi-3-mini-4k-instruct-gguf&quot;</span><span class="p">,</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="nt">&quot;remote_filename&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;*q4.gguf&quot;</span><span class="p">,</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;You are a concise, helpful voice assistant.&quot;</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="p">}</span>
+<p>Download the <code>.gguf</code> file first. Save the persona as <code>~/.config/ovos_persona/local-phi3.json</code>.
+Add the <a href="../persona-pipeline/">persona pipeline</a> to your pipeline configuration (see
+<a href="../personas/#pipeline-placement">Pipeline placement</a>).</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>handlers</code> key and the <code>ovos-chat-gguf-plugin</code> engine need the <code>ovos-persona</code>
+prerelease: <code>pip install -U --pre ovos-persona</code>. The stable <code>ovos-persona</code> reads only the
+<code>solvers</code> key.</p>
+</div>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Local Phi-3&quot;</span><span class="p">,</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-chat-gguf-plugin&quot;</span><span class="p">],</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/home/user/models/Phi-3-mini-4k-instruct-q4.gguf&quot;</span><span class="p">,</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;You are a concise, helpful voice assistant.&quot;</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>Activate by voice: <code>"Chat with Local Phi-3"</code>.</p>
 <hr />
@@ -1798,6 +1866,10 @@ offline.</p>
 <p>The system prompt and user prompt default to the plugin's localized
 <code>.prompt</code> files. Override with <code>system_prompt</code> and <code>prompt_template</code> (a template with a
 <code>{content}</code> placeholder).</p>
+<p>The plugin ships <code>en-us</code> prompt files only, so every other language uses the English prompts.
+This applies to all the engines that use prompts. To change a system prompt, set <code>system_prompt</code>.
+To translate the prompts, add <code>locale/&lt;lang&gt;/</code> files to the package (see the
+<a href="https://github.com/OpenVoiceOS/ovos-gguf-plugin/blob/dev/docs/localization.md">localization guide</a>).</p>
 <table>
 <thead>
 <tr>
@@ -1822,30 +1894,31 @@ offline.</p>
 </tr>
 </tbody>
 </table>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;ovos-summarizer-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/model.gguf&quot;</span><span class="p">,</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nt">&quot;max_tokens&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">256</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;ovos-summarizer-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/model.gguf&quot;</span><span class="p">,</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nt">&quot;max_tokens&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">256</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <h2 id="translation-language-detection-opmlangtranslate-opmlangdetect">Translation &amp; Language Detection (<code>opm.lang.translate</code>, <code>opm.lang.detect</code>)<a class="headerlink" href="#translation-language-detection-opmlangtranslate-opmlangdetect" title="Permanent link">&para;</a></h2>
 <p><strong>Classes:</strong> <code>GGUFTextTranslator</code> / <code>GGUFTextLangDetector</code> (<code>ovos_gguf_plugin/translate.py</code>)</p>
 <p><strong>OPM plugin names:</strong> <code>ovos-translate-gguf-plugin</code> / <code>ovos-lang-detect-gguf-plugin</code></p>
-<p>Translate text between languages or detect a text's language using a local GGUF model.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;language&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nt">&quot;translation_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-translate-gguf-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nt">&quot;detection_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-lang-detect-gguf-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="nt">&quot;ovos-translate-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/model.gguf&quot;</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">    </span><span class="nt">&quot;ovos-lang-detect-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/model.gguf&quot;</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="p">}</span>
+<p>Translate text between languages or detect a text's language using a local GGUF model. See
+<a href="../translation-plugins/">Translation Plugins</a> for how OVOS uses these two plugin types.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;language&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">&quot;translation_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-translate-gguf-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="nt">&quot;detection_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-lang-detect-gguf-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="nt">&quot;ovos-translate-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/model.gguf&quot;</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">    </span><span class="nt">&quot;ovos-lang-detect-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/model.gguf&quot;</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <h2 id="dialog-transformer-opmtransformerdialog">Dialog Transformer (<code>opm.transformer.dialog</code>)<a class="headerlink" href="#dialog-transformer-opmtransformerdialog" title="Permanent link">&para;</a></h2>
@@ -1854,17 +1927,70 @@ offline.</p>
 <p>Runs after skill response generation, before <a href="../tts-plugins/">TTS</a> synthesis. Rewrites skill
 responses with a local GGUF model. It only runs when a <code>rewrite_prompt</code> is configured (via
 config or <code>context["prompt"]</code>). Otherwise it falls back to the original dialog.</p>
-<p>Default priority: <code>10</code>. The system prompt defaults to the localized <code>dialog_transform_system</code> prompt.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;dialog_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">&quot;ovos-dialog-transformer-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/model.gguf&quot;</span><span class="p">,</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">      </span><span class="nt">&quot;rewrite_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Rewrite in a warm, friendly tone. Remove markdown.&quot;</span><span class="p">,</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">      </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="p">}</span>
+<p>The system prompt defaults to the localized <code>dialog_transform_system</code> prompt. See
+<a href="../dialog-transformers/">Dialog Transformers</a> for this plugin type.</p>
+<p>Priority: <code>10</code>. The plugin ignores a <code>priority</code> config key. See
+<a href="../llm-transformers/#stacking-transformers">Stacking Transformers</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>To set the order of the transformers, use the <code>order</code> list under <code>dialog_transformers</code>. A
+transformer that is not in the list does not run.</p>
+<p>The <code>order</code> list needs the <code>ovos-audio</code> prerelease: <code>pip install -U --pre ovos-audio</code>. The
+stable <code>ovos-audio</code> ignores <code>order</code> and runs the higher <code>priority</code> first.</p>
+</div>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;dialog_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">&quot;ovos-dialog-transformer-gguf-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/model.gguf&quot;</span><span class="p">,</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">      </span><span class="nt">&quot;rewrite_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Rewrite in a warm, friendly tone. Remove markdown.&quot;</span><span class="p">,</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">      </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="p">}</span>
 </span></code></pre></div>
+<hr />
+<h2 id="text-embeddings-opmembeddingstext">Text Embeddings (<code>opm.embeddings.text</code>)<a class="headerlink" href="#text-embeddings-opmembeddingstext" title="Permanent link">&para;</a></h2>
+<p><strong>Class:</strong> <code>GGUFEmbeddings</code> (<code>ovos_gguf_plugin/embeddings.py:GGUFEmbeddings</code>)</p>
+<p><strong>OPM plugin name:</strong> <code>ovos-gguf-embeddings-plugin</code></p>
+<p>Returns the embedding vector of a text (<code>get_embeddings</code>). It does not use <code>GGUFChatEngine</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td><code>labse</code></td>
+<td>A friendly name from <a href="https://github.com/OpenVoiceOS/ovos-gguf-plugin/blob/dev/ovos_gguf_plugin/embeddings.py"><code>GGUFEmbeddings.DEFAULT_MODELS</code></a>, a Hub repo id, or a local <code>.gguf</code> path.</td>
+</tr>
+<tr>
+<td><code>remote_filename</code></td>
+<td><code>*Q4_K_M.gguf</code></td>
+<td>Used only with a Hub repo id.</td>
+</tr>
+<tr>
+<td><code>n_gpu_layers</code></td>
+<td><code>0</code></td>
+<td>Layers offloaded to GPU.</td>
+</tr>
+<tr>
+<td><code>verbose</code></td>
+<td><code>false</code></td>
+<td><code>llama.cpp</code> log output.</td>
+</tr>
+</tbody>
+</table>
+<p>Every key other than <code>model</code> and <code>remote_filename</code> goes to <code>llama_cpp.Llama</code> (for example
+<code>n_ctx</code>). A friendly name and a Hub repo id load from Hugging Face, so they need a network
+connection at each start.</p>
+<p>If the model does not load, the plugin logs the error and <code>get_embeddings</code> raises
+<code>RuntimeError</code>. A Hugging Face rate limit (HTTP 429) is different: the plugin raises that error
+while it loads. A <code>Llama</code> that you give as <code>gguf_engine=</code> must be made with <code>embedding=True</code>.</p>
+<p>The <a href="../persona-memory/">local RAG memory plugin</a> uses this plugin by default.</p>
 <hr />
 <h2 id="model-selection-guide">Model Selection Guide<a class="headerlink" href="#model-selection-guide" title="Permanent link">&para;</a></h2>
 <table>
@@ -1878,8 +2004,8 @@ config or <code>context["prompt"]</code>). Otherwise it falls back to the origin
 <tbody>
 <tr>
 <td>Real-time voice (low latency)</td>
-<td>1B to 3B parameters</td>
-<td><code>Phi-3-mini</code> Q4_K_M</td>
+<td>1B to 4B parameters</td>
+<td><code>Phi-3-mini</code> (3.8B) Q4_K_M</td>
 </tr>
 <tr>
 <td>General purpose</td>
@@ -1908,16 +2034,19 @@ config or <code>context["prompt"]</code>). Otherwise it falls back to the origin
 <hr />
 <h2 id="gpu-acceleration">GPU Acceleration<a class="headerlink" href="#gpu-acceleration" title="Permanent link">&para;</a></h2>
 <p>Set <code>n_gpu_layers</code> to offload transformer layers to a CUDA or Metal GPU:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/llama-3.1-8b.gguf&quot;</span><span class="p">,</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">-1</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/path/to/llama-3.1-8b.gguf&quot;</span><span class="p">,</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="nt">&quot;n_gpu_layers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">-1</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="p">}</span>
 </span></code></pre></div>
 <p><code>-1</code> offloads all layers (full GPU inference). Values &gt; 0 offload that many layers (partial
 offload for limited VRAM). <code>0</code> = CPU only.</p>
-<p>Requires <code>llama-cpp-python</code> to be compiled with CUDA or Metal support:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">CMAKE_ARGS</span><span class="o">=</span><span class="s2">&quot;-DGGML_CUDA=on&quot;</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>llama-cpp-python<span class="w"> </span>--force-reinstall
+<p><code>llama-cpp-python</code> must be compiled with support for the GPU. On macOS the build enables Metal
+by default. For an NVIDIA GPU, compile it again with CUDA:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nv">CMAKE_ARGS</span><span class="o">=</span><span class="s2">&quot;-DGGML_CUDA=on&quot;</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>llama-cpp-python<span class="w"> </span>--force-reinstall<span class="w"> </span>--no-cache-dir
 </span></code></pre></div>
+<p><code>--no-cache-dir</code> makes <code>pip</code> compile the package again. Without it, <code>pip</code> can reuse the build
+from the plugin install, which has no CUDA support.</p>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-gguf-plugin">OpenVoiceOS/ovos-gguf-plugin</a>.</em></p>
 <hr />

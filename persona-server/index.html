@@ -1641,31 +1641,53 @@
 
 
 <h1 id="ovos-persona-server">OVOS Persona Server<a class="headerlink" href="#ovos-persona-server" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the HTTP API of ovos-persona-server, its flags, persona file, routes, memory, embeddings, streaming and tools
+source: OpenVoiceOS/ovos-persona-server:ovos_persona_server/__init__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__main__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/persona.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/chat.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/server_tools.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/tools.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/config.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/embeddings.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/vector_stores.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/system_prompt.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/deprecated_routers.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/anthropic.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/gemini.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/cohere.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/aws_bedrock.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/ollama.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/huggingface_tgi.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/utcp.py, OpenVoiceOS/ovos-persona-server:pyproject.toml, OpenVoiceOS/ovos-persona:ovos_persona/solvers.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/chat.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: persona-several-on-one-server.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A "persona" is an OVOS chat character, a configured AI personality that answers questions. This server puts a persona online and makes it <em>look and behave like</em> the well-known AI chat services (such as OpenAI, Ollama, or Anthropic Claude). The practical upshot: any app or tool that already knows how to talk to one of those services can be pointed at your persona instead, with no changes. This is handy for plugging an OVOS persona into other software (like Home Assistant). Note it has no built-in password protection, so keep it on a trusted network. See <a href="../personas/">OVOS Personas</a> and the <a href="../glossary/">Glossary</a>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable release serves one persona, given with <code>--persona</code>. It has only the OpenAI <code>/v1</code>
+chat and completions routes, and the Ollama <code>/api</code> chat, generate and tags routes. The other
+features on this page are in the prerelease channel.</p>
 </div>
 <p>The OVOS Persona Server exposes any OVOS <a href="../personas/">persona</a> over HTTP using the APIs of
 major LLM vendors, so an OVOS persona becomes a drop-in replacement for an LLM backend in
 third-party tools. The running server mounts <strong>OpenAI-</strong> and <strong>Ollama-compatible</strong> chat
 endpoints, a UTCP tool surface, and vendor-compatible routers for <strong>Anthropic</strong>, <strong>Gemini</strong>,
-<strong>Cohere</strong>, <strong>AWS Bedrock</strong>, and <strong>HuggingFace TGI</strong> (plus MCP, if installed).</p>
+<strong>Cohere</strong>, <strong>AWS Bedrock</strong>, and <strong>HuggingFace TGI</strong>. An MCP endpoint (<code>--mcp</code>) and an A2A
+endpoint (<code>--a2a-base-url</code>) are opt-in.</p>
 <p>It is a FastAPI app served by <code>uvicorn</code>. The server loads a persona from a JSON file at startup. The persona's <code>handlers</code> do the actual work (anything from a local rule-based bot to a remote LLM).</p>
 <hr />
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-persona-server
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-persona-server
 </span></code></pre></div>
-<p>Install the agent-engine plugin(s) your persona references, e.g.:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-openai-plugin
+<p>Install the agent-engine plugin(s) your persona references, e.g.
+<a href="https://github.com/OpenVoiceOS/ovos-openai-plugin">ovos-openai-plugin</a> (see <a href="../openai-plugin/">OpenAI plugin</a>):</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-openai-plugin
 </span></code></pre></div>
-<p>Optional extras: <code>rag</code> (file/vector-store endpoints), <code>mcp</code> (pulls in <code>fastmcp&gt;=4.1.1</code> to serve the
-<code>/mcp</code> endpoint below), and <code>a2a</code> (Agent-to-Agent endpoint).</p>
+<p>Optional extras: <code>rag</code> (a reranker plugin and the <code>httpx&lt;1</code> pin that the vector store needs), <code>mcp</code>
+(pulls in <code>fastmcp&gt;=4.1.1</code> to serve the <code>/mcp</code> endpoint below), and <code>a2a</code> (Agent-to-Agent endpoint).</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The extras are in the prerelease channel only. Install an extra from that channel:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-persona-server[a2a]&#39;</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-persona-server[a2a]&#39;</span>
 </span></code></pre></div>
 </div>
+<p>To create or delete a vector store, to change its files or to search it, the server needs an
+embeddings plugin and a vector-store plugin. The <code>rag</code>, <code>mcp</code> and <code>a2a</code> extras do not install them.
+For the default plugins, run:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-persona-server[rag]&#39;</span><span class="w"> </span>ovos-gguf-plugin<span class="w"> </span>ovos-chromadb-embeddings-plugin
+</span></code></pre></div>
+<p>The Files endpoints need no extra.</p>
 <div class="admonition note">
 <p class="admonition-title">The <code>mcp</code> extra installs <code>fastmcp</code>, not the <code>mcp</code> SDK</p>
 <p>The extra is called <code>mcp</code>. It resolves the third-party <code>fastmcp</code> package (<code>fastmcp&gt;=4.1.1</code>),
@@ -1676,7 +1698,7 @@ that imports that symbol fails to start on the 2.x SDK. <code>fastmcp</code> is 
 </div>
 <hr />
 <h2 id="run">Run<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ovos-persona-server<span class="w"> </span>--persona<span class="w"> </span>my_persona.json<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8337</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ovos-persona-server<span class="w"> </span>--persona<span class="w"> </span>my_persona.json<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8337</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -1715,47 +1737,61 @@ that imports that symbol fails to start on the 2.x SDK. <code>fastmcp</code> is 
 <tr>
 <td><code>--mcp</code></td>
 <td>off</td>
-<td>Mount the MCP endpoint at <code>/mcp</code> (requires the <code>mcp</code> extra; the extra alone does not expose it)</td>
+<td>Mount the MCP endpoint at <code>/mcp</code> (requires the <code>mcp</code> extra; the extra alone does not expose it). See <a href="../ai-agent-persona-tools/">Use persona tools over MCP and UTCP</a></td>
 </tr>
 <tr>
 <td><code>--a2a-base-url</code></td>
 <td><code>None</code></td>
-<td>Mounts an <a href="https://a2aproject.github.io/A2A/">A2A</a>-compatible endpoint at <code>/a2a</code>, using this URL as the public base URL in the Agent Card (e.g. <code>http://myhost:8337/a2a</code>). Requires the <code>a2a</code> extra (<code>pip install --pre 'ovos-persona-server[a2a]'</code>)</td>
+<td>Mounts an <a href="https://a2aproject.github.io/A2A/">A2A</a>-compatible endpoint at <code>/a2a</code>, using this URL as the public base URL in the Agent Card (e.g. <code>http://myhost:8337/a2a</code>). Requires the <code>a2a</code> extra (<code>pip install -U --pre 'ovos-persona-server[a2a]'</code>). See <a href="../ai-agent-a2a-server/">Talk to a persona over A2A</a></td>
 </tr>
 </tbody>
 </table>
+<p>Give at least one persona, with <code>--persona</code>, <code>--personas-dir</code> or the <code>PERSONA_PATH</code> environment
+variable (used when no flag is given). Without one, the server builds a persona from environment
+variables with the handler <code>ovos-solver-openai-plugin</code>, which <code>ovos-openai-plugin</code> does not register.
+Startup then stops with an <code>ImportError</code>, unless <code>SOLVER_PLUGIN</code> names an installed handler.</p>
 <p>The console script is <code>ovos-persona-server</code> (module <code>ovos_persona_server.__main__:main</code>).</p>
 <h3 id="serving-multiple-personas-from-one-process">Serving multiple personas from one process<a class="headerlink" href="#serving-multiple-personas-from-one-process" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ovos-persona-server<span class="w"> </span>--personas-dir<span class="w"> </span>/etc/ovos/personas<span class="w"> </span>--default-persona<span class="w"> </span>assistant<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8337</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ovos-persona-server<span class="w"> </span>--personas-dir<span class="w"> </span>/etc/ovos/personas<span class="w"> </span>--default-persona<span class="w"> </span>assistant<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8337</span>
 </span></code></pre></div>
 <p>Every <code>*.json</code> file in the directory loads as its own persona, keyed by its <code>name</code>. A client
-selects which one to talk to with the <code>model</code> field. A request that omits it falls back to
-<code>--default-persona</code> (or the first persona loaded, if that flag is unset). Serving more than one
+selects which one to talk to with the <code>model</code> field. An OpenAI or Cohere request that omits it
+falls back to <code>--default-persona</code> (or the first persona loaded, if that flag is unset). The Ollama
+chat and generate routes and the Anthropic route require the field. Serving more than one
 persona is what makes <code>model</code> authoritative. A name that matches none of them is rejected with a
-404, not silently redirected.</p>
-<p>Both <code>/v1/models</code> (OpenAI-compatible) and <code>/api/tags</code>
+404, not silently redirected. AWS Bedrock and HuggingFace TGI are exceptions (see
+<a href="#http-api-endpoints">HTTP API Endpoints</a>). For a worked example, see
+<a href="../persona-several-on-one-server/">Run several personas on one server</a>.</p>
+<p>Both <code>/openai/v1/models</code> (OpenAI-compatible) and <code>/ollama/api/tags</code>
 (Ollama-compatible) enumerate the loaded personas, so a client can discover the available names
 before picking one.</p>
 <p>The directory must yield at least one persona. Startup fails fast with a <code>ValueError</code> rather
 than serving nothing: <code>--personas-dir is not a directory</code> when the path is missing, <code>no *.json
 persona files found</code> when it exists but is empty. Worth knowing before mounting a
 not-yet-populated volume into a container.</p>
+<p>Startup also stops with a <code>ValueError</code> when two personas have the same <code>name</code>, or when
+<code>--default-persona</code> names a persona that is not loaded.</p>
 <hr />
 <h2 id="the-persona-file">The Persona File<a class="headerlink" href="#the-persona-file" title="Permanent link">&para;</a></h2>
 <p>A persona is a JSON object whose <code>handlers</code> list names the plugins that answer queries. Per-plugin config is keyed by the plugin name. Example pointing at an OpenAI-compatible LLM:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;kb-assistant&quot;</span><span class="p">,</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">],</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://llama.smartgic.io/v1&quot;</span><span class="p">,</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;llama3.1:8b&quot;</span><span class="p">,</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-xxx&quot;</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;kb-assistant&quot;</span><span class="p">,</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">],</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://llama.smartgic.io/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;llama3.1:8b&quot;</span><span class="p">,</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">    </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-xxx&quot;</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>Solvers are tried in order. The first that returns an answer wins. Some solvers are <strong>not</strong> LLMs and keep no chat history. In that case only the last user message is processed.</p>
+<p>One case is different. It applies to <code>/openai/v1/chat/completions</code> when the persona has a handler
+that takes tools, and an installed toolbox has a tool or the request sends <code>tools</code>. The server then
+calls only the first such handler. The other handlers do not run. A failure of that handler gives
+HTTP 500, or 502 when the backend answered with an HTTP error.</p>
 <hr />
 <h2 id="http-api-endpoints">HTTP API Endpoints<a class="headerlink" href="#http-api-endpoints" title="Permanent link">&para;</a></h2>
+<p><a href="../server-compat-layers/">Server compatibility layers</a> lists the APIs that each OVOS server imitates.</p>
 <table>
 <thead>
 <tr>
@@ -1856,6 +1892,16 @@ not-yet-populated volume into a container.</p>
 <td>UTCP tool invocation</td>
 </tr>
 <tr>
+<td><code>/utcp</code></td>
+<td>GET</td>
+<td>UTCP manual (the same document as <code>/tools/manual</code>)</td>
+</tr>
+<tr>
+<td><code>/tgi/info</code>, <code>/tgi/health</code></td>
+<td>GET</td>
+<td>TGI model info and health check</td>
+</tr>
+<tr>
 <td><code>/mcp</code></td>
 <td>*</td>
 <td>MCP streamable-HTTP transport (opt-in: start with <code>--mcp</code>, requires the <code>mcp</code> extra)</td>
@@ -1866,6 +1912,11 @@ not-yet-populated volume into a container.</p>
 <td>A2A agent endpoint (mounted when <code>--a2a-base-url</code> is set and the <code>a2a</code> extra is installed)</td>
 </tr>
 <tr>
+<td><code>/a2a/&lt;persona name&gt;</code></td>
+<td>*</td>
+<td>A2A endpoint of one persona (mounted with <code>/a2a</code>)</td>
+</tr>
+<tr>
 <td><code>/openai/v1/files</code></td>
 <td>POST/GET/DELETE</td>
 <td>OpenAI <strong>Files</strong> API (<code>{id}</code>, <code>{id}/content</code>)</td>
@@ -1873,17 +1924,18 @@ not-yet-populated volume into a container.</p>
 <tr>
 <td><code>/openai/v1/vector_stores</code></td>
 <td>POST/GET/DELETE</td>
-<td>OpenAI <strong>Vector Stores</strong> API (<code>{id}</code>, <code>{id}/files</code>, <code>{id}/search</code>); search needs the <code>rag</code> extra</td>
+<td>OpenAI <strong>Vector Stores</strong> API (<code>{id}</code>, <code>{id}/files</code>, <code>{id}/search</code>). Store creation and deletion, file changes and search need the plugins in <a href="#install">Install</a></td>
 </tr>
 </tbody>
 </table>
-<p>The legacy unprefixed paths <code>/v1/...</code> and <code>/api/...</code> (OpenAI and Ollama respectively) remain
-mounted as deprecated aliases of <code>/openai/v1/...</code> and <code>/ollama/api/...</code>. Responses on these
-legacy paths carry <code>Deprecation</code> and <code>Link</code> headers pointing at the canonical path.</p>
+<p>The legacy unprefixed paths stay mounted as deprecated aliases: <code>/v1/...</code> for the OpenAI chat,
+completions, models and embeddings routes, and <code>/api/...</code> for all Ollama routes. The Files and Vector
+Stores routes have no <code>/v1</code> alias, so use <code>/openai/v1</code> for them. Responses on the legacy paths carry
+<code>Deprecation</code> and <code>Link</code> headers that point at the canonical path.</p>
 <p>There is no authentication. Put the server behind a reverse proxy if it is exposed.</p>
 <p>Every vendor router accepts the usual auth header for that vendor, but silently ignores it. The server does not reject an invalid or missing key with a 401. It simply does not check it.</p>
-<p>With a <strong>single</strong> loaded persona, every router also accepts a <code>model</code> field in the request body but ignores its value. The loaded persona's own <code>name</code> is always the model identifier returned in the response, regardless of what the client asked for.</p>
-<p>With <strong>several</strong> personas loaded (<code>--personas-dir</code> or repeated <code>--persona</code> flags), <code>model</code> is authoritative instead. It selects the persona. On every router except AWS Bedrock, an unknown name is rejected with a 404 (see <a href="#serving-multiple-personas-from-one-process">Serving multiple personas</a>).</p>
+<p>With a <strong>single</strong> loaded persona, a router that takes a <code>model</code> value does not use it to choose the persona. The OpenAI chat route and the Ollama chat and generate routes report the persona's <code>name</code> in the response. The Anthropic route, <code>/openai/v1/completions</code> and the Bedrock <code>anthropic.claude</code> response return the value that the client sent.</p>
+<p>With <strong>several</strong> personas loaded (<code>--personas-dir</code> or repeated <code>--persona</code> flags), <code>model</code> is authoritative instead. It selects the persona. On each router except AWS Bedrock and HuggingFace TGI, a chat or completion request with an unknown name is rejected with a 404 (see <a href="#serving-multiple-personas-from-one-process">Serving multiple personas</a>). The embeddings endpoints do not use <code>model</code> to select a persona, so an unknown name is not an error there. HuggingFace TGI has no model field, so it always uses the default persona.</p>
 <p>Bedrock is the exception even in multi-persona mode. A real vendor <code>model_id</code> (like <code>anthropic.claude...</code>) must not be an error there, so an unknown name silently falls back to the default persona instead of a 404.</p>
 <table>
 <thead>
@@ -1896,16 +1948,22 @@ legacy paths carry <code>Deprecation</code> and <code>Link</code> headers pointi
 </thead>
 <tbody>
 <tr>
-<td>OpenAI, Ollama, Anthropic, Gemini, Cohere, HuggingFace TGI</td>
+<td>OpenAI, Ollama, Anthropic, Gemini, Cohere</td>
 <td><code>Authorization</code>, <code>x-api-key</code>, or <code>?key=</code> query param</td>
-<td>Single persona: ignored; response always reports the persona's own <code>name</code>. Multiple personas: selects the persona, unknown name → 404</td>
-<td>Single persona: send any value or omit it. Multiple personas: send a loaded persona's <code>name</code></td>
+<td>Single persona: ignored. Multiple personas: on a chat or completion request, selects the persona, unknown name → 404</td>
+<td>Single persona: send any non-empty value. The OpenAI and Cohere routes also accept a request with no <code>model</code>. Multiple personas: send a loaded persona's <code>name</code></td>
+</tr>
+<tr>
+<td>HuggingFace TGI</td>
+<td><code>Authorization</code>, <code>x-api-key</code>, or <code>?key=</code> query param</td>
+<td>No model field: the default persona always answers</td>
+<td>Use another router to reach the other personas</td>
 </tr>
 <tr>
 <td>AWS Bedrock</td>
 <td><code>Authorization</code>, <code>x-api-key</code>, or <code>?key=</code> query param</td>
-<td>The <code>model_id</code> prefix (<code>anthropic.claude</code>, <code>meta.llama</code>, <code>amazon.titan</code>, <code>cohere.command</code>) selects the request/response wire shape. Multiple personas: a <code>model_id</code> matching a persona name selects it, but an unknown name falls back to the default persona — never a 404</td>
-<td>Set <code>model_id</code> to match the wire format your client expects; name a loaded persona in it only if you want a non-default persona to answer</td>
+<td>On <code>/invoke</code>, the <code>model_id</code> (<code>anthropic.claude</code>, <code>meta.llama</code>, <code>amazon.titan</code>, <code>cohere.command</code>) selects the response shape. The body keys (<code>messages</code>, <code>prompt</code>, <code>inputText</code>, <code>message</code>) select how the server reads the request. <code>/converse</code> and the stream route each use one fixed response shape. Multiple personas: a <code>model_id</code> matching a persona name selects it, but an unknown name falls back to the default persona, never a 404</td>
+<td>Set <code>model_id</code> to match the response format your client expects; name a loaded persona in it only if you want a non-default persona to answer</td>
 </tr>
 </tbody>
 </table>
@@ -1921,6 +1979,10 @@ state. Two modes are selected by the <code>CHAT_MEMORY</code> environment variab
   <code>memory_module</code> into every turn. The server trusts the <code>user</code> field and does not
   check it, so keep this mode off for untrusted clients.</li>
 </ul>
+<p>Only the OpenAI <code>/chat/completions</code> and <code>/completions</code> routes (the <code>user</code> field) and A2A
+(<code>contextId</code>) identify the caller. Requests on all other routes use the one default session, so they
+share one history for each persona. The caller identity also selects the conversation of a stateful solver when
+<code>CHAT_MEMORY</code> is <code>off</code>.</p>
 <p>The embeddings endpoints and vector-store search share one embeddings backend,
 configured via environment variables:</p>
 <table>
@@ -1943,9 +2005,14 @@ configured via environment variables:</p>
 <td>Vector store backend</td>
 </tr>
 <tr>
-<td><code>EMBEDDINGS_MODEL</code> / <code>EMBEDDINGS_URL</code> / <code>EMBEDDINGS_KEY</code></td>
-<td>unset</td>
-<td>Model + remote embeddings endpoint/key</td>
+<td><code>EMBEDDINGS_MODEL</code></td>
+<td><code>all-MiniLM-L6-v2</code> with the gguf plugin, else <code>OPENAI_MODEL</code> (<code>llama3.1:8b</code>)</td>
+<td>Embeddings model</td>
+</tr>
+<tr>
+<td><code>EMBEDDINGS_URL</code> / <code>EMBEDDINGS_KEY</code></td>
+<td><code>OPENAI_URL</code> / <code>OPENAI_KEY</code> (<code>https://llama.smartgic.io/v1</code> / <code>sk-xxx</code>)</td>
+<td>Endpoint and key for a plugin other than gguf. Set <code>EMBEDDINGS_URL</code> or <code>OPENAI_URL</code>, or the text goes to that public host</td>
 </tr>
 <tr>
 <td><code>FILE_STORAGE_PATH</code></td>
@@ -1978,13 +2045,31 @@ configured via environment variables:</p>
 <tr>
 <td><code>/ollama/api/embed</code>, <code>/ollama/api/embeddings</code></td>
 <td>Ollama</td>
-<td>Same detection mechanism, shared with the other two endpoints</td>
+<td>Same detection mechanism</td>
 <td>Same <code>501</code> response</td>
 </tr>
 <tr>
 <td><code>/cohere/v1/embed</code></td>
 <td>Cohere</td>
-<td>Same detection mechanism, shared with the other two endpoints</td>
+<td>Same detection mechanism</td>
+<td>Same <code>501</code> response</td>
+</tr>
+<tr>
+<td><code>/gemini/v1beta/models/{model}:embedContent</code>, <code>:batchEmbedContents</code> (also under <code>/gemini/v1/models</code>)</td>
+<td>Gemini</td>
+<td>Same detection mechanism</td>
+<td>Same <code>501</code> response</td>
+</tr>
+<tr>
+<td><code>/tgi/embed</code></td>
+<td>HuggingFace Text Embeddings Inference</td>
+<td>Same detection mechanism</td>
+<td>Same <code>501</code> response</td>
+</tr>
+<tr>
+<td><code>/bedrock/model/{model_id}/invoke</code> with <code>embed</code> in the model id</td>
+<td>AWS Bedrock</td>
+<td>Same detection mechanism</td>
 <td>Same <code>501</code> response</td>
 </tr>
 </tbody>
@@ -2018,7 +2103,7 @@ configured via environment variables:</p>
 </tr>
 <tr>
 <td>Cohere</td>
-<td>NDJSON with an <code>event_type</code> field per line</td>
+<td>NDJSON; <code>/chat</code> lines have an <code>event_type</code> field, <code>/generate</code> lines have <code>text</code> and <code>is_finished</code></td>
 </tr>
 <tr>
 <td>HuggingFace TGI</td>
@@ -2026,15 +2111,15 @@ configured via environment variables:</p>
 </tr>
 <tr>
 <td>AWS Bedrock</td>
-<td>SSE with <code>outputText</code> events</td>
+<td>AWS binary event stream (<code>application/vnd.amazon.eventstream</code>), chunks with <code>outputText</code></td>
 </tr>
 </tbody>
 </table>
 <p>Tool calling is an OpenAI-route feature (<code>/openai/v1/chat/completions</code>) and works there with
 streaming too, though not natively: the server resolves the tool round through its
 non-streaming loop first (the streaming seam itself cannot report <code>tool_calls</code>), then emits
-the result as SSE deltas — the final answer sentence by sentence, or a single <code>tool_calls</code>
-delta for a client-side call. The other vendor routers never forward <code>tools</code> from the
+the result as SSE deltas: the final answer one delta for each line (the newline characters are
+not sent), or a single <code>tool_calls</code> delta for a client-side call. The other vendor routers never forward <code>tools</code> from the
 request at all, streaming or not; Ollama accepts the field but never uses it.</p>
 <hr />
 <h2 id="function-calling-who-executes-what">Function Calling: Who Executes What<a class="headerlink" href="#function-calling-who-executes-what" title="Permanent link">&para;</a></h2>
@@ -2045,39 +2130,49 @@ sides of the connection:</p>
   runs these. It relays the model's <code>tool_calls</code> back with <code>finish_reason: "tool_calls"</code>. The
   caller is expected to execute the call itself and reply with a <code>role: "tool"</code> message on the
   next turn. This is the normal OpenAI function-calling contract.</li>
-<li><strong>Server-side tools</strong> are the persona's own <a href="../tool-plugins/"><code>ToolBox</code> plugins</a>. The server
-  executes these itself, in a bounded agentic loop. When the model calls one, the server runs it,
+<li><strong>Server-side tools</strong> come from every installed <a href="../tool-plugins/"><code>ToolBox</code> plugin</a>, not only
+  from plugins that the persona file names. The server gives each toolbox the section with its plugin
+  name, from the top level of the default persona. The server executes these tools itself, in a
+  bounded agentic loop. When the model calls one, the server runs it,
   appends the result as a <code>role: "tool"</code> message, and re-invokes the engine, up to
   <code>MAX_TOOL_ITERS</code> (5) rounds before it gives up and returns whatever the last response was.
-  <code>tool_calls</code> for a server-side tool do not reach the client, except when the model returns
-  server and client calls in one response: then the whole assistant message goes to the client.</li>
+  <code>tool_calls</code> for a server-side tool do not reach the client, with two exceptions: the model returns
+  server and client calls in one response, or the fifth response still calls a server tool. In both
+  cases the whole assistant message goes to the client.</li>
 </ul>
 <p>Both kinds can appear in the same request. The server merges client-supplied specs with the
-persona's own tool specs before offering them to the model.</p>
+specs of the installed toolboxes before offering them to the model.</p>
+<div class="admonition danger">
+<p class="admonition-title">Each client can use each installed toolbox</p>
+<p>A client that can reach the port can run the tools of every installed toolbox. It can use
+<code>POST /tools/{name}</code>, and <code>/mcp</code> when that is on. It can also use the chat route, when the persona
+has a handler that takes tools. Install only the toolboxes that you want to expose. See
+<a href="../ai-agent-persona-tools/">Use persona tools over MCP and UTCP</a>.</p>
+</div>
 <div class="admonition warning">
-<p class="admonition-title">A name collision is decided in the persona's favor</p>
-<p>The server drops a client tool whose name matches a persona tool, and logs a warning. Take a client that sends a tool whose name
-matches one of the persona's <code>ToolBox</code> tools. A generic name like <code>search</code> is enough. The
-persona's tool wins. Only one copy of that name is offered to the model, and a call to it
-always runs server-side, even though the client believes it owns that tool. The model never
-sees a duplicate name, but the client also never gets a <code>tool_calls</code> response it can act on
-for that name. Give tools specific names to avoid this.</p>
+<p class="admonition-title">A name collision is decided in favor of the server tool</p>
+<p>The server drops a client tool whose name matches a server tool, and logs a warning. Take a client that sends a tool whose name
+matches one of the installed <code>ToolBox</code> tools. A generic name like <code>search</code> is enough. The
+server tool wins. Only one copy of that name is offered to the model, and a call to it
+is a call to the server tool, even though the client believes it owns that tool. The model
+never sees a duplicate name, and the client does not get the call, except in the two cases
+above. Give tools specific names to avoid this.</p>
 </div>
 <hr />
 <h2 id="openai-compatible-example">OpenAI-Compatible Example<a class="headerlink" href="#openai-compatible-example" title="Permanent link">&para;</a></h2>
 <p>Point the <code>openai</code> SDK at the <code>/openai/v1</code> path:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">openai</span> <span class="kn">import</span> <span class="n">OpenAI</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">client</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">(</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="n">api_key</span><span class="o">=</span><span class="s2">&quot;not-needed&quot;</span><span class="p">,</span>                       <span class="c1"># no key required for local use</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="n">base_url</span><span class="o">=</span><span class="s2">&quot;http://localhost:8337/openai/v1&quot;</span><span class="p">,</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="p">)</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">resp</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    <span class="n">model</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">,</span>                                    <span class="c1"># empty selects the default persona</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">&quot;role&quot;</span><span class="p">:</span> <span class="s2">&quot;user&quot;</span><span class="p">,</span> <span class="s2">&quot;content&quot;</span><span class="p">:</span> <span class="s2">&quot;tell me a joke&quot;</span><span class="p">}],</span>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="p">)</span>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="nb">print</span><span class="p">(</span><span class="n">resp</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">openai</span> <span class="kn">import</span> <span class="n">OpenAI</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">client</span> <span class="o">=</span> <span class="n">OpenAI</span><span class="p">(</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="n">api_key</span><span class="o">=</span><span class="s2">&quot;not-needed&quot;</span><span class="p">,</span>                       <span class="c1"># no key required for local use</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="n">base_url</span><span class="o">=</span><span class="s2">&quot;http://localhost:8337/openai/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="p">)</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">resp</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">chat</span><span class="o">.</span><span class="n">completions</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="n">model</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">,</span>                                    <span class="c1"># empty selects the default persona</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    <span class="n">messages</span><span class="o">=</span><span class="p">[{</span><span class="s2">&quot;role&quot;</span><span class="p">:</span> <span class="s2">&quot;user&quot;</span><span class="p">,</span> <span class="s2">&quot;content&quot;</span><span class="p">:</span> <span class="s2">&quot;tell me a joke&quot;</span><span class="p">}],</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="p">)</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="nb">print</span><span class="p">(</span><span class="n">resp</span><span class="o">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>
 </span></code></pre></div>
 <p>An empty (or any) <code>model</code> maps to the default persona on a single-persona server. On a
 <strong>multi-persona</strong> server a non-empty <code>model</code> must name a loaded persona — a guessed name
@@ -2086,28 +2181,40 @@ first with <code>GET /openai/v1/models</code>, exactly as you would discover mod
 OpenAI-compatible endpoint.</p>
 <div class="admonition tip">
 <p class="admonition-title">Verify it worked</p>
-<p>A working call prints a punchline-shaped string, e.g.:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>Why don&#39;t scientists trust atoms? Because they make up everything!
-</span></code></pre></div>
+<p>A working call prints the answer of the persona as one string.</p>
 <p>If instead you get a connection error, double-check the server is actually running on that
 host/port (<code>ovos-persona-server --persona ... --port 8337</code>) and that the URL includes the
-<code>/openai/v1</code> prefix. An empty or error-shaped <code>content</code> usually means the persona's <code>handlers</code>
-failed to answer. Check the server logs and the handler's own config (API key, model name).</p>
+<code>/openai/v1</code> prefix. If the persona's <code>handlers</code> fail to answer, the call raises an HTTP error
+(see <a href="#error-responses">Error responses</a>). Check the server logs and the handler's own config
+(API key, model name).</p>
 </div>
 <hr />
 <h2 id="ollama-compatible-use">Ollama-Compatible Use<a class="headerlink" href="#ollama-compatible-use" title="Permanent link">&para;</a></h2>
 <p>The Ollama surface (<code>/ollama/api/chat</code>, <code>/ollama/api/generate</code>, <code>/ollama/api/tags</code>) lets Ollama
 clients treat the persona as a local model. For example, the
 <a href="https://www.home-assistant.io/integrations/ollama/">Home Assistant Ollama integration</a> can
-connect directly and use the persona as its LLM backend. <code>/ollama/api/tags</code> reports the model
-name(s) from the persona's solver config.</p>
+connect directly and use the persona as its LLM backend. <code>/ollama/api/tags</code> lists one model for
+each loaded persona, and its name is the persona's <code>name</code>. The models in the handler config show only
+in <code>details.parent_model</code>.</p>
 <hr />
 <h2 id="client-system-messages">Client system messages<a class="headerlink" href="#client-system-messages" title="Permanent link">&para;</a></h2>
-<p>By default the server ignores any <code>system</code> message a client sends: the persona's own
-<code>system_prompt</code> stays authoritative. The <code>system_prompt_strategy</code> persona-config key (or the
-<code>PERSONA_SYSTEM_PROMPT_STRATEGY</code> env var) changes this per persona: <code>ignore</code> (default),
-<code>replace</code> (client's system message wins), or <code>append</code> (persona identity first, client
-instructions added after). Applied once per chat/completions call.</p>
+<p>Only <code>/openai/v1/chat/completions</code> (and its <code>/v1</code> alias) applies <code>system_prompt_strategy</code>. On this
+route the default <code>ignore</code> drops each <code>system</code> message that the client sends. The
+<code>system_prompt_strategy</code> persona-config key, or the <code>PERSONA_SYSTEM_PROMPT_STRATEGY</code> env var,
+selects one of these values:</p>
+<ul>
+<li><code>ignore</code> (default): the persona prompt only.</li>
+<li><code>replace</code>: the client's system message takes the place of the persona prompt.</li>
+<li><code>append</code>: the persona prompt first, the client instructions after it.</li>
+</ul>
+<p>The other routes that accept a system message pass it to the handlers. With <code>CHAT_MEMORY=transparent</code>
+and a memory module, the server builds each new user turn from the memory and the last user message.
+A client <code>system</code> message then does not reach the handlers.</p>
+<p>The handler applies its own rules after the server. <code>ovos-chat-openai-plugin</code> removes each system
+message unless its section sets <code>"allow_system_prompts": true</code>. With the default, <code>replace</code> and
+<code>append</code> thus have no effect. With <code>true</code> and a <code>system_prompt</code> in the plugin section, the plugin
+puts that prompt before the message that the server sends, so <code>replace</code> does not remove it. See
+<a href="../openai-plugin/">OpenAI plugin</a>.</p>
 <h2 id="choosing-tools-with-tool_choice">Choosing tools with <code>tool_choice</code><a class="headerlink" href="#choosing-tools-with-tool_choice" title="Permanent link">&para;</a></h2>
 <p>The OpenAI route honors <code>tool_choice</code> by shaping which tools it offers the engine:</p>
 <table>
@@ -2136,19 +2243,33 @@ instructions added after). Applied once per chat/completions call.</p>
 </tr>
 </tbody>
 </table>
+<p>A request that sends <code>tools</code> to a persona with no handler that takes tools gets HTTP <strong>501</strong>, for
+each <code>tool_choice</code> value.</p>
 <h2 id="error-responses">Error responses<a class="headerlink" href="#error-responses" title="Permanent link">&para;</a></h2>
 <p>When every handler in the persona's chain declines to answer, the server returns
-HTTP <strong>422</strong> rather than a 500 or an empty 200. Every vendor router maps
-this the same way; on a streaming request it arrives as an in-band SSE error event.</p>
+HTTP <strong>422</strong> rather than a 500 or an empty 200. Each vendor router gives this status on a request
+without streaming.</p>
+<p>On a streaming request the status is already 200, so the error arrives in the stream, in the format
+of the vendor:</p>
+<ul>
+<li>OpenAI, Gemini and HuggingFace TGI: an SSE data line with an <code>error</code> field.</li>
+<li>Anthropic: an SSE <code>error</code> event.</li>
+<li>Ollama and Cohere: an NDJSON line.</li>
+<li>AWS Bedrock: an error chunk.</li>
+</ul>
+<p>The tool path of the OpenAI chat route (see <a href="#the-persona-file">The Persona File</a>) is different. It
+gets the whole answer before the stream starts, so an error keeps its HTTP status. An empty answer
+from the handler does not give 422 on this path: the server returns HTTP 200 with an empty <code>content</code>.</p>
 <h2 id="tips">Tips<a class="headerlink" href="#tips" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
-<p><strong>Mind the prefix.</strong> Clients must hit <code>/openai/v1</code> (OpenAI) or <code>/ollama/api</code> (Ollama), not the
-  bare host root. Pointing a client at <code>http://localhost:8337</code> alone will 404. The legacy
-  <code>/v1</code> and <code>/api</code> aliases work but are deprecated.</p>
+<p><strong>Mind the prefix.</strong> OpenAI clients must use <code>/openai/v1</code>: an OpenAI client that points at
+  <code>http://localhost:8337</code> alone gets 404. Ollama clients add <code>/api/...</code> themselves, so the bare host
+  root works for them through the deprecated <code>/api</code> alias. The <code>/v1</code> alias also works but is
+  deprecated.</p>
 </li>
 <li>
-<p>Make sure your persona file's <code>handlers</code> and their config are complete. A missing plugin or model means the persona cannot answer.</p>
+<p>Make sure your persona file's <code>handlers</code> and their config are complete. A handler plugin that is not installed stops the server at startup with an <code>ImportError</code>. A handler cannot answer when its backend rejects the model.</p>
 </li>
 <li>
 <p>Capabilities (chat history, tool use, embeddings) depend entirely on the chosen solver plugins, so behavior varies by persona.</p>
@@ -2162,15 +2283,16 @@ this the same way; on a streaming request it arrives as an in-band SSE error eve
 <p>The official <code>mcp</code> SDK's <code>FastMCP</code> (1.x) enforces DNS-rebinding protection by default. It
 only accepts a <code>Host</code> header of <code>127.0.0.1</code> or <code>localhost</code>, so a mounted MCP endpoint answers
 normally on the loopback address and returns <strong>421 Misdirected Request</strong> through any other domain
-name. No reverse-proxy configuration works around it, because the check runs before the
-proxy's headers are trusted. <code>fastmcp</code>, the package this server actually serves MCP with,
-does not impose that restriction, which is why proxying <code>/mcp</code> to a real hostname works here.</p>
+name. A reverse proxy that forwards the public host name gets the same error, because the
+check reads the <code>Host</code> header of each request. <code>fastmcp</code>, the package this server actually
+serves MCP with, does not impose that restriction, which is why proxying <code>/mcp</code> to a real
+hostname works here.</p>
 </div>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-persona-server">OpenVoiceOS/ovos-persona-server</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../agent-plugins/">Agent Engine Types</a>
-<strong>Related:</strong> <a href="../personas/">Personas &amp; PersonaService</a> · <a href="../persona-memory/">Persona Memory</a> · <a href="../hivemind-agents/">Remote Agents with HiveMind</a></p>
+<strong>Related:</strong> <a href="../personas/">Personas &amp; PersonaService</a> · <a href="../persona-memory/">Persona Memory</a> · <a href="../persona-several-on-one-server/">Run several personas on one server</a> · <a href="../ai-agent-persona-tools/">Use persona tools over MCP and UTCP</a> (also the stdio server <code>ovos-persona-tools-mcp</code>) · <a href="../ai-agent-a2a-server/">Talk to a persona over A2A</a> · <a href="../openai-plugin/">OpenAI plugin</a> · <a href="../hivemind-agents/">Remote Agents with HiveMind</a> · <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a></p>
 
 
 

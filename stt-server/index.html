@@ -1796,6 +1796,14 @@
 
 
 <h1 id="openvoiceos-stt-http-server">OpenVoiceOS <a href="../stt-plugins/">STT</a> HTTP Server<a class="headerlink" href="#openvoiceos-stt-http-server" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The ovos-stt-server command, its HTTP API and server transformers, the ovos-stt-plugin-server client, the listener fallback STT engine and Docker deployment.
+source: OpenVoiceOS/ovos-stt-http-server:ovos_stt_http_server/__init__.py, OpenVoiceOS/ovos-stt-http-server:ovos_stt_http_server/__main__.py, OpenVoiceOS/ovos-stt-http-server:ovos_stt_http_server/audio_utils.py, OpenVoiceOS/ovos-stt-server-plugin:ovos_stt_plugin_server/__init__.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: stt-plugins.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>This is a small standalone program that turns any OVOS speech-to-text engine into a web
@@ -1807,12 +1815,20 @@ Whisper or Google), so software written for those works against your own server 
 See <a href="../stt-plugins/">STT plugins</a> and the <a href="../glossary/">Glossary</a>.</p>
 </div>
 <p><strong>Lightweight HTTP microservice for any OVOS speech‑to‑text plugin.</strong></p>
-<p>The OpenVoiceOS STT HTTP Server wraps your chosen OVOS STT plugin inside a FastAPI service, complete with automatic language detection. This makes it easy to deploy on your local machine, in Docker, or behind a load balancer.</p>
+<p>The OpenVoiceOS STT HTTP Server wraps your chosen OVOS STT plugin inside a FastAPI service, with optional audio language detection. This makes it easy to deploy on your local machine, in Docker, or behind a load balancer.</p>
 <hr />
 <h2 id="usage-guide">Usage Guide<a class="headerlink" href="#usage-guide" title="Permanent link">&para;</a></h2>
-<p><strong>Install the server</strong> </p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-stt-http-server
+<p><strong>Install the server</strong></p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the prerelease server. Of the endpoints on this page, the stable
+<code>ovos-stt-http-server</code> has only <code>/status</code>, <code>/stt</code>, <code>/lang_detect</code> and <code>/docs</code>, and its <code>/stt</code>
+endpoint reads an audio file, not raw PCM. It has no compatibility routers, no transformers,
+no <code>/stt/json</code>, no <code>/utcp</code>, no <code>--mcp</code> flag and no <code>audio</code> or <code>mcp</code> extra. Install the server
+from the prerelease channel:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-stt-http-server
 </span></code></pre></div>
+</div>
 <p><strong>Choose your STT plugin</strong></p>
 <p>You name the plugin to serve with the <code>--engine</code> flag (below). When no explicit config is
 passed, the server reads the plugin's own section from <code>mycroft.conf</code> (<code>stt.&lt;plugin-id&gt;</code>),
@@ -1877,19 +1893,19 @@ defaults.</p>
 </li>
 <li>
 <p><strong>Compatibility routers</strong><br />
-  Beyond the native endpoints, the app mounts drop-in compatible routers so existing cloud-STT clients work unchanged. Examples are Wit.ai (<code>POST /wit/speech</code>, override the SDK host with the <code>WIT_URL</code> env var) and Chromium speech-api (<code>POST /speech-api/v2/recognize</code>). The app also routes for OpenAI Whisper, Whisper.cpp server, Deepgram, Google, AssemblyAI, Azure, IBM Watson, AWS Transcribe, Vosk, Speechmatics, Gladia, ElevenLabs Scribe, Groq, and Kaldi GStreamer. See <code>/docs</code> for the authoritative set. A <code>GET /utcp</code> manual advertises the endpoints to UTCP agents. An MCP endpoint mounts at <code>/mcp</code> on the same port when the server is started with <code>--mcp</code> (requires <code>pip install --pre 'ovos-stt-http-server[mcp]'</code>). The extra alone does not mount it.</p>
+  Beyond the native endpoints, the app mounts drop-in compatible routers so existing cloud-STT clients work unchanged. Examples are Wit.ai (<code>POST /wit/speech</code>, override the SDK host with the <code>WIT_URL</code> env var) and Chromium speech-api (<code>POST /speech-api/v2/recognize</code>). The app also routes for OpenAI Whisper, Whisper.cpp server, Deepgram, Google, AssemblyAI, Azure, IBM Watson, AWS Transcribe, Vosk, Speechmatics, Gladia, ElevenLabs Scribe, Groq, and Kaldi GStreamer. See <code>/docs</code> for the authoritative set. A <code>GET /utcp</code> manual advertises the endpoints to UTCP agents. An MCP endpoint mounts at <code>/mcp</code> on the same port when the server is started with <code>--mcp</code> (requires <code>pip install -U --pre 'ovos-stt-http-server[mcp]'</code>). The extra alone does not mount it.</p>
 <div class="admonition note">
-<p class="admonition-title">The <code>mcp</code> extra installs <code>fastmcp</code>, not the <code>mcp</code> SDK</p>
-<p>The extra is called <code>mcp</code>. It resolves the third-party <code>fastmcp&gt;=4.1.1</code> package, not the
-official <code>mcp</code> SDK. MCP SDK 2.0 has no <code>mcp.server.fastmcp.FastMCP</code>, so a server that
-imports that symbol fails to start on the 2.x SDK. This server <em>serves</em> MCP with
+<p class="admonition-title">The <code>mcp</code> extra depends on <code>fastmcp</code></p>
+<p>The extra is called <code>mcp</code> and it requires <code>fastmcp&gt;=4.1.1</code>. <code>fastmcp</code> installs the
+official <code>mcp</code> SDK 2.x as a dependency. MCP SDK 2.0 has no <code>mcp.server.fastmcp.FastMCP</code>,
+so a server that imports that symbol fails to start on the 2.x SDK. This server <em>serves</em> MCP with
 <code>fastmcp</code>; a client consuming a different MCP server (like <code>ovos-mcp-toolbox</code>, see
 <a href="../tool-plugins/">Agent Tool Plugins</a>) uses the official <code>mcp</code> SDK instead.</p>
 </div>
 </li>
 <li>
 <p><strong>Scalability</strong><br />
-  Stateless design lets you run multiple instances behind a load balancer or in Kubernetes.</p>
+  The <code>/stt</code>, <code>/stt/json</code> and <code>/lang_detect</code> endpoints keep no state between requests, so you can run several instances behind a load balancer or in Kubernetes. The AssemblyAI, Gladia, Speechmatics and AWS Transcribe routers keep uploads or jobs in memory. For those routers, send all requests of one client to the same instance.</p>
 </li>
 </ul>
 <hr />
@@ -1936,18 +1952,36 @@ imports that symbol fails to start on the 2.x SDK. This server <em>serves</em> M
 </tr>
 </tbody>
 </table>
+<p>If a request to <code>/stt</code> or <code>/stt/json</code> has no <code>lang</code>, the server uses the <code>lang</code> value of its
+<code>mycroft.conf</code> (default <code>en-US</code>). Send <code>lang=auto</code> to detect the language. If detection is not
+available, the server uses the configured language. The server answers HTTP 400 in these cases:</p>
+<ul>
+<li>It cannot resolve a language.</li>
+<li>The engine refuses a language that is not in the list of languages that it advertises.</li>
+<li>The audio ends inside a sample.</li>
+</ul>
 <p>Compatibility routers (selection): <code>POST /wit/speech</code> (Wit.ai), <code>POST /speech-api/v2/recognize</code> (Chromium), plus OpenAI/Deepgram/Google/etc. See <code>/docs</code> for the full list.</p>
 <h3 id="openai-compatible-translation-endpoint">OpenAI-Compatible Translation Endpoint<a class="headerlink" href="#openai-compatible-translation-endpoint" title="Permanent link">&para;</a></h3>
 <p><code>POST /openai/v1/audio/translations</code> mirrors OpenAI's Whisper translations endpoint. OpenAI's
 contract for this endpoint always returns <strong>English</strong>, regardless of the spoken language. So
-after transcribing, the request runs an extra translate step using the configured OVOS
-translate plugin. If no translate plugin is configured, the endpoint falls back to returning
-the untranslated transcript instead of failing.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>{
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  &quot;language&quot;: {
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    &quot;translation_module&quot;: &quot;ovos-translate-plugin-server&quot;
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>  }
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>}
+after transcribing, the request runs an extra translate step with an OVOS translate plugin.
+<code>language.translation_module</code> names the plugin, and the default configuration selects
+<code>ovos-translate-plugin-server</code>. Install it on the server host:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-translate-server-plugin
+</span></code></pre></div>
+<p>If this plugin does not load, the default configuration tries <code>ovos-google-translate-plugin</code>.
+If no translate plugin loads, or the translation fails, the endpoint returns the untranslated
+transcript.</p>
+<p><code>ovos-translate-plugin-server</code> sends the transcript to public translation servers unless you
+set its <code>host</code>. This example points it at your own <a href="../translate-server/">Translate Server</a>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;language&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">&quot;translation_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-translate-plugin-server&quot;</span><span class="p">,</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="nt">&quot;ovos-translate-plugin-server&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">      </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:9686&quot;</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <h2 id="transformer-pipelines">Transformer Pipelines<a class="headerlink" href="#transformer-pipelines" title="Permanent link">&para;</a></h2>
@@ -1955,21 +1989,31 @@ the untranslated transcript instead of failing.</p>
 model containers, so <strong>every</strong> surface gets them: the native <code>/stt</code> endpoint, all
 vendor-compat routers, the websocket streaming routes, MCP, and even UTCP.</p>
 <ul>
-<li><strong>Audio transformers</strong> run <em>before</em> the STT stage. When the chain includes an
+<li><strong><a href="../audio-transformers/">Audio transformers</a></strong> run <em>before</em> the STT stage. When the chain includes an
   <code>AudioLanguageDetector</code> (like the <code>--lang-engine</code> mentioned above), its detected language
   resolves <code>lang=auto</code> (an explicitly requested language always wins).</li>
 <li><strong>Utterance transformers</strong> rewrite the <em>transcript</em> after ASR, before it is returned.</li>
 </ul>
-<p>Loading is config-gated and opt-in via the standard <code>mycroft.conf</code> sections. With no config,
-the server runs no transformers:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;audio_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">&quot;ovos-audio-transformer-plugin-speechbrain-langdetect&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="nt">&quot;utterance_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">    </span><span class="nt">&quot;ovos-utterance-corrections-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="p">}</span>
+<p>Each chain loads the plugins that its <code>mycroft.conf</code> section names. The default
+configuration of <code>ovos-config</code> names no audio transformer. It names three utterance
+transformers: <code>ovos-utterance-normalizer</code>, <code>ovos-utterance-cancel-plugin</code> and
+<code>ovos-utterance-corrections-plugin</code>. The server runs each of these that is installed. To stop
+one, set <code>"active": false</code> in its entry:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;utterance_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">&quot;ovos-utterance-normalizer&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;active&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">}</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>To add a plugin, name it in the section:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;audio_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="nt">&quot;ovos-audio-transformer-plugin-speechbrain-langdetect&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span><span class="nt">&quot;utterance_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">    </span><span class="nt">&quot;ovos-utterance-corrections-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>Chains run in ascending priority order. An explicit <code>"order"</code> list in a section wins over
 priorities. In multi-model mode (<code>--multi</code>) one set of transformer instances is shared
@@ -1993,7 +2037,7 @@ downstream OVOS stack that also runs transformers, or it will run twice.</p>
 plugin. Use the pip name to install, the repo name to find the source.</p>
 </div>
 <p><strong>Install</strong>  </p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-stt-plugin-server
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-stt-plugin-server
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Key name: <code>urls</code>, not <code>host</code></p>
@@ -2005,51 +2049,83 @@ public servers described below.</p>
 </div>
 <p><strong>Configure</strong></p>
 <p>Point it at your own server (localhost, or wherever you run the container above):</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>  &quot;stt&quot;: {
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    &quot;module&quot;: &quot;ovos-stt-plugin-server&quot;,
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    &quot;ovos-stt-plugin-server&quot;: {
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>      &quot;urls&quot;: [&quot;http://localhost:8080/stt&quot;],
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>      &quot;verify_ssl&quot;: true,
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>      &quot;user_agent&quot;: &quot;my-ovos-client&quot;,
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>      &quot;timeout&quot;: 5
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    },
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a> }
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>{
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  &quot;stt&quot;: {
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    &quot;module&quot;: &quot;ovos-stt-plugin-server&quot;,
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>    &quot;ovos-stt-plugin-server&quot;: {
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>      &quot;urls&quot;: [&quot;http://localhost:8080/stt&quot;],
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>      &quot;verify_ssl&quot;: true,
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>      &quot;user_agent&quot;: &quot;my-ovos-client&quot;,
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>      &quot;timeout&quot;: 5
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>    }
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>  }
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>}
 </span></code></pre></div>
 <p><strong>Restart and verify</strong></p>
 <p>After editing the config, restart the client so it picks up the change, then confirm it
 is actually talking to your server:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># raspOVOS</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>ovos-restart
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># any other systemd-managed install</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># raspOVOS</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>ovos-restart
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># ovos-installer, virtualenv method on Linux</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="c1"># ovos-installer, virtualenv method with Raspberry Pi tuning (system units)</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class="w"> </span>ovos.service
 </span></code></pre></div>
-<p>Say a command and check the voice/audio logs, or watch live traffic with
-<a href="../bus-service/"><code>ovos-busmon</code></a>, to confirm the configured <code>urls</code> server is the one
-receiving the request, not a public fallback.</p>
-<p>for audio language detection</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>  &quot;audio_transformers&quot;: {
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>      &quot;ovos-audio-lang-server-plugin&quot;: {
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>        &quot;urls&quot;: [&quot;http://localhost:8080/lang_detect&quot;],
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>        &quot;verify_ssl&quot;: true
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>      }
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>  }
+<p>Set <code>"log_level": "DEBUG"</code> in <code>mycroft.conf</code>, restart the client, and say a command. Then read
+the voice log:</p>
+<ul>
+<li><code>chosen url http://localhost:8080/stt</code> shows the server that the plugin tries. If
+  <code>STT request to http://localhost:8080/stt failed</code> follows, that server gave no transcript.</li>
+<li><code>Using public servers</code> shows that the plugin did not read your <code>urls</code>.</li>
+</ul>
+<p>The access log of your STT server also shows each request.</p>
+<p><strong>Audio language detection</strong></p>
+<p>The <code>/lang_detect</code> endpoint needs a language detector on the server. Install one on the server
+host and name it with <code>--lang-engine</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-audio-transformer-plugin-speechbrain-langdetect
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>ovos-stt-server<span class="w"> </span>--engine<span class="w"> </span>ovos-stt-plugin-xxx<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w"> </span>--lang-engine<span class="w"> </span>ovos-audio-transformer-plugin-speechbrain-langdetect
+</span></code></pre></div>
+<p>Without <code>--lang-engine</code>, <code>/lang_detect</code> answers HTTP 501 in <code>--multi</code> mode, or when the STT
+plugin cannot detect language. A request with exactly one language in <code>valid_langs</code> gets that
+language back, and the server runs no detection.</p>
+<p>On the client, configure the detector plugin:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>{
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>  &quot;audio_transformers&quot;: {
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>    &quot;ovos-audio-lang-server-plugin&quot;: {
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>      &quot;urls&quot;: [&quot;http://localhost:8080/lang_detect&quot;],
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>      &quot;verify_ssl&quot;: true
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    }
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>  }
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>}
 </span></code></pre></div>
 <div class="admonition danger">
 <p class="admonition-title"><code>audio_transformers</code> goes at the top level, not under <code>listener</code></p>
-<p>The plugin is constructed with no config, so it falls back to
-<code>AudioTransformer._read_mycroft_conf()</code>, which reads the <strong>top-level</strong> <code>audio_transformers</code>
-block only. A <code>listener.audio_transformers</code> block is read by the transformer <em>service</em>,
-which logs it as deprecated, but never reaches this plugin.</p>
-<p>Put the block in the wrong place and <code>urls</code> is silently empty. The plugin then falls back to
-its built-in default and posts your audio to a public server on the internet. There is no
-error to notice.</p>
+<p>A stable <code>ovos-dinkum-listener</code> constructs the plugin with no config, so the plugin falls
+back to <code>AudioTransformer._read_mycroft_conf()</code>, which reads the <strong>top-level</strong>
+<code>audio_transformers</code> block only. A <code>listener.audio_transformers</code> block never reaches this
+plugin.</p>
+<p>With a stable <code>ovos-dinkum-listener</code>, put the block only under <code>listener</code> and <code>urls</code> is
+silently empty. The plugin then falls back to its built-in default. If you configure more
+than one language, it posts your audio to a public server on the internet. There is no error
+to notice.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-dinkum-listener</code> reads only the top-level block to select the
+detectors that it loads, and it passes each detector its entry from that block. It ignores a
+<code>listener.audio_transformers</code> block and logs no warning. With the block only under
+<code>listener</code>, the prerelease listener does not load the plugin, so the plugin detects no
+language. A stable <code>ovos-dinkum-listener</code> selects its detectors from
+<code>listener.audio_transformers</code>, so a stable install needs the plugin name there too.</p>
 </div>
 <p>The STT client also accepts the singular <code>url</code> key (a single string or a list) as an alias
 for <code>urls</code>. It takes precedence over <code>urls</code> when both are set. The lang-detect classifier
 reads <code>urls</code> only. The optional <code>user_agent</code> (STT client and
-lang-detect classifier alike) overrides the request <code>User-Agent</code> sent to servers. It defaults
-to the standard OVOS client UA.</p>
+lang-detect classifier alike) overrides the request <code>User-Agent</code> sent to servers. The default
+is the <code>requests</code> library string, <code>python-requests/&lt;version&gt;</code>.</p>
 <div class="admonition warning">
 <p class="admonition-title">No <code>urls</code> configured → public servers, not local failure</p>
 <p>If you omit <code>urls</code> entirely, the plugin does <strong>not</strong> fail. It silently falls back to a
@@ -2080,62 +2156,81 @@ everything.</p>
   itself. The caller (the listener, below) just gets no transcript back.</li>
 </ul>
 <h3 id="listener-side-fallback-a-second-stt-engine-separate-from-the-url-retry">Listener-side fallback: a second STT engine, separate from the URL retry<a class="headerlink" href="#listener-side-fallback-a-second-stt-engine-separate-from-the-url-retry" title="Permanent link">&para;</a></h3>
-<p>Independent of this plugin's own multi-URL retry, <code>ovos-dinkum-listener</code> supports a completely
-separate <strong>fallback STT engine</strong>. This is a different plugin entirely, used only if the primary
-engine returns no utterance. Configure it under the <code>stt</code> section:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>{
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>  &quot;stt&quot;: {
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>    &quot;module&quot;: &quot;ovos-stt-plugin-fasterwhisper&quot;,  // primary, offline
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    &quot;fallback_module&quot;: &quot;ovos-stt-plugin-server&quot;, // used only if the primary returns nothing
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>    &quot;ovos-stt-plugin-server&quot;: {
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>      &quot;urls&quot;: [&quot;http://localhost:8080/stt&quot;]
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>    }
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>  }
-</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>}
+<p>Independent of this plugin's own multi-URL retry,
+<a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a> (see
+<a href="../speech-service/">Speech service</a>) supports a completely separate <strong>fallback STT engine</strong>.
+This is a second plugin. Configure it under the <code>stt</code> section:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>{
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>  &quot;stt&quot;: {
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>    // primary engine, offline
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>    &quot;module&quot;: &quot;ovos-stt-plugin-fasterwhisper&quot;,
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>    // fallback engine
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>    &quot;fallback_module&quot;: &quot;ovos-stt-plugin-server&quot;,
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>    &quot;ovos-stt-plugin-server&quot;: {
+</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>      &quot;urls&quot;: [&quot;http://localhost:8080/stt&quot;]
+</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>    }
+</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>  }
+</span><span id="__span-14-11"><a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>}
 </span></code></pre></div>
-<p>This is also useful the other way around: a fast, light primary engine locally, with a heavier
-server-backed engine as the fallback for when the light one comes back empty.</p>
+<p>The listener calls the fallback engine only when the primary engine raises an error or returns
+an empty list. The base <code>STT</code> class returns a one-item list even when the transcript is empty.
+With a plugin that keeps this behavior, such as <code>ovos-stt-plugin-fasterwhisper</code> or
+<code>ovos-stt-plugin-server</code>, an empty transcript does not start the fallback engine. If every server
+URL of <code>ovos-stt-plugin-server</code> fails, the fallback engine also does not run. A plugin with its
+own <code>transcribe</code> method, such as <code>ovos-stt-plugin-chromium</code>, can return an empty list, and then
+the fallback engine runs.</p>
 <hr />
 <h2 id="docker-deployment">Docker Deployment<a class="headerlink" href="#docker-deployment" title="Permanent link">&para;</a></h2>
 <p><strong>Create a Dockerfile</strong></p>
-<div class="language-dockerfile highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">FROM</span><span class="w"> </span><span class="s">python:3.11-slim</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="k">RUN</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-stt-http-server
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="k">RUN</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="o">{</span>YOUR_STT_PLUGIN<span class="o">}</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="k">ENTRYPOINT</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-stt-server&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;--engine&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;{YOUR_STT_PLUGIN}&quot;</span><span class="p">]</span>
+<div class="language-dockerfile highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="k">FROM</span><span class="w"> </span><span class="s">python:3.11-slim</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="k">RUN</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-stt-http-server
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="k">RUN</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="o">{</span>YOUR_STT_PLUGIN<span class="o">}</span>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="k">ENTRYPOINT</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-stt-server&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;--engine&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;{YOUR_STT_PLUGIN}&quot;</span><span class="p">]</span>
 </span></code></pre></div>
 <p>The console script is <code>ovos-stt-server</code> (not <code>ovos-stt-http-server</code>, which is the PyPI package name).</p>
 <p><strong>Build &amp; Run</strong></p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>my-ovos-stt<span class="w"> </span>.
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">8080</span>:8080<span class="w"> </span>my-ovos-stt
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>my-ovos-stt<span class="w"> </span>.
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">8080</span>:8080<span class="w"> </span>my-ovos-stt
 </span></code></pre></div>
 <p>Pre-built containers are also available via the <a href="https://github.com/OpenVoiceOS/ovos-docker-stt">ovos-docker-stt</a> repository.</p>
 <hr />
 <h2 id="tips-caveats">Tips &amp; Caveats<a class="headerlink" href="#tips-caveats" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
-<p><strong><code>/stt</code> takes raw audio bytes, not a multipart upload.</strong> Send the PCM/WAV bytes as the request body (<code>curl --data-binary @audio.wav</code>). Pass <code>sample_rate</code>/<code>sample_width</code> as query params if they differ from the 16000/2 defaults. Those defaults are assumed when reading the raw body.</p>
+<p><strong><code>/stt</code> takes raw audio bytes, not a multipart upload.</strong> Send the PCM bytes as the request body (<code>curl --data-binary @audio.raw http://localhost:8080/stt</code>). Pass <code>sample_rate</code>/<code>sample_width</code> as query params if they differ from the 16000/2 defaults. Those defaults are assumed when reading the raw body.</p>
 </li>
 <li>
-<p><strong>Audio Formats</strong>: the native <code>/stt</code> endpoint takes raw PCM/WAV bytes. The
-  vendor-compatible multipart routers (OpenAI, ElevenLabs, Groq, and the rest) accept
-  other container formats only when <code>pydub</code> is installed, which the base install omits:
-  <code>pip install --pre 'ovos-stt-http-server[audio]'</code>. Without that extra, uploading anything
-  other than WAV through those routers returns HTTP <strong>501</strong> naming the missing format
-  support.</p>
+<p><strong>Audio Formats</strong>: the native <code>/stt</code> endpoint reads the body as raw PCM. It does not read a
+  WAV header, so set <code>sample_rate</code> and <code>sample_width</code> to match the audio, and send mono audio.
+  The other routes differ:</p>
+<ul>
+<li><code>/stt/json</code> reads a WAV header.</li>
+<li>The OpenAI, ElevenLabs and Groq routers read WAV. They also read FLAC, MP3, OGG, M4A and
+  WebM when the server has the <code>audio</code> extra
+  (<code>pip install -U --pre 'ovos-stt-http-server[audio]'</code>) and the <code>ffmpeg</code> program. Without the
+  extra or <code>ffmpeg</code>, they answer HTTP <strong>501</strong>.</li>
+<li>The Whisper.cpp routes need the same extra and program for formats other than WAV.</li>
+<li>The Deepgram <code>POST /deepgram/v1/listen</code> route and the Gladia and Speechmatics upload routes
+  read the bytes as 16 kHz 16-bit mono PCM.</li>
+<li>The Azure REST route (<code>POST /azure-stt/cognitiveservices/v1</code>) accepts only WAV.</li>
+<li>The Chromium <code>POST /speech-api/v2/recognize</code> route reads FLAC unless the <code>Content-Type</code>
+  names another format. For FLAC it needs the <code>audio</code> extra and <code>ffmpeg</code>. Without <code>pydub</code>, it
+  reads FLAC and other containers as raw 16 kHz 16-bit PCM.</li>
+</ul>
 </li>
 <li>
 <p><strong>Securing Endpoints</strong>: Consider putting a reverse proxy (NGINX, Traefik) in front for SSL or API keys. Minimal NGINX server block, proxying plain HTTP to the server on port 8080:</p>
 </li>
 </ul>
-<div class="language-nginx highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="k">server</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">80</span><span class="p">;</span>
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">    </span><span class="kn">server_name</span><span class="w"> </span><span class="s">stt.example.lan</span><span class="p">;</span>
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>
-</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://127.0.0.1:8080</span><span class="p">;</span>
-</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Host</span><span class="w"> </span><span class="nv">$host</span><span class="p">;</span>
-</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="p">}</span>
+<div class="language-nginx highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="k">server</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">80</span><span class="p">;</span>
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="w">    </span><span class="kn">server_name</span><span class="w"> </span><span class="s">stt.example.lan</span><span class="p">;</span>
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>
+</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://127.0.0.1:8080</span><span class="p">;</span>
+</span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Host</span><span class="w"> </span><span class="nv">$host</span><span class="p">;</span>
+</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-17-9"><a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>Add TLS yourself, for example with <code>certbot --nginx</code> (see the
   <a href="https://certbot.eff.org/">Certbot documentation</a>). See also

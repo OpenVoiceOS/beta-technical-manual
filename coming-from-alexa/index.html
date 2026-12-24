@@ -1512,7 +1512,7 @@
 <h1 id="coming-from-alexa-or-google-assistant">Coming From Alexa or Google Assistant?<a class="headerlink" href="#coming-from-alexa-or-google-assistant" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: comparison with Alexa and Google Assistant for new users
-source: OpenVoiceOS/ovos-installer:README.md, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/venv.yml
+source: OpenVoiceOS/ovos-installer:README.md, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/venv.yml, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/templates/virtualenv/skills-requirements.txt.j2, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/templates/virtualenv/extra-skills-requirements.txt.j2, OpenVoiceOS/ovos-installer:tui/channels.sh, OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-skill-alerts:__init__.py, OpenVoiceOS/ovos-skill-alerts:util/alert_manager.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-media-plugin-mass:docs/configuration.md, OpenVoiceOS/raspOVOS:build_raspOVOS_base_lite.sh
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: ovos-installer.md
@@ -1529,10 +1529,15 @@ moment you're done. Read it before you start.</p>
 <ul>
 <li>There is <strong>no retail OVOS device</strong> you can buy and plug in. The closest equivalent is
   flashing the <a href="../install-raspovos/">RaspOVOS</a> image onto a Raspberry Pi and its SD card. That
-  is a half-hour, one-time setup, not an unbox-and-go experience.</li>
+  is a half-hour, one-time setup, not an unbox-and-go experience. The stable RaspOVOS images do
+  not get updates, so they are not the recommended path for a new setup. For a supported setup
+  on a Raspberry Pi, install Raspberry Pi OS and run the <a href="../ovos-installer/">ovos-installer</a>.
+  Read the <a href="../install-raspovos/">image status</a> before you flash.</li>
 <li>There is <strong>no companion phone app</strong> for pairing or day-to-day control, the way the Alexa or
   Google Home apps work. You set up and configure OVOS over SSH in a terminal, or by editing a
-  text file. See <a href="../personalize/">Make It Yours</a>.</li>
+  text file. See <a href="../personalize/">Make It Yours</a>. RaspOVOS images also serve a skill settings
+  editor that you open in a browser (<code>http://&lt;device-ip&gt;:8000</code>). Some images also serve a
+  configuration editor (port 9210). These web pages are not a companion app.</li>
 <li>There is <strong>no generally usable on-screen visual assistant</strong>. See
   <a href="../gui-status/">Screens on OVOS</a> for the honest state of that. OVOS is voice-first. A
   screen, where present, is a bonus, not the primary interface.</li>
@@ -1559,18 +1564,36 @@ moment you're done. Read it before you start.</p>
    your browser and shows the progress. You still paste the command into the device's
    terminal. See <a href="../ovos-installer/#set-up-from-the-web-wizard">Set up from the web wizard</a>.</li>
 </ol>
-<p>If you've never used SSH before, budget extra time for that step. Or use the RaspOVOS image,
-which needs none of it.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The installer also runs on a Mac with Apple Silicon and macOS 15 or later. On a Mac, it
+offers only the <code>alpha</code> release channel, which installs prereleases. See the
+<a href="https://github.com/OpenVoiceOS/ovos-installer/blob/main/docs/macos.md">macOS notes</a>.</p>
+</div>
+<p>If you've never used SSH before, budget extra time for that step. The RaspOVOS image needs no
+SSH, but read its <a href="../install-raspovos/">status</a> first.</p>
 <h2 id="what-works-on-day-one">What works on day one<a class="headerlink" href="#what-works-on-day-one" title="Permanent link">&para;</a></h2>
+<p>The default wake word is "Hey Mycroft". Say it, then your request.</p>
 <p>Once installed, these work immediately with no extra setup. They roughly match what you'd
 expect from Alexa or Google Assistant out of the box:</p>
 <ul>
 <li>Timers, alarms, and reminders</li>
 <li>Weather</li>
 <li>General knowledge questions (via DuckDuckGo, Wikipedia, and similar)</li>
-<li>Internet radio</li>
-<li>Jokes and small talk</li>
+<li>Small talk</li>
 </ul>
+<p>Internet radio and jokes are not in the default skill set of the
+<a href="../ovos-installer/">ovos-installer</a>. For jokes, turn on the <code>extra-skills</code> feature in the
+installer. See <a href="../skill-examples-fun/#dad-jokes">Dad Jokes</a>. For internet radio, see
+<a href="../skill-examples-media/">Music &amp; Radio</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><a href="../skill-examples-media/">Music &amp; Radio</a> plays radio through media provider plugins. They
+need a prerelease of the OCP pipeline, the part of OVOS that handles "play ..." requests.
+The <code>alpha</code> channel of the installer has that prerelease. On the default <code>testing</code> channel,
+the <code>extra-skills</code> feature of a <code>virtualenv</code> install adds radio skills instead. Those skills
+are deprecated.</p>
+</div>
 <p>See <a href="../skill-examples/">What can I say?</a> for the full, browsable list. See
 <a href="../gui-status/">Screens on OVOS</a> if you're wondering about visual responses on a device
 with a screen.</p>
@@ -1578,32 +1601,51 @@ with a screen.</p>
 <ul>
 <li><strong>Smart-home control</strong> (lights, thermostats, scenes) needs a Home Assistant instance and a
   one-time skill setup. See <a href="../home-assistant/">OVOS &amp; Home Assistant</a>.</li>
-<li><strong>A specific wake word, voice, or language</strong> other than the defaults needs an edit to a config
-  file, not a voice command or an app toggle. See <a href="../personalize/">Make It Yours</a>.</li>
-<li><strong>Playing your own music library or a streaming service</strong> beyond internet radio needs an
-  additional plugin. See <a href="../skill-examples/">What can I say?</a>.</li>
+<li><strong>A different wake word or voice</strong> needs an edit to a config file, not a voice command or an
+  app toggle. See <a href="../personalize/">Make It Yours</a>. The installer asks for your language during
+  setup. To change it later, edit the config file. See
+  <a href="../personalize/#change-your-language">Change your language</a>.</li>
+<li><strong>Playing your own music library or a streaming service</strong> needs an additional plugin. See
+  <a href="../skill-examples-media/">Music &amp; Radio</a>.</li>
 </ul>
 <h2 id="what-you-wont-be-able-to-move-across">What you won't be able to move across<a class="headerlink" href="#what-you-wont-be-able-to-move-across" title="Permanent link">&para;</a></h2>
 <p>Some Echo habits have no equivalent. It is better to know that before you unplug anything.</p>
 <ul>
 <li><strong>Synchronized multi-room audio.</strong> Speaker groups that play the same thing in step across
-  rooms are not part of OVOS itself. Each device is independent. Synchronized playback needs
-  a system-level solution such as <a href="https://github.com/badaix/snapcast">Snapcast</a>, which
-  neither OVOS nor the <a href="../install-raspovos/">RaspOVOS</a> image ships. You wire it up yourself,
-  and it is not driven by voice.</li>
+  rooms are not part of OVOS itself. Each full install is independent. With
+  <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a>,
+  <a href="../satellites/">satellites</a> in other rooms can share one assistant on a server. This does not
+  synchronize their playback. Synchronized playback needs a system-level solution such as
+  <a href="https://github.com/badaix/snapcast">Snapcast</a>, which neither OVOS nor the
+  <a href="../install-raspovos/">RaspOVOS</a> image ships. You wire it up yourself, and it is not driven by
+  voice.</li>
 <li><strong>Shopping and to-do lists.</strong> <a href="../skill-examples-alerts-time/">ovos-skill-alerts</a> manages
-  todos and lists by voice ("add milk to the shopping list"), locally — but nothing syncs
-  to a phone app the way Alexa's list does.</li>
+  to-dos and named lists by voice. Say "create a shopping list". The skill asks for the items,
+  and you say them one at a time. Later, say "add items to the shopping list". The lists stay
+  on the device unless you connect a CalDAV server, for example Nextcloud with the Tasks app.
+  Then a phone app that reads CalDAV tasks can show them. Connect the server before you create
+  the list. See the
+  <a href="https://github.com/OpenVoiceOS/ovos-skill-alerts/blob/dev/docs/settings.md">CalDAV settings</a>.
+  There is no OVOS list app.</li>
 <li><strong>Voice shopping, calling, and messaging.</strong> OVOS has no purchasing, no drop-in, no
   announcements between devices, and no calls.</li>
-<li><strong>A phone app.</strong> Configuration is a file you edit, not an app screen.
-  <a href="../personalize/">Make It Yours</a> walks through the edits you are most likely to want.</li>
+<li><strong>A phone app.</strong> There is no app. You edit a config file, or use the web editors that
+  RaspOVOS images serve. <a href="../personalize/">Make It Yours</a> walks through the edits you are most
+  likely to want.</li>
 </ul>
 <p>Everything in this list is something you can build. OVOS is a toolkit, and skills are Python.
 None of it arrives working the way it does on an Echo.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>For music in other rooms, OVOS has plugins for
+<a href="https://music-assistant.io/">Music Assistant</a>. They search its library and play on one of
+its players by voice. These plugins are prereleases. See
+<a href="../music-assistant/">OVOS &amp; Music Assistant</a>.</p>
+</div>
 <hr />
 <p><strong>Read next:</strong> <a href="../ovos-installer/">Install with ovos-installer</a> · <a href="../install-raspovos/">RaspOVOS</a>
 <strong>Related:</strong> <a href="../home-assistant/">OVOS &amp; Home Assistant</a> · <a href="../skill-examples/">What can I say?</a> · <a href="../privacy-security/">Privacy &amp; Security</a> · <a href="../gui-status/">Screens on OVOS</a></p>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-installer">OpenVoiceOS/ovos-installer</a> · <a href="https://github.com/OpenVoiceOS/raspOVOS">OpenVoiceOS/raspOVOS</a> · <a href="https://github.com/OpenVoiceOS/ovos-skill-alerts">OpenVoiceOS/ovos-skill-alerts</a></em></p>
 
 
 

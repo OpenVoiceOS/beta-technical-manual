@@ -1472,7 +1472,7 @@
 <h1 id="building-your-pipeline">Building Your Pipeline<a class="headerlink" href="#building-your-pipeline" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: the intents.pipeline list, example pipelines, ordering rules
-source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/fallback_service.py, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/fallback_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service.py, OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/__init__.py, OpenVoiceOS/ovos-skill-fallback-unknown:ovos_skill_fallback_unknown/__init__.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: pipelines-overview.md
@@ -1480,62 +1480,86 @@ see: pipelines-overview.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>The <code>intents.pipeline</code> list in <code>mycroft.conf</code> is the whole arbitration model for intent
-matching. OVOS tries each stage in the order you list, and the first one that claims the
-utterance wins. Three fully worked pipeline configs follow, built only from stages
-documented elsewhere in this manual, so you can see how the ordering rules play out in
-practice. See the <a href="../pipelines-overview/">Intent Pipeline Overview</a> for the full stage
-reference.</p>
+<p>The <code>intents.pipeline</code> list in <a href="../config/"><code>mycroft.conf</code></a> sets the arbitration order for
+intent matching. It is the default for each <a href="../session/">session</a>. A session that carries
+its own <code>pipeline</code>, for example one from a remote client, uses that list instead. OVOS tries
+each stage in order, and the first one that claims the utterance wins. Three fully worked
+pipeline configs follow, built only from stages documented elsewhere in this manual, so you
+can see how the ordering rules play out in practice. See the
+<a href="../pipelines-overview/">Intent Pipeline Overview</a> for the full stage reference.</p>
 </div>
 <hr />
 <h2 id="how-the-pipeline-list-works">How the pipeline list works<a class="headerlink" href="#how-the-pipeline-list-works" title="Permanent link">&para;</a></h2>
-<p>Every entry in <code>intents.pipeline</code> is a <strong>pipeline ID</strong> for a plugin already installed and
-initialized. OVOS walks the list in order and hands the utterance to each stage until one
-returns a match. There is no cross-plugin score comparison. Each plugin's own <code>conf_high</code> /
+<p>Every entry in <code>intents.pipeline</code> is a <strong>pipeline ID</strong> for a
+<a href="../pipeline-plugin-authoring/">pipeline plugin</a> already installed and initialized. OVOS walks
+the list in order and hands the utterance to each stage until one returns a match. There is no cross-plugin score comparison. Each plugin's own <code>conf_high</code> /
 <code>conf_med</code> / <code>conf_low</code> thresholds are its private accept gate, not a rank the orchestrator
 compares between plugins.</p>
 <p>Reordering the list changes which stage gets first refusal on an utterance. Removing an ID
-from the list stops that stage from being <em>tried</em>, but the plugin is still loaded at startup
-unless you uninstall its package. See <a href="../pipelines-overview/">Pipelines Overview</a> for the full
-list of available stage IDs and their confidence tiers.</p>
-<p>The three configs below are complete and directly runnable. Nothing is left as "add remaining
-stages as needed."</p>
+from the list stops that stage from being <em>tried</em>, but the plugin still loads at startup. To
+keep a plugin from loading, uninstall its package. OVOS skips an ID that no installed plugin
+provides and writes a warning to the log. See <a href="../pipelines-overview/">Pipelines Overview</a> for
+the full list of available stage IDs and their confidence tiers.</p>
+<p>The three configs below are complete: nothing is left as "add remaining stages as needed."
+They need the pipeline plugins that they name.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A stable install of <code>ovos-core[plugins]</code> does not include <code>ovos_padatious</code>. To install all
+the plugins that these configs name, use the prerelease:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-core[plugins]&quot;</span>
+</span></code></pre></div>
+<p>The prerelease of <code>ovos-core</code> can also keep an installed plugin from loading: put its plugin
+ID (without <code>-high</code>, <code>-medium</code> or <code>-low</code>) in <code>intents.blacklisted_pipelines</code>. A session can
+skip a plugin with its own <code>blacklisted_pipelines</code> field.</p>
+<p>The prerelease of the OCP plugin claims "pause" only while media plays, and "resume" only
+while media is paused.</p>
+<p>The prerelease of <code>ovos-persona</code> keeps the summoned persona for each session. The stable
+release keeps one summoned persona for all sessions.</p>
+</div>
 <hr />
 <h2 id="example-a-the-stock-voice-assistant-default">Example A: the stock voice-assistant default<a class="headerlink" href="#example-a-the-stock-voice-assistant-default" title="Permanent link">&para;</a></h2>
 <p>This is the bundled default pipeline shipped in <code>mycroft.conf</code>, reproduced exactly as listed in
 the <a href="../pipelines-overview/#available-pipeline-components">Pipelines Overview</a>:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">      </span><span class="s2">&quot;ovos-m2v-pipeline-high&quot;</span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-low&quot;</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">    </span><span class="p">]</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="p">}</span>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This is the default pipeline of the <code>ovos-config</code> prerelease. The default pipeline of the
+stable <code>ovos-config</code> does not have <code>ovos-padatious-pipeline-plugin-medium</code>.</p>
+</div>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">      </span><span class="s2">&quot;ovos-m2v-pipeline-high&quot;</span><span class="p">,</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-low&quot;</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">    </span><span class="p">]</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>Why each stage sits where it does:</p>
 <ul>
 <li><strong><code>ovos-stop-pipeline-plugin-high</code></strong>: stop is a dedicated, always-on pipeline plugin, not a
-  skill. It must sit first so an exact "stop" or "cancel" is intercepted before any other stage
-  sees the bare word. See <a href="../stop-pipeline/">Stop Pipeline</a>.</li>
+  skill. It must sit first so that an exact stop phrase, such as "stop", "stop that" or "stop
+  everything", is intercepted before any other stage sees it. See
+  <a href="../stop-pipeline/">Stop Pipeline</a>.</li>
 <li><strong><code>ovos-converse-pipeline-plugin</code></strong>: converse depends on session state (which skills are
   active, who is awaiting a reply), so it must run before the general matchers so a skill mid
-  conversation can claim "yes", "the kitchen", or "stop" before a generic parser would. See
+  conversation can claim "yes" or "the kitchen" before a generic parser would. A bare "stop"
+  does not reach this stage, because the stop stage is before it. See
   <a href="../converse-pipeline/">Converse Pipeline</a>.</li>
-<li><strong><code>ovos-ocp-pipeline-plugin-high</code></strong>: OCP's high tier claims explicit media intents and, while
-  it holds paused media for the session, bare control words like "resume" or "next". It needs
-  to run early for the same session-aware reason as converse. See <a href="../ocp-pipeline/">OCP Pipeline</a>.</li>
+<li><strong><code>ovos-ocp-pipeline-plugin-high</code></strong>: OCP's high tier claims explicit media intents. It claims
+  the control words "next", "pause" and "resume" only while media plays or is paused. It needs
+  to run early for the same session-aware reason as converse. See
+  <a href="../ocp-pipeline/">OCP Pipeline</a>.</li>
 <li><strong><code>ovos-padatious-pipeline-plugin-high</code></strong>: Padatious's high tier runs before Adapt's, so a
   strong example-sentence match wins over a keyword rule. See
   <a href="../padatious-pipeline/">Padatious Pipeline</a>.</li>
@@ -1551,8 +1575,8 @@ the <a href="../pipelines-overview/#available-pipeline-components">Pipelines Ove
 <li><strong><code>ovos-fallback-pipeline-plugin-high</code></strong>: the fallback plugin's high-priority range
   (<code>0 &lt; p ≤ 5</code>) is reserved for critical fallback handlers, tried before medium-confidence
   matchers get another pass. See <a href="../fallback-pipeline/">Fallback Pipeline</a>.</li>
-<li><strong><code>ovos-stop-pipeline-plugin-medium</code></strong>: a fuzzy (non-exact) stop match, for stop phrases that
-  are not a literal "stop" or "cancel". See <a href="../stop-pipeline/">Stop Pipeline</a>.</li>
+<li><strong><code>ovos-stop-pipeline-plugin-medium</code></strong>: a fuzzy stop match, for an utterance that contains a
+  stop phrase but is not exactly one. See <a href="../stop-pipeline/">Stop Pipeline</a>.</li>
 <li><strong><code>ovos-padatious-pipeline-plugin-medium</code></strong> (in the default list): catches template matches that score below <code>conf_high</code>, most importantly
   utterances whose auto-registered <code>.entity</code> slot values are out-of-list and therefore cap
   below the high threshold. Without this stage those utterances go unmatched on a default
@@ -1564,40 +1588,40 @@ the <a href="../pipelines-overview/#available-pipeline-components">Pipelines Ove
   matcher has passed.</li>
 </ul>
 <p>Note what is deliberately absent: Padatious/Adapt's low tier, Model2Vec's medium/low tiers,
-OCP's low tier, Common Query, Persona, and stop/padatious's low tiers are not in the default
-list. You add them yourself if you want them.</p>
+OCP's low tier, <a href="../cq-pipeline/">Common Query</a>, Persona, and stop/padatious's low tiers are not
+in the default list. You add them yourself if you want them.</p>
 <hr />
 <h2 id="example-b-a-media-focused-device">Example B: a media-focused device<a class="headerlink" href="#example-b-a-media-focused-device" title="Permanent link">&para;</a></h2>
-<p>A device used mainly for music or podcasts can afford to promote OCP further and add its low
-tier, which the <a href="../ocp-pipeline/">OCP Pipeline</a> page warns should only run "on devices used
-mainly for media playback" because it can fire on any phrase containing a known artist or show
+<p>A device used mainly for music or podcasts can afford to add the low tier of OCP, which the
+<a href="../ocp-pipeline/">OCP Pipeline</a> page warns should only run "on devices used mainly for media
+playback" because it can fire on any phrase containing a known artist or show
 name.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;ovos-ocp-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">&quot;min_score&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-low&quot;</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">    </span><span class="p">]</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;ovos-ocp-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">&quot;min_score&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-low&quot;</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="p">]</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>Why each stage sits where it does:</p>
 <ul>
 <li><strong><code>ovos-stop-pipeline-plugin-high</code></strong> and <strong><code>ovos-converse-pipeline-plugin</code></strong>: stop and
   converse stay first for the same session-state reasons as Example A. A media device still
   needs "stop" and an in-progress conversation to win before playback control does.</li>
-<li><strong><code>ovos-ocp-pipeline-plugin-high</code></strong>: promoted right after converse, ahead of Padatious/Adapt,
-  because on this device explicit playback commands and stateful "resume"/"next" control words
-  are the primary use case.</li>
+<li><strong><code>ovos-ocp-pipeline-plugin-high</code></strong>: directly after converse and ahead of Padatious and Adapt,
+  as in the default pipeline, so that playback commands and the "resume" and "next" control words
+  match first.</li>
 <li><strong><code>ovos-padatious-pipeline-plugin-high</code></strong> and <strong><code>ovos-adapt-pipeline-plugin-high</code></strong>: regular
   skill intents (setting timers, asking the weather, and so on) still get their normal
   high-confidence pass.</li>
@@ -1610,33 +1634,49 @@ name.</p>
   as the OCP page recommends. It keys off any skill-registered media keyword, so placing it last
   limits the damage from a false positive.</li>
 </ul>
+<p>Compared with Example A, this list also removes Model2Vec, the medium stop, Padatious and Adapt
+stages, and the high and low fallback stages. Catch-all fallback skills such as
+<a href="https://github.com/OpenVoiceOS/ovos-skill-fallback-unknown"><code>ovos-skill-fallback-unknown</code></a> do
+not run, so they give no spoken reply to an utterance that nothing matches. <code>min_score: 50</code>
+makes OCP drop search results with a confidence below 50. The value in the default
+<code>mycroft.conf</code> is 40.</p>
 <hr />
 <h2 id="example-c-a-personachatbot-first-assistant">Example C: a persona/chatbot-first assistant<a class="headerlink" href="#example-c-a-personachatbot-first-assistant" title="Permanent link">&para;</a></h2>
-<p>This reproduces the <strong>Hybrid Mode</strong> configuration from the
+<p>This is the <strong>Hybrid Mode</strong> of the
 <a href="../persona-pipeline/#2-hybrid-mode-skills-first">Persona Pipeline</a> page: skills get first refusal,
-and the persona (an LLM-backed conversational agent) fills in wherever they fall short, before
-the catch-all fallback skills get a turn.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;persona&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">&quot;handle_fallback&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">&quot;default_persona&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Remote Llama&quot;</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">      </span><span class="s2">&quot;ovos-persona-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">      </span><span class="s2">&quot;ovos-persona-pipeline-plugin-low&quot;</span><span class="p">,</span>
-</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-low&quot;</span>
-</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">    </span><span class="p">]</span>
-</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="p">}</span>
+and the default persona (an LLM-backed conversational agent) answers what no earlier stage claims.
+Compared with Example A, this list removes the OCP stages, Model2Vec, the medium stop stage and the
+low fallback stage. Without the OCP stages, a media request such as "play some jazz" can go to the
+default persona. To keep media playback, add <code>ovos-ocp-pipeline-plugin-high</code> after
+<code>ovos-converse-pipeline-plugin</code>, and <code>ovos-ocp-pipeline-plugin-medium</code> after
+<code>ovos-persona-pipeline-plugin-high</code>.</p>
+<div class="admonition danger">
+<p class="admonition-title"><code>Remote Llama</code> sends text to a third-party public server</p>
+<p>The <code>Remote Llama</code> persona comes from <a href="../openai-plugin/"><code>ovos-openai-plugin</code></a> and points at
+a public server that a third party runs. With this config, each utterance that no earlier
+stage claims goes to that server. For privacy, create a <a href="../personas/">persona</a> that points at
+your own server and set its name in <code>default_persona</code>.</p>
+</div>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">&quot;persona&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="nt">&quot;handle_fallback&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="nt">&quot;default_persona&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Remote Llama&quot;</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">      </span><span class="s2">&quot;ovos-persona-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">      </span><span class="s2">&quot;ovos-persona-pipeline-plugin-low&quot;</span>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="w">    </span><span class="p">]</span>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>Why each stage sits where it does:</p>
 <ul>
@@ -1649,17 +1689,17 @@ the catch-all fallback skills get a turn.</p>
   See <a href="../persona-pipeline/">Persona Pipeline</a>.</li>
 <li><strong><code>ovos-persona-pipeline-plugin-high</code></strong>: placed after the deterministic high tiers but before
   their medium tiers. It handles the summon, list and ask-persona intents, and answers for a
-  persona already summoned in the session. It never consults <code>default_persona</code>.</li>
-<li><strong><code>ovos-persona-pipeline-plugin-low</code></strong>: the stage where <code>handle_fallback: true</code> and
-  <code>default_persona</code> actually take effect. Without it those keys are dead config and a fresh
-  session never reaches the persona: the low stage is what catches open-ended chat and
-  unmatched questions before the fallback ladder.</li>
+  persona that is already summoned. It never consults <code>default_persona</code>.</li>
 <li><strong><code>ovos-padatious-pipeline-plugin-medium</code></strong> and <strong><code>ovos-adapt-pipeline-plugin-medium</code></strong>: a
-  second, looser skill-matching pass in case the persona missed something a skill could still
-  answer.</li>
-<li><strong><code>ovos-fallback-pipeline-plugin-high</code></strong>, <strong><code>-medium</code></strong>, <strong><code>-low</code></strong>: the standard fallback
-  ladder closes out the pipeline, in ascending priority order, in case neither skills nor the
-  persona claimed the utterance.</li>
+  second, looser skill-matching pass before the fallback skills and the default persona.</li>
+<li><strong><code>ovos-fallback-pipeline-plugin-high</code></strong> and <strong><code>-medium</code></strong>: fallback skills with a priority of
+  90 or less run before the default persona. <code>ovos-fallback-pipeline-plugin-low</code> is not in the
+  list: with <code>handle_fallback: true</code> and a loaded default persona,
+  <code>ovos-persona-pipeline-plugin-low</code> claims every utterance, so no later stage runs.</li>
+<li><strong><code>ovos-persona-pipeline-plugin-low</code></strong>: the last stage, and the one where
+  <code>handle_fallback: true</code> and <code>default_persona</code> take effect. Without it, a session with no
+  summoned persona does not fall back to the default persona. This stage catches open-ended chat
+  and unmatched questions.</li>
 </ul>
 <p>For a persona-first deployment where the chatbot should override skills entirely, see
 <a href="../persona-pipeline/#1-full-control-persona-first">Persona Pipeline: Full Control mode</a> instead.</p>
@@ -1672,24 +1712,31 @@ the catch-all fallback skills get a turn.</p>
 <li><strong>Converse goes early, before the general matchers.</strong> It depends on session state (is a skill
   still active, is someone awaiting a reply), so it needs first refusal on utterances that
   continue an existing exchange. See <a href="../converse-pipeline/">Converse Pipeline</a>.</li>
-<li><strong>High tiers before medium tiers before low tiers.</strong> A high-confidence match is tried before
-  any medium-confidence stage, and a medium-confidence stage before any low-confidence one. This
-  is the arbitration model itself, not an optional convention. See
-  <a href="../pipelines-overview/">Pipelines Overview</a>.</li>
+<li><strong>List order is the only priority.</strong> OVOS does not sort stages by tier. As a rule, put the
+  high tier of an engine before the medium and low tiers of any engine, because a looser stage
+  that comes first takes the utterance. A stage can be out of tier order for a reason: the
+  default pipeline runs <code>ovos-ocp-pipeline-plugin-medium</code> before
+  <code>ovos-fallback-pipeline-plugin-high</code>. See <a href="../pipelines-overview/">Pipelines Overview</a>.</li>
 <li><strong>Statistical/semantic stages (Model2Vec, Hierarchical KNN) go after the deterministic
   engines' high tiers.</strong> They generalize well, which also means they can claim an utterance a
   more precise parser would have nailed if placed too early. See
   <a href="../m2v-pipeline/">Model2Vec Pipeline</a> and <a href="../knn-pipeline/">Hierarchical KNN Pipeline</a>.</li>
-<li><strong>Fallback goes last.</strong> By design it only runs "after all other matchers fail," and its own
-  high/medium/low tiers further order fallback skills by priority range. See
+<li><strong>Fallback goes late.</strong> A fallback stage gets an utterance only when no stage before it
+  claimed it. Its high/medium/low tiers order fallback skills by priority range. See
   <a href="../fallback-pipeline/">Fallback Pipeline</a>.</li>
-<li><strong>A persona's placement encodes its strategy.</strong> First and ahead of skills for a full-control
-  chatbot, after the skills' high tiers for a hybrid assistant, or last (a <code>-low</code> stage) for a
-  pure "default persona when nothing else matched" setup. See
+<li><strong>A persona's placement encodes its strategy.</strong> For a full-control chatbot, put
+  <code>ovos-persona-pipeline-plugin-high</code> directly after the stop stage and ahead of skills. Before a
+  summon it claims only persona commands, and after a summon it takes every utterance. If you
+  put it ahead of the stop stage, "stop" dismisses an active persona and does not reach the stop
+  stage. For a hybrid assistant, put it after the high tiers of the skill engines. For a
+  "default persona when nothing else matched" setup, put <code>ovos-persona-pipeline-plugin-low</code>
+  before <code>ovos-fallback-pipeline-plugin-low</code>: a catch-all fallback skill such as
+  <code>ovos-skill-fallback-unknown</code> claims every utterance in that stage. See
   <a href="../persona-pipeline/">Persona Pipeline</a>.</li>
 </ul>
 <hr />
 <hr />
+<p><strong>Source:</strong> <a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> (stop, converse, fallback) · <a href="https://github.com/OpenVoiceOS/ovos-config">ovos-config</a> (default list) · <a href="https://github.com/OpenVoiceOS/ovos-adapt-pipeline-plugin">ovos-adapt-pipeline-plugin</a> · <a href="https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin">ovos-padatious-pipeline-plugin</a> · <a href="https://github.com/OpenVoiceOS/ovos-m2v-pipeline">ovos-m2v-pipeline</a> · <a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin">ovos-ocp-pipeline-plugin</a> · <a href="https://github.com/OpenVoiceOS/ovos-persona">ovos-persona</a></p>
 <p><strong>Read next:</strong> <a href="../debugging-intent-matching/">Debugging Intent Matching</a>
 <strong>Related:</strong> <a href="../pipelines-overview/">Pipelines Overview</a> · <a href="../adapt-pipeline/">Adapt Pipeline</a> · <a href="../padatious-pipeline/">Padatious Pipeline</a> · <a href="../ocp-pipeline/">OCP Pipeline</a></p>
 

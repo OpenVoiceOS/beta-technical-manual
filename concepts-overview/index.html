@@ -1695,7 +1695,7 @@
 <h1 id="concepts-overview">Concepts Overview<a class="headerlink" href="#concepts-overview" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: reading order of the Concepts tab
-source: none. This navigation page links other manual pages. Those pages name the sources of the facts that it summarises.
+source: OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:pyproject.toml, OpenVoiceOS/ovos-test-harness:README.md
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: architecture-overview.md
@@ -1720,17 +1720,17 @@ rather than learning the model.</p>
 <li><a href="../bus-reconnect/">Bus Restart &amp; Reconnect</a>: what happens to a client when the bus goes away.</li>
 <li><a href="../bus-namespace-migration/">Bus Namespace Migration</a>: the legacy and spec topic names, and which to emit.</li>
 <li><a href="../bus-recipes/">Bus Recipes</a>: worked examples of common message exchanges.</li>
-<li><a href="../bus-bridge/">Bus Bridges</a>: connecting one bus to another without merging them.</li>
+<li><a href="../bus-bridge/">Bus Bridges</a>: connecting the bus to an external channel, such as a <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellite, a chat gateway or another deployment.</li>
 <li><a href="../scheduler-service/">Scheduled Events</a>: asking for something to happen later.</li>
 <li><a href="../dig-for-message/">dig_for_message</a>: how a handler finds the message it is answering, and why the wrong one is a common bug.</li>
 </ul>
 <h2 id="specs-and-quality">Specs and quality<a class="headerlink" href="#specs-and-quality" title="Permanent link">&para;</a></h2>
-<p>OVOS components follow written specs, and this manual has tooling to check code against them. Start with the specs themselves, then the tooling, then the badge scale used to mark how mature each part is.</p>
+<p>OVOS components follow written specs, and OVOS has tooling to check code against them. Start with the specs themselves, then the tooling, then the badge scale used to mark how mature each part is.</p>
 <ul>
 <li><a href="../architecture-specs/">Formal Specifications</a>: component contracts written down, not just implemented.</li>
 <li><a href="../spec-tooling/">Specification Tooling</a>: tools that check code against those contracts.</li>
-<li><a href="../spec-tools-lib/">ovos-spec-tools</a>: the library those tools are built on.</li>
-<li><a href="../spec-test-harness/">ovos-test-harness</a>: running a component against a spec.</li>
+<li><a href="../spec-tools-lib/">ovos-spec-tools</a> (<a href="https://github.com/OpenVoiceOS/ovos-spec-tools">repository</a>): the library those tools are built on.</li>
+<li><a href="../spec-test-harness/">ovos-test-harness</a> (<a href="https://github.com/OpenVoiceOS/ovos-test-harness">repository</a>): the test suite that checks a running OVOS stack against the specs.</li>
 <li><a href="../maturity/">Maturity Scale</a>: how to read the maturity badges used throughout this manual.</li>
 </ul>
 <h2 id="system-pieces">System pieces<a class="headerlink" href="#system-pieces" title="Permanent link">&para;</a></h2>
@@ -1750,14 +1750,19 @@ rest of the ecosystem. Start at <a href="../plugin-manager/">How Plugins Load</a
 <li><a href="../locations-ref/">Locations</a>: the folders OVOS reads and writes.</li>
 </ul>
 <h2 id="ovos-core-internals">ovos-core Internals<a class="headerlink" href="#ovos-core-internals" title="Permanent link">&para;</a></h2>
-<p><code>ovos-core</code> is the process that owns skills and intent matching. Its parts:</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> is the process that owns skills and intent matching. Its parts:</p>
 <ul>
 <li><a href="../core/">Overview</a>, <a href="../skill-manager/">Skill Manager</a>, <a href="../intent-service/">Intent Service</a>, <a href="../skill-installer/">Skill Installer</a>.</li>
 </ul>
 <h2 id="sibling-services">Sibling Services<a class="headerlink" href="#sibling-services" title="Permanent link">&para;</a></h2>
-<p>These run as their own processes on the bus, separate from <code>ovos-core</code>. Each page covers one service; start with whichever one matches the part of the system you're investigating.</p>
+<p>Speech, audio, GUI and PHAL run as their own processes on the bus, separate from <code>ovos-core</code>. By default, media playback runs inside the audio service. The opt-in <code>ovos-media</code> daemon moves it to its own process. Some pages in this section cover one part of a service. The OCP pipeline plugin is an exception: it runs inside <code>ovos-core</code>, as part of the intent pipeline. Start with the page for the part of the system that you want to study.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-media</code> has prereleases only. Install it with <code>pip install -U --pre ovos-media</code>.</p>
+</div>
 <ul>
 <li><a href="../speech-service/">Speech Service</a>, <a href="../audio-service/">Audio Service</a>, <a href="../ovos-media/">Media Service</a>.</li>
+<li>A first task with the media service: <a href="../ovos-media-story/">Play a local file with ovos-media</a>.</li>
 <li>Media internals: <a href="../ovos-media-pipeline/">OCP Pipeline Plugin</a>, <a href="../ovos-media-mpris/">MPRIS Integration</a>, <a href="../ovos-media-compat/">Legacy Compatibility</a>.</li>
 <li><a href="../gui-status/">Screens on OVOS</a>, <a href="../gui-service/">GUI Service (legacy)</a>.</li>
 <li><a href="../phal/">PHAL</a> for hardware access, and <a href="../phal-authoring/">Writing PHAL Plugins</a>.</li>

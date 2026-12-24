@@ -1564,6 +1564,14 @@
 
 
 <h1 id="i2c-sound-audio-setup">i2c Sound &amp; Audio Setup<a class="headerlink" href="#i2c-sound-audio-setup" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: i2c sound HAT detection, ALSA setup at boot, default soundcard selection and raspOVOS audio helpers
+source: OpenVoiceOS/ovos-i2c-detection:ovos_i2c_detection/__init__.py, OpenVoiceOS/ovos-i2csound:ovos-i2csound, OpenVoiceOS/ovos-i2csound:install.sh, OpenVoiceOS/raspovos-audio-setup:ovos-audio-setup, OpenVoiceOS/raspovos-audio-setup:install.sh, OpenVoiceOS/raspovos-audio-setup:soundcard-autoconfigure, OpenVoiceOS/raspOVOS:build_raspOVOS_base_lite.sh, OpenVoiceOS/ovos-tools:.bash_aliases, OpenVoiceOS/ovos-installer:ansible/roles/ovos_hardware_mark2/defaults/main.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: mark2.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Many Raspberry Pi voice devices use an add-on <strong>sound board (a "HAT")</strong> for their microphones
@@ -1581,44 +1589,76 @@ across a few focused tools, used mainly by the <a href="../install-raspovos/">ra
 <p class="admonition-title">Two different hardware paths</p>
 <p>These tools are the <strong>raspOVOS image</strong> path. The ansible
 <a href="../ovos-installer/">ovos-installer</a> does <strong>not</strong> use them for the <a href="../mark2/">Mark 2</a>. It
-builds the <a href="../mark2/#the-ovos-kernel-driver-vocalfusiondriver"><code>VocalFusionDriver</code></a> kernel
-module instead. Pick the path that matches how you installed OVOS.</p>
+installs the SJ201 kernel driver from
+<a href="https://github.com/OpenVoiceOS/mycroft-sj201-dkms"><code>OpenVoiceOS/mycroft-sj201-dkms</code></a> instead.
+Pick the path that matches how you installed OVOS.</p>
 </div>
 <hr />
 <h2 id="ovos-i2c-detection-identify-the-board"><code>ovos-i2c-detection</code>: identify the board<a class="headerlink" href="#ovos-i2c-detection-identify-the-board" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/OpenVoiceOS/ovos-i2c-detection"><code>OpenVoiceOS/ovos-i2c-detection</code></a> is a small
-set of scripts that probe the i2c bus and answer "what board is this?" It exposes checks such
-as:</p>
+Python library that probes the i2c bus and answers "what board is this?" Install it with
+<code>pip install ovos-i2c-detection ovos-utils</code>. The library imports <code>ovos-utils</code>, so name both
+packages. The library runs the <code>i2cdetect</code> command from <code>i2c-tools</code>. It has checks such as:</p>
 <ul>
 <li><code>is_sj201_v6</code>: Mycroft SJ201 <strong>dev kit</strong> board (revision 6)</li>
 <li><code>is_sj201_v10</code>: SJ201 <strong>production</strong> board (revision 10)</li>
 <li><code>is_texas_tas5806</code>: the TAS5806 amplifier (used to confirm an SJ201 v10)</li>
-<li><code>is_wm8960</code>: WM8960-based HATs such as the ReSpeaker 2-mic (i2c <code>0x1a</code>). Adafruit's 2-mic Voice Bonnet is detected separately by <code>is_adafruit_amp</code> (i2c <code>0x4b</code>)</li>
+<li><code>is_wm8960</code>: WM8960-based HATs such as the ReSpeaker 2-mic and the Adafruit 2-mic (i2c <code>0x1a</code>)</li>
+<li><code>is_adafruit_amp</code>: the Adafruit audio amplifier board (i2c <code>0x4b</code>)</li>
 <li><code>is_respeaker_4mic</code> / <code>is_respeaker_6mic</code>: ReSpeaker 4-mic and 6-mic arrays (i2c <code>0x3b</code> / <code>0x35</code>)</li>
 <li><code>is_hifiberry_dac_pro</code>: HiFiBerry DAC+/DAC Pro (i2c <code>0x4d</code>)</li>
+<li><code>is_mark_1</code>: the <a href="../mark1/">Mark 1</a>. This check also uses the serial port.</li>
 </ul>
-<p>This is the primitive that tells the <a href="../mark2/">Mark 2</a> dev kit apart from the retail unit, and
-it is used by the detection and configuration tools below.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable package does not have <code>is_hifiberry_dac_pro</code>. To get this check, run
+<code>pip install -U --pre ovos-i2c-detection ovos-utils</code>.</p>
+</div>
+<p>Import a check, for example <code>from ovos_i2c_detection import is_sj201_v6</code>. <a href="../phal/">PHAL</a> plugins
+use the library. The Mark 1 plugin calls <code>is_mark_1</code>. The Mark 2 dev kit fan plugin calls
+<code>is_sj201_v6</code>. The tools below do not use this library. <code>ovos-i2csound</code> probes the i2c bus itself.</p>
 <h2 id="ovos-i2csound-detect-and-configure-at-boot"><code>ovos-i2csound</code>: detect and configure at boot<a class="headerlink" href="#ovos-i2csound-detect-and-configure-at-boot" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/OpenVoiceOS/ovos-i2csound"><code>OpenVoiceOS/ovos-i2csound</code></a> is a shell script
 plus a systemd service (<code>i2csound.service</code>) that runs at boot. It <strong>auto-detects the attached
 i2c sound HAT and configures ALSA</strong> for it. It writes the detected board name to
 <strong><code>/etc/OpenVoiceOS/i2c_platform</code></strong>, a marker other components read to know what hardware they
-are on. An absent file means no supported card was found. It supports the SJ201 and a range of
-Respeaker-style HATs, and is the piece that "makes the microphone and speaker exist" on a
-raspOVOS image.</p>
-<p>Install is a one-time <code>sudo ./install.sh</code> on apt-based systems, followed by a reboot. On a
-raspOVOS image it is already baked in.</p>
+are on. An absent file means that the script found no supported card or did not run. It supports
+the Mark 1, the ReSpeaker HATs, the SJ201, the HiFiBerry DAC+ Pro and other boards. It is the
+piece that "makes the microphone and speaker exist" on a raspOVOS image.</p>
+<p>A DKMS driver can already drive the Mark 1, the ReSpeaker 2-mic or the SJ201. Then the script
+adds no overlay and runs no mixer command for that board. It still writes the board name to the
+marker file. See
+<a href="https://github.com/OpenVoiceOS/ovos-i2csound#boards-with-a-dkms-driver">Boards with a DKMS driver</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">SJ201 needs more files</p>
+<p>Without a DKMS driver, the script loads device-tree overlays for the SJ201. It also runs
+<code>/usr/libexec/xvf3510-flash</code> and <code>/usr/bin/tas5806-init</code>. <code>install.sh</code> does not install these
+files, and the raspOVOS image does not include them. Without them the script cannot set up
+the SJ201 audio. For a Mark 2, use the <a href="../ovos-installer/">ovos-installer</a>, which installs a
+kernel driver for the board. See <a href="../mark2/">Mark 2 Hardware</a>.</p>
+</div>
+<p>A <a href="https://github.com/OpenVoiceOS/raspOVOS">raspOVOS</a> image includes its own copy of the script
+in <code>/usr/libexec/ovos-i2csound</code>. The copy can be older than the <code>ovos-i2csound</code> repository. For
+example, it does not detect HiFiBerry boards and does not check for DKMS drivers.</p>
+<p>On another apt-based system, install the script one time and reboot:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/OpenVoiceOS/ovos-i2csound
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>ovos-i2csound
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>sudo<span class="w"> </span>./install.sh
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>sudo<span class="w"> </span>reboot
+</span></code></pre></div>
+<p>The script asks for confirmation. <code>sudo ./install.sh --auto</code> runs without the question.</p>
 <div class="admonition tip">
 <p class="admonition-title">You should see</p>
 <p><code>install.sh</code> finishes by printing:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Installation complete. Please reboot your system to apply changes.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Installation complete. Please reboot your system to apply changes.
 </span></code></pre></div>
 <p>After the reboot, confirm detection worked by reading the marker file it writes:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cat<span class="w"> </span>/etc/OpenVoiceOS/i2c_platform
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>cat<span class="w"> </span>/etc/OpenVoiceOS/i2c_platform
 </span></code></pre></div>
 <p>A supported board's name (e.g. <code>SJ201V6</code>) means detection succeeded. If the file does not
-exist, <code>ovos-i2csound</code> ran but did not find a supported sound card.</p>
+exist, <code>ovos-i2csound</code> did not find a supported sound card, or it did not run. The service
+needs <code>/dev/i2c-1</code>, and <code>install.sh</code> does not enable the i2c bus. If that device is missing,
+set <code>dtparam=i2c_arm=on</code> in the <code>config.txt</code> of the Raspberry Pi and reboot.</p>
 </div>
 <h2 id="raspovos-audio-setup-manage-the-audio-configuration"><code>raspovos-audio-setup</code>: manage the audio configuration<a class="headerlink" href="#raspovos-audio-setup-manage-the-audio-configuration" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/OpenVoiceOS/raspovos-audio-setup"><code>OpenVoiceOS/raspovos-audio-setup</code></a> is the
@@ -1630,14 +1670,43 @@ change:</p>
 <li>Survive hardware changes, such as plugging in a USB soundcard live or moving the SD card to
   different hardware.</li>
 <li>Expose more complex setups, such as echo cancellation, in a friendlier way.</li>
-<li>Work across <code>alsa</code>, <code>pipewire</code>, or <code>pulseaudio</code>, and even on non-OVOS Raspberry Pi images.</li>
+<li>Work across <code>alsa</code>, <code>pipewire</code>, or <code>pulseaudio</code>, and even on non-OVOS Raspberry Pi images.
+  Combined sinks and echo cancellation need PipeWire or PulseAudio.</li>
 </ul>
-<p>End users normally interact with just one entry point: <strong><code>ovos-audio-setup</code></strong>, an interactive
-menu (installed to <code>/usr/local/bin</code>) to pick the default soundcard, enable or disable the
-automation, and revert changes. It is also scriptable. <code>ovos-audio-setup &lt;choice&gt;</code> runs a menu
-option directly. The other scripts (<code>soundcard-autoconfigure</code>, <code>combine-sinks</code>,
-<code>usb-autovolume</code>) are not run by hand. Systemd units and udev rules drive them automatically on
-boot and USB sound events.</p>
+<p>The single entry point of this repository is <strong><code>ovos-audio-setup</code></strong>. It is an interactive menu
+(installed to <code>/usr/local/bin</code>) to pick the default soundcard, enable or disable the automation,
+and revert changes. It is also scriptable. <code>ovos-audio-setup &lt;choice&gt;</code> runs a menu option
+directly.</p>
+<div class="admonition warning">
+<p class="admonition-title">Not in the raspOVOS image</p>
+<p>The raspOVOS image does not include <code>ovos-audio-setup</code>, <code>combine-sinks</code> or <code>usb-autovolume</code>.
+It includes its own copy of <code>soundcard-autoconfigure</code>, which runs at boot. It also includes
+<code>ovos-audio-diagnostics</code>. To use the menu, install the repository.</p>
+</div>
+<p>To install it on a Debian-based system:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/OpenVoiceOS/raspovos-audio-setup.git
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">cd</span><span class="w"> </span>raspovos-audio-setup
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>sudo<span class="w"> </span>bash<span class="w"> </span>install.sh
+</span></code></pre></div>
+<p><code>install.sh</code> copies the tools to <code>/usr/local/bin</code> and <code>/usr/libexec</code>. It also copies the systemd
+units. Then it starts the menu.</p>
+<p>You do not run the other scripts (<code>soundcard-autoconfigure</code>, <code>combine-sinks</code>, <code>usb-autovolume</code>)
+by hand. On raspOVOS, <code>soundcard-autoconfigure</code> already runs at boot. On other systems, the
+automation is off after this install until you enable it in the menu:</p>
+<ul>
+<li>Option 2 runs <code>soundcard-autoconfigure</code> at boot.</li>
+<li>Option 3 switches to a new soundcard when you connect it. With PipeWire or PulseAudio, the
+  sound server does the switch. With ALSA only, a udev rule runs <code>soundcard-autoconfigure</code>.</li>
+<li>Option 4 adds a udev rule that runs <code>usb-autovolume</code> when you connect a USB soundcard.</li>
+<li>Option 5 runs <code>combine-sinks</code> at boot and on USB sound events. Options 2 and 5 exclude each
+  other.</li>
+</ul>
+<p>With PipeWire, option 3 and option 6 (echo cancellation) copy a file from
+<code>/usr/share/ovos/pipewire/</code>. <code>install.sh</code> does not put the files there. Before you use these
+options, copy the files from the repository folder:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>sudo<span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span>/usr/share/ovos/pipewire
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>sudo<span class="w"> </span>cp<span class="w"> </span>switch-on-connect.conf<span class="w"> </span>echo-cancel.conf<span class="w"> </span>/usr/share/ovos/pipewire/
+</span></code></pre></div>
 <p>When picking the default output, <code>soundcard-autoconfigure</code> follows a <strong>fixed priority order</strong>:</p>
 <ol>
 <li>the <code>ovos-i2csound</code> hint in <code>/etc/OpenVoiceOS/i2c_platform</code> (the marker described above), if it
@@ -1649,7 +1718,8 @@ boot and USB sound events.</p>
 </ol>
 <div class="admonition tip">
 <p class="admonition-title">Debugging no-audio devices</p>
-<p>Each tool writes a log to <code>/tmp</code>, the first place to look when a device has no sound:</p>
+<p>When a device has no sound, first read the detection log with
+<code>journalctl -u i2csound.service</code>. Then read the logs that the audio scripts write to <code>/tmp</code>:</p>
 <ul>
 <li><code>/tmp/autosoundcard.log</code>: soundcard autoconfiguration</li>
 <li><code>/tmp/autovolume-usb.log</code>: USB volume udev events</li>
@@ -1663,13 +1733,13 @@ boot and USB sound events.</p>
 <h2 id="ovos-tools-raspovos-shell-helpers"><code>ovos-tools</code>: raspOVOS shell helpers<a class="headerlink" href="#ovos-tools-raspovos-shell-helpers" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/OpenVoiceOS/ovos-tools"><code>OpenVoiceOS/ovos-tools</code></a> is a set of helper bash
 utilities used by <a href="../install-raspovos/">raspOVOS</a> and usable on other Linux systems. It
-includes some of the audio and diagnostic helpers exposed by the image's
-<a href="../raspovos-commands-reference/#helpful-commands">command set</a>.</p>
+holds helpers from the image's <a href="../raspovos-commands-reference/#helpful-commands">command set</a>,
+for example <code>ovos-support</code>, <code>ovos-update</code>, the <code>ls-*</code> commands and the log and service aliases.</p>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-i2csound">OpenVoiceOS/ovos-i2csound</a>, <a href="https://github.com/OpenVoiceOS/ovos-i2c-detection">OpenVoiceOS/ovos-i2c-detection</a>, <a href="https://github.com/OpenVoiceOS/raspovos-audio-setup">OpenVoiceOS/raspovos-audio-setup</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../mark1/">Mark 1 Hardware</a>
-<strong>Related:</strong> <a href="../mark2/">Mark 2 Hardware</a> · <a href="../install-raspovos/">raspOVOS image</a> · <a href="../phal/">PHAL</a> · <a href="../hardware-integrators/">Hardware Integrators</a></p>
+<strong>Related:</strong> <a href="../mark2/">Mark 2 Hardware</a> · <a href="../install-raspovos/">raspOVOS image</a> · <a href="../troubleshooting-audio/">Audio troubleshooting</a> · <a href="../raspovos-troubleshooting/">raspOVOS troubleshooting</a> · <a href="../phal/">PHAL</a> · <a href="../hardware-integrators/">Hardware Integrators</a></p>
 
 
 

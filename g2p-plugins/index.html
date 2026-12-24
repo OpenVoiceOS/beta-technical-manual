@@ -1877,38 +1877,57 @@
 
 
 <h1 id="grapheme-to-phoneme-g2p-plugins">Grapheme-to-Phoneme (G2P) Plugins<a class="headerlink" href="#grapheme-to-phoneme-g2p-plugins" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the G2P plugin interface, the viseme path in ovos-audio, the g2p configuration and the known G2P plugins
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/g2p.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/g2p.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-tts-plugin-mimic:ovos_tts_plugin_mimic/__init__.py, TigreGotico/ovos-scriptconv-g2p-plugin:ovos_scriptconv_g2p_plugin/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: tts-plugins.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>These plugins work out <em>how a written word should sound</em>. A "grapheme" is a letter you see on the page. A "phoneme" is a unit of sound you hear when it's spoken. This is the part that figures out, for example, that "knight" sounds like "nite". The voice that reads text aloud uses this to pronounce words more correctly. On-screen avatars use it to move their lips in time with the speech. For unfamiliar terms, see the <a href="../glossary/">Glossary</a>; to learn about the voices that speak, see <a href="../tts-plugins/">TTS Plugins</a>.</p>
+<p>These plugins work out <em>how a written word should sound</em>. A "grapheme" is a letter you see on the page. A "phoneme" is a unit of sound you hear when it's spoken. This is the part that figures out, for example, that "knight" sounds like "nite". A voice does this step inside its own engine. OVOS uses these plugins for on-screen faces and avatars, to move their lips with the speech. For unfamiliar terms, see the <a href="../glossary/">Glossary</a>; to learn about the voices that speak, see <a href="../tts-plugins/">TTS Plugins</a>.</p>
 </div>
 <p>Grapheme-to-Phoneme (G2P) plugins convert written text (graphemes) into phonemes. In practice
 this is an <strong>alpha-quality, Mark 1-era capability used for mouth-movement / viseme animation</strong>:
 the original consumer was the Mark 1 faceplate, and the <a href="../phal-authoring/">enclosure API</a> that
 carries the mouth frames still exists. Most <a href="../tts-plugins/">TTS</a> voices don't emit phoneme
 timing, so a G2P plugin <em>estimates</em> it from the text to drive lip-sync. Only <strong>Mimic 1</strong>
-provides phoneme timing natively. For any other voice the G2P plugin simulates the timing with
-placeholder durations. <strong>If you don't drive an on-screen mouth or face, you don't need a G2P
-plugin.</strong></p>
+provides phoneme timing natively. For any other voice the G2P plugin estimates the timing.
+<strong>If you don't drive an on-screen mouth or face, you don't need a G2P plugin.</strong></p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <p>A G2P plugin takes a word or an utterance and returns a list of phonemes in a specific alphabet, such as <strong>Arpabet</strong> or <strong>IPA</strong>.</p>
-<p>At runtime the viseme path lives in <code>ovos-audio</code>'s playback thread and has two legs:</p>
+<p>At runtime the viseme path lives in the playback thread of
+<a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a> (<a href="../audio-service/">Audio Service</a>) and
+has two legs:</p>
 <ol>
-<li><strong>TTS-provided timing.</strong> A TTS plugin may return phoneme data alongside the audio. Mimic 1
-   returns real <code>phoneme:duration</code> pairs, and the TTS base class maps them to viseme codes
-   (a phoneme without a duration gets a <code>0.2</code>s placeholder). No shipped neural voice returns
+<li><strong>TTS-provided timing.</strong> A TTS plugin may return phoneme data alongside the audio. The Mimic 1
+   TTS plugin returns real per-phoneme timing and maps it to viseme codes in its own <code>viseme()</code>
+   method. For an engine that returns a string of <code>phoneme:time</code> pairs, the TTS base class does
+   this mapping. A phoneme without a time gets the constant <code>0.2</code>. No shipped neural voice returns
    phoneme timing.</li>
 <li><strong>G2P fallback.</strong> When the synthesized audio arrives with <strong>no</strong> phoneme timing and a G2P
    plugin is configured, playback calls the plugin's <code>utterance2visemes(utterance, lang)</code>
-   instead. The base implementation phonemizes word-by-word and assigns every phoneme a flat
-   <code>0.4</code>s placeholder duration (real per-phoneme duration prediction is unimplemented). A word
-   the plugin returns no phonemes for falls back to the phoneme sequence for <em>"blah blah"</em>;
-   a plugin that raises <code>OutOfVocabulary</code> instead aborts viseme generation for that utterance,
-   and playback shows no mouth movement. The result is timing that roughly tracks speech, not
+   instead. The base implementation phonemizes word by word and does not predict the real
+   duration of a phoneme. A word the plugin returns no phonemes for falls back to the phoneme
+   sequence for <em>"blah blah"</em>. A plugin that raises <code>OutOfVocabulary</code> instead aborts viseme
+   generation for that utterance, and playback shows no mouth movement. The result is not
    lip-sync you could read.</li>
 </ol>
-<p>Either way the <code>(viseme, duration)</code> pairs go out through the enclosure API as an
-<code>enclosure.mouth.viseme_list</code> bus message (<code>{"start": &lt;timestamp&gt;, "visemes": [...]}</code>), which a
-faceplate driver or avatar renders. The viseme codes are the Mark 1 mouth shapes: <code>0</code> (<em>y</em>/<em>aa</em>),
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>From <code>ovos-plugin-manager</code> 3.1.1a1, the base <code>utterance2visemes</code> gives each phoneme a fixed
+<code>0.1</code> s step. The end times accumulate from the start of speech. A release before 3.1.1a1,
+which a stable install has, gives every pair the constant <code>0.4</code>. A Mark 1 faceplate then
+shows only the first mouth shape.</p>
+</div>
+<p>Either way the <code>(viseme, end_time)</code> pairs go out through the enclosure API as an
+<code>enclosure.mouth.viseme_list</code> bus message (<code>{"start": &lt;timestamp&gt;, "visemes": [...]}</code>).
+<code>end_time</code> is the time in seconds, counted from <code>start</code>, at which that mouth shape ends. A
+faceplate driver such as
+<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1">ovos-PHAL-plugin-mk1</a> (<a href="../mark1/">Mark 1</a>)
+or an avatar renders the message. The viseme codes are the Mark 1 mouth shapes: <code>0</code> (<em>y</em>/<em>aa</em>),
 <code>1</code> (<em>aw</em>), <code>2</code> (<em>uh</em>/<em>r</em>), <code>3</code> (<em>th</em>/<em>sh</em>), <code>4</code> (neutral / no sound), <code>5</code> (<em>f</em>/<em>v</em>),
 <code>6</code> (<em>oy</em>/<em>ao</em>).</p>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
@@ -1918,16 +1937,44 @@ the bare base class (useful only for testing), and an optional <code>fallback_mo
 plugin to try when the first fails to load:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;g2p&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-g2p-plugin-mimic&quot;</span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="nt">&quot;fallback_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&quot;</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">}</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-g2p-plugin-mimic&quot;</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">}</span>
 </span></code></pre></div>
-<p><strong>Recommended module: <code>ovos-g2p-plugin-mimic</code></strong> (English only). It is the one plugin that
-escapes the placeholder-duration problem: it overrides <code>utterance2visemes</code> to run the text
-through the Mimic 1 binary and returns Mimic's own per-phoneme durations, so the mouth
-tracks real speech timing even when the <em>voice</em> you hear is a different TTS engine. Every
-other plugin inherits the flat <code>0.4</code>s placeholders.</p>
+<p>To use a second plugin when the first does not load, add <code>"fallback_module": "&lt;plugin name&gt;"</code> and
+an entry <code>"&lt;plugin name&gt;": {}</code> to the <code>g2p</code> section. A stable install of <code>ovos-plugin-manager</code> uses
+the fallback only when the <code>g2p</code> section has an entry with the name of that plugin. With
+<code>ovos-scriptconv-g2p-plugin</code> 0.0.2a4 or an earlier version, do not set the <code>fallback_module</code> key,
+not even to an empty string, when that plugin is the module, and do not use that plugin as the
+fallback. In both cases the plugin
+receives the key and passes it to its phonemizer backend, and a backend such as <code>orthography2ipa</code>
+then raises <code>TypeError</code>.</p>
+<p><strong>Recommended module: <code>ovos-g2p-plugin-mimic</code></strong> (English only). It is the one plugin in the table
+below that does not use placeholder timing. It overrides <code>utterance2visemes</code> to run the text
+through the Mimic 1 binary, and it returns the timing that Mimic computes for each phoneme. The
+timing is that of Mimic speech, also when the <em>voice</em> you hear is a different TTS engine. A plugin
+that does not override <code>utterance2visemes</code> gets the placeholder timing of the base class.</p>
+<p>The <code>ovos-g2p-plugin-mimic</code> entry point comes from the package
+<a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-mimic">ovos-tts-plugin-mimic</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable release of <code>ovos-tts-plugin-mimic</code> requires <code>ovos-plugin-manager&lt;1.0.0</code>, so it
+does not work with <code>ovos-plugin-manager</code> 2.x or 3.x. Install the prerelease:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-tts-plugin-mimic
+</span></code></pre></div>
+</div>
+<p>The plugin also needs the <a href="https://github.com/MycroftAI/mimic1">Mimic 1</a> binary <code>mimic</code>, which
+<code>pip</code> does not install. The plugin looks for <code>mimic</code> on the <code>PATH</code>. If the binary is in another
+place, set <code>binary</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;g2p&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-g2p-plugin-mimic&quot;</span><span class="p">,</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">&quot;ovos-g2p-plugin-mimic&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;binary&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/usr/local/bin/mimic&quot;</span><span class="p">}</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>A missing binary does not stop the plugin from loading, so <code>fallback_module</code> does not apply. The
+error appears in the <code>ovos-audio</code> log when the plugin generates visemes.</p>
 <h2 id="available-g2p-plugins">Available G2P Plugins<a class="headerlink" href="#available-g2p-plugins" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1948,12 +1995,40 @@ other plugin inherits the flat <code>0.4</code>s placeholders.</p>
 <tr>
 <td><code>ovos-scriptconv-g2p-plugin</code></td>
 <td>IPA</td>
-<td><a href="https://github.com/TigreGotico/ovos-scriptconv-g2p-plugin">45 phonemizer backends behind one config switch</a>, built on <a href="https://github.com/TigreGotico/scriptconv"><code>scriptconv</code></a>.</td>
+<td><a href="https://github.com/TigreGotico/ovos-scriptconv-g2p-plugin">The scriptconv phonemizer backends behind one config switch</a>, built on <a href="https://github.com/TigreGotico/scriptconv"><code>scriptconv</code></a>.</td>
 <td>Alpha</td>
 </tr>
 </tbody>
 </table>
 <p>Maturity rates the health of the source repository (age, commit activity, open issues and pull requests, in-repo docs and tests), not the version number. See the <a href="../maturity/">Maturity Scale</a>.</p>
+<p><code>ovos-scriptconv-g2p-plugin</code> installs no phonemizer engine. Add a scriptconv extra for the engine
+that you need. For example, this command installs the plugin with <code>orthography2ipa</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-scriptconv-g2p-plugin<span class="w"> </span><span class="s2">&quot;scriptconv[o2i]&quot;</span>
+</span></code></pre></div>
+<p>The extra <code>scriptconv[espeak]</code> installs the eSpeak backend. The plugin reads two config keys of
+its own:</p>
+<ul>
+<li><code>phonemizer</code>: the name of a scriptconv backend. When it is not set, scriptconv selects a backend
+  for the language.</li>
+<li><code>lang</code>: the language to use when the caller gives none. The default is the global <code>lang</code>.</li>
+</ul>
+<p>The plugin passes each other key to the backend constructor. This includes each plain value in the
+<code>g2p</code> section itself.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;g2p&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-scriptconv-g2p-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nt">&quot;ovos-scriptconv-g2p-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;phonemizer&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;orthography2ipa&quot;</span><span class="p">}</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="p">}</span>
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Version limit</p>
+<p><code>ovos-scriptconv-g2p-plugin</code> 0.0.1, and its prereleases up to 0.0.2a4, require
+<code>ovos-plugin-manager&lt;3.0.0</code>. An install of one of these versions replaces
+<code>ovos-plugin-manager</code> 3.x with 2.x, and conflicts with packages that require 3.x, such as the
+<code>ovos-gui</code> prereleases. With 2.x, a Mark 1 faceplate shows only the first mouth shape of each
+sentence that this plugin processes.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">Roster completeness</p>
 <p>This table lists the G2P plugins known to register an <code>opm.g2p</code> entry point. It is
@@ -1964,61 +2039,91 @@ you assume it belongs on this list.</p>
 <div class="admonition note">
 <p class="admonition-title">Some TTS engines phonemize internally, without an <code>opm.g2p</code> plugin</p>
 <p><a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-espeakNG"><code>ovos-tts-plugin-espeakNG</code></a> embeds
-espeak-ng's own grapheme-to-phoneme conversion. The <code>phoonnx</code> TTS backends delegate
-phonemization to <a href="https://github.com/TigreGotico/scriptconv"><code>scriptconv</code></a>, instead of a
-separate <code>opm.g2p</code> plugin. Neither is on the table above, because neither is discoverable
-as a standalone G2P plugin. The phonemization happens as an implementation detail of the TTS
-engine itself.</p>
+espeak-ng's own grapheme-to-phoneme conversion. The
+<a href="https://github.com/TigreGotico/phoonnx"><code>phoonnx</code></a> TTS backends also run their phonemizer
+inside the engine, instead of through a separate <code>opm.g2p</code> plugin. Neither is on the table
+above, because neither is discoverable as a standalone G2P plugin. The phonemization happens
+as an implementation detail of the TTS engine itself.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>From <code>phoonnx</code> 1.91.1a1, a prerelease, the engine delegates phonemization to
+<a href="https://github.com/TigreGotico/scriptconv"><code>scriptconv</code></a>. A release before 1.91.1a1, which a
+stable install has, uses phonemizers of its own. To install the prerelease, use
+<code>pip install -U --pre phoonnx</code>.</p>
 </div>
 <hr />
 <h2 id="technical-explanation">Technical Explanation<a class="headerlink" href="#technical-explanation" title="Permanent link">&para;</a></h2>
 <p>All G2P plugins inherit from the <code>Grapheme2PhonemePlugin</code> base class in
-<code>ovos_plugin_manager.templates.g2p</code>.</p>
+<code>ovos_plugin_manager.templates.g2p</code>, part of
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>
+(<a href="../plugin-manager/">Plugin Manager</a>).</p>
 <h3 id="the-g2p-interface">The G2P Interface<a class="headerlink" href="#the-g2p-interface" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">class</span> <span class="nc">Grapheme2PhonemePlugin</span><span class="p">:</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">config</span> <span class="o">=</span> <span class="n">config</span> <span class="ow">or</span> <span class="p">{}</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="k">def</span> <span class="nf">get_arpa</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">word</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ignore_oov</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Return phonemes in Arpabet format.&quot;&quot;&quot;</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>        <span class="c1"># default implementation: converts get_ipa() output via ipa2arpabet,</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="c1"># if get_ipa() is implemented. Raises OutOfVocabulary otherwise</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="c1"># (or returns None when ignore_oov=True).</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="o">...</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="k">def</span> <span class="nf">get_ipa</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">word</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ignore_oov</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Return phonemes in IPA format.&quot;&quot;&quot;</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>        <span class="c1"># default implementation: converts get_arpa() output via arpabet2ipa,</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>        <span class="c1"># if get_arpa() is implemented. Raises OutOfVocabulary otherwise</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>        <span class="c1"># (or returns None when ignore_oov=True).</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>        <span class="o">...</span>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>    <span class="nd">@classproperty</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>    <span class="k">def</span> <span class="nf">available_languages</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Return languages supported by this G2P implementation in this state.&quot;&quot;&quot;</span>
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>        <span class="k">raise</span> <span class="ne">NotImplementedError</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">class</span> <span class="nc">Grapheme2PhonemePlugin</span><span class="p">:</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">config</span> <span class="o">=</span> <span class="n">config</span> <span class="ow">or</span> <span class="p">{}</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="k">def</span> <span class="nf">get_arpa</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">word</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ignore_oov</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Return phonemes in Arpabet format.&quot;&quot;&quot;</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>        <span class="c1"># default implementation: converts get_ipa() output via ipa2arpabet,</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>        <span class="c1"># if get_ipa() is implemented. Raises OutOfVocabulary otherwise</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>        <span class="c1"># (or returns None when ignore_oov=True).</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>        <span class="o">...</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    <span class="k">def</span> <span class="nf">get_ipa</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">word</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ignore_oov</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Return phonemes in IPA format.&quot;&quot;&quot;</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>        <span class="c1"># default implementation: converts get_arpa() output via arpabet2ipa,</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>        <span class="c1"># if get_arpa() is implemented. Raises OutOfVocabulary otherwise</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>        <span class="c1"># (or returns None when ignore_oov=True).</span>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>        <span class="o">...</span>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>
+</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>    <span class="k">def</span> <span class="nf">utterance2arpa</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterance</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ignore_oov</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span> <span class="o">...</span>
+</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>
+</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>    <span class="k">def</span> <span class="nf">utterance2ipa</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterance</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ignore_oov</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span> <span class="o">...</span>
+</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>
+</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a>    <span class="k">def</span> <span class="nf">utterance2visemes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterance</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">default_dur</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.1</span><span class="p">):</span>
+</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Return (viseme, end_time) pairs, end times cumulative from speech start.&quot;&quot;&quot;</span>
+</span><span id="__span-5-25"><a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a>        <span class="o">...</span>
+</span><span id="__span-5-26"><a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a>
+</span><span id="__span-5-27"><a id="__codelineno-5-27" name="__codelineno-5-27" href="#__codelineno-5-27"></a>    <span class="nd">@classproperty</span>
+</span><span id="__span-5-28"><a id="__codelineno-5-28" name="__codelineno-5-28" href="#__codelineno-5-28"></a>    <span class="nd">@abc</span><span class="o">.</span><span class="n">abstractmethod</span>
+</span><span id="__span-5-29"><a id="__codelineno-5-29" name="__codelineno-5-29" href="#__codelineno-5-29"></a>    <span class="k">def</span> <span class="nf">available_languages</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Set</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="__span-5-30"><a id="__codelineno-5-30" name="__codelineno-5-30" href="#__codelineno-5-30"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Return languages supported by this G2P implementation in this state.&quot;&quot;&quot;</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>default_dur</code> value <code>0.1</code> and the cumulative end times of <code>utterance2visemes</code> need
+<code>ovos-plugin-manager</code> 3.1.1a1 or a later release. A stable install has the value <code>0.4</code> and
+does not add the values.</p>
+</div>
 <p>Neither <code>get_arpa</code> nor <code>get_ipa</code> is a plain abstract method: each has a default body that
 converts the <em>other</em> one's output (Arpabet ↔ IPA, via <code>ovos_utils.lang.phonemes</code>). A plugin
 implements whichever of the two its engine produces natively, and gets the other one for free
 through that conversion. Implement neither and both raise <code>OutOfVocabulary</code> for every word. The
 only member the base class marks with <code>@abc.abstractmethod</code> is <code>available_languages</code>, a
-<code>classproperty</code> (from <code>ovos_utils</code>) — every plugin must override it.</p>
+<code>classproperty</code> (from <code>ovos_utils</code>) — every plugin must override it. The base class does not use
+<code>abc.ABCMeta</code>, so Python does not enforce this rule.</p>
 <p><code>OutOfVocabulary</code> (a <code>ValueError</code> subclass, also in <code>ovos_plugin_manager.templates.g2p</code>) is the
 exception both methods raise for a word the engine cannot phonemize, unless the caller passes
 <code>ignore_oov=True</code>, in which case they return <code>None</code> instead. The <code>utterance2arpa</code>,
-<code>utterance2ipa</code>, and <code>utterance2visemes</code> helpers split an utterance on whitespace, call
-<code>get_arpa</code>/<code>get_ipa</code> per word, and join the results with a <code>"."</code> separator between words.
-<code>utterance2arpa</code> and <code>utterance2ipa</code> propagate <code>OutOfVocabulary</code> the same way, unless
+<code>utterance2ipa</code>, and <code>utterance2visemes</code> helpers split an utterance on whitespace and work word by
+word. <code>utterance2arpa</code> and <code>utterance2ipa</code> call <code>get_arpa</code> or <code>get_ipa</code>, and put a <code>"."</code>
+separator between words. <code>utterance2visemes</code> calls <code>get_arpa</code>, and adds a neutral shape after each
+word. <code>utterance2arpa</code> and <code>utterance2ipa</code> propagate <code>OutOfVocabulary</code> the same way, unless
 <code>ignore_oov=True</code>; <code>utterance2visemes</code> has no <code>ignore_oov</code> parameter and always propagates.</p>
+<p>The conversion between Arpabet and IPA does not pass <code>ignore_oov</code> to the method that the plugin
+implements. For the converted alphabet, an unknown word can raise <code>OutOfVocabulary</code> even with
+<code>ignore_oov=True</code>. For example, with the plugin in <a href="#1-minimal-complete-example">Minimal complete
+example</a>, <code>get_ipa(word, lang, ignore_oov=True)</code> raises for an
+unknown word.</p>
 <p><code>PhonemeAlphabet</code> (a <code>str</code> enum with members <code>ARPA</code> and <code>IPA</code>, same module) is a small
-convenience type some plugins use to declare which alphabet they emit — it is not required by
+convenience type that a plugin can use to declare which alphabet it emits — it is not required by
 the base class, which never inspects it.</p>
-<p>Like every OVOS plugin base class, <code>Grapheme2PhonemePlugin</code> also exposes <code>runtime_requirements</code>,
+<p>Like many OVOS plugin base classes, <code>Grapheme2PhonemePlugin</code> also exposes <code>runtime_requirements</code>,
 a <code>classproperty</code> returning a <code>RuntimeRequirements</code> instance (from <code>ovos_utils.process_utils</code>).
 The default declares no network or internet dependency at all. Override it if the plugin needs a
 model download or a remote call — see the docstring in the source for the three worked examples
-(fully offline, online-with-cache, always-online).</p>
+(a LAN device plugin, an online plugin with a local cache, and a fully offline plugin).</p>
 <h2 id="creating-your-own-plugin">Creating Your Own Plugin<a class="headerlink" href="#creating-your-own-plugin" title="Permanent link">&para;</a></h2>
 <h3 id="abstract-methods">Abstract methods<a class="headerlink" href="#abstract-methods" title="Permanent link">&para;</a></h3>
 <table>
@@ -2033,7 +2138,7 @@ model download or a remote call — see the docstring in the source for the thre
 <tr>
 <td><code>available_languages</code></td>
 <td><code>classproperty</code> → <code>Set[str]</code></td>
-<td>Yes, the only true abstract method</td>
+<td>Yes, the only member marked abstract</td>
 </tr>
 <tr>
 <td><code>get_arpa</code></td>
@@ -2047,47 +2152,55 @@ model download or a remote call — see the docstring in the source for the thre
 </tr>
 </tbody>
 </table>
+<p>If your engine knows the real timing of each phoneme, also override
+<code>utterance2visemes(utterance, lang, default_dur=0.1)</code>. Return a list of <code>(viseme_code, end_time)</code>
+pairs. <code>viseme_code</code> is a string from <code>"0"</code> to <code>"6"</code>. <code>end_time</code> is in seconds from the start of
+speech, so the values increase.</p>
 <h3 id="1-minimal-complete-example">1. Minimal complete example<a class="headerlink" href="#1-minimal-complete-example" title="Permanent link">&para;</a></h3>
 <p><strong>Project layout:</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ovos-g2p-plugin-example/
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>├── pyproject.toml
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>└── ovos_g2p_plugin_example/
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    └── __init__.py
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>ovos-g2p-plugin-example/
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>├── pyproject.toml
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>└── ovos_g2p_plugin_example/
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    └── __init__.py
 </span></code></pre></div>
 <p><strong><code>ovos_g2p_plugin_example/__init__.py</code>:</strong></p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Set</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span> <span class="nn">ovos_utils</span> <span class="kn">import</span> <span class="n">classproperty</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.g2p</span> <span class="kn">import</span> <span class="n">Grapheme2PhonemePlugin</span><span class="p">,</span> <span class="n">OutOfVocabulary</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c1"># a toy lexicon, replace with a real G2P model or rule set</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">_LEXICON</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;hello&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;HH&quot;</span><span class="p">,</span> <span class="s2">&quot;EH&quot;</span><span class="p">,</span> <span class="s2">&quot;L&quot;</span><span class="p">,</span> <span class="s2">&quot;OW&quot;</span><span class="p">]}</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="k">class</span> <span class="nc">MyG2P</span><span class="p">(</span><span class="n">Grapheme2PhonemePlugin</span><span class="p">):</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="k">def</span> <span class="nf">get_arpa</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">word</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ignore_oov</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>        <span class="n">phones</span> <span class="o">=</span> <span class="n">_LEXICON</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">word</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>        <span class="k">if</span> <span class="n">phones</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>            <span class="k">if</span> <span class="n">ignore_oov</span><span class="p">:</span>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>                <span class="k">return</span> <span class="kc">None</span>
-</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>            <span class="k">raise</span> <span class="n">OutOfVocabulary</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;unknown word: </span><span class="si">{</span><span class="n">word</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>        <span class="k">return</span> <span class="n">phones</span>
-</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>
-</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>    <span class="nd">@classproperty</span>
-</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>    <span class="k">def</span> <span class="nf">available_languages</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Set</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;en-us&quot;</span><span class="p">}</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Set</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span> <span class="nn">ovos_utils</span> <span class="kn">import</span> <span class="n">classproperty</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.g2p</span> <span class="kn">import</span> <span class="n">Grapheme2PhonemePlugin</span><span class="p">,</span> <span class="n">OutOfVocabulary</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="c1"># a toy lexicon, replace with a real G2P model or rule set</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">_LEXICON</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;hello&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;HH&quot;</span><span class="p">,</span> <span class="s2">&quot;EH&quot;</span><span class="p">,</span> <span class="s2">&quot;L&quot;</span><span class="p">,</span> <span class="s2">&quot;OW&quot;</span><span class="p">]}</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="k">class</span> <span class="nc">MyG2P</span><span class="p">(</span><span class="n">Grapheme2PhonemePlugin</span><span class="p">):</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    <span class="k">def</span> <span class="nf">get_arpa</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">word</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ignore_oov</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">):</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>        <span class="n">phones</span> <span class="o">=</span> <span class="n">_LEXICON</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">word</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>        <span class="k">if</span> <span class="n">phones</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>            <span class="k">if</span> <span class="n">ignore_oov</span><span class="p">:</span>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>                <span class="k">return</span> <span class="kc">None</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>            <span class="k">raise</span> <span class="n">OutOfVocabulary</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;unknown word: </span><span class="si">{</span><span class="n">word</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>        <span class="k">return</span> <span class="n">phones</span>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>    <span class="nd">@classproperty</span>
+</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>    <span class="k">def</span> <span class="nf">available_languages</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Set</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;en-us&quot;</span><span class="p">}</span>
+</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>
+</span><span id="__span-7-22"><a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>
+</span><span id="__span-7-23"><a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a><span class="c1"># language -&gt; list of configs that installers and GUIs can offer</span>
+</span><span id="__span-7-24"><a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a><span class="n">MY_G2P_CONFIGS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;en-us&quot;</span><span class="p">:</span> <span class="p">[{</span><span class="s2">&quot;display_name&quot;</span><span class="p">:</span> <span class="s2">&quot;Example G2P&quot;</span><span class="p">,</span> <span class="s2">&quot;offline&quot;</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">&quot;priority&quot;</span><span class="p">:</span> <span class="mi">60</span><span class="p">}]}</span>
 </span></code></pre></div>
 <p><strong><code>pyproject.toml</code></strong>. The entry-point group is <code>opm.g2p</code>; the entry-point name (left of <code>=</code>) is
 the string users put in their config:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[project]</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-g2p-plugin-example&quot;</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-plugin-manager&gt;=0.5.0&quot;</span><span class="p">]</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.g2p&quot;</span><span class="k">]</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">ovos-g2p-plugin-example</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_g2p_plugin_example:MyG2P&quot;</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.g2p.config&quot;</span><span class="k">]</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="n">ovos-g2p-plugin-example</span><span class="p">.</span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_g2p_plugin_example:MY_G2P_CONFIGS&quot;</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[project]</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-g2p-plugin-example&quot;</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-plugin-manager&gt;=2.1.0&quot;</span><span class="p">]</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.g2p&quot;</span><span class="k">]</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="n">ovos-g2p-plugin-example</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_g2p_plugin_example:MyG2P&quot;</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.g2p.config&quot;</span><span class="k">]</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="s2">&quot;ovos-g2p-plugin-example.config&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_g2p_plugin_example:MY_G2P_CONFIGS&quot;</span>
 </span></code></pre></div>
 <p><code>opm.g2p.config</code> is the parallel config-metadata group, same convention as every other OPM
 plugin family: optional, and only worth adding once the plugin has settings worth advertising to
@@ -2099,31 +2212,31 @@ points, but a plugin you write should register under <code>opm.g2p</code>.</p>
 <h3 id="2-test-it-without-ovos">2. Test it without OVOS<a class="headerlink" href="#2-test-it-without-ovos" title="Permanent link">&para;</a></h3>
 <p><code>Grapheme2PhonemePlugin</code> is a plain class with no messagebus connection, so a unit test needs
 nothing but the package itself:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_g2p_plugin_example</span> <span class="kn">import</span> <span class="n">MyG2P</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">def</span> <span class="nf">test_get_arpa_known_word</span><span class="p">():</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">g2p</span> <span class="o">=</span> <span class="n">MyG2P</span><span class="p">()</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="k">assert</span> <span class="n">g2p</span><span class="o">.</span><span class="n">get_arpa</span><span class="p">(</span><span class="s2">&quot;hello&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en-us&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="p">[</span><span class="s2">&quot;HH&quot;</span><span class="p">,</span> <span class="s2">&quot;EH&quot;</span><span class="p">,</span> <span class="s2">&quot;L&quot;</span><span class="p">,</span> <span class="s2">&quot;OW&quot;</span><span class="p">]</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="k">def</span> <span class="nf">test_get_arpa_oov_raises</span><span class="p">():</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.g2p</span> <span class="kn">import</span> <span class="n">OutOfVocabulary</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="n">g2p</span> <span class="o">=</span> <span class="n">MyG2P</span><span class="p">()</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="kn">import</span> <span class="nn">pytest</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>    <span class="k">with</span> <span class="n">pytest</span><span class="o">.</span><span class="n">raises</span><span class="p">(</span><span class="n">OutOfVocabulary</span><span class="p">):</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>        <span class="n">g2p</span><span class="o">.</span><span class="n">get_arpa</span><span class="p">(</span><span class="s2">&quot;zzznotaword&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en-us&quot;</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">ovos_g2p_plugin_example</span> <span class="kn">import</span> <span class="n">MyG2P</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="k">def</span> <span class="nf">test_get_arpa_known_word</span><span class="p">():</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="n">g2p</span> <span class="o">=</span> <span class="n">MyG2P</span><span class="p">()</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="k">assert</span> <span class="n">g2p</span><span class="o">.</span><span class="n">get_arpa</span><span class="p">(</span><span class="s2">&quot;hello&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en-us&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="p">[</span><span class="s2">&quot;HH&quot;</span><span class="p">,</span> <span class="s2">&quot;EH&quot;</span><span class="p">,</span> <span class="s2">&quot;L&quot;</span><span class="p">,</span> <span class="s2">&quot;OW&quot;</span><span class="p">]</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="k">def</span> <span class="nf">test_get_arpa_oov_raises</span><span class="p">():</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    <span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.g2p</span> <span class="kn">import</span> <span class="n">OutOfVocabulary</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    <span class="n">g2p</span> <span class="o">=</span> <span class="n">MyG2P</span><span class="p">()</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>    <span class="kn">import</span> <span class="nn">pytest</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>    <span class="k">with</span> <span class="n">pytest</span><span class="o">.</span><span class="n">raises</span><span class="p">(</span><span class="n">OutOfVocabulary</span><span class="p">):</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>        <span class="n">g2p</span><span class="o">.</span><span class="n">get_arpa</span><span class="p">(</span><span class="s2">&quot;zzznotaword&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en-us&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="3-verify-discovery">3. Verify discovery<a class="headerlink" href="#3-verify-discovery" title="Permanent link">&para;</a></h3>
 <p>After <code>pip install -e .</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.g2p</span> <span class="kn">import</span> <span class="n">find_g2p_plugins</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">plugins</span> <span class="o">=</span> <span class="n">find_g2p_plugins</span><span class="p">()</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">plugins</span><span class="p">)</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="c1"># {&#39;ovos-g2p-plugin-example&#39;: &lt;class &#39;ovos_g2p_plugin_example.MyG2P&#39;&gt;}</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">g2p_class</span> <span class="o">=</span> <span class="n">plugins</span><span class="p">[</span><span class="s2">&quot;ovos-g2p-plugin-example&quot;</span><span class="p">]</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">g2p</span> <span class="o">=</span> <span class="n">g2p_class</span><span class="p">()</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="n">phonemes</span> <span class="o">=</span> <span class="n">g2p</span><span class="o">.</span><span class="n">get_arpa</span><span class="p">(</span><span class="s2">&quot;hello&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en-us&quot;</span><span class="p">)</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Phonemes: </span><span class="si">{</span><span class="n">phonemes</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.g2p</span> <span class="kn">import</span> <span class="n">find_g2p_plugins</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">plugins</span> <span class="o">=</span> <span class="n">find_g2p_plugins</span><span class="p">()</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">plugins</span><span class="p">)</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="c1"># {&#39;ovos-g2p-plugin-example&#39;: &lt;class &#39;ovos_g2p_plugin_example.MyG2P&#39;&gt;}</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="n">g2p_class</span> <span class="o">=</span> <span class="n">plugins</span><span class="p">[</span><span class="s2">&quot;ovos-g2p-plugin-example&quot;</span><span class="p">]</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="n">g2p</span> <span class="o">=</span> <span class="n">g2p_class</span><span class="p">()</span>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="n">phonemes</span> <span class="o">=</span> <span class="n">g2p</span><span class="o">.</span><span class="n">get_arpa</span><span class="p">(</span><span class="s2">&quot;hello&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en-us&quot;</span><span class="p">)</span>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Phonemes: </span><span class="si">{</span><span class="n">phonemes</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <p><code>ovos_plugin_manager.g2p</code> also has <code>load_g2p_plugin(name)</code> (returns the uninstantiated class)
 and config-inspection helpers (<code>get_g2p_configs</code>, <code>get_g2p_lang_configs</code>,
@@ -2138,7 +2251,7 @@ calls; there is nothing analogous to <code>StreamingTTS</code>. Do not add one.<
 <h3 id="package-and-publish">Package and publish<a class="headerlink" href="#package-and-publish" title="Permanent link">&para;</a></h3>
 <ol>
 <li><strong>Pin the dependency version.</strong> Put a floor on <code>ovos-plugin-manager</code> in
-   <code>pyproject.toml</code>, for example <code>ovos-plugin-manager&gt;=0.5.0</code>.</li>
+   <code>pyproject.toml</code>, for example <code>ovos-plugin-manager&gt;=2.1.0</code>.</li>
 <li><strong>Install for local development.</strong> Run <code>pip install -e .</code> from the plugin's own repository, then
    confirm <code>find_g2p_plugins()</code> sees it, as in <a href="#3-verify-discovery">Verify discovery</a> above.</li>
 <li><strong>Publish to PyPI.</strong> OVOS deployments install plugins from PyPI, not from a git checkout, so a
@@ -2150,7 +2263,7 @@ calls; there is nothing analogous to <code>StreamingTTS</code>. Do not add one.<
 </ol>
 <hr />
 <p><strong>Read next:</strong> <a href="../ocp-audio-plugin/">OCP Audio Plugin</a>
-<strong>Related:</strong> <a href="../tts-plugins/">TTS Plugins</a> · <a href="../choosing-plugins/">Choosing Plugins</a> · <a href="../maturity/">Maturity Scale</a> · <a href="https://blog.openvoiceos.org/posts/2025-12-14-barranquenho">The First Phonemizer for Barranquenho</a></p>
+<strong>Related:</strong> <a href="../tts-plugins/">TTS Plugins</a> · <a href="../choosing-plugins/">Choosing Plugins</a> · <a href="../plugin-types-reference/">Plugin Types Reference</a> · <a href="../maturity/">Maturity Scale</a> · <a href="https://blog.openvoiceos.org/posts/2025-12-14-barranquenho">The First Phonemizer for Barranquenho</a></p>
 
 
 

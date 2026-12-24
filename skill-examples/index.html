@@ -1640,28 +1640,46 @@
 
 
 <h1 id="what-can-i-say-default-skills-overview">What Can I Say? Default Skills Overview<a class="headerlink" href="#what-can-i-say-default-skills-overview" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: A catalog of ready-made skills and media providers, how to add them, and which of them ovos-installer installs.
+source: OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/templates/virtualenv/skills-requirements.txt.j2, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/templates/virtualenv/extra-skills-requirements.txt.j2, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/templates/pip.conf.j2, OpenVoiceOS/ovos-installer:ansible/roles/ovos_installer/defaults/main.yml, OpenVoiceOS/ovos-docker:compose/docker-compose.skills.yml, OpenVoiceOS/ovos-docker:compose/docker-compose.skills-extra.yml, OpenVoiceOS/raspOVOS:overlays/base_ovos/home/ovos/.bash_aliases, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skills-overview.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A "skill" is an add-on that teaches your assistant to do one thing: tell the weather, set an
-alarm, play the radio, answer trivia. Below is an index of ready-made skills you can add
-to OVOS, grouped by what they're for, each linking to a subpage with real example phrases and
-install steps. Some come pre-loaded depending on how you set OVOS up, others you add yourself. See
+alarm, flip a coin, answer trivia. Below is an index of ready-made skills and media providers
+you can add to OVOS, grouped by what they're for. Most entries link to a subpage with real
+example phrases and install steps. The others link to their repository. Some come pre-loaded
+depending on how you set OVOS up, others you add yourself. See
 <a href="../first-skill/">Your First Skill</a> if you want to build your own, or the
 <a href="../glossary/">Glossary</a> for terms.</p>
 </div>
 <p>A non-exhaustive list of skills available for OpenVoiceOS. Whether a given skill is already on your
-assistant depends on how you installed it. See the legend below.</p>
-<p>Each skill shows a <strong>Maturity</strong> rating from its repository health. See the <a href="../maturity/">Maturity Scale</a>.</p>
+assistant depends on how you installed it. See the legend below. The
+<a href="../ecosystem-index/">Ecosystem Index</a> lists the public OpenVoiceOS repositories.</p>
+<p>The Weather skill and most skills on the Alerts &amp; Time, Fun &amp; Trivia and Utilities subpages show a
+<strong>Maturity</strong> rating from repository health. See the <a href="../maturity/">Maturity Scale</a>.</p>
 <div class="admonition tip">
 <p class="admonition-title">How to get a skill</p>
-<p>Many of these ship with the <a href="../ovos-installer/"><code>ovos-installer</code></a>'s skill selection. To add
-one yourself, install its package (the repo link and install command are in the
-collapsed "Install" block under each skill on its subpage) and restart <code>ovos-core</code>. It scans for
-installed skills automatically. On RaspOVOS, prefer <code>ovos-install &lt;package&gt;</code>, RaspOVOS's own
-helper, which installs with the correct version constraints. On any other setup, <code>pip install
-&lt;package&gt;</code> works the same way. If a skill isn't published to PyPI, install straight from
-git, e.g. <code>pip install git+https://github.com/OpenVoiceOS/ovos-skill-weather</code>. To build your
-own, follow <a href="../first-skill/">Your First Skill</a>.</p>
+<p>Many of these ship with the skill selection of <a href="../ovos-installer/"><code>ovos-installer</code></a>
+(<a href="https://github.com/OpenVoiceOS/ovos-installer">source</a>). Each subpage gives the repository
+link and the install command. To add a skill yourself, use the command for your system. Then
+restart <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a>. It scans for installed skills
+automatically.</p>
+<ul>
+<li><code>ovos-installer</code>, <code>virtualenv</code> method: <code>~/.venvs/ovos/bin/pip install &lt;package&gt;</code>. This <code>pip</code>
+  applies the constraints of your <a href="../release-channels/">release channel</a>.</li>
+<li><a href="https://github.com/OpenVoiceOS/raspOVOS">RaspOVOS</a>: <code>ovos-install &lt;package&gt;</code>. This helper
+  applies the alpha constraints file.</li>
+<li>A virtual environment that you made: activate it, then run <code>pip install &lt;package&gt;</code>.</li>
+<li>Containers: a <code>pip install</code> on the host does not reach the containers. See
+  <a href="../docker-deployment/">Running OVOS in Containers</a>.</li>
+</ul>
+<p>To build your own, follow <a href="../first-skill/">Your First Skill</a>.</p>
 <p><strong>Availability legend:</strong></p>
 <ul>
 <li><strong>Installer default</strong>: installed automatically when the <code>ovos-installer</code>'s <code>skills</code>
@@ -1671,6 +1689,14 @@ own, follow <a href="../first-skill/">Your First Skill</a>.</p>
 <li><strong>Manual install only</strong>: not offered by the installer at all. Add it yourself with
   <code>ovos-install</code> (on RaspOVOS) or <code>pip install</code> (otherwise).</li>
 </ul>
+<p>The legend applies to the <code>virtualenv</code> install method. A <code>containers</code> install takes its skills
+from two <code>ovos-docker</code> compose files:
+<a href="https://github.com/OpenVoiceOS/ovos-docker/blob/dev/compose/docker-compose.skills.yml"><code>docker-compose.skills.yml</code></a>
+for the <code>skills</code> feature, and
+<a href="https://github.com/OpenVoiceOS/ovos-docker/blob/dev/compose/docker-compose.skills-extra.yml"><code>docker-compose.skills-extra.yml</code></a>
+for the <code>extra-skills</code> feature. For example, Parrot, WikiHow, Wolfie and Randomness are extra
+skills there. Boot Finished is part of the <code>ovos-core</code> image. Naptime, IP Address, Speedtest,
+Spelling, Dictation, Audio Recording, Count and System Diagnostics have no container.</p>
 </div>
 <hr />
 <h2 id="alerts-time"><a href="../skill-examples-alerts-time/">Alerts &amp; Time</a><a class="headerlink" href="#alerts-time" title="Permanent link">&para;</a></h2>
@@ -1692,7 +1718,7 @@ own, follow <a href="../first-skill/">Your First Skill</a>.</p>
 </tr>
 <tr>
 <td><a href="../skill-examples-alerts-time/#naptime-snooze-the-assistant">Naptime</a></td>
-<td>Puts the assistant to sleep until you say "wake up".</td>
+<td>Puts the assistant to sleep until you say the wake word, then "wake up".</td>
 </tr>
 </tbody>
 </table>
@@ -1724,16 +1750,28 @@ cities around the world. Current conditions and weather forecasts come from Open
 <hr />
 <h2 id="smart-home">Smart Home<a class="headerlink" href="#smart-home" title="Permanent link">&para;</a></h2>
 <p>Controlling actual smart-home devices (lights, plugs, thermostats, scenes) isn't built into OVOS
-itself. It is a separate skill that talks to <a href="https://www.home-assistant.io/">Home Assistant</a>.
+itself. It is a separate skill,
+<a href="https://github.com/OscillateLabsLLC/skill-homeassistant"><code>skill-homeassistant</code></a>, that talks to
+<a href="https://www.home-assistant.io/">Home Assistant</a>. OscillateLabs maintains it. The <code>homeassistant</code>
+feature of <code>ovos-installer</code> installs it when you give your Home Assistant URL and access token.
 See <a href="../home-assistant/">OVOS &amp; Home Assistant</a> for the full setup in both directions
 (OVOS controlling HA devices, and HA using OVOS's own speech engines), including install steps
 and usage examples.</p>
 <hr />
 <h2 id="music-radio"><a href="../skill-examples-media/">Music &amp; Radio</a><a class="headerlink" href="#music-radio" title="Permanent link">&para;</a></h2>
+<p>These entries are <a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugins</a>, not skills. The
+installer does not install them.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin">OCP pipeline</a> loads MediaProvider
+plugins from <code>ovos-ocp-pipeline-plugin</code> 1.3.0a1, which is a prerelease. Use the alpha
+<a href="../release-channels/">release channel</a>. On the <code>stable</code> and <code>testing</code> channels, an installed
+provider is not called.</p>
+</div>
 <table>
 <thead>
 <tr>
-<th>Skill</th>
+<th>Provider</th>
 <th>What it does</th>
 </tr>
 </thead>
@@ -1752,7 +1790,7 @@ and usage examples.</p>
 </tr>
 <tr>
 <td><a href="../skill-examples-media/#local-media">Local Media</a></td>
-<td>Browses and plays audio/video files from a USB drive or local folder.</td>
+<td>Browses and plays audio/video files from local folders.</td>
 </tr>
 </tbody>
 </table>
@@ -1825,6 +1863,14 @@ and usage examples.</p>
 <td><a href="../skill-examples-fun/#hello-world">Hello World</a></td>
 <td>Example skill for skill authors to study.</td>
 </tr>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/ovos-skill-randomness">Randomness</a></td>
+<td>Flips a coin, rolls dice, picks a number. Say "flip a coin". <strong>Installer default</strong></td>
+</tr>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/ovos-skill-count">Count</a></td>
+<td>Counts aloud. Say "count to 10". <strong>Installer default</strong></td>
+</tr>
 </tbody>
 </table>
 <h2 id="utilities"><a href="../skill-examples-utilities/">Utilities</a><a class="headerlink" href="#utilities" title="Permanent link">&para;</a></h2>
@@ -1850,7 +1896,7 @@ and usage examples.</p>
 </tr>
 <tr>
 <td><a href="../skill-examples-utilities/#boot-finished">Boot Finished</a></td>
-<td>Announces when OVOS has fully started.</td>
+<td>Announces when startup finishes. By default, it waits for <code>ovos-core</code> and the installed skills.</td>
 </tr>
 <tr>
 <td><a href="../skill-examples-utilities/#dictation">Dictation</a></td>
@@ -1858,14 +1904,20 @@ and usage examples.</p>
 </tr>
 <tr>
 <td><a href="../skill-examples-utilities/#audio-recording">Audio Recording</a></td>
-<td>Records and manages audio clips.</td>
+<td>Records audio to a file by voice.</td>
 </tr>
 <tr>
 <td><a href="../skill-examples-utilities/#commands">Commands</a></td>
 <td>Runs shell scripts and system commands by voice.</td>
 </tr>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/ovos-skill-diagnostics">System Diagnostics</a></td>
+<td>Reports CPU load, memory use and languages. Say "what is your CPU usage". <strong>Installer default</strong></td>
+</tr>
 </tbody>
 </table>
+<p>The <a href="https://github.com/OpenVoiceOS/ovos-skill-fallback-unknown"><code>ovos-skill-fallback-unknown</code></a>
+skill (<strong>Installer default</strong>) answers when no other skill understands you.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../skills-overview/">Skill Development Overview</a>
 <strong>Related:</strong> <a href="../showcase/">Fun stuff to try</a> · <a href="../first-skill/">Your First Skill</a> · <a href="../everyday-help/">It's not behaving</a> · <a href="../skill-dev-faq/">Skill Dev F.A.Q.</a></p>

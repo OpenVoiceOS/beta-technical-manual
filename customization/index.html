@@ -1882,6 +1882,14 @@
 
 
 <h1 id="customization">Customization<a class="headerlink" href="#customization" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: User override folder for skill resources, how to add a language to a skill, and the resource file types of a skill.
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-utils:ovos_utils/dialog.py, OpenVoiceOS/ovos-utils:ovos_utils/gui.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-skill-date-time:__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: lang-customization.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>You don't have to be a programmer to make a skill behave the way you like. You can change what an existing skill says, give your assistant its own personality, or add a language the skill does not ship, all by dropping a few text files into a folder on your device. The original skill stays untouched. Your changes simply override it. The later sections are a reference for developers. For more on those text files, see <a href="../resource-files/">Resource Files</a>. For term definitions, see the <a href="../glossary/">Glossary</a>.</p>
@@ -1902,17 +1910,26 @@ XDG data directory.</p>
 <code>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/</code>.</p>
 <p>Inside it, put one folder for each language. For each resource type, the loader takes the
 first language folder that matches in each root, in this order (<strong>first match wins</strong>):
-<code>locale/&lt;lang&gt;/</code>, then the legacy <code>&lt;subdir&gt;/&lt;lang&gt;/</code> (<code>vocab</code>, <code>dialog</code>, <code>regex</code> or <code>gui</code>),
+<code>locale/&lt;lang&gt;/</code>, then the legacy <code>&lt;subdir&gt;/&lt;lang&gt;/</code> (<code>vocab</code>, <code>dialog</code> or <code>regex</code>),
 then <code>&lt;lang&gt;/</code>. Use <code>locale/&lt;lang&gt;/</code>. Create the directory with <code>mkdir -p</code> if it
 does not exist. You do not need to fork a skill to change what it says or what languages it
 speaks.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The user <code>.dialog</code> files and the per-language user folders need prereleases:
+<code>pip install -U --pre ovos-core ovos-workshop ovos-skill-date-time</code>. A stable install does not
+read a user <code>.dialog</code> file, so the skill speaks its own text. It reads the other user files
+from any folder under <code>resources/&lt;skill-id&gt;/</code>, for every language. The stable date and time
+skill names the dialog file of the example <code>time.current.dialog</code>, in <code>locale/en-us/dialog/</code>.</p>
+</div>
 <hr />
 <h3 id="customizing-dialogs">Customizing Dialogs<a class="headerlink" href="#customizing-dialogs" title="Permanent link">&para;</a></h3>
 <p>The dialog renderer checks the user override directory first, then falls back to the skill's own <code>locale/</code>
 directory. The override only takes effect if that directory already exists when the skill
 loads; create it before starting/restarting the skill, not after.</p>
 <p>Replace one dialog file of an installed <a href="../skill-design-guidelines/">skill</a> with your own
-wording. This example replaces <code>time_current.dialog</code> in <code>ovos-skill-date-time.openvoiceos</code>.</p>
+wording. This example replaces <code>time_current.dialog</code> in
+<a href="https://github.com/OpenVoiceOS/ovos-skill-date-time"><code>ovos-skill-date-time.openvoiceos</code></a>.</p>
 <p>An override matches a resource file by its base name in the installed skill, so check the
 skill's own <code>locale</code> folder for that name first: a rename inside the skill (for example a
 base-name change to meet <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-2.md">OVOS-INTENT-2</a>'s
@@ -1923,10 +1940,11 @@ warning.</p>
    <code>locale/en-US/dialog</code> directory.</li>
 <li>
 <p>Copy the <code>.dialog</code> file into the <code>locale/&lt;lang&gt;/</code> folder of the user resources directory:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/en-us
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cp<span class="w"> </span>&lt;skill&gt;/locale/en-us/time_current.dialog<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/en-us/
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/en-US
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>cp<span class="w"> </span>&lt;skill&gt;/locale/en-US/dialog/time_current.dialog<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/en-US/
 </span></code></pre></div>
+<p><code>&lt;skill&gt;</code> is the folder of the installed skill package, <code>ovos_skill_date_time</code>.</p>
 </li>
 <li>
 <p>Edit <code>time_current.dialog</code> in that folder. Change, add, or remove lines as you like.</p>
@@ -1935,8 +1953,10 @@ warning.</p>
 <p>Restart OpenVoiceOS so the skill reloads its resources, then ask for the current time.</p>
 </li>
 </ol>
-<p>You hear your own wording instead of the skill's built-in text. An override that has no effect usually means the path, the file name, the extension, or the language
-folder casing doesn't match exactly.</p>
+<p>You hear your own wording instead of the skill's built-in text. When an override has no effect,
+check the path, the file name and the extension. Check also that the override directory existed
+when the skill loaded. The case of the language folder name does not matter: <code>en-us</code> and <code>en-US</code>
+are the same.</p>
 <div class="admonition warning">
 <p class="admonition-title">The override replaces the whole file</p>
 <p>A user dialog replaces only the skill's dialog of the same name. The skill keeps its other
@@ -1950,29 +1970,49 @@ your override yourself.</p>
 <hr />
 <h3 id="local-language-support">Local Language support<a class="headerlink" href="#local-language-support" title="Permanent link">&para;</a></h3>
 <p>Add a language to a skill that does not ship it, without waiting for an upstream release.
-This example adds Spanish (<code>es-es</code>) to the same skill.</p>
+This example adds Greek (<code>el-GR</code>), which the date and time skill does not ship. See
+<a href="../lang-support/">Language Support</a> for the other parts of the assistant that need the language.</p>
 <ol>
 <li>Find the skill ID and the language code you want to add.</li>
 <li>
+<p>Make sure that OVOS loads the language. A skill registers intents only for the languages in
+   <code>lang</code> and <code>secondary_langs</code> of <a href="../config/"><code>mycroft.conf</code></a>. Set <code>lang</code> to the new language,
+   or add the language to <code>secondary_langs</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;secondary_langs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;el-GR&quot;</span><span class="p">]</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>By default, an intent of a secondary language matches only when the utterance has that
+language tag, for example from the speech-to-text step. To try the other languages when the
+main one gives no match, see
+<a href="../lang-selection/#multilingual-intent-matching">Multilingual Intent Matching</a>.</p>
+</li>
+<li>
 <p>Create the language folder under the user resources directory:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/es-es
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local/share/mycroft/resources/ovos-skill-date-time.openvoiceos/locale/el-GR
 </span></code></pre></div>
 </li>
 <li>
-<p>Copy the resource files from an existing language folder, such as <code>en-us</code>, into it. This
-   covers dialogs, vocabularies and regex files, depending on what the skill uses.
-   A user file applies only to the language of its folder. Your Spanish <code>hello.voc</code> does not
+<p>Copy the resource files from an existing language folder, such as <code>en-US</code>, into it, and keep
+   the file names. Copy every file that the skill has, with the files in its subfolders:
+   <code>.intent</code>, <code>.entity</code>, <code>.voc</code>, <code>.dialog</code>, <code>skill.json</code> and each other type of the
+   <a href="#resource-types">Resource Types</a> table. Without an <code>.intent</code> file, the skill does not
+   register that intent for the new language.
+   A user file applies only to the language of its folder. Your Greek <code>hello.voc</code> does not
    replace the English one.</p>
 </li>
 <li>Translate the copied files.</li>
 <li>Restart OpenVoiceOS, then test the skill in the new language.</li>
 </ol>
-<p>If a resource is missing from your new language folder, the skill falls back to its own
-language handling. The Language Fallback section below covers the order it uses.</p>
+<p>The skill does not take a missing file from a different language. Without an <code>.intent</code> file,
+that intent does not work in the new language. Without a <code>.dialog</code> file, the assistant speaks
+the name of the dialog. See <a href="#language-fallback">Language Fallback</a> for the rule between
+dialects of one language.</p>
 <div class="admonition tip">
 <p class="admonition-title">Send it upstream</p>
-<p>A local language folder only helps you. Opening a pull request against the skill adds the
-language for everyone, and means you stop re-applying it after each update.</p>
+<p>A local language folder only helps you. Submit the translation through
+<a href="https://openvoiceos.github.io/ovos-localize/">OVOS Localize</a> to add the language for
+everyone. When the skill ships the language, you do not need your local copy.</p>
 </div>
 <hr />
 <h2 id="developer-resource-file-reference">Developer: Resource File Reference<a class="headerlink" href="#developer-resource-file-reference" title="Permanent link">&para;</a></h2>
@@ -1981,20 +2021,21 @@ below. This section is the developer-facing reference for that layout: which res
 exist, how they are looked up, and how to load them from code.</p>
 <p>Skills load localized resources from a structured directory layout. Resources are loaded automatically at startup for every language in <code>native_langs</code> (<code>core_lang</code> + <code>secondary_langs</code>).</p>
 <h3 id="recommended-layout">Recommended Layout<a class="headerlink" href="#recommended-layout" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>my-skill/
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>├── locale/
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>│   ├── en-US/
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>│   │   ├── my.dialog        # spoken responses
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>│   │   ├── my.intent        # padatious intent examples
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>│   │   ├── my.voc           # adapt vocabulary keywords
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>│   │   ├── my.entity        # adapt entity examples
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>│   │   ├── my.rx            # regex patterns for adapt
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>│   │   └── skill.json       # skill metadata (examples for homescreen)
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>│   └── es-ES/
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>│       ├── my.dialog
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>│       └── my.intent
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>└── gui/
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>    └── my_page.qml
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>my-skill/
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>├── locale/
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>│   ├── en-US/
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>│   │   ├── my.dialog        # spoken responses
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>│   │   ├── my.intent        # padatious intent examples
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>│   │   ├── my.voc           # adapt vocabulary keywords
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>│   │   ├── my.entity        # example values for a {my} slot
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>│   │   ├── my.rx            # regex patterns for adapt
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>│   │   └── skill.json       # skill metadata (examples for homescreen)
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>│   └── es-ES/
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>│       ├── my.dialog
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>│       └── my.intent
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>└── gui/
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    └── qt5/
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>        └── my_page.qml
 </span></code></pre></div>
 <p>Legacy skills may use separate <code>dialog/</code>, <code>vocab/</code>, <code>regex/</code> subdirectories. These also load.</p>
 <h3 id="resource-types">Resource Types<a class="headerlink" href="#resource-types" title="Permanent link">&para;</a></h3>
@@ -2020,12 +2061,22 @@ exist, how they are looked up, and how to load them from code.</p>
 <tr>
 <td><code>.voc</code></td>
 <td>Vocabulary</td>
-<td><a href="../adapt-pipeline/">Adapt</a> keyword definitions (one keyword per line, first is canonical)</td>
+<td><a href="../adapt-pipeline/">Adapt</a> keyword definitions, one keyword per line; in a line that expands to several forms, the first form is canonical</td>
 </tr>
 <tr>
 <td><code>.entity</code></td>
 <td>Entity</td>
-<td>Adapt entity examples</td>
+<td>Example values for a <code>{slot}</code> of an <code>.intent</code> template</td>
+</tr>
+<tr>
+<td><code>.blacklist</code></td>
+<td>Blacklist</td>
+<td>Phrases that suppress the <code>.intent</code> with the same base name, or values that must not fill a slot</td>
+</tr>
+<tr>
+<td><code>.required</code></td>
+<td>Required</td>
+<td>Keywords, one of which must occur for the <code>.intent</code> with the same base name to match</td>
 </tr>
 <tr>
 <td><code>.rx</code></td>
@@ -2043,49 +2094,64 @@ exist, how they are looked up, and how to load them from code.</p>
 <td>A single word</td>
 </tr>
 <tr>
+<td><code>.value</code></td>
+<td>Named values</td>
+<td>One <code>name,value</code> pair on each line</td>
+</tr>
+<tr>
+<td><code>.template</code></td>
+<td>Template</td>
+<td>Lines of text that the loader fills from a data dict</td>
+</tr>
+<tr>
 <td><code>skill.json</code></td>
 <td>Metadata</td>
 <td><code>{"examples": ["...", "..."]}</code> for homescreen example utterances</td>
 </tr>
 </tbody>
 </table>
+<p>See <a href="../resource-files/">Resource Files</a> for the full description of each type.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A stable install does not load <code>.blacklist</code> or <code>.required</code> files.</p>
+</div>
 <h3 id="dialog-files">Dialog Files<a class="headerlink" href="#dialog-files" title="Permanent link">&para;</a></h3>
 <p>Each line in a <code>.dialog</code> file is a possible response. One line is chosen randomly when <code>speak_dialog</code> is called:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a># my.dialog
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Hello there!
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>Hi! How are you?
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>Greetings, {name}!
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a># my.dialog
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>Hello there!
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>Hi! How are you?
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>Greetings, {name}!
 </span></code></pre></div>
 <p>Mustache template variables are filled from the <code>data</code> dict:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;my&quot;</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Alice&quot;</span><span class="p">})</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;my&quot;</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Alice&quot;</span><span class="p">})</span>
 </span></code></pre></div>
-<h3 id="language-fallback">Language <a href="../fallback-pipeline/">Fallback</a><a class="headerlink" href="#language-fallback" title="Permanent link">&para;</a></h3>
-<p>When a resource is not found for the exact <code>lang</code>, the skill falls back to dialects of the same language. For example, if <code>en-AU</code> is requested but only <code>en-US</code> resources exist, <code>en-US</code> is used.</p>
+<h3 id="language-fallback">Language Fallback<a class="headerlink" href="#language-fallback" title="Permanent link">&para;</a></h3>
+<p>For dialogs, intents and vocabularies, the skill selects one language folder of its own. It takes the folder of the exact <code>lang</code> if it exists, or else the nearest dialect of the same language. For example, if <code>en-US</code> is the only English folder, the skill uses it for <code>en-AU</code>. A file that is not in the selected folder is not taken from another dialect folder.</p>
 <h3 id="loading-resources-manually">Loading Resources Manually<a class="headerlink" href="#loading-resources-manually" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># Get SkillResources for current lang</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">resources</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resources</span>                         <span class="c1"># current self.lang</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">resources</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">load_lang</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">res_dir</span><span class="p">,</span> <span class="s2">&quot;es-ES&quot;</span><span class="p">)</span>  <span class="c1"># specific lang</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="c1"># Find a specific file</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">find_resource</span><span class="p">(</span><span class="s2">&quot;my.dialog&quot;</span><span class="p">,</span> <span class="s2">&quot;dialog&quot;</span><span class="p">)</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">find_resource</span><span class="p">(</span><span class="s2">&quot;hello.mp3&quot;</span><span class="p">,</span> <span class="s2">&quot;snd&quot;</span><span class="p">)</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="c1"># Render a dialog (returns string, does not speak)</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resources</span><span class="o">.</span><span class="n">render_dialog</span><span class="p">(</span><span class="s2">&quot;my&quot;</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;value&quot;</span><span class="p">})</span>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="c1"># Check if a vocab word matches</span>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="n">matches</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">voc_match</span><span class="p">(</span><span class="s2">&quot;hello there&quot;</span><span class="p">,</span> <span class="s2">&quot;hello&quot;</span><span class="p">)</span>  <span class="c1"># True</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># Get SkillResources for current lang</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">resources</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resources</span>                         <span class="c1"># current self.lang</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">resources</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">load_lang</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">res_dir</span><span class="p">,</span> <span class="s2">&quot;es-ES&quot;</span><span class="p">)</span>  <span class="c1"># specific lang</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="c1"># Find a specific file</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">find_resource</span><span class="p">(</span><span class="s2">&quot;my.dialog&quot;</span><span class="p">,</span> <span class="s2">&quot;dialog&quot;</span><span class="p">)</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">find_resource</span><span class="p">(</span><span class="s2">&quot;hello.mp3&quot;</span><span class="p">,</span> <span class="s2">&quot;snd&quot;</span><span class="p">)</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="c1"># Render a dialog (returns string, does not speak)</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resources</span><span class="o">.</span><span class="n">render_dialog</span><span class="p">(</span><span class="s2">&quot;my&quot;</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;value&quot;</span><span class="p">})</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="c1"># Check if a vocab word matches</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="n">matches</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">voc_match</span><span class="p">(</span><span class="s2">&quot;hello there&quot;</span><span class="p">,</span> <span class="s2">&quot;hello&quot;</span><span class="p">)</span>  <span class="c1"># True</span>
 </span></code></pre></div>
 <h3 id="skilljson-metadata"><code>skill.json</code> Metadata<a class="headerlink" href="#skilljson-metadata" title="Permanent link">&para;</a></h3>
 <p>Optional file for homescreen integration. Placed at <code>locale/&lt;lang&gt;/skill.json</code>:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;My Skill&quot;</span><span class="p">,</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Does something useful&quot;</span><span class="p">,</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="nt">&quot;examples&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="s2">&quot;what is the weather&quot;</span><span class="p">,</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="s2">&quot;tell me the weather in Paris&quot;</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">  </span><span class="p">]</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;My Skill&quot;</span><span class="p">,</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Does something useful&quot;</span><span class="p">,</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="nt">&quot;examples&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">    </span><span class="s2">&quot;what is the weather&quot;</span><span class="p">,</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">    </span><span class="s2">&quot;tell me the weather in Paris&quot;</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">  </span><span class="p">]</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>These examples are emitted to the homescreen as <code>homescreen.register.examples</code> on skill startup.</p>
 <hr />

@@ -1659,7 +1659,7 @@
 <h1 id="dig_for_message"><code>dig_for_message</code><a class="headerlink" href="#dig_for_message" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: dig_for_message and how a handler finds its message
-source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/message.py
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/message.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/util/__init__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/killable.py, OpenVoiceOS/ovos-utils:ovos_utils/events.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/dig-for-message.md
 see: bus-service.md
@@ -1668,15 +1668,16 @@ see: bus-service.md
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A lot of OVOS code seems to know which message it is responding to without ever being
-told. <code>self.speak("hello")</code> reaches the right satellite. <code>self.lang</code> returns the
+told. <code>self.speak("hello")</code> reaches the right <a href="../satellites/">satellite</a>. <code>self.lang</code> returns the
 language of the person who is talking, not the device default. The mechanism behind
 that is <code>dig_for_message</code>, which walks the Python call stack and finds the <code>Message</code>
 your handler was called with. It is powerful, and it fails in ways that are hard to
 guess. Read on if you need to rely on it, extend it, or work out why
 it returned <code>None</code>.</p>
 </div>
-<p><code>dig_for_message</code> lives in <code>ovos_bus_client.message</code>. It takes no required arguments and
-returns the <code>Message</code> currently being handled, or <code>None</code>.</p>
+<p><code>dig_for_message</code> lives in <code>ovos_bus_client.message</code>, in
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client">ovos-bus-client</a>. It takes no required
+arguments and returns the <code>Message</code> that the handler is processing, or <code>None</code>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">dig_for_message</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">def</span> <span class="nf">some_helper</span><span class="p">():</span>
@@ -1687,7 +1688,7 @@ returns the <code>Message</code> currently being handled, or <code>None</code>.<
 <p>Almost everything in OVOS is per-session. The language to answer in, the satellite to
 speak to, and the intent context to read all come from the <code>Message</code> that triggered the
 current work. Threading that message through every function that might need it would put
-a <code>message</code> parameter on most of the skill API.</p>
+a <code>message</code> parameter on most of the <a href="../skill-api/">skill API</a>.</p>
 <p>Instead, the framework reaches up the call stack and finds it. That is why these work
 with no message argument:</p>
 <table>
@@ -1704,7 +1705,7 @@ with no message argument:</p>
 </tr>
 <tr>
 <td><code>self.lang</code></td>
-<td>Reads the session language of the current speaker</td>
+<td>Reads the language of the current turn: <code>data["lang"]</code>, then <code>context["lang"]</code>, then the session language. See <a href="../lang-selection/">Language Selection</a></td>
 </tr>
 <tr>
 <td><code>self.get_response(...)</code></td>
@@ -1717,7 +1718,7 @@ with no message argument:</p>
 </tbody>
 </table>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
-<p><code>dig_for_message</code> walks the frames directly (<code>frame.f_back</code>), without <code>inspect.stack()</code>, from the most recent
+<p><code>dig_for_message</code> walks the frames of the current call stack, from the most recent
 outward. In each frame it inspects the <strong>named parameters</strong> of that function. It returns
 the value of the first parameter that is a <code>Message</code> instance.</p>
 <p>The scan stops after <code>max_records</code> frames, which defaults to <strong>10</strong>.</p>
@@ -1791,15 +1792,27 @@ an event loop runs on a stack that never contained your handler, so
 <code>dig_for_message()</code> returns <code>None</code> there. Capture the message in the calling frame and
 pass it in explicitly:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">def</span> <span class="nf">handle_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="c1"># wrong: the worker digs an empty stack</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="c1"># wrong: the worker has no Message on its stack</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_work</span><span class="p">)</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="c1"># right: hand the message across the boundary</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_work</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">(</span><span class="n">message</span><span class="p">,))</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="k">def</span> <span class="nf">_work</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="o">...</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="k">def</span> <span class="nf">_work</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;done&quot;</span><span class="p">)</span>  <span class="c1"># finds `message` only when it is passed in</span>
 </span></code></pre></div>
+<p><code>@killable_intent</code> and <code>@killable_event</code> also run the decorated method on a new thread.
+Declare <code>message</code> as a parameter of such a method, for example
+<code>def handle_long_task(self, message):</code>. Without it, <code>dig_for_message()</code> returns <code>None</code>
+in that method. See <a href="../decorators-advanced/">Advanced Decorators</a>.</p>
+<p>The skill API does not raise an error when it finds no message. It falls back:</p>
+<ul>
+<li><code>self.speak(...)</code> sends a <code>Message</code> that carries nothing from the request. The bus
+  client adds the session of the skill process, normally <code>default</code>. The reply does not
+  go back to a remote client that asked.</li>
+<li><code>self.lang</code> returns the configured <code>lang</code>.</li>
+<li><code>self.get_response(...)</code> and <code>SessionManager.get()</code> use the default session.</li>
+</ul>
 </div>
 <p>The depth limit bites for the same reason in long call chains. Raise it with
 <code>dig_for_message(max_records=50)</code> if you genuinely need to reach further, but treat that
@@ -1818,7 +1831,7 @@ makes the dependency visible to whoever reads the function next.</p>
 explicit while a caller who does not still works.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../bus-recipes/">Bus Recipes</a>
-<strong>Related:</strong> <a href="../session/">Session Aware Skills</a> · <a href="../bus-service/">MessageBus Service</a> · <a href="../context/">Conversational Context</a></p>
+<strong>Related:</strong> <a href="../session/">Session Aware Skills</a> · <a href="../bus-service/">MessageBus Service</a> · <a href="../context/">Conversational Context</a> · <a href="../life-of-an-utterance/">Life of an Utterance</a> · <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a></p>
 
 
 

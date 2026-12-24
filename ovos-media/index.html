@@ -1191,6 +1191,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#install-and-enable" class="md-nav__link">
+    <span class="md-ellipsis">
+      Install and enable
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#architecture" class="md-nav__link">
     <span class="md-ellipsis">
       Architecture
@@ -1363,18 +1372,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#skills-browse-featured-media" class="md-nav__link">
+  <a href="#play-history" class="md-nav__link">
     <span class="md-ellipsis">
-      Skills Browse / Featured Media
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#file-browser-integration" class="md-nav__link">
-    <span class="md-ellipsis">
-      File Browser Integration
+      Play history
     </span>
   </a>
   
@@ -1982,6 +1982,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#install-and-enable" class="md-nav__link">
+    <span class="md-ellipsis">
+      Install and enable
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#architecture" class="md-nav__link">
     <span class="md-ellipsis">
       Architecture
@@ -2154,18 +2163,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#skills-browse-featured-media" class="md-nav__link">
+  <a href="#play-history" class="md-nav__link">
     <span class="md-ellipsis">
-      Skills Browse / Featured Media
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#file-browser-integration" class="md-nav__link">
-    <span class="md-ellipsis">
-      File Browser Integration
+      Play history
     </span>
   </a>
   
@@ -2195,10 +2195,18 @@
 
 
 <h1 id="ovos-media">ovos-media<a class="headerlink" href="#ovos-media" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the ovos-media daemon, its install, backends, configuration, bus surface, failure behavior and session gating
+source: OpenVoiceOS/ovos-media:ovos_media/service.py, OpenVoiceOS/ovos-media:ovos_media/bus/api.py, OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-media:ovos_media/player/handlers.py, OpenVoiceOS/ovos-media:ovos_media/player/queue.py, OpenVoiceOS/ovos-media:ovos_media/media_backends/base.py, OpenVoiceOS/ovos-media:ovos_media/skill.py, OpenVoiceOS/ovos-media:ovos_media/utils.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovos-media-pipeline.md
+-->
+
 <div class="admonition warning">
 <p class="admonition-title">Maturity — Proof-of-concept ⬤◯◯◯◯</p>
 <p>The <code>ovos-media</code> daemon is <strong>unfinished</strong>. It is the replacement media-playback service for OVOS, under refactor, and <strong>not enabled by default</strong>. Stock installs play media through the <strong>legacy audio backend</strong>, the <a href="../media-plugins/#ovos-ocp-audio-plugin"><code>ovos-ocp-audio-plugin</code></a> ("old audio service") inside <a href="../audio-service/"><code>ovos-audio</code></a>, which is <strong>deprecated but shipped</strong>. Switching to <code>ovos-media</code> is opt-in and the player-as-skill coupling remains. <code>ovos-media</code> has no in-process GUI surface; any GUI is an external bus client. Treat this description as the <em>target architecture</em>, for exploration only. Rated by <a href="../maturity/">repository health</a>, not version.</p>
-<p>OVOS has <strong>two media-playback backends</strong> sharing the same <a href="../ocp-pipeline/">OCP</a> search framework (pipeline + skills + extractors):</p>
+<p>OVOS has <strong>two media-playback backends</strong> sharing the same <a href="../ocp-pipeline/">OCP</a> search framework (pipeline + <a href="../ocp-skills/">skills</a> + extractors):</p>
 <table>
 <thead>
 <tr>
@@ -2220,13 +2228,13 @@
 </tr>
 <tr>
 <td><strong>Playback</strong></td>
-<td>one bundled audio backend</td>
+<td>audio backend plugins of <code>ovos-audio</code> (<code>mycroft.plugin.audioservice</code>)</td>
 <td>per-request audio/video/web <a href="../media-plugins/">media plugins</a> (<code>opm.media.*</code>)</td>
 </tr>
 <tr>
 <td><strong>Extras</strong></td>
-<td>none</td>
-<td>MPRIS, per-session state, multiple players</td>
+<td>MPRIS (off by default)</td>
+<td>MPRIS (on by default), play history</td>
 </tr>
 <tr>
 <td><strong>Config</strong></td>
@@ -2235,15 +2243,15 @@
 </tr>
 </tbody>
 </table>
-<p>The OCP <strong>pipeline</strong> and <strong>stream extractors</strong> are unaffected by which backend you use. Only the <em>playback</em> layer differs. (OCP <strong>skills</strong> are a separate, longer-term change.)</p>
+<p>The OCP <strong>pipeline</strong> and <strong>stream extractors</strong> are unaffected by which backend you use. Only the <em>playback</em> layer differs. <a href="#mediaprovider-plugins-replace-ocp-skills">MediaProvider plugins replace OCP skills</a> on the search side.</p>
 </div>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p><code>ovos-media</code> is the planned replacement for how OVOS plays music, podcasts and videos. Stock installs use the legacy audio backend. <code>ovos-media</code> is an opt-in, work-in-progress rewrite meant to handle audio, video and web playback more cleanly and to support several players at once. If you do not deliberately turn it on, you do not use it. See the <a href="../ocp-pipeline/">OCP Pipeline</a> for how playback requests are recognized, or the <a href="../glossary/">Glossary</a> for terms.</p>
+<p><code>ovos-media</code> is the planned replacement for how OVOS plays music, podcasts and videos. Stock installs use the legacy audio backend. <code>ovos-media</code> is an opt-in, work-in-progress rewrite meant to handle audio, video and web playback more cleanly and to support several playback backends. If you do not deliberately turn it on, you do not use it. See the <a href="../ocp-pipeline/">OCP Pipeline</a> for how playback requests are recognized, or the <a href="../glossary/">Glossary</a> for terms.</p>
 </div>
-<p><code>ovos-media</code> is the standalone audio/video daemon for OpenVoiceOS. It is the <strong>replacement</strong> for the legacy audio service, and it provides a more capable and modular media player
-built on the OpenVoiceOS <a href="../ocp-pipeline/">Common Play</a> (<a href="../ocp-pipeline/">OCP</a>) framework.</p>
-<p><strong>In plain terms:</strong> the legacy audio service can only play one kind of stream through a thin wrapper. <code>ovos-media</code> is a proper media daemon. It has separate audio/video/web players you pick per request. It supports MPRIS, so your phone's media controls work, and it keeps per-session state so multiple devices can each play their own thing.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-media"><code>ovos-media</code></a> is the standalone audio/video daemon for OpenVoiceOS. It is the <strong>replacement</strong> for the legacy audio service, and it provides a more capable and modular media player
+built on the OpenVoiceOS <a href="../ocp-pipeline/">Common Play</a> (<a href="../ocp-pipeline/">OCP</a>) framework. It works with the <a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin">OCP pipeline plugin</a>. The legacy path is the <a href="https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin">OCP audio plugin</a> in <a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a>.</p>
+<p><strong>In plain terms:</strong> <code>ovos-media</code> is a media daemon with separate audio, video and web players, and it selects one for each request. It exports itself over MPRIS, so desktop media controls work. It is one player for one device. In a <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> mesh, each satellite that plays media runs its own player.</p>
 <details class="info">
 <summary>📐 Formal specification</summary>
 <p>Media playback is specified by two architecture documents:
@@ -2258,30 +2266,31 @@ speaker is a backend concern. <code>ovos-media</code> is the implementation movi
 toward that contract. For the full set see the
 <strong><a href="../architecture-specs/">spec index</a></strong>.</p>
 </details>
-<p>To use <code>ovos-media</code> you need to disable the legacy audio service and enable the OCP pipeline in <code>ovos-core</code>:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;enable_old_audioservice&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">}</span>
+<h2 id="install-and-enable">Install and enable<a class="headerlink" href="#install-and-enable" title="Permanent link">&para;</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-media</code> has prereleases only. The stable releases of the Spotify and Chromecast plugins need
+<code>ovos-plugin-manager&lt;3</code>, so they do not install beside it.</p>
+</div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-media[ner]&quot;</span><span class="w"> </span>ovos-media-plugin-mpv
 </span></code></pre></div>
+<p>Install at least one audio backend, and the system player that it uses (for example <code>mpv</code> or <code>libvlc</code>).
+The voice search of the liked songs and of the play history needs the <code>ner</code> extra.
+The <code>extras</code> extra adds stream extractors.</p>
+<p>To use <code>ovos-media</code>, turn off the legacy audio service in <code>mycroft.conf</code>, then start the <code>ovos-media</code> daemon:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">      </span><span class="s2">&quot;...&quot;</span><span class="p">,</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">      </span><span class="s2">&quot;ovos-common-query-pipeline-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-medium&quot;</span><span class="p">,</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">      </span><span class="s2">&quot;...&quot;</span><span class="p">,</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-low&quot;</span><span class="p">,</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-low&quot;</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">    </span><span class="p">]</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="p">}</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;enable_old_audioservice&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="p">}</span>
 </span></code></pre></div>
+<p>You do not need to edit <code>intents.pipeline</code>. The default list holds the <code>ovos-ocp-pipeline-plugin-high</code>
+and <code>ovos-ocp-pipeline-plugin-medium</code> stages. If your configuration sets its own list, keep those stages in it.
+Keep <a href="../audio-service/"><code>ovos-audio</code></a> running for text-to-speech.</p>
+<p>For a first run, see <a href="../ovos-media-story/">Play a local file with ovos-media</a>. To move an <code>OCP</code>
+configuration block, see <a href="../migration-ocp-to-media/">Migrating OCP config to ovos-media</a>.</p>
 <hr />
 <h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
 <p>OCP (OVOS Common Play) splits into a <strong>search/match layer</strong> and a <strong>playback layer</strong>. The search
-layer, made up of the <a href="../ocp-pipeline/"><code>ocp-pipeline</code></a>, OCP skills (media catalogs), and stream extractors,
+layer, made up of the <a href="../ocp-pipeline/"><code>ocp-pipeline</code></a>, MediaProvider plugins and OCP skills (media catalogs), and stream extractors,
 is shared regardless of which playback layer you run. The playback layer has two implementations
 that run in parallel: the legacy <a href="../media-plugins/#ovos-ocp-audio-plugin">"old audio service"</a>
 (<code>ovos-ocp-audio-plugin</code> inside <a href="../audio-service/"><code>ovos-audio</code></a>) and the standalone <code>ovos-media</code>
@@ -2298,9 +2307,10 @@ daemon described here, which is the target:</p>
 <hr />
 <h2 id="ocp-pipeline-plugin">OCP Pipeline Plugin<a class="headerlink" href="#ocp-pipeline-plugin" title="Permanent link">&para;</a></h2>
 <p>The OCP pipeline plugin (<code>OCPPipelineMatcher</code>, import name <code>ocp_pipeline</code>) is the search/match
-layer: it classifies a media request, dispatches search to OCP skills over the bus, picks the
+layer: it classifies a media request, searches the <a href="#mediaprovider-plugins-replace-ocp-skills">MediaProvider plugins</a>
+and the OCP skills, picks the
 best-scoring result, and routes it to the active player. It does NOT handle playback. Full
-detail (classification, per-session player state, pipeline configuration, OCP skills, bus
+detail (classification, per-session player state, pipeline configuration, media providers, bus
 messages) is on <strong><a href="../ovos-media-pipeline/">ovos-media OCP Pipeline Plugin</a></strong>.</p>
 <hr />
 <h2 id="ovos-media-player">ovos-media Player<a class="headerlink" href="#ovos-media-player" title="Permanent link">&para;</a></h2>
@@ -2309,7 +2319,7 @@ parses <code>--help</code> and <code>--version</code> and exits before starting 
 <p>Key modules:</p>
 <ul>
 <li><code>ovos_media/player/__init__.py</code>: <code>OCPMediaPlayer</code>, the player state machine (playlist, track history, playback/media/loop state). It combines mixins from <code>player/events.py</code> (backend events), <code>player/policy.py</code> (queue selection) and <code>player/handlers.py</code> (bus request handlers)</li>
-<li><code>ovos_media/catalog/catalog.py</code>: <code>MediaCatalog</code> (aliased <code>OCPMediaCatalog</code> for back-compat, instantiated as the player's <code>self.media</code>) — a plain object with no bus subscriptions of its own, holding only the liked-songs store and search-results playlist</li>
+<li><code>ovos_media/catalog/catalog.py</code>: <code>MediaCatalog</code> (aliased <code>OCPMediaCatalog</code> for back-compat, instantiated as the player's <code>self.media</code>) — a plain object with no bus subscriptions of its own. It holds the liked-songs store, the play history store, the search-results playlist and the list of announced OCP skills</li>
 <li>
 <p><code>ovos_media/skill.py</code>: <code>OCPVoiceSkill</code>, an <code>OVOSCommonPlaybackSkill</code> subclass constructed separately from the player and given a reference to its catalog — the actual voice front-end, registering the now-playing intents and the liked-songs <code>@ocp_search</code></p>
 </li>
@@ -2366,48 +2376,46 @@ the player by its entry-point name.</p>
 <td>Cast to a Chromecast device</td>
 </tr>
 <tr>
-<td><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-qt5"><code>ovos-media-plugin-qt5</code></a></td>
-<td>audio, video, web</td>
-<td>Hand off to the <a href="../gui-service/">GUI</a> player. <strong>Legacy</strong>, depends on the deprecated <a href="../ovos-shell/">ovos-shell</a> (see <a href="../gui-status/">GUI status</a>)</td>
-</tr>
-<tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-mass"><code>ovos-media-plugin-mass</code></a></td>
 <td>audio</td>
 <td>Hands playback off to a <a href="../music-assistant/">Music Assistant</a> server. <code>next()</code>/<code>previous()</code> on the legacy <code>AudioBackend</code> interface delegate to the Music Assistant queue API (see Known Coupling Issues below)</td>
 </tr>
 <tr>
-<td><code>ovos-media-plugin-mpris</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-mpv"><code>ovos-media-plugin-mpv</code></a></td>
 <td>audio, video</td>
-<td><strong>Not published</strong> (no public repo or PyPI package). Drives an external MPRIS player (e.g. an already-running desktop media app) instead of playing the stream itself</td>
+<td>mpv</td>
+</tr>
+<tr>
+<td><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-ffplay"><code>ovos-media-plugin-ffplay</code></a></td>
+<td>audio</td>
+<td>ffplay</td>
 </tr>
 </tbody>
 </table>
-<p><a href="https://github.com/TigreGotico/music-assistant-plugin-manager"><code>music-assistant-plugin-manager</code></a>
-(<code>pip install --pre music-assistant-plugin-manager</code>, since every release is a
-prerelease) loads out-of-tree Music Assistant providers
-into a Music Assistant server, via its <code>music-assistant-community</code> wrapper command. It is
-independent of <code>ovos-media</code> and only concerns the Music Assistant server itself, not OCP.</p>
+<p>The <a href="https://github.com/OpenVoiceOS/ovos-media-plugin-qt5"><code>ovos-media-plugin-qt5</code></a> backend is archived.
+It predates the MediaBackend v2 contract and does not load in <code>ovos-media</code>.
+To write a backend, see <a href="../media-plugin-development/">Writing a media playback backend plugin</a>.</p>
 <h3 id="stream-extractor-plugins">Stream Extractor Plugins<a class="headerlink" href="#stream-extractor-plugins" title="Permanent link">&para;</a></h3>
 <p>OCP supports stream extractor plugins (<code>opm.ocp.extractor</code> entry-point group. The
 <code>ovos.ocp.extractor</code> group is a deprecated alias) that transform non-playable URIs into playable
 streams before handing them to the media backend:</p>
 <ul>
 <li>
-<p><code>ovos-ocp-youtube-plugin</code>: extracts audio stream from YouTube URLs</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-ocp-youtube-plugin"><code>ovos-ocp-youtube-plugin</code></a>: extracts audio stream from YouTube URLs</p>
 </li>
 <li>
-<p><code>ovos-ocp-m3u-plugin</code>: parses M3U playlists</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-ocp-m3u-plugin"><code>ovos-ocp-m3u-plugin</code></a>: parses M3U playlists</p>
 </li>
 <li>
-<p><code>ovos-ocp-rss-plugin</code>: parses podcast RSS feeds</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-ocp-rss-plugin"><code>ovos-ocp-rss-plugin</code></a>: parses podcast RSS feeds</p>
 </li>
 </ul>
 <hr />
 <h2 id="media-intents">Media Intents<a class="headerlink" href="#media-intents" title="Permanent link">&para;</a></h2>
 <p>These are the utterances the <a href="../ovos-media-pipeline/#pipeline-configuration">OCP pipeline plugin</a>
-described above actually matches, at whichever confidence tier (<code>-high</code> / <code>-medium</code> / <code>-low</code>)
-it's configured for. Before the regular intent stage, OCP handles these utterances (taking into
-account current player state):</p>
+described above matches. The <code>-high</code> stage matches <code>play {query}</code> and the playback controls. The
+<code>-medium</code> and <code>-low</code> stages match play requests only, not the playback controls. Before the regular
+intent stage, OCP handles these utterances (taking into account current player state):</p>
 <ul>
 <li>
 <p><code>"play {query}"</code>: always available</p>
@@ -2419,10 +2427,10 @@ account current player state):</p>
 <p><code>"next"</code>: requires media loaded</p>
 </li>
 <li>
-<p><code>"pause"</code>: requires media loaded</p>
+<p><code>"pause"</code>: requires media that plays</p>
 </li>
 <li>
-<p><code>"play"</code> / <code>"resume"</code>: requires media loaded</p>
+<p><code>"play"</code> / <code>"resume"</code>: requires paused media</p>
 </li>
 <li>
 <p><code>"stop"</code>: requires media loaded</p>
@@ -2430,8 +2438,9 @@ account current player state):</p>
 <li>
 <p><code>"I like this song"</code>: on the legacy stack, <strong>not matchable</strong>, because <code>like_song.intent</code> and
   <code>play_favorites.intent</code> are commented out of the pipeline's intent list. With <code>ovos-media</code>,
-  <code>OCPVoiceSkill</code> registers <code>like.intent</code> and <code>unlike.intent</code>, so the phrase matches. The
-  <code>ocp:like_song</code> / <code>ocp:play_favorites</code> handlers and the bus messages work on both stacks.</p>
+  <code>OCPVoiceSkill</code> registers <code>like.intent</code> and <code>unlike.intent</code>, so the phrase matches. Only
+  <code>ovos-media</code> handles the <code>ovos.common_play.like</code> and <code>ovos.common_play.unlike</code> bus messages.
+  The legacy stack has no like handler.</p>
 </li>
 </ul>
 <h3 id="now-playing-intents">Now-Playing Intents<a class="headerlink" href="#now-playing-intents" title="Permanent link">&para;</a></h3>
@@ -2441,22 +2450,22 @@ artist, shuffle on, shuffle off, what shuffle, what next, like, unlike, repeat o
 repeat track, seek forward and seek backward.</p>
 <p><code>what_song</code> and <code>what_artist</code> answer from the player's global status
 (<code>ovos.common_play.status</code>), the same read-only state every session gets back from a status
-query — so these two intents answer on <strong>any</strong> session, not just the local device. <code>what_album</code>
-always reports it has no album information: <code>MediaEntry</code> (the player's now-playing model) has
-no album field to report, an upstream data-model limitation rather than a missing lookup.</p>
-<p><code>shuffle_on</code> and <code>shuffle_off</code> are different: they act on the player (<code>shuffle.set</code> /
-<code>shuffle.unset</code>), so they follow the same session gating as any other playback-affecting
-command — only the local/"default" session may trigger them, unless the owning <code>ovos-media</code>
-was configured with <code>media.validate_source: false</code> (see <a href="#hivemind-multi-session-gating">HiveMind: multi-session
-gating</a>). On a non-default session the intent handler itself
-declines before emitting anything, and speaks a dialog saying the device cannot be controlled
-from here, rather than reporting success for a shuffle change that never happened.</p>
+query. <code>what_album</code> reads the album from <code>ovos.common_play.track_info</code>. It speaks the album when
+the track entry has one, and otherwise says that there is no album information. <code>what_shuffle</code>
+and <code>what_next</code> only read the status. These five intents answer on <strong>any</strong> session, not just the
+local device.</p>
+<p>The intents that change the player follow the session gate: <code>shuffle_on</code>, <code>shuffle_off</code>, <code>like</code>,
+<code>unlike</code>, the three repeat intents and the two seek intents. Only the local/"default" session may
+trigger them, unless <code>media.validate_source</code> is <code>false</code> (see <a href="#hivemind-multi-session-gating">HiveMind: multi-session
+gating</a>). On a non-default session the intent handler declines
+before it emits anything, and says that the device cannot be controlled from here.</p>
 <hr />
 <h2 id="mpris-integration">MPRIS Integration<a class="headerlink" href="#mpris-integration" title="Permanent link">&para;</a></h2>
 <p><code>ovos-media</code> can register itself on D-Bus as an MPRIS player, so tools like <code>playerctl</code> and
 desktop media widgets can control it, and can optionally reflect and take over other MPRIS
-players already running on the machine. This only applies when running <code>ovos-media</code>, not the
-default <code>ovos-audio</code> old-audioservice backend. The full setup, dbus verification steps, and
+players already running on the machine. This section applies to <code>ovos-media</code>, where MPRIS is on by
+default (<code>media.enable_mpris</code>). The legacy <a href="../ocp-audio-plugin/">OCP audio plugin</a> has its own
+MPRIS integration, which the default configuration turns off (<code>disable_mpris</code>). The full setup, dbus verification steps, and
 the Role A / Role B reflection-and-takeover behavior are on:
 <strong><a href="../ovos-media-mpris/">ovos-media MPRIS Integration</a></strong>.</p>
 <hr />
@@ -2464,48 +2473,46 @@ the Role A / Role B reflection-and-takeover behavior are on:
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>{
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  &quot;media&quot;: {
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    &quot;enable_mpris&quot;: true,        // expose OVOS playback on the MPRIS D-Bus interface (default true)
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    &quot;mpris_poll_interval&quot;: 1,    // seconds between MPRIS state polls (when enable_mpris)
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    &quot;mpris_poll_interval&quot;: 1,    // seconds between scan steps for other MPRIS players (needs enable_mpris and manage_external_players)
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    &quot;ignored_players&quot;: [&quot;org.mpris.MediaPlayer2.OCP&quot;, &quot;org.mpris.MediaPlayer2.plasma-browser-integration&quot;],  // default; MPRIS players OVOS does not track
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    &quot;dbus_type&quot;: &quot;session&quot;,      // &quot;session&quot; (per-user, default) or &quot;system&quot; D-Bus
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    // when true, the daemon only acts on the local (&quot;default&quot;) session.
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    // set false for HiveMind/multi-session setups that drive playback remotely
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    // true (default): the daemon acts only on the &quot;default&quot; session.
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    // false: only for a daemon embedded in a HiveMind player (see below)
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    &quot;validate_source&quot;: true,
 </span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    &quot;preferred_audio_services&quot;: [&quot;vlc&quot;, &quot;mplayer&quot;, &quot;cli&quot;],
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    &quot;preferred_video_services&quot;: [&quot;vlc&quot;, &quot;mplayer&quot;],
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>    &quot;preferred_web_services&quot;: [],
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>
-</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>    // force playback through the audio players even for video/web media, e.g. on headless setups
-</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>    // numeric PlaybackMode value from ovos_utils.ocp (30 = FORCE_AUDIO) or
-</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>    // the enum name as a string (&quot;FORCE_AUDIO&quot;)
-</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>    &quot;playback_mode&quot;: 30,
-</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>
-</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>    &quot;audio_players&quot;: {
-</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>      &quot;vlc&quot;: { &quot;module&quot;: &quot;ovos-media-audio-plugin-vlc&quot;, &quot;aliases&quot;: [&quot;VLC&quot;], &quot;active&quot;: true },
-</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>      &quot;cli&quot;: { &quot;module&quot;: &quot;ovos-media-audio-plugin-cli&quot;, &quot;aliases&quot;: [&quot;Command Line&quot;], &quot;active&quot;: true }
-</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>    },
-</span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>    &quot;video_players&quot;: {
-</span><span id="__span-2-26"><a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>      &quot;vlc&quot;: { &quot;module&quot;: &quot;ovos-media-video-plugin-vlc&quot;, &quot;aliases&quot;: [&quot;VLC&quot;], &quot;active&quot;: true }
-</span><span id="__span-2-27"><a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>    },
-</span><span id="__span-2-28"><a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>    &quot;web_players&quot;: {
-</span><span id="__span-2-29"><a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>      &quot;mpv&quot;: { &quot;module&quot;: &quot;ovos-media-web-plugin-mpv&quot;, &quot;aliases&quot;: [&quot;mpv&quot;], &quot;active&quot;: true }
-</span><span id="__span-2-30"><a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>    }
-</span><span id="__span-2-31"><a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>  }
-</span><span id="__span-2-32"><a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>}
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    &quot;manage_external_players&quot;: false,  // track and take over other MPRIS players (default false)
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    &quot;history&quot;: {&quot;enabled&quot;: true, &quot;max_entries&quot;: 500},  // play history (defaults)
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>    &quot;preferred_audio_services&quot;: [&quot;vlc&quot;, &quot;mplayer&quot;, &quot;cli&quot;],
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>    &quot;preferred_video_services&quot;: [&quot;vlc&quot;, &quot;mplayer&quot;],
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>    &quot;preferred_web_services&quot;: [],
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>    // force playback through the audio players, also for video and web media
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>    // (headless devices). Give the enum name as a string. A number is ignored.
+</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>    &quot;playback_mode&quot;: &quot;FORCE_AUDIO&quot;,
+</span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>
+</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>    &quot;audio_players&quot;: {
+</span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>      &quot;vlc&quot;: { &quot;module&quot;: &quot;ovos-media-audio-plugin-vlc&quot;, &quot;aliases&quot;: [&quot;VLC&quot;], &quot;active&quot;: true },
+</span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>      &quot;cli&quot;: { &quot;module&quot;: &quot;ovos-media-audio-plugin-cli&quot;, &quot;aliases&quot;: [&quot;Command Line&quot;], &quot;active&quot;: true }
+</span><span id="__span-2-26"><a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>    },
+</span><span id="__span-2-27"><a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>    &quot;video_players&quot;: {
+</span><span id="__span-2-28"><a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>      &quot;vlc&quot;: { &quot;module&quot;: &quot;ovos-media-video-plugin-vlc&quot;, &quot;aliases&quot;: [&quot;VLC&quot;], &quot;active&quot;: true }
+</span><span id="__span-2-29"><a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>    }
+</span><span id="__span-2-30"><a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>  }
+</span><span id="__span-2-31"><a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>}
 </span></code></pre></div>
 <p><code>dbus_type</code> picks which D-Bus the MPRIS integration registers and scans on: the per-user
 <strong>session</strong> bus (default) or the system-wide <strong>system</strong> bus. <code>playback_mode</code> forces media that
 would normally need a video or web player through the audio players instead (<code>PlaybackMode</code>
 values such as <code>FORCE_AUDIO</code>) — useful on a headless/speaker-only device that has no screen to
 show video on. <code>web_players</code> configures <code>opm.media.web</code> backends the same way <code>audio_players</code>
-and <code>video_players</code> do, keyed by local name with a <code>module</code> entry-point name.</p>
-<blockquote>
-<p>The <code>gui</code> / <code>browser</code> module names shown in earlier drafts are not real
-backends. The bundled players are <code>vlc</code>, <code>mplayer</code>, <code>cli</code>, <code>spotify</code>,
-<code>chromecast</code>, and the legacy <code>qt5</code> GUI hand-off (see the
-<a href="#available-media-backend-plugins">backend table</a>).</p>
-</blockquote>
+and <code>video_players</code> do, keyed by local name with a <code>module</code> entry-point name. The plugins in the
+backend table register no web backend. A web track then plays on an audio backend that supports
+its URI.</p>
+<p><code>gui</code> and <code>browser</code> are not backend modules. The
+<a href="#available-media-backend-plugins">backend table</a> lists the backends. <code>ovos-media</code> does not
+install any of them.</p>
 <div class="admonition tip">
 <p class="admonition-title">Installed backend plugins load automatically</p>
 <p><code>audio_players</code>/<code>video_players</code>/<code>web_players</code> are optional. An installed backend plugin
@@ -2513,41 +2520,54 @@ loads on its own. Use a <code>{type}_players</code> entry only to customize a pl
 reorder it, or disable it (<code>"active": false</code>). Set <code>"autoload_backends": false</code> under
 <code>media</code> to disable autoloading entirely. <code>Remote{Audio,Video,Web}PlayerBackend</code> subclasses
 (a backend driving a remote target) never autoload; they always need an explicit
-<code>{type}_players</code> entry, and configured entries always sort before autoloaded ones.</p>
+<code>{type}_players</code> entry. Local backends sort before remote backends. Among local backends,
+configured entries come before autoloaded ones.</p>
+<p>The <code>spotify</code>, <code>chromecast</code> and <code>mass</code> backends are remote backends. They load only with an
+explicit entry, for example:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;media&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">&quot;audio_players&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="nt">&quot;spotify&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-media-audio-plugin-spotify&quot;</span><span class="p">}</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">}</span>
+</span></code></pre></div>
 </div>
 <p>Each entry's key is a local name. <code>module</code> is the plugin's <strong>entry-point name</strong>
 (e.g. <code>ovos-media-audio-plugin-vlc</code>), which can differ from its pip package name
 (<code>ovos-media-plugin-vlc</code>). <code>preferred_*_services</code> are ordered fallback lists. An empty type list falls back to every
 loaded backend of that type. The audio list is used only when no backend of that type is
 loaded.</p>
-<p>To hand playback to the legacy GUI player, add the <code>qt5</code> entry points
-(<code>ovos-media-audio-plugin-qt5</code>, <code>…-video-plugin-qt5</code>, <code>…-web-plugin-qt5</code>). That
-backend is legacy and needs the deprecated <a href="../ovos-shell/">ovos-shell</a>.</p>
-<p>Other <code>media.*</code> keys read by the player (all optional): <code>autoplay</code> (default
-<code>true</code>, play the next queued track automatically) and <code>merge_search</code> (fold new
-search results into the active playlist vs. replacing it). To force audio playback, use
-<code>playback_mode</code>.</p>
+<p>Other <code>media.*</code> keys read by the player (all optional):</p>
+<ul>
+<li><code>autoplay</code> (default <code>true</code>): play the next queued track automatically.</li>
+<li><code>merge_search</code> (default <code>true</code>): playback steps through the queue and then the search results.
+  With <code>false</code>, it steps through the queue only.</li>
+</ul>
 <h3 id="first-playback">First playback<a class="headerlink" href="#first-playback" title="Permanent link">&para;</a></h3>
 <p><code>ovos-media</code> listens for <code>ovos.common_play.play</code> and expects a <code>media</code> dict plus an optional
 <code>playlist</code> list:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;media&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">&quot;uri&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://example.com/song.mp3&quot;</span><span class="p">,</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">&quot;title&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Some Jazz&quot;</span><span class="p">,</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="nt">&quot;media_type&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="nt">&quot;playback&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="nt">&quot;playlist&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">&quot;uri&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://example.com/song.mp3&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;title&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Some Jazz&quot;</span><span class="p">,</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">                </span><span class="nt">&quot;media_type&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;playback&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">}]</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;media&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">&quot;uri&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://example.com/song.mp3&quot;</span><span class="p">,</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nt">&quot;title&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Some Jazz&quot;</span><span class="p">,</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="nt">&quot;media_type&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nt">&quot;playback&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="nt">&quot;playlist&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">&quot;uri&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://example.com/song.mp3&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;title&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Some Jazz&quot;</span><span class="p">,</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">                </span><span class="nt">&quot;media_type&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;playback&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">}]</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="p">}</span>
 </span></code></pre></div>
-<p><code>media</code> is required — <code>handle_play_request</code> logs a warning and ignores the message without it.
-If <code>playlist</code> is omitted, <code>ovos-media</code> builds a single-track playlist containing only <code>media</code>.
+<p><code>media</code> is required. Without a valid <code>media</code>, <code>ovos-media</code> ignores the message and speaks the
+<code>invalid_request</code> dialog. Three more keys are optional: <code>disambiguation</code> (the candidate list,
+default <code>playlist</code>), <code>repeat</code> (<code>true</code> repeats the queue) and <code>announce_end</code> (<code>false</code> stops the
+<code>queue_finished</code> dialog).</p>
+<p>If <code>playlist</code> is omitted, <code>ovos-media</code> builds a single-track playlist containing only <code>media</code>.
 Either way, playing then <strong>replaces</strong> the player's current playlist outright: an
 <code>ovos.common_play.play</code> message always overwrites whatever was set by an earlier
 <code>ovos.common_play.playlist.set</code> message, whether or not it includes a <code>playlist</code> key, and
-next/previous navigation after a bare <code>play</code> (no <code>playlist</code> key) only ever has the one track to
-work with. To play a track as part of a larger playlist, include the full track list under
+next/previous navigation after a bare <code>play</code> (no <code>playlist</code> or <code>disambiguation</code> key) only ever
+has the one track to work with. To play a track as part of a larger playlist, include the full track list under
 <code>playlist</code> in the same <code>ovos.common_play.play</code> message.</p>
 <p>Query-style bus messages follow a <code>.response</code> suffix convention: the reply to <code>&lt;msg_type&gt;</code> is
 emitted as <code>&lt;msg_type&gt;.response</code>. For example, <code>ovos.common_play.status</code> is answered on
@@ -2560,7 +2580,8 @@ are handled inside the <code>ovos-media</code> process. The canonical reference 
 <code>ovos.common_play.*</code> namespace is <a href="../bus-events/#ocp-media-playback">Bus Events Reference: OCP / media playback</a>;
 this section covers only the service-level subset with <code>ovos-media</code>-specific behavior notes.</p>
 <p>Two are on the <code>MediaService</code> daemon itself, in <code>_service_table()</code>
-(<code>ovos_media/bus/api.py</code>): <code>ovos.common_play.ping</code>, the one to use for a liveness probe, and
+(<code>ovos_media/bus/api.py</code>): <code>ovos.common_play.ping</code>, the one to use for a liveness probe (the
+daemon replies with <code>ovos.common_play.pong</code>), and
 <code>opm.audio.query</code> (OPM plugin-discovery compatibility with the legacy <code>PlaybackService</code>
 handler). <code>ovos.common_play.home</code>, <code>.search.start</code> and <code>.search.end</code> are pipeline-side
 signals — the OCP pipeline plugin uses them to drive a GUI's own navigation/loading state.
@@ -2616,6 +2637,10 @@ nor the player subscribes to any of the three; a bus message with no subscriber 
 <td>Report the liked-songs store, reply <code>{"entries": [...]}</code></td>
 </tr>
 <tr>
+<td><code>ovos.common_play.collection</code></td>
+<td>Report a <a href="#play-history">play history</a> collection, reply <code>{"name": ..., "entries": [...]}</code></td>
+</tr>
+<tr>
 <td><code>ovos.common_play.SEI.get</code></td>
 <td>Report the stream extractor identifiers <code>ovos-media</code> supports</td>
 </tr>
@@ -2623,10 +2648,9 @@ nor the player subscribes to any of the three; a bus message with no subscriber 
 </table>
 <p>Ducking binds to ovos-audio's spec topics (<code>ovos.audio.output.started</code> / <code>.ended</code> trigger
 duck/unduck), while
-cork still listens on the legacy-style <code>recognizer_loop:record_begin</code> / <code>record_end</code>, since no
-spec topic covers the mic-recording window. The full handler list, with each topic's <code>gated</code> value, is in <code>_player_table()</code>
-(<code>ovos_media/bus/api.py</code>) — see <a href="#hivemind-multi-session-gating">HiveMind: multi-session gating</a>
-above.</p>
+cork listens on <code>recognizer_loop:record_begin</code> / <code>record_end</code>, the legacy names of the spec
+topics <code>ovos.listener.record.started</code> / <code>ovos.listener.record.ended</code>. The full handler list, with
+each topic's <code>gated</code> value, is in <code>_player_table()</code> (<code>ovos_media/bus/api.py</code>). See <a href="#hivemind-multi-session-gating">HiveMind: multi-session gating</a>.</p>
 <p><code>ovos.common_play.playlist.set</code> validates the payload before touching the playlist. A
 non-list <code>tracks</code> value is ignored outright and the current playlist is kept. For a list
 payload, each entry is checked on its own: invalid entries are skipped with a warning,
@@ -2635,13 +2659,16 @@ and the valid entries are applied.</p>
 <h2 id="stop-error-semantics">Stop &amp; Error Semantics<a class="headerlink" href="#stop-error-semantics" title="Permanent link">&para;</a></h2>
 <p>A few guarantees hold for <code>OCPMediaPlayer</code> regardless of which backend is active:</p>
 <ul>
-<li><strong>Stop never advances the queue.</strong> Whether it comes from the bus API, a legacy stop topic, or
-  an MPRIS <code>Stop</code> command — including while a bad-stream retry is still pending — an explicit
-  stop always ends on <code>PlayerState.STOPPED</code> with the queue position unchanged. Advancing to the
-  next track only ever happens through the normal end-of-track / <code>next</code> paths.</li>
+<li><strong>Stop never advances the queue.</strong> No stop starts the next track. <code>ovos.common_play.stop</code> and
+  <code>mycroft.stop</code> also reset the player: they clear the queue, the current track, the search
+  results, shuffle and repeat. An MPRIS <code>Stop</code> command stops playback and keeps the queue.
+  <code>ovos.common_play.stop</code> and an MPRIS <code>Stop</code> also cancel a pending bad-stream retry.
+  <code>mycroft.stop</code> does nothing while the player state is <code>STOPPED</code>. A backend that cannot load a
+  track puts the player in that state, so <code>mycroft.stop</code> does not cancel the retry that follows.</li>
 <li><strong>Unplayable tracks are skipped, not fatal.</strong> A track a backend cannot load emits
-  <code>MediaState.INVALID_MEDIA</code> and the player schedules a delayed retry that moves on to the next
-  track in the queue, rather than failing the whole playback request outright.</li>
+  <code>MediaState.INVALID_MEDIA</code>. With <code>autoplay</code> on, the player then schedules a delayed retry that
+  moves on to the next track in the queue, rather than failing the whole playback request
+  outright.</li>
 <li><strong>A queue that is entirely broken stops instead of looping forever.</strong> If every track in the
   current queue has already failed to load since the last successful one, <code>ovos-media</code> stops
   playback (<code>PlayerState.STOPPED</code>) instead of retrying indefinitely — this applies both to
@@ -2651,29 +2678,35 @@ and the valid entries are applied.</p>
   updates the player state (and notifies the GUI/MPRIS/bus) rather than leaving it at <code>PLAYING</code>
   with nothing left to play.</li>
 <li><strong>Duplicate URIs in a playlist advance by position, not first match.</strong> A playlist like
-  <code>[a, b, a]</code> tracks the currently-playing entry by object identity, falling back to playlist
+  <code>[a, b, a]</code> tracks the playing entry by object identity, falling back to playlist
   position and then to URI lookup only if identity is unavailable — so playback moves through
   the queue in order instead of ping-ponging back to the first track sharing a URI.</li>
 </ul>
-<p><code>ovos-media</code> also speaks three failure dialogs, each guarded so it does not talk over itself:</p>
+<p><code>ovos-media</code> speaks these failure and end-of-queue dialogs:</p>
 <ul>
 <li><strong><code>no_playback_backend</code></strong> speaks once per daemon lifetime, at the first play attempt made
   while zero audio, video, or web backends are loaded. An install with no backend plugin fails
   every play request the same way, so the daemon does not repeat the warning on later attempts.</li>
-<li><strong><code>track_failed</code></strong> is rate-limited to once per queue, not once per skipped track, so a run of
-  several broken tracks in a row does not talk over itself.</li>
-<li><strong><code>queue_finished</code></strong> speaks only when the queue is genuinely exhausted: every track played
-  through in order and none remain. It does not fire when autoplay is off mid-queue, and it
-  does not fire when an external MPRIS player's track ends.</li>
+<li><strong><code>track_failed</code></strong> speaks once until a track plays or the player resets, not once per skipped
+  track, so a run of several broken tracks in a row does not talk over itself.</li>
+<li><strong><code>queue_finished</code></strong> speaks when no track is left to play. It does not fire when a track
+  ends with autoplay off, when an external MPRIS player's track ends, or when the play request sets
+  <code>announce_end</code> to <code>false</code>.</li>
+<li><strong><code>playback_failed</code></strong>: repeat or shuffle stops because the tracks that it can select failed.</li>
+<li><strong><code>cannot_seek</code></strong>: a seek during web playback, on an external MPRIS player, or on an OCP skill that
+  did not declare <code>can_seek</code>. It speaks once until a track plays or the player resets. An audio or
+  video backend that cannot seek ignores the seek, and no dialog speaks.</li>
+<li><strong><code>invalid_request</code></strong>: an <code>ovos.common_play.play</code> message has no valid <code>media</code>.</li>
+<li><strong><code>nothing_playing</code></strong>: a like or unlike request with no track and no <code>uri</code>.</li>
 </ul>
 <p>The <code>track_failed</code> guard resets on real evidence of playback starting, not on a track merely
 loading, so a track that loads fine but fails to play does not reset the rate limit early. The
 <code>no_playback_backend</code> guard never resets: it is a once-per-lifetime warning, not a per-queue one.</p>
-<p>Shuffle mode honors the same failure bounds: a shuffled pick excludes tracks whose
-uri already failed this queue, and when nothing playable remains — every track failed, or the
-queue is empty and the current track failed — the player stops and speaks <code>queue_finished</code>,
-the same ending as sequential playback. Repeat mode with at least one good track keeps
-playing. A shut-down player also stops reacting to duck/unduck/cork on every spelling it
+<p>Shuffle mode obeys the same failure limits: a shuffled pick skips tracks whose URI
+failed since a track last played. When every track of the queue failed, the player stops and speaks
+<code>playback_failed</code>. When no track is left to pick, the player stops and speaks <code>queue_finished</code>.
+Repeat mode with at least one good track continues to play. A shut-down player also stops
+reacting to duck/unduck/cork on every spelling it
 listens on (<code>ovos.common_play.*</code>, the <code>ovos.audio.output.*</code> duck triggers, and cork's
 <code>recognizer_loop:record_*</code>), so a dead daemon does not adjust system volume.</p>
 <hr />
@@ -2682,13 +2715,20 @@ listens on (<code>ovos.common_play.*</code>, the <code>ovos.audio.output.*</code
 (<code>opm.media.provider</code> / <code>PluginTypes.MEDIA_PROVIDER</code>) is what the <a href="../ocp-pipeline/#mediaprovider-plugins">OCP pipeline</a>
 loads in-process and calls <code>search()</code> on. See that page for the loading mechanism, the
 <code>media_providers</code> config key, and how results merge with the legacy bus <code>@ocp_search</code> path.</p>
-<p>The corresponding OCP skills for the eleven media sources below are <strong>archived</strong>. Install
-the MediaProvider plugin instead:</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable release of <code>ovos-ocp-pipeline-plugin</code> does not load MediaProvider plugins.</p>
+</div>
+<p>To install the providers, run this command in the environment of <code>ovos-core</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-ocp-pipeline-plugin[providers]&quot;</span>
+</span></code></pre></div>
+<p>MediaProvider plugins replace the OCP skills for the eleven media sources below. Install the
+provider plugin, not the skill:</p>
 <table>
 <thead>
 <tr>
 <th>MediaProvider plugin</th>
-<th>Replaces (archived)</th>
+<th>Replaces</th>
 </tr>
 </thead>
 <tbody>
@@ -2734,66 +2774,78 @@ the MediaProvider plugin instead:</p>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media-provider-local"><code>ovos-media-provider-local</code></a></td>
-<td>Local file playback; uses <code>tinytag</code> (MIT) rather than <code>mutagen</code> (GPL) for metadata</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-skill-local-media">ovos-skill-local-media</a>. Uses <code>tinytag</code> (MIT) rather than <code>mutagen</code> (GPL) for metadata</td>
 </tr>
 </tbody>
 </table>
-<p>An OCP skill that is not in this table is unaffected. MediaProvider plugins only replace
-the eleven catalogs above. Skill-based media search remains a supported way to provide
-media for anything else.</p>
+<p>An installed OCP skill that is not in this table continues to work. To add a media source, write a
+<a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugin</a>. Write an OCP skill only for a game.</p>
 <h2 id="legacy-compatibility-known-coupling-issues">Legacy Compatibility &amp; Known Coupling Issues<a class="headerlink" href="#legacy-compatibility-known-coupling-issues" title="Permanent link">&para;</a></h2>
-<p><code>ovos-media</code>'s pipeline plugin falls back to the classic <code>mycroft.audio.service.*</code> bus messages
-when <code>ovos-media</code> is not running, and bridges old pre-OCP <code>CommonPlaySkill</code> skills via <code>play:query</code>
-/ <code>play:start</code>. It also carries some architectural coupling from that history, such as
-<code>OCPVoiceSkill</code> registering itself as a skill and how the Music Assistant backend's
-<code>next()</code>/<code>previous()</code> delegate to MA's own queue API. The full detail is on:
+<p>The OCP pipeline plugin uses the classic <code>mycroft.audio.service.*</code> bus messages only when no OCP
+player answers, or when <code>intents.ovos-ocp-pipeline-plugin.legacy</code> is <code>true</code>. The separate
+<code>ovos-ocp-pipeline-plugin-legacy</code> stage bridges pre-OCP <code>CommonPlaySkill</code> skills through <code>play:query</code>
+and <code>play:start</code>. The default pipeline does not contain this stage. The media stack also carries some
+architectural coupling, such as <code>OCPVoiceSkill</code> registering itself as a skill and how the Music
+Assistant backend's <code>next()</code>/<code>previous()</code> delegate to MA's own queue API. The full detail is on:
 <strong><a href="../ovos-media-compat/">ovos-media Legacy Compatibility</a></strong>.</p>
 <hr />
 <h2 id="hivemind-multi-session-gating">HiveMind: multi-session gating<a class="headerlink" href="#hivemind-multi-session-gating" title="Permanent link">&para;</a></h2>
-<p>On a server that fans playback out to several <a href="../hivemind-agents/">HiveMind</a> satellites, not
+<p>On a server that serves several <a href="../hivemind-agents/">HiveMind</a> satellites (see the
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind docs</a>), not
 every bus handler should act on behalf of every session. <code>ovos_media/bus/api.py</code>'s single
 registration table marks each playback-executing topic <code>gated</code>, and applies <code>is_default_session()</code>
-(<code>ovos_media/utils.py</code>) before dispatching it. Every <code>ovos.common_play.*</code> topic that changes
-player state is gated to the local ("default") session this way — the full playback-control set
+(<code>ovos_media/utils.py</code>) before dispatching it. Each playback control topic is gated to the local
+("default") session this way — the full playback-control set
 (<code>play</code>, <code>pause</code>, <code>play_pause</code>, <code>resume</code>, <code>stop</code>, <code>next</code>, <code>previous</code>, <code>seek</code>,
-<code>set_track_position</code>), the whole <code>playlist.*</code> group (<code>set</code>, <code>clear</code>, <code>queue</code>), the hardware-bound
+<code>set_track_position</code>), <code>search.populate</code>, the whole <code>playlist.*</code> group (<code>set</code>, <code>clear</code>, <code>queue</code>), the hardware-bound
 <code>duck</code>/<code>unduck</code>/<code>cork</code>/<code>uncork</code> (which react to <code>ovos.audio.output.started</code>/<code>.ended</code> and
 <code>recognizer_loop:record_begin</code>/<code>_end</code>), the whole <code>shuffle.*</code> and <code>repeat.*</code> groups,
-<code>like</code>/<code>unlike</code>, and <code>ovos.utterance.handled</code>. Only the read-only/status topics
-(<code>get_track_length</code>, <code>get_track_position</code>, <code>track_info</code>, <code>list_backends</code>, <code>status</code>,
-<code>media.state</code>, <code>playback_time</code>, <code>SEI.get</code>) and a few others stay ungated — check
-<code>_player_table()</code> in <code>ovos_media/bus/api.py</code> for the authoritative, current list rather than
-treating this paragraph as exhaustive. Set <code>media.validate_source: false</code> on an instance that
-must act on non-default/remote HiveMind sessions — see
-<a href="../updating-deployers/#native_sources-config-key-replaced-by-session-based-routing">Updating: deployers</a>.</p>
-<p>The <code>media.validate_source</code> config flag (see <a href="#configuration">Configuration</a> above) controls how
-strict this gating is:</p>
+<code>like</code>/<code>unlike</code>, and <code>ovos.utterance.handled</code>.</p>
+<p>These are not gated: the queries, <code>mycroft.stop</code>, the backend state messages (<code>media.state</code>,
+<code>track.state</code>, <code>playback_time</code>), <code>ovos.common_play.mpris.now_playing</code> and the skill
+announcements. A <code>mycroft.stop</code> from any session stops the player. The registration tables in
+<code>ovos_media/bus/api.py</code> (<code>_now_playing_table()</code>, <code>_catalog_table()</code>, <code>_player_table()</code> and
+<code>_service_table()</code>) are the full list.</p>
+<p>The <code>media.validate_source</code> config flag (see <a href="#configuration">Configuration</a> above) sets how
+strict this gate is:</p>
 <ul>
-<li><code>true</code> (default): the daemon only acts on messages carrying the local "default" session.
-  Correct for a single-device install where <code>ovos-media</code> and the microphone are the same box.</li>
-<li><code>false</code>: needed on a server fronting multiple HiveMind satellites, so a satellite's own session
-  can drive playback remotely instead of every command being silently scoped to "default".</li>
+<li><code>true</code> (default): the daemon acts only on messages of the "default" session. Use it on a normal
+  device, and on a server-side <code>ovos-media</code>. Each satellite runs its own player.</li>
+<li><code>false</code>: the daemon acts on every session. Use it on a daemon that is embedded in a HiveMind
+  player (<a href="https://github.com/JarbasHiveMind/hivemind-media-player"><code>hivemind-media-player</code></a> sets
+  it in code). <code>hivemind-core</code> puts a namespace before the session id of a non-admin client on the
+  server bus (<code>&lt;namespace&gt;:&lt;session_id&gt;</code>), and removes it from the messages that it sends to that
+  client. The embedded daemon is on that server bus, so it gets the command of a non-admin client
+  with the namespaced id, and that id is never "default". An admin client keeps the session id
+  that it declared.</li>
 </ul>
-<p>Get this wrong on a server/satellite topology and playback commands from a satellite either get
-ignored (<code>validate_source: true</code> on a multi-satellite server) or, worse, target the wrong
-device's player state.</p>
+<p>If an embedded player keeps <code>true</code>, it ignores the playback commands of its satellite. If a
+server-side daemon uses <code>false</code>, a satellite request starts playback on the server. For the
+<code>native_sources</code> key of the legacy stack, see
+<a href="../updating-deployers/#native_sources-config-key-replaced-by-session-based-routing">Updating: deployers</a>.</p>
 <hr />
 <h2 id="features">Features<a class="headerlink" href="#features" title="Permanent link">&para;</a></h2>
 <h3 id="liked-songs">Liked Songs<a class="headerlink" href="#liked-songs" title="Permanent link">&para;</a></h3>
-<p>Like a currently playing song through the GUI, or over the bus with <code>ovos.common_play.like</code>.</p>
+<p>Like the song that plays by voice ("I like this song"), or over the bus with
+<code>ovos.common_play.like</code>.</p>
 <p>On the legacy stack the voice route is <strong>disabled</strong>: <code>like_song.intent</code> and
 <code>play_favorites.intent</code> are commented out of the OCP pipeline's intent list, so "I like this
 song" and "play my favorite songs" never match. With <code>ovos-media</code>, <code>OCPVoiceSkill</code> matches
-"I like this song". "Play my favorite songs" has no voice route on either stack.</p>
+"I like this song". It also answers an OCP search for the liked songs, for example "play my
+liked songs" or "play my favorite songs". It also finds one liked song by its title. The liked-songs
+search, for the playlist and for one title, needs the <code>ner</code> extra (<code>ovos-media[ner]</code>). Without the
+extra, it finds nothing.</p>
 <p>A <code>like</code> request with nothing playing and no explicit <code>uri</code> is refused, with spoken
 feedback, instead of silently storing a junk entry with no way to remove it later.</p>
-<h3 id="skills-browse-featured-media">Skills Browse / Featured Media<a class="headerlink" href="#skills-browse-featured-media" title="Permanent link">&para;</a></h3>
-<p>Some skills provide <code>@ocp_featured_media()</code>. These are accessible from the OCP skills menu in the GUI.</p>
-<h3 id="file-browser-integration">File Browser Integration<a class="headerlink" href="#file-browser-integration" title="Permanent link">&para;</a></h3>
-<p>Selected files and folders will be played in OCP. Folders are treated as playlists.</p>
+<h3 id="play-history">Play history<a class="headerlink" href="#play-history" title="Permanent link">&para;</a></h3>
+<p><code>ovos-media</code> records the tracks that it plays. With the <code>ner</code> extra, you can ask it to play the
+tracks that it played last or played most. The <code>ovos.common_play.collection</code> bus message with
+<code>{"name": "recently played"}</code> or <code>{"name": "most played"}</code> returns the entries. The voice keywords
+are English only (<a href="https://github.com/OpenVoiceOS/ovos-media/issues/246">issue 246</a>). Set
+<code>media.history.enabled</code> to <code>false</code> to turn the history off.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../gui-status/">Screens on OVOS</a> · <a href="../concepts-overview/">Concepts Overview</a>
-<strong>Related:</strong> <a href="../audio-service/">Audio Service</a> · <a href="../ovos-media-pipeline/">ovos-media OCP Pipeline Plugin</a> · <a href="../ocp-pipeline/">OCP Pipeline</a> · <a href="../media-plugins/">Media Playback Plugins</a> · <a href="../ocp-plugins/">OCP Extractors</a> · <a href="../ovos-media-mpris/">ovos-media MPRIS Integration</a> · <a href="../ovos-media-compat/">ovos-media Legacy Compatibility</a></p>
+<strong>Related:</strong> <a href="../audio-service/">Audio Service</a> · <a href="../ovos-media-pipeline/">ovos-media OCP Pipeline Plugin</a> · <a href="../ocp-pipeline/">OCP Pipeline</a> · <a href="../media-plugins/">Media Playback Plugins</a> · <a href="../ocp-plugins/">OCP Extractors</a> · <a href="../ocp-skills/">OCP Skills</a> · <a href="../ovos-media-mpris/">ovos-media MPRIS Integration</a> · <a href="../ovos-media-compat/">ovos-media Legacy Compatibility</a> · <a href="../ocp-audio-plugin/">OCP Audio Plugin</a></p>
 
 
 

@@ -1858,6 +1858,14 @@
 
 
 <h1 id="statements">Statements<a class="headerlink" href="#statements" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: Dialog files, speak_dialog, dialog variables, waiting for speech and the SkillResources loaders.
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-utils:ovos_utils/dialog.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/opm.py, TigreGotico/linguatag:linguatag/_matching.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: resource-files.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A "statement" is simply something the assistant says out loud. Instead of writing the exact words inside the program, OVOS keeps them in plain-text "dialog" files — one phrase per line — so the same skill can speak any language and pick from several wordings to sound less robotic. The sections below show how to write those reply files, slotting in details like a name or a number, and waiting for speech to finish. For the broader file layout see <a href="../resource-files/">Resource Files</a>; for term definitions see the <a href="../glossary/">Glossary</a>.</p>
@@ -1875,14 +1883,15 @@ full set see the <strong><a href="../architecture-specs/">spec index</a></strong
 </details>
 <h2 id="speaking-a-statement">Speaking a statement<a class="headerlink" href="#speaking-a-statement" title="Permanent link">&para;</a></h2>
 <p>One of OVOS's most important core capabilities is converting text to speech: speaking a statement.</p>
-<p>Within a <a href="../skill-design-guidelines/">Skill</a>'s Intent handler, you can pass a string of text to OVOS and OVOS speaks it. For example: <code>self.speak('this is my statement')</code>. This is useful for experimenting, but hard-coded strings of text do not make Mycroft a multilingual product. OVOS has a design pattern for multilingualism instead.</p>
+<p>Within a <a href="../skill-design-guidelines/">Skill</a>'s Intent handler, you can pass a string of text to OVOS and OVOS speaks it. For example: <code>self.speak('this is my statement')</code>. This is useful for experiments, but a hard-coded string does not make a Skill multilingual. OVOS has a design pattern for multilingualism instead.</p>
 <h3 id="multilingualism">Multilingualism<a class="headerlink" href="#multilingualism" title="Permanent link">&para;</a></h3>
 <p>To support multilingualism, the text that OVOS speaks must come from a file. That file is called a dialog file. The dialog file contains statements (lines of text) that a listener in a particular language would consider equivalent. For instance, in USA English, the statements "I am okay" and "I am fine" are equivalent. Both of these statements might appear in a dialog file used for responding to the USA English question: "How are you?".</p>
 <p>The dialog filename ends with ".dialog". Its base name contains only lowercase ASCII letters, digits and underscores (OVOS-INTENT-2 §2). The dialog filename should describe the contents as a whole. Sometimes the filename describes the question being answered, and other times it describes the answer itself. For the example above, the dialog filename might be <strong>how_are_you.dialog</strong> or <strong>i_am_fine.dialog</strong>.</p>
-<p>Multilingualism is accomplished by translating the dialog files into other languages, and storing them in their own directory named for the country and language. The filenames remain the same. Using the same filenames in separate language-dependent directories keeps Skills language-agnostic, with no hard-coded text strings. Adjust the language setting for your device, and OVOS uses the corresponding set of dialog files. If no directory exists for that language, OVOS may use a close variant of the same language, for example <code>en-US</code> for <code>en-AU</code>. It does not fall back to another language.</p>
+<p>Multilingualism is accomplished by translating the dialog files into other languages, and storing them in their own directory named for the country and language. The filenames remain the same. Using the same filenames in separate language-dependent directories keeps Skills language-agnostic, with no hard-coded text strings. Adjust the language setting for your device, and OVOS uses the corresponding set of dialog files.</p>
+<p>If no directory exists for that language, OVOS may use the directory of a close language tag. For example, it can use <code>en-US</code> for <code>en-AU</code>, or <code>de-DE</code> for Swiss German (<code>gsw-CH</code>). The distance between the two language tags decides which tags are close. OVOS does not fall back to a default language. If OVOS finds no dialog file, <code>speak_dialog()</code> speaks the dialog name itself (for example <code>tomato_description</code>). See <a href="../lang-support/">Language Support</a>.</p>
 <p>As an example of the concept, the contents of <strong>how_are_you.dialog</strong> in the directory for the French language in France (fr-fr) might include the statement: "Je vais bien".</p>
 <h3 id="the-tomato-skill-revisited">The Tomato Skill Revisited<a class="headerlink" href="#the-tomato-skill-revisited" title="Permanent link">&para;</a></h3>
-<p>To demonstrate the multilingualism design pattern, we examine the usage of the <code>speak_dialog()</code> method in the <a href="../padatious-pipeline/">Tomato Skill</a>.</p>
+<p>To demonstrate the multilingualism design pattern, we examine the usage of the <code>speak_dialog()</code> method in the <a href="../intents-padatious/">Tomato Skill</a>.</p>
 <p>The Tomato Skill has two Intents: one demonstrates simple, straightforward statements, and the other demonstrates the use of variables within a statement.</p>
 <h3 id="simple-statement">Simple statement<a class="headerlink" href="#simple-statement" title="Permanent link">&para;</a></h3>
 <p>The first Intent within the Tomato Skill, <strong>what_is_a_tomato.intent</strong>, handles inquiries about tomatoes, and the dialog file, <strong>tomato_description.dialog</strong>, provides the statements for OVOS to speak in reply to that inquiry.</p>
@@ -1914,9 +1923,10 @@ OVOS randomly selects one of the statements.</p>
 <p>The <a href="../skill-structure/">Skill Structure</a> section describes where to place the Intent file and
 dialog file. Put both in <code>locale/en-us</code>.</p>
 <p>You will also see an older split layout in existing skills: the dialog file in <code>dialog/en-us</code>
-and the intent file in <code>vocab/en-us</code>. <code>dialog</code> and <code>vocab</code> are <strong>deprecated</strong>. They still work,
-so a skill you are reading may use them, but do not start a new skill that way. If both layouts
-exist for the same resource, <code>locale</code> wins.</p>
+and the intent file in <code>vocab/en-us</code>. <code>dialog</code> and <code>vocab</code> are <strong>deprecated</strong>. A skill that you
+read can use them, but do not start a new skill that way. When <code>locale/&lt;lang&gt;/</code> exists, OVOS does
+not read <code>dialog/&lt;lang&gt;/</code> or <code>vocab/&lt;lang&gt;/</code>. This applies also to a file that only the old
+directory has. When you move a skill to <code>locale</code>, move all the files of a language together.</p>
 <h3 id="statements-with-variables">Statements with variables<a class="headerlink" href="#statements-with-variables" title="Permanent link">&para;</a></h3>
 <p>The second template intent (<a href="../padatious-pipeline/">Padatious</a>), <strong>do_you_like.intent</strong>, demonstrates the use of variables in the Intent file and in one of the dialog files:</p>
 <p><code>do_you_like.intent</code></p>
@@ -1945,13 +1955,14 @@ In OVOS parlance, curly braces are known as a <em>mustache</em>.</p>
 </span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>        <span class="k">else</span><span class="p">:</span>
 </span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;like_tomato_generic&#39;</span><span class="p">)</span>
 </span></code></pre></div>
-<p>When the User says "Hey Mycroft, do you like RED tomatoes?", the second of the two Intent lines, "do you like {type} tomatoes", is recognized by Mycroft. The value 'RED' is returned in the message dictionary assigned to the 'type' entry when <code>handle_do_you_like()</code> is called.</p>
-<p>The line <code>tomato_type = message.data.get('type')</code> extracts the value from the dictionary for the entry 'type'. In this case, the variable <code>tomato_type</code> receives the value 'RED'. <code>speak_dialog()</code> is called with the 'like_tomato_type' dialog file, and a dictionary with 'RED' assigned to 'type'. The statement "I do like {type} tomatoes" might be randomly selected. After inserting the value 'RED' for the placeholder variable {type}, OVOS would say: "I do like RED tomatoes".</p>
-<p>Should the User say "Hey Mycroft, do you like tomatoes?", the first line in the Intent file, "do you like tomatoes", is recognized. There is no variable in this line. When <code>handle_do_you_like()</code> is called, the dictionary in the message is empty. This means <code>tomato_type</code> is <code>None</code>. <code>speak_dialog('like_tomato_generic')</code> is called, and OVOS might reply with "I do like tomatoes".</p>
+<p>When the User says "Hey Mycroft, do you like red tomatoes?", the second of the two Intent lines, "do you like {type} tomatoes", is recognized by OVOS. The value 'red' is returned in the message dictionary assigned to the 'type' entry when <code>handle_do_you_like()</code> is called.</p>
+<p>The line <code>tomato_type = message.data.get('type')</code> extracts the value from the dictionary for the entry 'type'. In this case, the variable <code>tomato_type</code> receives the value 'red'. <code>speak_dialog()</code> is called with the 'like_tomato_type' dialog file, and a dictionary with 'red' assigned to 'type'. The statement "I do like {type} tomatoes" might be randomly selected. After inserting the value 'red' for the placeholder variable {type}, OVOS would say: "I do like red tomatoes".</p>
+<p>Should the User say "Hey Mycroft, do you like tomatoes?", the first line in the Intent file, "do you like tomatoes", is recognized. There is no variable in this line.</p>
+<p>When <code>handle_do_you_like()</code> is called, <code>message.data</code> has no <code>type</code> entry. It still holds other keys, for example <code>utterance</code> and <code>lang</code>. This means <code>tomato_type</code> is <code>None</code>. <code>speak_dialog('like_tomato_generic')</code> is called, and OVOS might reply with "I do like tomatoes".</p>
 <h2 id="waiting-for-speech">Waiting for speech<a class="headerlink" href="#waiting-for-speech" title="Permanent link">&para;</a></h2>
 <p>By default, the <code>speak_dialog()</code> method is non-blocking. Any code following the call to <code>speak_dialog()</code> executes while OVOS is talking. This lets your Skill perform actions while it is speaking.</p>
 <p>Rather than telling the User that we are fetching some data, then going out to fetch it, we can do both things at once for a better experience.</p>
-<p>However, there are times when we need to wait until the statement has been spoken before doing something else. We have two options for this.</p>
+<p>However, sometimes a Skill must wait until the statement has been spoken before it does something else. Use the <code>wait</code> parameter for this.</p>
 <h3 id="wait-parameter">Wait Parameter<a class="headerlink" href="#wait-parameter" title="Permanent link">&para;</a></h3>
 <p>We can pass a <code>wait=True</code> parameter to our <code>speak_dialog()</code> method. The method then blocks until the statement has been spoken, or for at most 15 seconds. Pass a number instead of <code>True</code> to set another limit in seconds.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s1">&#39;what_is_a_tomato.intent&#39;</span><span class="p">)</span>
@@ -1979,13 +1990,13 @@ In OVOS parlance, curly braces are known as a <em>mustache</em>.</p>
 </span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="n">templates</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resources</span><span class="o">.</span><span class="n">load_template_file</span><span class="p">(</span><span class="s2">&quot;greeting&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <blockquote>
-<p>The legacy <code>self.translate()</code>, <code>self.translate_list()</code>, <code>self.translate_namedvalue()</code> and <code>self.translate_template()</code> helper methods have been <strong>removed</strong> from <code>OVOSSkill</code>. Use the <code>self.resources.*</code> loaders shown above instead.</p>
+<p>The legacy <code>self.translate()</code>, <code>self.translate_list()</code>, <code>self.translate_namedvalues()</code> and <code>self.translate_template()</code> helper methods have been <strong>removed</strong> from <code>OVOSSkill</code>. Use the <code>self.resources.*</code> loaders shown above instead. <a href="../migrating-from-mycroft/">Migrating from Mycroft</a> lists the replacement for each helper.</p>
 </blockquote>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../skill-settings/">Skill Settings</a>
-<strong>Related:</strong> <a href="../session/">Session Aware Skills</a> · <a href="../prompts/">Asking the User for Responses in OVOS Skills</a> · <a href="../dialog-transformers/">Dialog Transformers</a> · <a href="../resource-files/">Resource Files</a></p>
+<strong>Related:</strong> <a href="../session/">Session Aware Skills</a> · <a href="../prompts/">Asking the User for Responses in OVOS Skills</a> · <a href="../dialog-transformers/">Dialog Transformers</a> · <a href="../resource-files/">Resource Files</a> · <a href="../ssml/">SSML</a></p>
 
 
 

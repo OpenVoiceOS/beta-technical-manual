@@ -1747,7 +1747,7 @@
 <h1 id="make-ovos-answer-only-your-voice">Make OVOS Answer Only Your Voice<a class="headerlink" href="#make-ovos-answer-only-your-voice" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: speaker verification of the wake word
-source: OpenVoiceOS/ovos-ww-verifier-plugin-speaker:ovos_ww_verifier_plugin_speaker/__init__.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py
+source: OpenVoiceOS/ovos-ww-verifier-plugin-speaker:ovos_ww_verifier_plugin_speaker/__init__.py, OpenVoiceOS/ovos-ww-verifier-plugin-speaker:ovos_ww_verifier_plugin_speaker/__main__.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/hotwords.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/answer-only-your-voice.md
 see: ww-verifier.md
@@ -1755,12 +1755,13 @@ see: ww-verifier.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Anyone in the room can say the wake word. A speaker verifier checks <em>who</em> said it. You record a few clips of each person in your household once. After that, when someone else says the wake word, the assistant stays silent. The voice samples stay on your device as numbers, never as audio.</p>
+<p>Anyone in the room can say the wake word. A speaker verifier checks <em>who</em> said it. You record a few clips of each person in your household once. After that, when someone else says the wake word, the assistant stays silent. The verifier stores each voice on your device as a list of numbers, not as audio. Your own recordings stay where you saved them.</p>
 </div>
-<p>The speaker verifier is the plugin <code>ovos-ww-verifier-plugin-speaker</code>. It runs after the wake-word engine fires and before the assistant starts to listen. It compares the voice in the wake-word audio with the voices you enrolled. If no enrolled voice matches, the listener drops the activation. See <a href="../ww-verifier/">Wake-word Verifiers</a> for how verifiers fit into the listener. The listener can run more than one verifier: the Silero VAD verifier <code>ovos-ww-verifier-silero</code>, from <code>ovos-vad-plugin-silero</code>, rejects wake words with no speech in them. The blog post <a href="https://blog.openvoiceos.org/posts/2026-09-26-speaker-verifier">Only you can order the cheeseburgers: Speaker verification comes to OVOS</a> shows the verifier in use.</p>
+<p>The speaker verifier is the plugin <a href="https://github.com/OpenVoiceOS/ovos-ww-verifier-plugin-speaker"><code>ovos-ww-verifier-plugin-speaker</code></a>. It runs after the wake-word engine fires and before the assistant starts to listen. It compares the voice in the wake-word audio with the voices you enrolled. If no enrolled voice matches, the <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener">listener</a> drops the activation. See <a href="../ww-verifier/">Wake-word Verifiers</a> for how verifiers fit into the listener.</p>
+<p>The listener can run more than one verifier. For example, the Silero verifier <code>ovos-ww-verifier-silero</code> rejects wake words with no speech in them. It comes from <a href="https://github.com/OpenVoiceOS/ovos-vad-plugin-silero"><code>ovos-vad-plugin-silero</code></a> (see <a href="../vad-plugins/">VAD Plugins</a>), and the <code>mycroft.conf</code> of <code>ovos-config</code> 2.1.4a2 and later turns it off. The blog post <a href="https://blog.openvoiceos.org/posts/2026-09-26-speaker-verifier">Only you can order the cheeseburgers: Speaker verification comes to OVOS</a> shows the verifier in use.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>Only the prerelease channel of <code>ovos-dinkum-listener</code> loads verifiers. Install the listener with <code>pip install --pre ovos-dinkum-listener</code>.</p>
+<p>Only the <a href="../release-channels/">prerelease channel</a> of <code>ovos-dinkum-listener</code> loads verifiers. Upgrade the listener with <code>pip install -U --pre ovos-dinkum-listener</code>. Without <code>-U</code>, pip keeps the listener that is already installed.</p>
 </div>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1771,7 +1772,7 @@ see: ww-verifier.md
 <ol>
 <li>
 <p>Install the plugin into the environment that OVOS runs in:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-ww-verifier-plugin-speaker
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-ww-verifier-plugin-speaker
 </span></code></pre></div>
 </li>
 <li>
@@ -1785,7 +1786,9 @@ see: ww-verifier.md
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>Profiles saved to: /home/&lt;user&gt;/.local/share/ovos_speaker_verifier/profiles.json
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>Enrolled speakers: [&#39;Alice&#39;]
 </span></code></pre></div>
-<p>The first run downloads the speaker model. The profiles file holds one vector of 256 numbers per person and no audio.</p>
+<p>The first run downloads the speaker model. With the default model, the profiles file holds one vector of 256 numbers per person and no audio.</p>
+<p>Run the command as the user that runs the listener, because the default profiles file is in the home directory of that user. If you set <code>profiles_path</code>, give the same file with <code>--profiles-path</code>. Use a full path in <code>profiles_path</code>, because the plugin does not expand <code>~</code>.</p>
+<p>A second enrollment of the same name replaces the profile. Give all the clips of that person in one command. No command removes a person. To remove one, delete the entry for that name from <code>profiles.json</code>.</p>
 </li>
 <li>
 <p>Add the verifier to <code>~/.config/mycroft/mycroft.conf</code>:</p>
@@ -1855,9 +1858,10 @@ no <code>ovos.service</code>. Restart <code>hivemind-satellite.service</code> in
     hardware plugins. If you are not sure, restart all of them.</li>
 </ul>
 </div>
+<p>The listener reads the verifier settings when it starts. It reads the profiles at the first wake word and keeps them. After you enroll or remove a person, or change a verifier key, restart OVOS.</p>
 </li>
 <li>
-<p>Say the wake word. The listener log has one <code>INFO</code> line for each decision, with the name of the best match, the score and the threshold:</p>
+<p>Say the wake word. When a profile is enrolled, the listener log has one <code>INFO</code> line for each decision, with a name, the score and the threshold. An accepted line names the first profile that reaches its threshold. A rejected line names the best match. The plugin writes no line when no profile is enrolled or when it cannot process the audio.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>speaker verifier accepted Alice (score 0.738, threshold 0.45)
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>speaker verifier rejected unknown speaker (best match Alice score 0.116, threshold 0.45)
 </span></code></pre></div>
@@ -1907,8 +1911,11 @@ no <code>ovos.service</code>. Restart <code>hivemind-satellite.service</code> in
 <p>The listener runs every installed verifier unless its config sets <code>"enabled": false</code>. With <code>fail_open</code> at its default of <code>true</code>, the verifier accepts everyone until you enroll the first person. Enroll first, then set <code>fail_open</code> to <code>false</code>.</p>
 </div>
 <h2 id="tune-the-threshold">Tune the threshold<a class="headerlink" href="#tune-the-threshold" title="Permanent link">&para;</a></h2>
-<p>The <code>threshold</code> is a cosine similarity between 0 and 1. A higher value rejects more guests and also more of your own wake words. A lower value does the opposite. Lower it for a distant or noisy microphone.</p>
+<p>The <code>threshold</code> is the lowest cosine similarity that counts as a match. Scores are between -1 and 1. A higher value rejects more guests and also more of your own wake words. A lower value does the opposite. Lower it for a distant or noisy microphone.</p>
 <p>The default of 0.45 is for the default model, <code>wespeaker-resnet34</code>. <strong>Each model has its own score scale.</strong> If you change <code>model</code>, find the threshold for that model: compare the scores in the log for your own voice and for a guest, and choose a value between them. Set a different value for one person with <code>per_profile_thresholds</code>, for example <code>{"Bob": 0.5}</code>.</p>
+<p>A profile is valid only for the model that made it. The enrollment command uses <code>wespeaker-resnet34</code> unless you give <code>--model</code>. After you change <code>model</code>, enroll every person again with the same model, then restart OVOS:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>ovos-speaker-enroll<span class="w"> </span>--model<span class="w"> </span>wespeaker-resnet293<span class="w"> </span>Alice<span class="w"> </span>alice1.wav<span class="w"> </span>alice2.wav<span class="w"> </span>alice3.wav
+</span></code></pre></div>
 <h2 id="configuration-keys">Configuration keys<a class="headerlink" href="#configuration-keys" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1932,7 +1939,7 @@ no <code>ovos.service</code>. Restart <code>hivemind-satellite.service</code> in
 <tr>
 <td><code>fail_open</code></td>
 <td><code>true</code></td>
-<td>Accept every wake word when no profile is enrolled</td>
+<td>Result when no profile is enrolled, the model does not load, or the audio cannot be processed: <code>true</code> accepts the wake word, <code>false</code> rejects it</td>
 </tr>
 <tr>
 <td><code>profiles_path</code></td>
@@ -1951,14 +1958,20 @@ no <code>ovos.service</code>. Restart <code>hivemind-satellite.service</code> in
 </tr>
 </tbody>
 </table>
-<p>The plugin README lists the other speaker models and the audio format keys.</p>
+<p>With <code>fail_open</code> set to <code>false</code>, a model that does not load makes the assistant ignore every wake word. The log then has no <code>speaker verifier</code> line. Check that the speaker model is downloaded. The <code>DEBUG</code> log level shows each discarded detection.</p>
+<p>The <a href="https://github.com/TigreGotico/speakeronnx/blob/dev/docs/models.md"><code>speakeronnx</code> model list</a> has the other speaker models. The <a href="https://github.com/OpenVoiceOS/ovos-ww-verifier-plugin-speaker#readme">plugin README</a> lists the audio format keys.</p>
 <h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The verifier checks a voice, not a password. A recording of an enrolled person can pass.</li>
 <li>Enroll clips recorded on the microphone that OVOS uses, so the profile matches what the verifier hears.</li>
 <li>The verifier sees only the wake-word audio. A short wake word gives less speech to compare.</li>
+<li>The verifier does not check the command that follows the wake word. Another person can speak the command after an enrolled person says the wake word.</li>
+<li>A turn that starts without a wake word is not checked. An example is an <code>ovos.mic.listen</code> message (legacy: <code>mycroft.mic.listen</code>), from a button or from a skill that asks a question.</li>
+<li>With <code>listener.continuous_listen</code>, no turn needs a wake word. With <code>listener.hybrid_listen</code>, the turns after the first command need none. See <a href="../speech-service/#listening-state-machine">Listening State Machine</a>.</li>
+<li>A hot word that does not start listening is not checked, also when it sends an utterance or a bus event.</li>
+<li>The verifier only accepts or rejects. Skills do not learn who spoke: see <a href="../permissions/">Permissions</a>.</li>
 </ul>
-<p><strong>Related:</strong> <a href="../ww-verifier/">Wake-word Verifiers</a> · <a href="../wake-word-plugins/">Wake-word Plugins</a> · <a href="../change-wake-word-without-training/">Change the Wake Word Without Training</a> · <a href="../personalize/">Make It Yours</a></p>
+<p><strong>Related:</strong> <a href="../ww-verifier/">Wake-word Verifiers</a> · <a href="../wake-word-plugins/">Wake-word Plugins</a> · <a href="../change-wake-word-without-training/">Change the Wake Word Without Training</a> · <a href="../personalize/">Make It Yours</a> · <a href="../privacy-security/">Privacy and Security</a></p>
 
 
 

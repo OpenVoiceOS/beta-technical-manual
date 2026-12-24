@@ -2023,6 +2023,14 @@
 
 
 <h1 id="bus-service">Bus Service<a class="headerlink" href="#bus-service" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the messagebus server, its websocket configuration, message shape and main topics
+source: OpenVoiceOS/ovos-messagebus:ovos_messagebus/event_handler.py, OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py, OpenVoiceOS/ovos-messagebus:ovos_messagebus/load_config.py, OpenVoiceOS/ovos-messagebus:ovos_messagebus/ssl_utils.py, OpenVoiceOS/ovos-messagebus:ovos_messagebus/backends/webrockets_backend.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/ocp.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/gui.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: bus-reconnect.md
+-->
+
 <div class="admonition success">
 <p class="admonition-title">Maturity — Mature ⬤⬤⬤⬤⬤</p>
 <p>Long-lived and actively maintained. Depend on it freely. Rated by <a href="../maturity/">repository health</a>, not version.</p>
@@ -2033,13 +2041,17 @@
 </div>
 <details class="info">
 <summary>📐 Formal specification</summary>
-<p>The <code>{type, data, context}</code> envelope, the <code>source</code>/<code>destination</code> routing keys, the <code>forward</code>/<code>reply</code>/<code>response</code> derivations, and the session carrier that rides in every message are all normative. See <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/msg-1.md">OVOS-MSG-1 — Bus Message</a></strong>, <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/session-1.md">OVOS-SESSION-1 — Session Carrier</a></strong>, <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/session-2.md">OVOS-SESSION-2 — Session Lifecycle</a></strong>, and <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/bridge-1.md">OVOS-BRIDGE-1 — Bus Bridge &amp; Opaque Relay</a></strong> (how satellites relay messages across a <a href="../hivemind-agents/">HiveMind</a> mesh), plus the <a href="../architecture-specs/">spec index</a>. The sections below describe the reference implementation. Where it diverges from the spec, the spec wins.</p>
+<p>The <code>{type, data, context}</code> envelope, the <code>source</code>/<code>destination</code> routing keys, the <code>forward</code>/<code>reply</code>/<code>response</code> derivations, and the session carrier that rides in every message are all normative. See <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/msg-1.md">OVOS-MSG-1 — Bus Message</a></strong>, <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/session-1.md">OVOS-SESSION-1 — Session Carrier</a></strong>, <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/session-2.md">OVOS-SESSION-2 — Session Lifecycle</a></strong>, and <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/bridge-1.md">OVOS-BRIDGE-1 — Bus Bridge &amp; Opaque Relay</a></strong> (how satellites relay messages across a <a href="../hivemind-agents/">HiveMind</a> mesh, see the <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a>), plus the <a href="../architecture-specs/">spec index</a>. The sections below describe the reference implementation. Where it diverges from the spec, the spec wins.</p>
 </details>
 <p>The <strong>messagebus</strong> is the central nervous system of the OVOS platform. All services communicate by publishing and subscribing to typed <code>Message</code> objects through this central WebSocket broker.</p>
 <p><strong>In plain terms:</strong> every OVOS service (core, audio, listener, GUI) connects to one shared WebSocket. Whatever any service emits, every other service receives. There is no central router deciding who gets what. Services just listen for the message types they care about and ignore the rest.</p>
 <hr />
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
-<p><code>ovos-messagebus</code> is a fan-out WebSocket broker. Each message received from one client is broadcast verbatim to every connected client. The bus performs no routing and no transformation. It drops three kinds of frame: a frame that is not JSON, a frame that is valid JSON but not an object, and a Message whose <code>context.session</code> is present, not null, and not an object. For the third kind, it broadcasts <code>ovos.session.rejected</code> to every client.</p>
+<p><code>ovos-messagebus</code> is a fan-out WebSocket broker. Each message received from one client is broadcast verbatim to every connected client. The bus performs no routing and no transformation.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-messagebus</code> drops three kinds of frame: a frame that is not JSON, a frame that is valid JSON but not an object, and a Message whose <code>context.session</code> is present, not null, and not an object. For the third kind, it broadcasts <code>ovos.session.rejected</code> to every client.</p>
+</div>
 <pre class="mermaid"><code>flowchart TD
     subgraph MB["ovos-messagebus"]
         IOLOOP["Tornado IOLoop (daemon thread)"]
@@ -2053,7 +2065,6 @@
 <p>The clients above connect via <code>ovos-bus-client</code>.</p>
 <p>The broker has little logic beyond fan-out: it holds a list of open WebSocket connections and,
 for each message that one client sends, writes that same message to every open connection.
-The only check before the relay drops the three malformed frame kinds above.
 The Tornado I/O loop shown in the box runs this on its own daemon thread, so it does not block
 whichever process embeds it.</p>
 <p><code>ovos-core</code>, <code>ovos-audio</code>, and <code>ovos-gui</code> above are just three
@@ -2091,10 +2102,9 @@ connect and take part with the same permissions as any other client.</p>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nt">&quot;ssl&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="nt">&quot;shared_connection&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="nt">&quot;max_msg_size&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">25</span><span class="p">,</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span><span class="nt">&quot;async_sender&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="nt">&quot;local_echo_topics&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="p">}</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span><span class="nt">&quot;async_sender&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="p">}</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -2108,7 +2118,7 @@ connect and take part with the same permissions as any other client.</p>
 <tr>
 <td><code>host</code></td>
 <td><code>"127.0.0.1"</code></td>
-<td>Bind address. The shipped default restricts to localhost; set <code>"0.0.0.0"</code> to bind all interfaces.</td>
+<td>Bind address. The shipped default restricts to localhost; set <code>"0.0.0.0"</code> to bind all interfaces. A <code>containers</code> install by <a href="../ovos-installer/"><code>ovos-installer</code></a> sets <code>0.0.0.0</code>; set <code>OVOS_INSTALLER_MESSAGEBUS_HOST=127.0.0.1</code> for the installer to keep the bus local.</td>
 </tr>
 <tr>
 <td><code>port</code></td>
@@ -2123,17 +2133,17 @@ connect and take part with the same permissions as any other client.</p>
 <tr>
 <td><code>ssl</code></td>
 <td><code>false</code></td>
-<td>Serve (and connect) over <code>wss://</code> instead of <code>ws://</code>. The Tornado <code>ovos-messagebus</code> terminates TLS itself — it uses <code>ssl_cert</code>/<code>ssl_key</code> if set, otherwise generates a self-signed pair on first start (needs the <code>ssl</code> extra). Clients (<code>ovos-bus-client</code>) build their URL from this same key. See the TLS note below; <a href="../hivemind-agents/">HiveMind</a> is the other route to encrypted transport.</td>
+<td>Serve (and connect) over <code>wss://</code> instead of <code>ws://</code>. A prerelease Tornado <code>ovos-messagebus</code> terminates TLS itself — it uses <code>ssl_cert</code>/<code>ssl_key</code> if set, otherwise generates a self-signed pair on first start (needs the <code>ssl</code> extra). The stable server ignores this key and serves <code>ws://</code>. A prerelease <code>ovos-bus-client</code> (2.11.31a1 or later) builds its URL from this same key. The <code>MessageBusClient()</code> of the stable <code>ovos-bus-client</code> 1.5.0 ignores the key and connects to <code>ws://</code>, unless the code passes <code>ssl=True</code>. See the TLS note below; <a href="../hivemind-agents/">HiveMind</a> is the other route to encrypted transport.</td>
 </tr>
 <tr>
 <td><code>shared_connection</code></td>
 <td><code>true</code></td>
-<td>When <code>true</code>, all skills share ovos-core's single bus connection. Set <code>false</code> to give each skill its own connection (so one skill cannot manipulate another's bus traffic).</td>
+<td>When <code>true</code>, all skills in ovos-core share one bus client. Set <code>false</code> to give each skill its own client. One skill then cannot remove or replace the handlers that another skill registered on a shared client. This does not isolate skills on the bus: each connection receives all messages and can emit any message.</td>
 </tr>
 <tr>
 <td><code>async_sender</code></td>
 <td><code>false</code></td>
-<td>Opt-in perf flag: move outbound socket writes onto one dedicated daemon thread reading a bounded queue, instead of every emitting thread serializing on the socket's send lock. Ordering is unchanged; a send error surfaces in the sender thread's log rather than the caller's. Also settable via the <code>OVOS_BUS_ASYNC_SENDER</code> env var.</td>
+<td>Prerelease <code>ovos-bus-client</code> only. Opt-in perf flag: move outbound socket writes onto one dedicated daemon thread reading a bounded queue, instead of every emitting thread serializing on the socket's send lock. Ordering is unchanged; a send error surfaces in the sender thread's log rather than the caller's. Also settable via the <code>OVOS_BUS_ASYNC_SENDER</code> env var. The queue holds 5000 frames. When it is full, <code>emit()</code> drops the frame and logs an error. The key and the variable act on the client (<code>ovos-bus-client</code>), not on the server.</td>
 </tr>
 <tr>
 <td><code>max_msg_size</code></td>
@@ -2142,13 +2152,27 @@ connect and take part with the same permissions as any other client.</p>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>TLS on the server needs a prerelease: <code>pip install -U --pre "ovos-messagebus[ssl]&gt;=0.2.7a1"</code>.
+The stable <code>ovos-messagebus</code> 0.0.10 ignores <code>websocket.ssl</code>, <code>ssl_cert</code> and <code>ssl_key</code>, and
+serves <code>ws://</code>. It also does not have the checks for malformed frames that this page
+describes. With <code>websocket.filter</code> on, it does not relay a frame that it cannot deserialize.</p>
+<p>A client verifies the server certificate against the system trust store. It rejects the
+generated self-signed certificate unless the machine trusts it. Add that certificate to the
+system trust store, or set <code>ssl_cert</code> and <code>ssl_key</code> to a certificate that the clients trust.
+The generated file is <code>ovos-messagebus.crt</code> in
+<code>$XDG_DATA_HOME/OpenVoiceOS/ovos-messagebus/certs/</code>. It names only <code>localhost</code>, the hostname
+of the machine and <code>127.0.0.1</code>.</p>
+<p>The <code>async_sender</code> key needs a prerelease of <code>ovos-bus-client</code>.</p>
+</div>
 <p><code>filter</code> / <code>filter_logs</code> are also recognized (code-level defaults in the messagebus event
 handler are <code>filter</code> off, <code>filter_logs</code> <code>["gui.status.request", "gui.page.upload"]</code>) but are not
 part of the shipped <code>mycroft.conf</code> <code>websocket</code> section.</p>
 <div class="admonition danger">
 <p class="admonition-title">Security: the bus has no authentication, keep it local</p>
-<p>The messagebus has <strong>no authentication and no encryption</strong>, and <strong>any</strong> client that can
-connect gets control of everything installed skills and plugins expose over the bus, up
+<p>The messagebus has <strong>no authentication</strong>, and <strong>no encryption</strong> by default (on a prerelease
+<code>ovos-messagebus</code>, <code>websocket.ssl</code> adds TLS, not access control; the stable server has no TLS). <strong>Any</strong> client that can connect gets control of everything installed skills and plugins expose over the bus, up
 to root-level system control (reboot, shutdown, factory-reset) <strong>if</strong> an AdminPHAL system
 plugin such as <code>ovos-PHAL-plugin-system</code> is installed and enabled (see
 <a href="../phal/#security-model">phal.md</a>). Treat it like an open door to the whole assistant.</p>
@@ -2162,11 +2186,18 @@ plugin such as <code>ovos-PHAL-plugin-system</code> is installed and enabled (se
   already has full access, so only install software you trust.</li>
 <li><strong>The GUI WebSocket needs the same treatment.</strong> <code>ovos-gui</code> serves a second, equally
   unauthenticated socket on port <code>18181</code>, and messages received there are translated into
-  emits on this bus, so it carries the same authority. <code>gui_websocket.host</code> is <code>0.0.0.0</code>
-  (all interfaces) in the stable <code>ovos-config</code> 2.1.1, and <code>127.0.0.1</code> from 2.3.8a2. The
-  value <code>0.0.0.0</code> exposes that unauthenticated socket to the whole network. Set
-  <code>127.0.0.1</code> in your configuration unless a remote display needs the socket.</li>
+  emits on this bus, so it carries the same authority. A stable install ships
+  <code>gui_websocket.host</code> as <code>0.0.0.0</code>, so this unauthenticated socket listens on every
+  interface. Set it to <code>127.0.0.1</code> unless a remote display needs it.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>ovos-config</code> prereleases ship <code>gui_websocket.host</code> as <code>127.0.0.1</code>, like the bus.
+Widen it to <code>0.0.0.0</code> only for a remote display. Without a remote display, make sure
+that your config does not carry a <code>0.0.0.0</code> value.
+<code>ovos-gui</code> 1.6.0a1 and later does not open this socket. Only the adapter
+<code>ovos-legacy-mycroft-gui-plugin</code> opens it.</p>
+</div>
 <p>See <a href="../privacy-security/">Privacy &amp; Security</a> for the full trust model.</p>
 </div>
 <hr />
@@ -2174,11 +2205,15 @@ plugin such as <code>ovos-PHAL-plugin-system</code> is installed and enabled (se
 <p><strong>Module:</strong> <code>ovos_messagebus.event_handler.MessageBusEventHandler</code>, in <a href="https://github.com/OpenVoiceOS/ovos-messagebus/blob/dev/ovos_messagebus/event_handler.py"><code>ovos_messagebus/event_handler.py</code></a></p>
 <p>Tornado <code>WebSocketHandler</code> subclass implementing the OVOS messagebus. All connected clients share a single module-level connection list (<code>client_connections</code>).</p>
 <h3 id="broadcast-behavior">Broadcast Behavior<a class="headerlink" href="#broadcast-behavior" title="Permanent link">&para;</a></h3>
-<p>The bus is a fan-out: no routing and no topic subscriptions at the server level. Each message that a client sends is forwarded to every client (including the sender), except the three malformed frame kinds above:</p>
+<p>The bus is a fan-out: no routing and no topic subscriptions at the server level. Each message that a client sends is forwarded to every client (including the sender):</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># ovos_messagebus/event_handler.py — broadcast loop</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">for</span> <span class="n">client</span> <span class="ow">in</span> <span class="n">client_connections</span><span class="p">:</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">client</span><span class="o">.</span><span class="n">write_message</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-messagebus</code> does not forward the three malformed frame kinds above.</p>
+</div>
 <p>Subscription filtering is handled entirely in the client library (<code>ovos-bus-client</code>).</p>
 <hr />
 <details class="abstract">
@@ -2197,7 +2232,11 @@ plugin such as <code>ovos-PHAL-plugin-system</code> is installed and enabled (se
 <h3 id="open"><code>open()</code><a class="headerlink" href="#open" title="Permanent link">&para;</a></h3>
 <p>Called when a new WebSocket connection is established. Writes a <code>connected</code> message (with <code>context.session.session_id = "default"</code>) to the new client only, then appends <code>self</code> to <code>client_connections</code>.</p>
 <h3 id="on_messagemessage"><code>on_message(message)</code><a class="headerlink" href="#on_messagemessage" title="Permanent link">&para;</a></h3>
-<p>Called for each incoming WebSocket frame. Drops a frame that is not JSON, a frame that is valid JSON but not an object, and a Message whose <code>context.session</code> is present, not null, and not an object (it then broadcasts <code>ovos.session.rejected</code>). Otherwise it broadcasts the raw message string to <strong>all</strong> connections. When <code>filter: true</code>, the message type, source, destination, and session are logged before broadcast.</p>
+<p>Called for each incoming WebSocket frame. Broadcasts the raw message string to <strong>all</strong> connections. When <code>filter: true</code>, the message type, source, destination, and session are logged before broadcast.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease first drops a frame that is not JSON, a frame that is valid JSON but not an object, and a Message whose <code>context.session</code> is present, not null, and not an object (it then broadcasts <code>ovos.session.rejected</code>).</p>
+</div>
 <h3 id="check_originorigin-bool"><code>check_origin(origin) → bool</code><a class="headerlink" href="#check_originorigin-bool" title="Permanent link">&para;</a></h3>
 <p>Always returns <code>True</code>. OVOS does not enforce CORS/origin checks.</p>
 <h3 id="max_message_size"><code>max_message_size</code><a class="headerlink" href="#max_message_size" title="Permanent link">&para;</a></h3>
@@ -2227,10 +2266,18 @@ Tornado closes the connection when a message exceeds this size.</p>
 <p><code>context</code>: routing/session metadata</p>
 </li>
 </ul>
-<p>The bus recognises only one special message type: <code>connected</code> (emitted to a new client immediately after it opens a connection). All other types are application-level.</p>
+<p>The server itself creates one message type: it sends <code>connected</code> to a client when that client opens a connection. All other types come from clients.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-messagebus</code> also broadcasts <code>ovos.session.rejected</code> when it drops a Message with a malformed session. The <code>data</code> of that message holds <code>msg_type</code> and <code>reason</code>.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">Colon vs. dot: what a topic's shape tells you</p>
-<p>A <code>:</code> in a topic's <code>type</code> marks it as <strong>runtime-assembled dispatch</strong>, built from identifiers to address a specific handler rather than broadcast. The canonical, most common shape is <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code> (intent dispatch), but a few pipeline-internal topics also use the colon form, such as <code>&lt;pipeline_id&gt;:global_stop</code>, and the fixed-name <code>converse:skill</code> and <code>question:query</code> handlers. Note these are literal names, not <code>&lt;skill_id&gt;</code> templates. The per-skill dispatch they trigger is the dotted <code>{skill_id}.converse.request</code>. So a colon means "dispatch / pipeline-internal, addressed at runtime", not exclusively skill-intent. Everything else, including events, requests, responses, and lifecycle signals, uses the dotted <code>&lt;x&gt;.&lt;y&gt;.&lt;verb&gt;</code> form.</p>
+<p>A <code>:</code> in a topic's <code>type</code> marks it as <strong>runtime-assembled dispatch</strong>, built from identifiers to address a specific handler rather than broadcast. The canonical, most common shape is <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code> (intent dispatch), but a few pipeline-internal topics also use the colon form, such as the fixed names <code>stop:global</code>, <code>converse:skill</code> and <code>question:query</code>. The fixed names are literal names, not <code>&lt;skill_id&gt;</code> templates. <code>converse:skill</code> leads to the dotted <code>{skill_id}.converse.request</code>. <code>question:query</code> goes to all skills, and the pipeline then sends <code>question:action.&lt;skill_id&gt;</code> to the skill with the best answer. So a colon means "dispatch / pipeline-internal, addressed at runtime", not exclusively skill-intent. Some legacy names are exceptions: the <code>recognizer_loop:*</code> names (such as <code>recognizer_loop:utterance</code>), <code>speak:b64_audio</code>, and the registration topics <code>padatious:register_intent</code> and <code>padatious:register_entity</code>. They are broadcast events, not dispatch. Most other events, requests, responses, and lifecycle signals use the dotted <code>&lt;x&gt;.&lt;y&gt;.&lt;verb&gt;</code> form.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-core</code> matches the global stop on <code>&lt;pipeline_id&gt;:global_stop</code>.</p>
+</div>
 </div>
 <p>See <a href="../core-libraries/#ovos-bus-client">Bus Client</a> for the <code>Message</code> Python API.</p>
 <hr />
@@ -2251,7 +2298,11 @@ Tornado closes the connection when a message exceeds this size.</p>
 </li>
 </ul>
 <p>The default session (<code>session_id="default"</code>) is used by the local microphone. HiveMind satellites each have their own session.</p>
-<p>A <code>session</code> that is entirely absent (or explicitly <code>null</code>) is normal. It just means "use the default session." A <code>session</code> key that is present but isn't a JSON object is a different case, a producer bug: the bus client discards that one message and logs a warning rather than raising, so a single malformed producer can't force every client on the bus into a reconnect loop.</p>
+<p>A <code>session</code> that is entirely absent is normal. It just means "use the default session." A <code>session</code> key that is present but isn't a JSON object is a different case, a producer bug. The stable <code>ovos-bus-client</code> 1.5.0 does not check for it: the error causes a reconnect. An explicit <code>null</code> also causes this error in that client.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-bus-client</code> treats an explicit <code>null</code> as an absent <code>session</code>. It discards a message with any other non-object <code>session</code> and logs a warning, so one malformed producer cannot force every client on the bus into a reconnect loop.</p>
+</div>
 <p>See <a href="../session/">Bus Session</a> for full <code>Session</code> and <code>SessionManager</code> documentation.</p>
 <hr />
 <h2 id="message-targeting-and-routing">Message Targeting and Routing<a class="headerlink" href="#message-targeting-and-routing" title="Permanent link">&para;</a></h2>
@@ -2272,7 +2323,7 @@ Tornado closes the connection when a message exceeds this size.</p>
 <hr />
 <h2 id="key-message-categories">Key Message Categories<a class="headerlink" href="#key-message-categories" title="Permanent link">&para;</a></h2>
 <h3 id="core-intent-pipeline">Core / Intent Pipeline<a class="headerlink" href="#core-intent-pipeline" title="Permanent link">&para;</a></h3>
-<p>Topic names below are the canonical spec names (<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1 §9</a>). The legacy name is shown where current code still emits it. Both names are usable on the wire. See <a href="#namespace-migration">Namespace migration</a> below for how <code>ovos-bus-client</code> bridges the two.</p>
+<p>Topic names below are the canonical spec names (<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1 §9</a>). The legacy name is shown where current code still emits it. On a stable install, use the legacy name where the table gives one: the stable <code>ovos-bus-client</code> 1.5.0 does not bridge the names. See <a href="#namespace-migration">Namespace migration</a> below for the bridge.</p>
 <table>
 <thead>
 <tr>
@@ -2295,7 +2346,7 @@ Tornado closes the connection when a message exceeds this size.</p>
 <tr>
 <td><code>ovos.intent.unmatched</code> (legacy: <code>complete_intent_failure</code>)</td>
 <td>the orchestrator</td>
-<td>fallback handlers</td>
+<td>observers, for example <code>ovos-gui</code> (status event). No pipeline stage, fallback included, claimed the utterance</td>
 </tr>
 <tr>
 <td><code>ovos.utterance.handled</code></td>
@@ -2342,8 +2393,8 @@ Tornado closes the connection when a message exceeds this size.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>ovos.session.sync</code></td>
-<td>new client</td>
+<td><code>ovos.session.sync</code> (deprecated, pre-spec)</td>
+<td>a bus client, on connect</td>
 <td><code>ovos-core</code></td>
 </tr>
 <tr>
@@ -2353,6 +2404,11 @@ Tornado closes the connection when a message exceeds this size.</p>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease bus client does not send <code>ovos.session.sync</code> on connect. <code>ovos-core</code> and
+standalone skill processes handle the topic when a client sends it.</p>
+</div>
 <h3 id="connectivity-phal">Connectivity / <a href="../phal/">PHAL</a><a class="headerlink" href="#connectivity-phal" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2365,35 +2421,56 @@ Tornado closes the connection when a message exceeds this size.</p>
 <tbody>
 <tr>
 <td><code>mycroft.network.connected</code></td>
-<td><code>ovos-PHAL</code></td>
-<td><code>ovos-core</code>, skills</td>
+<td><code>ovos-core</code>, <code>ovos-PHAL-plugin-connectivity-events</code></td>
+<td>skills, PHAL plugins, <code>ovos-core</code></td>
 </tr>
 <tr>
 <td><code>mycroft.internet.connected</code></td>
-<td><code>ovos-PHAL</code></td>
-<td><code>ovos-core</code>, skills</td>
+<td><code>ovos-core</code>, <code>ovos-PHAL-plugin-connectivity-events</code></td>
+<td>skills, PHAL plugins, <code>ovos-core</code></td>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-core</code> publishes and consumes these two topics only when
+<code>skills.use_deferred_loading</code> is <code>true</code>. The default is <code>false</code>.</p>
+</div>
 <hr />
 <h2 id="namespace-migration">Namespace migration<a class="headerlink" href="#namespace-migration" title="Permanent link">&para;</a></h2>
-<p><code>ovos-bus-client</code> bridges legacy and <code>ovos.*</code> spec topic names automatically, so producers and
-consumers can each switch at their own pace. See
+<p>The stable <code>ovos-bus-client</code> 1.5.0 does not bridge legacy and <code>ovos.*</code> topic names.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-bus-client</code> bridges legacy and <code>ovos.*</code> spec topic names automatically, so
+producers and consumers can each switch at their own pace. See
 <a href="../bus-namespace-migration/">Bus namespace migration</a> for the full mechanism, the on/off
 switches, and the pending removal of the bridge.</p>
+</div>
 <hr />
 <h2 id="high-level-api-wrappers">High-level API wrappers<a class="headerlink" href="#high-level-api-wrappers" title="Permanent link">&para;</a></h2>
 <p><code>ovos-bus-client</code> ships four wrapper classes that give plugin and skill authors a typed method
 call instead of hand-building <code>Message</code> objects for common subsystems: <code>GUIInterface</code>,
 <code>OCPInterface</code>, <code>EnclosureAPI</code>, and <code>EventSchedulerInterface</code> (in <code>ovos_bus_client/apis/</code>). Skills
-reach these through properties such as <code>self.gui</code>, <code>self.audio_service</code> (OCP), and
-<code>self.event_scheduler</code> rather than importing the classes directly.</p>
-<p>Most of their methods accept an optional <code>source_message</code> argument. Pass the <code>Message</code> that
-triggered the call through so the outgoing message inherits its <code>session</code>. Skipping
-<code>source_message</code> means the outgoing message has no session, which can cause OCP and the GUI to
-act on the wrong device in a multi-user deployment (several satellites sharing one <code>ovos-core</code>
-over HiveMind). Always pass it through when the wrapper call happens inside a handler that
-received a message.</p>
+reach these through properties such as <code>self.gui</code>, <code>self.audio_service</code> (OCP),
+<code>self.event_scheduler</code> and <code>self.enclosure</code> rather than importing the classes directly.</p>
+<p><code>OCPInterface</code>, <code>EnclosureAPI</code> and <code>EventSchedulerInterface</code> derive the outgoing <code>Message</code> from
+the <code>Message</code> that the current handler received, so the <code>session</code> goes with it. The methods of
+<code>OCPInterface</code> also accept an optional <code>source_message</code> argument. <code>EnclosureAPI</code> and
+<code>EventSchedulerInterface</code> take no such argument.</p>
+<p>Pass <code>source_message</code> when you call from a thread or a timer that has no message on its call
+stack. Without it, the request carries the
+client's own session, normally the default session. OCP can then act on the wrong device in a
+deployment with several satellites.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>GUIInterface</code> also takes the session from the handled <code>Message</code>, except in its
+notification methods (<code>show_notification</code>, <code>show_controlled_notification</code>,
+<code>remove_controlled_notification</code>). The
+<code>GUIInterface</code> of the stable <code>ovos-bus-client</code> 1.5.0 does not, so its messages carry the
+client's own session. In prereleases, <code>EnclosureAPI</code> is in
+<a href="https://github.com/OpenVoiceOS/ovos-gui-api-client"><code>ovos-gui-api-client</code></a>, and the copy in
+<code>ovos-bus-client</code> is deprecated.</p>
+</div>
 <hr />
 <h2 id="services-that-connect-to-the-bus">Services That Connect to the Bus<a class="headerlink" href="#services-that-connect-to-the-bus" title="Permanent link">&para;</a></h2>
 <table>
@@ -2409,33 +2486,49 @@ received a message.</p>
 <td>Intent pipeline, skill orchestration</td>
 </tr>
 <tr>
-<td>ovos-audio</td>
+<td><a href="../audio-service/">ovos-audio</a></td>
 <td><a href="../tts-plugins/">TTS</a> rendering and audio playback</td>
 </tr>
 <tr>
-<td>ovos-gui</td>
+<td><a href="../gui-service/">ovos-gui</a></td>
 <td>GUI namespace management</td>
 </tr>
 <tr>
-<td>ovos-dinkum-listener</td>
+<td><a href="../speech-service/">ovos-dinkum-listener</a></td>
 <td>Wake-word detection and <a href="../stt-plugins/">STT</a> transcription</td>
 </tr>
 <tr>
-<td>ovos-PHAL</td>
+<td><a href="../phal/">ovos-PHAL</a></td>
 <td>Hardware abstraction layer</td>
 </tr>
 </tbody>
 </table>
-<p>GUI clients connect to <code>ovos-gui</code>'s own WebSocket (<code>ws://localhost:18181/gui</code>), not directly to the messagebus.</p>
+<p>Source code: <a href="https://github.com/OpenVoiceOS/ovos-messagebus">OpenVoiceOS/ovos-messagebus</a> (server) and <a href="https://github.com/OpenVoiceOS/ovos-bus-client">OpenVoiceOS/ovos-bus-client</a> (client).</p>
+<p>On the stable and testing channels, GUI clients connect to <code>ovos-gui</code>'s own WebSocket (<code>ws://localhost:18181/gui</code>), not directly to the messagebus.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-gui</code> 1.6.0a1 and later has no WebSocket server. The adapter
+<code>ovos-legacy-mycroft-gui-plugin</code> serves this socket. See
+<a href="../gui-adapters/#built-in-adapters">GUI Adapter Plugins</a>.</p>
+</div>
 <hr />
 <h2 id="bus-restart-reconnect-behavior">Bus restart / reconnect behavior<a class="headerlink" href="#bus-restart-reconnect-behavior" title="Permanent link">&para;</a></h2>
 <p>When <code>ovos-messagebus</code> restarts, every connected <code>MessageBusClient</code> detects the drop, backs off,
-and reconnects on its own. Messages sent during the outage are lost, not queued. See
+and reconnects on its own. The bus keeps no queue: a client does not receive the messages that
+the bus broadcast while the client was disconnected. With the stable <code>ovos-bus-client</code> 1.5.0, an
+<code>emit()</code> call during the outage drops the message and logs the failure. See
 <a href="../bus-reconnect/">Bus restart / reconnect behavior</a> for the full mechanics and for how to serve
 the bus over TLS.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With a prerelease <code>ovos-bus-client</code>, an <code>emit()</code> call during the outage waits up to 20
+seconds for the connection for each frame that it sends. An intent topic, or an <code>ovos.*</code> topic
+with a legacy twin, has two frames, so the call can take about 40 seconds. The client sends a
+frame if it reconnects in that time. If not, it drops the frame with a warning.</p>
+</div>
 <hr />
 <h2 id="alternative-implementations">Alternative Implementations<a class="headerlink" href="#alternative-implementations" title="Permanent link">&para;</a></h2>
-<p><code>ovos-messagebus</code> is the reference <strong>Tornado</strong>-based server and is all you need for a normal install (<code>pip install ovos-messagebus</code>). The Tornado backend is the default. Because the wire protocol is just JSON frames over a WebSocket, the server is interchangeable. Any process that fans messages out to all connected clients on the same route will work, and a drop-in replacement can be swapped in without touching clients. The RaspOVOS image, for example, ships a separate Rust reimplementation (<code>ovos_rust_messagebus</code>) as its default for performance. See <a href="../production-operations/">Production Operations</a>.</p>
+<p><code>ovos-messagebus</code> is the reference <strong>Tornado</strong>-based server and is all you need for a normal install (<code>pip install ovos-messagebus</code>). The Tornado backend is the default. Because the wire protocol is just JSON frames over a WebSocket, the server is interchangeable. Any process that fans messages out to all connected clients on the same route will work, and a drop-in replacement can be swapped in without touching clients. The RaspOVOS image and a virtualenv install by <a href="../ovos-installer/">ovos-installer</a>, for example, run a separate Rust reimplementation of the messagebus by default. See <a href="../production-operations/">Production Operations</a>.</p>
 <p>A separate, drop-in Rust implementation exists as its own project for deployments that want lower overhead:</p>
 <ul>
 <li><a href="https://github.com/OscillateLabsLLC/ovos-rust-messagebus">OscillateLabsLLC/ovos-rust-messagebus</a>: speaks the same OVOS wire protocol. Build and run it in place of the Python server. See that project's README for build and configuration details.</li>
@@ -2444,9 +2537,9 @@ the bus over TLS.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p><code>ovos-messagebus</code> also bundles an optional, higher-throughput <strong>webrockets</strong> backend
-(Python). The extra has a prerelease floor, so it installs from the prerelease
-channel and runs in place of the Tornado server:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-messagebus[webrockets]&gt;=0.2.1a1&quot;</span>
+(Python). Only prereleases of <code>ovos-messagebus</code> have this extra, so install it from the
+prerelease channel. It runs in place of the Tornado server:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-messagebus[webrockets]&gt;=0.2.1a1&quot;</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>python<span class="w"> </span>-m<span class="w"> </span>ovos_messagebus.backends.webrockets_backend
 </span></code></pre></div>
 <p>It is early/alpha and not the default: it does <strong>not</strong> terminate TLS and does not honour
@@ -2459,17 +2552,26 @@ default Tornado server unless profiling shows the bus is a bottleneck.</p>
 <code>max_msg_size</code> is silently ignored rather than enforced, so an oversized frame is not
 rejected the way it would be on the Tornado backend. It also does not implement the
 <code>MessageBusEventHandler.on()</code> emitter hook that the Tornado backend exposes for embedding
-custom server-side handlers. Treat webrockets as a throughput experiment, not a feature-equal
-drop-in, until these close.</p>
+custom server-side handlers. Treat webrockets as a throughput experiment, not as a drop-in
+with the same features.</p>
 </div>
 <hr />
 <h2 id="filter-debug-mode">Filter / Debug Mode<a class="headerlink" href="#filter-debug-mode" title="Permanent link">&para;</a></h2>
-<p>Set <code>websocket.filter: true</code> in <code>mycroft.conf</code> to log all message types before broadcasting. This does not affect message delivery.</p>
+<p>Set <code>websocket.filter: true</code> in <code>mycroft.conf</code> to log each message before the broadcast. The bus writes these lines at <code>DEBUG</code> level, so set the log level too. Use <code>"log_level": "DEBUG"</code> for all services, or <code>"logging": {"bus": {"log_level": "DEBUG"}}</code> for the bus only. The <code>filter</code> setting does not change the delivery of a valid message.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>DEBUG: &lt;msg_type&gt; source: [...] destination: [...]
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>       SESSION: {...}
 </span></code></pre></div>
 <p>Messages listed in <code>filter_logs</code> are excluded from the log to reduce noise (default: <code>["gui.status.request", "gui.page.upload"]</code>).</p>
-<p>When <code>filter</code> is off (the default), the bus never deserializes messages. It emits and re-broadcasts the raw frame as-is. Deserialization only happens in <code>filter</code> mode for the log line. If a frame fails to deserialize there, only the per-message summary log line and the local re-emit are skipped (a "failed to deserialize" debug line appears instead). The raw frame is still broadcast to every client: deserialization failure never blocks fan-out.</p>
+<p>On the stable <code>ovos-messagebus</code> 0.0.10, the bus does not parse a frame when <code>filter</code> is off. When <code>filter</code> is on, it builds a <code>Message</code> object for the log line, and handlers registered with <code>MessageBusEventHandler.on()</code> run only then. With <code>filter</code> on, it does not relay a frame that fails to deserialize.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease parses the JSON of every frame to find the three malformed kinds, and relays the
+original frame without change. From <code>ovos-messagebus</code> 0.2.5a1, the bus also builds a <code>Message</code>
+object when code in the same process registered a handler with <code>MessageBusEventHandler.on()</code>,
+so the handler runs with <code>filter</code> off. A frame that passed the check can still fail to
+deserialize. The bus then skips the log line and the handlers, writes a "failed to
+deserialize" debug line, and still sends the frame to every client.</p>
+</div>
 <hr />
 <h2 id="bus-recipes">Bus recipes<a class="headerlink" href="#bus-recipes" title="Permanent link">&para;</a></h2>
 <p>For runnable patterns (connecting and waiting for a response, the <code>ovos-bus-client</code> CLI tools,
@@ -2478,7 +2580,7 @@ and watching live traffic with <code>ovos-busmon</code>), see <a href="../bus-re
 <p>Further reading: <a href="https://blog.openvoiceos.org/posts/2025-10-24-protocol_interoperability">protocol interoperability between OVOS and other assistant frameworks</a>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../security-model/">Security &amp; Trust Model</a> · <a href="../concepts-overview/">Concepts Overview</a>
-<strong>Related:</strong> <a href="../bus-events/">Bus Events Reference</a> · <a href="../session/">Bus Session</a> · <a href="../core/">ovos-core Overview</a> · <a href="../config/">Configuration Overview</a></p>
+<strong>Related:</strong> <a href="../bus-events/">Bus Events Reference</a> · <a href="../session/">Bus Session</a> · <a href="../core/">ovos-core Overview</a> · <a href="../config/">Configuration Overview</a> · <a href="../troubleshooting-bus/">Watching the Bus</a> · <a href="../bus-bridge/">Bus Bridges</a> · <a href="../gui-adapters/">GUI Adapter Plugins</a></p>
 
 
 

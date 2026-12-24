@@ -1852,6 +1852,14 @@
 
 
 <h1 id="ovos-workshop-documentation">ovos-workshop Documentation<a class="headerlink" href="#ovos-workshop-documentation" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: an overview of ovos-workshop, its skill classes, its key concepts and links to the skill pages
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/auto_translatable.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/intent_provider.py, OpenVoiceOS/ovos-workshop:ovos_workshop/app.py, OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-workshop:ovos_workshop/filesystem.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/skills.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovos-skill.md
+-->
+
 <div class="admonition success">
 <p class="admonition-title">Maturity: Mature ⬤⬤⬤⬤⬤</p>
 <p>This package is long-lived, tested in production, and actively maintained. You can depend on it freely. It is rated by <a href="../maturity/">repository health</a>, not by version number.</p>
@@ -1877,36 +1885,58 @@
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="k">def</span> <span class="nf">handle_hello</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Respond to a greeting.&quot;&quot;&quot;</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;hello.response&quot;</span><span class="p">)</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="k">def</span> <span class="nf">create_skill</span><span class="p">():</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="k">return</span> <span class="n">HelloWorldSkill</span><span class="p">()</span>
 </span></code></pre></div>
 <p><code>pyproject.toml</code> entry point:</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.skill&quot;</span><span class="k">]</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">hello-world-skill</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;hello_world_skill:HelloWorldSkill&quot;</span>
 </span></code></pre></div>
+<p>Put the class in <code>hello_world_skill/__init__.py</code>. The skill also needs two resource files:</p>
+<ul>
+<li><code>hello_world_skill/locale/en-us/hello.intent</code>: sentences that start the intent, one on each line, for example <code>hello</code>.</li>
+<li><code>hello_world_skill/locale/en-us/hello.response.dialog</code>: replies, one on each line, for example <code>Hello there</code>.</li>
+</ul>
+<p>Add the files to the package data. Without this setting, a normal install does not include them:</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[tool.setuptools.package-data]</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">hello_world_skill</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;locale/*/*&quot;</span><span class="p">]</span>
+</span></code></pre></div>
+<p><a href="../first-skill/">Your First Skill</a> gives the full procedure, with the complete <code>pyproject.toml</code> and the intent engine.</p>
 <hr />
 <h2 id="full-class-hierarchy">Full Class Hierarchy<a class="headerlink" href="#full-class-hierarchy" title="Permanent link">&para;</a></h2>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>OVOSSkill                             ovos_workshop/skills/ovos.py
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>├── ConversationalSkill               ovos_workshop/skills/converse.py
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>│   └── ActiveSkill                   ovos_workshop/skills/active.py
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>│       └── PassiveSkill (deprecated) ovos_workshop/skills/passive.py
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>├── FallbackSkill                     ovos_workshop/skills/fallback.py
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>├── IdleDisplaySkill                  ovos_workshop/skills/idle_display_skill.py
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>├── OVOSCommonPlaybackSkill           ovos_workshop/skills/common_play.py
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>│   └── OVOSGameSkill                 ovos_workshop/skills/game_skill.py
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>│       └── ConversationalGameSkill   ovos_workshop/skills/game_skill.py
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>│           (also derives from ConversationalSkill)
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>├── UniversalSkill                    ovos_workshop/skills/auto_translatable.py
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>│   └── UniversalFallback             ovos_workshop/skills/auto_translatable.py
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>│       (also derives from FallbackSkill)
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>└── OVOSAbstractApplication           ovos_workshop/app.py
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>    (not loaded by ovos-core itself - used by things that run alongside it,
-</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>     e.g. ovos-persona&#39;s PersonaService and the OCP media player)
-</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>
-</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a># CommonQuery skills are plain OVOSSkills using the @common_query decorator
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>OVOSSkill                             ovos_workshop/skills/ovos.py
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>├── ConversationalSkill               ovos_workshop/skills/converse.py
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>│   └── ActiveSkill                   ovos_workshop/skills/active.py
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>│       └── PassiveSkill (deprecated) ovos_workshop/skills/passive.py
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>├── FallbackSkill                     ovos_workshop/skills/fallback.py
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>│   └── IntentEngineSkill             ovos_workshop/skills/intent_provider.py
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>│       (deprecated)
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>├── IdleDisplaySkill                  ovos_workshop/skills/idle_display_skill.py
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>├── OVOSCommonPlaybackSkill           ovos_workshop/skills/common_play.py
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>│   └── OVOSGameSkill                 ovos_workshop/skills/game_skill.py
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>│       └── ConversationalGameSkill   ovos_workshop/skills/game_skill.py
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>│           (also derives from ConversationalSkill)
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>├── UniversalSkill                    ovos_workshop/skills/auto_translatable.py
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>│   └── UniversalFallback             ovos_workshop/skills/auto_translatable.py
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>│       (also derives from FallbackSkill)
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>└── OVOSAbstractApplication           ovos_workshop/app.py
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>    (not loaded as a skill: its host creates it, for example
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>     ovos-persona&#39;s PersonaService pipeline plugin and the
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>     OCPMediaPlayer of ovos-ocp-audio-plugin)
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a># CommonQuery skills are plain OVOSSkills using the @common_query decorator
 </span></code></pre></div>
+<p>The two <code>OVOSAbstractApplication</code> examples are in <a href="https://github.com/OpenVoiceOS/ovos-persona">ovos-persona</a> and <a href="https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin">ovos-ocp-audio-plugin</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ConversationalGameSkill</code> derives from <code>ConversationalSkill</code> only in prerelease <code>ovos-workshop</code>. In stable <code>ovos-workshop</code> 8, it derives only from <code>OVOSGameSkill</code>. Only a prerelease marks <code>PassiveSkill</code> as deprecated. Stable <code>ovos-workshop</code> 8 also has the classes <code>CommonQuerySkill</code> (deprecated) and <code>UniversalCommonQuerySkill</code>, which <code>ovos-workshop</code> 8.0.4a3 and later do not have. Do not use them: use the <code>@common_query</code> decorator. To install a prerelease, run <code>pip install -U --pre ovos-workshop</code>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Media: write a MediaProvider plugin, not an OCP skill</p>
+<p><a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugins</a> replace OCP media skills (<code>OVOSCommonPlaybackSkill</code> with <code>@ocp_search</code>). Do not write a new OCP skill for media. A game uses <code>OVOSGameSkill</code>, which derives from <code>OVOSCommonPlaybackSkill</code>. See <a href="../ocp-skills/">OCP Skills</a>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>MediaProvider plugins need prerelease packages. A stable install loads no MediaProvider plugin. <a href="../ocp-skills/">OCP Skills</a> gives the versions and the install command.</p>
+</div>
 <hr />
 <h2 id="navigation">Navigation<a class="headerlink" href="#navigation" title="Permanent link">&para;</a></h2>
 <table>
@@ -1946,7 +1976,42 @@
 <tr>
 <td><a href="../skill-classes-reference/#universalskill">skill-classes-reference.md#universalskill</a></td>
 <td><code>UniversalSkill</code>, <code>UniversalFallback</code></td>
-<td>Auto-translate input/output for any language</td>
+<td>Translate incoming utterances to one internal language</td>
+</tr>
+<tr>
+<td><a href="../universal-skills/">universal-skills.md</a></td>
+<td><code>UniversalSkill</code>, <code>UniversalFallback</code></td>
+<td>Translation behavior and its known faults</td>
+</tr>
+<tr>
+<td><a href="../converse/">converse.md</a></td>
+<td><code>ConversationalSkill</code></td>
+<td>Follow-up utterances with <code>converse()</code></td>
+</tr>
+<tr>
+<td><a href="../fallbacks/">fallbacks.md</a></td>
+<td><code>FallbackSkill</code></td>
+<td>Handlers for utterances that earlier pipeline stages did not match</td>
+</tr>
+<tr>
+<td><a href="../common-query/">common-query.md</a></td>
+<td><code>common_query</code></td>
+<td>Answers to general questions</td>
+</tr>
+<tr>
+<td><a href="../homescreen/">homescreen.md</a></td>
+<td><code>IdleDisplaySkill</code></td>
+<td>Resting screens of the legacy GUI. Do not build a new skill on this class</td>
+</tr>
+<tr>
+<td><a href="../ocp-skills/">ocp-skills.md</a></td>
+<td><code>OVOSCommonPlaybackSkill</code></td>
+<td>MediaProvider plugins for media, and the OCP class for games</td>
+</tr>
+<tr>
+<td><a href="../testing-your-skill/">testing-your-skill.md</a></td>
+<td><code>ovoscope</code></td>
+<td>A first end-to-end test of a skill</td>
 </tr>
 <tr>
 <td><a href="../skill-api/">skill-api.md</a></td>
@@ -1956,7 +2021,7 @@
 <tr>
 <td><a href="../skill-filesystem/">skill-filesystem.md</a></td>
 <td><code>FileSystemAccess</code></td>
-<td>Sandboxed, XDG-compliant file storage for skills</td>
+<td>Per-skill, XDG-compliant file storage</td>
 </tr>
 <tr>
 <td><a href="../resource-files/">resource-files.md</a></td>
@@ -1984,64 +2049,64 @@
 <h2 id="key-concepts">Key Concepts<a class="headerlink" href="#key-concepts" title="Permanent link">&para;</a></h2>
 <h3 id="messagebus">messagebus<a class="headerlink" href="#messagebus" title="Permanent link">&para;</a></h3>
 <p>OVOS uses a WebSocket publish/subscribe bus. Every message has three fields:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">Message</span><span class="p">(</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="n">msg_type</span><span class="o">=</span><span class="s2">&quot;my.event.type&quot;</span><span class="p">,</span>   <span class="c1"># str — event name</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;value&quot;</span><span class="p">},</span>      <span class="c1"># dict — payload</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">context</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;session_id&quot;</span><span class="p">:</span> <span class="o">...</span><span class="p">}</span> <span class="c1"># dict — metadata</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">Message</span><span class="p">(</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="n">msg_type</span><span class="o">=</span><span class="s2">&quot;my.event.type&quot;</span><span class="p">,</span>   <span class="c1"># str — event name</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;value&quot;</span><span class="p">},</span>      <span class="c1"># dict — payload</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">context</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;session&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;session_id&quot;</span><span class="p">:</span> <span class="s2">&quot;default&quot;</span><span class="p">}}</span>  <span class="c1"># dict — metadata</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="p">)</span>
 </span></code></pre></div>
 <p>Skills interact with the bus through <code>self.bus</code>. Use <code>self.add_event()</code> to subscribe and <code>self.bus.emit()</code> to publish.</p>
 <h3 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h3>
 <p>Skills store persistent configuration in <code>$XDG_CONFIG_HOME/&lt;base_folder&gt;/skills/&lt;skill_id&gt;/settings.json</code> (<code>&lt;base_folder&gt;</code> defaults to <code>mycroft</code>, see <a href="../skill-settings/#storage-location">Skill Settings</a>). Access via <code>self.settings</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">volume</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;volume&quot;</span><span class="p">,</span> <span class="mi">50</span><span class="p">)</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">[</span><span class="s2">&quot;volume&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mi">80</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">volume</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;volume&quot;</span><span class="p">,</span> <span class="mi">50</span><span class="p">)</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">[</span><span class="s2">&quot;volume&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mi">80</span>
 </span></code></pre></div>
-<p>Settings changes are automatically persisted. <code>OVOSAbstractApplication</code> uses <code>apps/</code> instead of <code>skills/</code>.
-See <a href="../skill-settings/">settings.md</a> for change callbacks and file watching.</p>
+<p>The skill saves changed settings after each intent handler, after each handler that <code>add_event()</code> registers, and at shutdown. It does not save after a handler that <code>schedule_event()</code> or <code>schedule_repeating_event()</code> calls, so call <code>self.settings.store()</code> there. It does not detect a change inside a stored list or dictionary. Call <code>self.settings.store()</code> after such a change. <code>OVOSAbstractApplication</code> uses <code>apps/</code> instead of <code>skills/</code>.
+See <a href="../skill-settings/">Skill Settings</a> for change callbacks and file watching.</p>
 <h3 id="resources">Resources<a class="headerlink" href="#resources" title="Permanent link">&para;</a></h3>
 <p>Resource files live in the skill's <code>locale/</code> directory, organized by language tag:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>locale/
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  en-us/
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    dialog/   # .dialog files - spoken responses
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    vocab/    # .voc files - keyword lists for Adapt
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    intent/   # .intent files - Padatious training phrases
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    regex/    # .rx files - named-entity patterns
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>locale/
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>  en-us/
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    dialog/   # .dialog files - spoken responses
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    vocab/    # .voc files - keyword lists for Adapt
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    intent/   # .intent files - Padatious training phrases
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    regex/    # .rx files - named-entity patterns
 </span></code></pre></div>
 <p>Access via <code>self.speak_dialog("my.response")</code>, <code>self.get_response()</code>, etc.
 See <a href="../resource-files/">resource-files.md</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Nested or flat, both work</p>
-<p>Resource lookup walks the whole language directory recursively (<code>find_resource</code>'s
-<code>os.walk</code>). Both the nested-by-type layout shown above (<code>locale/en-us/dialog/x.dialog</code>)
+<p>Resource lookup searches the whole language directory recursively. Both the nested-by-type layout shown above (<code>locale/en-us/dialog/x.dialog</code>)
 and a flat layout (<code>locale/en-us/x.dialog</code>) resolve correctly. Pick whichever layout keeps your
 skill's <code>locale/</code> folder easier to navigate.</p>
 </div>
 <h3 id="intents">Intents<a class="headerlink" href="#intents" title="Permanent link">&para;</a></h3>
-<p>Two intent-matching pipeline plugins are supported:</p>
+<p>A skill registers two kinds of intent:</p>
 <ul>
-<li>
-<p><strong><a href="../adapt-pipeline/">Adapt</a></strong>: keyword-based, uses <code>IntentBuilder</code> and <code>.voc</code> files.</p>
-</li>
-<li>
-<p><strong><a href="../padatious-pipeline/">Padatious</a></strong>: ML phrase-matching, uses <code>.intent</code> files.</p>
-</li>
+<li><strong>Keyword intents</strong> use <code>IntentBuilder</code> and <code>.voc</code> files. The default pipeline matches them with <a href="../adapt-pipeline/">Adapt</a>.</li>
+<li><strong>Template intents</strong> use <code>.intent</code> files. The default pipeline matches them with <a href="../padatious-pipeline/">Padatious</a>.</li>
 </ul>
+<p>Other pipeline plugins match the same registrations. See <a href="../pipelines-overview/">Intent Pipeline</a>.</p>
 <p>Register intents with <code>@intent_handler</code> or <code>self.register_intent()</code>.
 See <a href="../decorators/">decorators.md</a> and <a href="../ovos-skill/">ovos-skill.md</a>.</p>
 <h3 id="decorators">Decorators<a class="headerlink" href="#decorators" title="Permanent link">&para;</a></h3>
 <p>Decorators are the primary way to register skill behavior:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span><span class="p">,</span> <span class="n">fallback_handler</span><span class="p">,</span> <span class="n">skill_api_method</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.killable</span> <span class="kn">import</span> <span class="n">killable_intent</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.layers</span> <span class="kn">import</span> <span class="n">enables_layer</span><span class="p">,</span> <span class="n">layer_intent</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.ocp</span> <span class="kn">import</span> <span class="n">ocp_search</span><span class="p">,</span> <span class="n">ocp_featured_media</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span><span class="p">,</span> <span class="n">fallback_handler</span><span class="p">,</span> <span class="n">skill_api_method</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.killable</span> <span class="kn">import</span> <span class="n">killable_intent</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.layers</span> <span class="kn">import</span> <span class="n">enables_layer</span><span class="p">,</span> <span class="n">layer_intent</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.ocp</span> <span class="kn">import</span> <span class="n">ocp_search</span><span class="p">,</span> <span class="n">ocp_featured_media</span>
 </span></code></pre></div>
 <p>See <a href="../decorators/">decorators.md</a> for a complete reference with source citations.</p>
 <h3 id="plugin-discovery">Plugin Discovery<a class="headerlink" href="#plugin-discovery" title="Permanent link">&para;</a></h3>
 <p>Skills are discovered via Python entry points in <code>pyproject.toml</code>:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.skill&quot;</span><span class="k">]</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">my-skill-id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_skill.skill:MySkill&quot;</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.skill&quot;</span><span class="k">]</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">my-skill-id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_skill.skill:MySkill&quot;</span>
 </span></code></pre></div>
-<p><code>ovos-plugin-manager</code> scans the <code>opm.skill</code> group at runtime (via <code>find_skill_plugins()</code>) and loads the matching classes. It also accepts the legacy <code>ovos.plugin.skill</code> group name as a deprecated alias.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a> (<a href="../plugin-manager/">Plugin Manager</a>) scans the <code>opm.skill</code> group at runtime (via <code>find_skill_plugins()</code>) and loads the matching classes. It also accepts the legacy <code>ovos.plugin.skill</code> group name as a deprecated alias. <a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> then creates an instance of each skill class, except the skills in <code>skills.blacklisted_skills</code> of <code>mycroft.conf</code>. A skill whose <a href="../skill-runtime-requirements/">runtime requirements</a> ask for a network or internet connection waits for that connection before it loads.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-core</code> waits for that connection only when <code>skills.use_deferred_loading</code> is <code>true</code>. With the default configuration, it loads the skill at startup.</p>
+</div>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>.</em></p>
 <hr />

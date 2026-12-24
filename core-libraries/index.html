@@ -1144,6 +1144,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ovos-spec-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      ovos-spec-tools
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ovos-pydantic-models" class="md-nav__link">
     <span class="md-ellipsis">
       ovos-pydantic-models
@@ -1464,6 +1473,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ovos-spec-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      ovos-spec-tools
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ovos-pydantic-models" class="md-nav__link">
     <span class="md-ellipsis">
       ovos-pydantic-models
@@ -1527,27 +1545,41 @@
 
 
 <h1 id="core-libraries">Core Libraries<a class="headerlink" href="#core-libraries" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the map of the shared OVOS Python libraries, with source, docs and license links
+source: OpenVoiceOS/ovos-bus-client:pyproject.toml, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/enclosure.py, OpenVoiceOS/ovos-utils:ovos_utils/decorators.py, OpenVoiceOS/ovos-spec-tools:pyproject.toml, OpenVoiceOS/ovos-pydantic-models:pyproject.toml, OpenVoiceOS/ovos-plugin-manager:pyproject.toml, OpenVoiceOS/ovos-workshop:pyproject.toml, OpenVoiceOS/ovos-config:ovos_config/config.py, OpenVoiceOS/kw-template-matcher:kw_template_matcher/__init__.py, OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-releases:constraints-alpha.txt
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ecosystem-index.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>OVOS is built on a handful of shared Python libraries that the services and skills all depend
-on, including the messagebus client, general utilities, and typed message models. Their detailed
-API reference lives <strong>in each library's own repository</strong> (every one ships a <code>docs/</code> folder), so
-the manual gives a <strong>map</strong>: what each library is for, and a direct link to its source and docs.
+<p>OVOS is built on a handful of shared Python libraries, including the messagebus client, general
+utilities, the plugin manager and the skill framework. Their detailed API reference lives <strong>in
+each library's own repository</strong>, mostly in a <code>docs/</code> folder. So the manual gives a <strong>map</strong>: what
+each library is for, and a direct link to its source and docs.
 Keeping the API reference at the source avoids it drifting out of sync with the code. See the
 <a href="../glossary/">Glossary</a> for terms.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">Why this is just links</p>
-<p>The library repos themselves maintain per-library API docs (each has a <code>docs/</code>
-folder rendered on GitHub). Re-hosting them here would mean keeping two copies in sync, so the
-manual links out to the authoritative source instead. Use the links below.</p>
+<p>Most library repos maintain their own API docs in a <code>docs/</code> folder that GitHub renders.
+<a href="#ovos-config"><code>ovos-config</code></a> is the exception. Re-hosting the docs here would mean keeping two
+copies in sync, so the manual links out to the authoritative source instead. Use the links below.</p>
 </div>
 <hr />
 <h2 id="ovos-bus-client"><code>ovos-bus-client</code><a class="headerlink" href="#ovos-bus-client" title="Permanent link">&para;</a></h2>
 <p>The client for the OVOS <a href="../bus-service/">messagebus</a>: the <code>MessageBusClient</code>, the <code>Message</code>
-object, <code>Session</code> handling, and the high-level helper APIs (GUI, Enclosure, OCP) that wrap common
+object, <code>Session</code> handling, and the high-level helper APIs (GUI, OCP) that wrap common
 bus chores. It also ships the <code>ovos-listen</code> / <code>ovos-speak</code> / <code>ovos-say-to</code> / <code>ovos-simple-cli</code>
 <a href="../cli-tools/">command-line tools</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>EnclosureAPI</code> of <code>ovos-bus-client</code> is deprecated. Import <code>EnclosureAPI</code> from
+<code>ovos_gui_api_client</code>, in the
+<a href="https://github.com/OpenVoiceOS/ovos-gui-api-client">ovos-gui-api-client</a> package.</p>
+</div>
 <ul>
 <li>Source: <a href="https://github.com/OpenVoiceOS/ovos-bus-client">OpenVoiceOS/ovos-bus-client</a></li>
 <li>API docs: <a href="https://github.com/OpenVoiceOS/ovos-bus-client/tree/dev/docs"><code>/docs</code></a></li>
@@ -1556,11 +1588,32 @@ bus chores. It also ships the <code>ovos-listen</code> / <code>ovos-speak</code>
 </ul>
 <h2 id="ovos-utils"><code>ovos-utils</code><a class="headerlink" href="#ovos-utils" title="Permanent link">&para;</a></h2>
 <p>The grab-bag of shared helpers used across OVOS: logging, process/lifecycle management, bus-event
-decorators, language helpers, sound playback, and many small utilities. It also provides the
-<code>ovos-logs</code> <a href="../cli-tools/">log tool</a>.</p>
+handling (<code>EventContainer</code> and handler wrappers), language helpers, sound playback, and many small
+utilities. It also provides the <code>ovos-logs</code> <a href="../cli-tools/">log tool</a>. The skill decorators are in
+<a href="#ovos-workshop"><code>ovos-workshop</code></a>.</p>
 <ul>
 <li>Source: <a href="https://github.com/OpenVoiceOS/ovos-utils">OpenVoiceOS/ovos-utils</a></li>
 <li>API docs: <a href="https://github.com/OpenVoiceOS/ovos-utils/tree/dev/docs"><code>/docs</code></a></li>
+<li>License: Apache-2.0</li>
+</ul>
+<h2 id="ovos-spec-tools"><code>ovos-spec-tools</code><a class="headerlink" href="#ovos-spec-tools" title="Permanent link">&para;</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease channel carries this content. A stable or testing install
+does not have it. Install with <code>--pre</code>. Without <code>--pre</code>, <code>pip</code> can take a
+stable release of a package, and that release can lack this content.</p>
+<p><code>--pre</code> alone does not upgrade an installed package. To upgrade it, add
+<code>-U</code>. Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
+</div>
+<p>The reference implementation of the <a href="../architecture-specs/">formal specifications</a>: template
+expansion, locale loading, dialog rendering, language matching, the message envelope, session
+handling and the keyword-intent builder. <code>ovos-core</code>, <code>ovos-bus-client</code>, <code>ovos-utils</code>,
+<code>ovos-config</code>, <code>ovos-plugin-manager</code> and <code>ovos-workshop</code> depend on it. It also ships the
+<code>ovos-spec-lint</code> command.</p>
+<ul>
+<li>Source: <a href="https://github.com/OpenVoiceOS/ovos-spec-tools">OpenVoiceOS/ovos-spec-tools</a></li>
+<li>API docs: <a href="https://github.com/OpenVoiceOS/ovos-spec-tools/tree/dev/docs"><code>/docs</code></a></li>
+<li>In the manual: <a href="../spec-tools-lib/">ovos-spec-tools</a></li>
 <li>License: Apache-2.0</li>
 </ul>
 <h2 id="ovos-pydantic-models"><code>ovos-pydantic-models</code><a class="headerlink" href="#ovos-pydantic-models" title="Permanent link">&para;</a></h2>
@@ -1568,6 +1621,8 @@ decorators, language helpers, sound playback, and many small utilities. It also 
 lets tools validate and introspect message types instead of passing around raw dicts.</p>
 <ul>
 <li>Source: <a href="https://github.com/OpenVoiceOS/ovos-pydantic-models">OpenVoiceOS/ovos-pydantic-models</a></li>
+<li>API docs: <a href="https://github.com/OpenVoiceOS/ovos-pydantic-models/tree/dev/docs"><code>/docs</code></a></li>
+<li>In the manual: <a href="../bus-events/">Bus Events Reference</a></li>
 <li>Protocol reference: <a href="https://openvoiceos.github.io/ovos-pydantic-models/">MessageBus Protocol Reference</a>, a
   browsable catalog of every modelled message, grouped by subsystem</li>
 <li>License: Apache-2.0</li>
@@ -1592,32 +1647,54 @@ helpers, and skill lifecycle. Covered in the manual under <a href="../workshop-o
 <li>License: Apache-2.0</li>
 </ul>
 <h2 id="ovos-config"><code>ovos-config</code><a class="headerlink" href="#ovos-config" title="Permanent link">&para;</a></h2>
-<p>The layered configuration system (defaults → system → user → runtime). Covered in the manual at
-<a href="../config/">Configuration</a>.</p>
+<p>The layered configuration system. The layers merge in this order, and a later layer wins: default,
+remote (<code>web_cache.json</code>), distribution, system, user, in-memory patch. Covered in the manual at
+<a href="../config/#config-layer-stack">Configuration</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Prereleases of <code>ovos-config</code> from 3.0.0a1 have no remote layer. They have an assistant layer
+(<code>runtime.conf</code>) between system and user: default, distribution, system, assistant, user,
+in-memory patch. This stack needs a prerelease: <code>pip install -U --pre "ovos-config&gt;=3.0.0a1"</code>.</p>
+</div>
 <ul>
 <li>Source: <a href="https://github.com/OpenVoiceOS/ovos-config">OpenVoiceOS/ovos-config</a></li>
-<li>API docs: <code>ovos-config</code>'s <code>docs/</code> folder holds only a <code>prerelease-quirks.md</code> changelog, not
+<li>API docs: <code>ovos-config</code>'s <code>docs/</code> folder holds only a <code>prerelease-quirks.md</code> page, not
   an API reference. Its <a href="https://github.com/OpenVoiceOS/ovos-config/blob/dev/README.md"><code>README</code></a>
-  remains the API reference.</li>
+  describes the layer stack and the <code>ovos-config</code> command. For the Python API, read
+  <a href="https://github.com/OpenVoiceOS/ovos-config/blob/dev/ovos_config/config.py"><code>ovos_config/config.py</code></a>.</li>
 <li>License: Apache-2.0</li>
 </ul>
 <h2 id="kw-template-matcher"><code>kw-template-matcher</code><a class="headerlink" href="#kw-template-matcher" title="Permanent link">&para;</a></h2>
 <p>A standalone template-expansion and matching utility for prototyping NLU grammars:
 expands templates with optional phrases (<code>[optional]</code>), alternatives (<code>(choice1|choice2)</code>), and
 slots (<code>{slot_name}</code>), then matches free text against the expansions with <code>simplematch</code> and extracts the slots.
-It scores a match by the share of query tokens that the template's literal words cover, with no fuzzy matching. It also ships an OPM plugin: the entry point labeled <code>ovos-keyword-template-matcher</code>
+It also ships an OPM plugin: the entry point labeled <code>ovos-keyword-template-matcher</code>
 registers under the <code>opm.transformer.intent</code> group (the pip/PyPI package name is
 <code>keyword-template-matcher</code>, without the prefix) (<code>KeywordTemplateMatcher</code>, an intent
 transformer that hooks intent registration on the bus). Use the library directly when
 hand-authoring or prototyping matching rules. License note: <code>pyproject.toml</code> declares MIT,
 but the repository ships no <code>LICENSE</code> file (see <a href="../license/">Licensing</a> for how to treat that).</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The matcher scores a match by the share of query tokens that the template's literal words
+cover, with no fuzzy matching. This score needs a prerelease:
+<code>pip install -U --pre "keyword-template-matcher&gt;=0.1.9a1"</code>. The stable release scores a match by
+fuzzy similarity with <code>rapidfuzz</code>, and drops a match that scores below 0.4.</p>
+</div>
 <ul>
 <li>Source: <a href="https://github.com/OpenVoiceOS/kw-template-matcher">OpenVoiceOS/kw-template-matcher</a></li>
+<li>API docs: <a href="https://github.com/OpenVoiceOS/kw-template-matcher/tree/dev/docs"><code>/docs</code></a></li>
+<li>In the manual: <a href="../intent-transformers/#ovos-keyword-template-matcher">Intent Transformers</a></li>
 </ul>
 <hr />
-<p>These libraries are transitive dependencies of <code>ovos-core</code> and are version-bounded by
-the same <a href="../release-channels/">release-channel constraints files</a> rather than pinned
-independently. You don't normally choose their versions yourself.</p>
+<p><code>ovos-core</code> depends directly on <code>ovos-bus-client</code>, <code>ovos-utils</code>, <code>ovos-plugin-manager</code>,
+<code>ovos-workshop</code> and <code>ovos-config</code>. The <a href="../release-channels/">release-channel constraints files</a>
+set version limits for these five, so you do not normally choose their versions yourself.
+Prereleases of <code>ovos-core</code> also depend on <a href="#ovos-spec-tools"><code>ovos-spec-tools</code></a>, and only
+<code>constraints-alpha.txt</code> lists it. <code>keyword-template-matcher</code> comes with the <code>plugins</code> extra of
+<code>ovos-core</code> 2.1.0 and higher: the stable channel installs <code>ovos-core</code> 1.3, whose <code>plugins</code> extra
+does not contain it. <code>ovos-pydantic-models</code> is not a dependency of <code>ovos-core</code>: install it yourself
+when you want typed message models. The constraints files do not list these last two packages.</p>
 <p>For the full list of OVOS repositories, including plugins, skills, and tools, see the
 <a href="../ecosystem-index/">OVOS Repository Index</a>.</p>
 <hr />

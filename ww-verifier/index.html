@@ -1829,12 +1829,24 @@
 
 
 <h1 id="wake-word-verifier-plugins">Wake-word Verifier Plugins<a class="headerlink" href="#wake-word-verifier-plugins" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: wake-word verifier plugins, the pre-wake VAD gate and two wake-word plugins
+source: OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/hotwords.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/hotwords.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-vad-plugin-silero:ovos_vad_plugin_silero/__init__.py, OpenVoiceOS/ovos-ww-verifier-plugin-speaker:ovos_ww_verifier_plugin_speaker/__init__.py, OpenVoiceOS/ovos-ww-verifier-plugin-speaker:ovos_ww_verifier_plugin_speaker/__main__.py, OpenVoiceOS/ovos-ww-plugin-precise-onnx:ovos_ww_plugin_precise_onnx/__init__.py, OpenVoiceOS/ovos-ww-plugin-microwakeword:ovos_ww_plugin_microwakeword/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: answer-only-your-voice.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A "wake word" is the phrase that gets the assistant's attention, like "Hey Mycroft". Sometimes the assistant thinks it heard that phrase when it didn't. A wake-word verifier is a second pair of ears: after the wake word seems to have been detected, it double-checks the recorded audio and can cancel a false alarm before the assistant starts listening. This cuts down on the device waking up by accident. See the <a href="../wake-word-plugins/">Wake-word plugins</a> for the detectors themselves, or the <a href="../glossary/">Glossary</a> for terms.</p>
 </div>
 <p>To make the assistant answer only enrolled voices, see <a href="../answer-only-your-voice/">Make OVOS Answer Only Your Voice</a>.</p>
-<p>The wake-word verifier framework lets one or more secondary plugins inspect the audio captured during a wake-word detection event and veto false triggers. This is separate from the detection plugin itself and runs as a post-detection gate.</p>
+<p>The wake-word verifier framework lets one or more secondary plugins inspect the audio captured during a wake-word detection event and veto false triggers. This is separate from the detection plugin itself and runs as a post-detection gate. The listener service, <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a>, runs the verifiers.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Only a prerelease of <code>ovos-dinkum-listener</code>, 0.6.0a1 or later, loads verifier plugins. The stable release 0.5.0 ignores <code>listener.ww_verifiers</code>. Upgrade the listener with <code>pip install -U --pre ovos-dinkum-listener</code>.</p>
+</div>
 <hr />
 <h2 id="pre-wake-vad">Pre-Wake VAD<a class="headerlink" href="#pre-wake-vad" title="Permanent link">&para;</a></h2>
 <p>Before the wake-word detector even fires, an optional VAD gate can filter frames that are clearly silent, reducing the detection surface for false activations.</p>
@@ -1845,26 +1857,30 @@
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>When enabled, audio frames pass through the configured VAD plugin before reaching the wake-word model. A 5-second fallback returns the listener to the pre-wake VAD state if no wake word is detected.</p>
+<p>The default configuration of <code>ovos-config</code> 2.1.4a2 and later sets <code>vad_pre_wake_enabled</code> to <code>true</code>. The stable release 2.1.1 does not set the key, so the gate is off. Set the key to <code>false</code> to send all audio to the wake-word engine.</p>
 <hr />
 <h2 id="verifier-configuration">Verifier Configuration<a class="headerlink" href="#verifier-configuration" title="Permanent link">&para;</a></h2>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;ww_verifiers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">&quot;ovos-ww-verifier-silero&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;threshold&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.1</span><span class="p">}</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">&quot;ovos-ww-verifier-silero&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;enabled&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;threshold&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.1</span><span class="p">}</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="p">},</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nt">&quot;vad_pre_wake_enabled&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>You can list multiple verifiers. A detection is accepted only if all verifiers pass. Use either <code>ww_verifiers</code> or <code>vad_pre_wake_enabled</code>. Enabling both is redundant.</p>
+<p>The <code>mycroft.conf</code> of <code>ovos-config</code> 2.1.4a2 and later disables <code>ovos-ww-verifier-silero</code>. Set <code>"enabled": true</code> to turn it on.</p>
+<p>You can list more than one verifier. A detection is accepted only if all verifiers pass. <code>ovos-ww-verifier-silero</code> and <code>vad_pre_wake_enabled</code> both use a VAD to reject audio with no speech. If your VAD plugin is also Silero, use only one of the two. Other verifiers, such as the speaker verifier, do a different check. You can keep the pre-wake VAD on with them.</p>
 <div class="admonition warning">
 <p class="admonition-title">Installing a verifier plugin activates it</p>
 <p>The listener loads every <em>installed</em> <code>opm.wake_word.verifier</code> plugin, not only the ones
 listed under <code>ww_verifiers</code> — an installed plugin absent from <code>ww_verifiers</code> still runs,
 with its own defaults. Set <code>"enabled": false</code> under that plugin's entry in <code>ww_verifiers</code>
-to opt back out. The shipped <code>mycroft.conf</code> pre-empts this only for
-<code>ovos-ww-verifier-silero</code>, which it disables by default; any other verifier you install
-activates on install alone.</p>
+to opt back out. The <code>mycroft.conf</code> of <code>ovos-config</code> 2.1.4a2 and later turns off only
+<code>ovos-ww-verifier-silero</code>. Any other verifier that you install runs after the next
+restart of the listener, with no configuration. The listener reads <code>ww_verifiers</code> only
+when it starts, so restart it after each change. The stable <code>ovos-config</code> 2.1.1 has no
+<code>ww_verifiers</code> entry, so there the Silero verifier also runs when installed.</p>
 </div>
 <hr />
 <h2 id="opm-verifier-interface">OPM Verifier Interface<a class="headerlink" href="#opm-verifier-interface" title="Permanent link">&para;</a></h2>
@@ -1876,48 +1892,102 @@ activates on install alone.</p>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>        <span class="o">...</span>
 </span></code></pre></div>
 <p>Plugin entry point group: <code>opm.wake_word.verifier</code>.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># pyproject.toml</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="p">[</span><span class="n">project</span><span class="o">.</span><span class="n">entry</span><span class="o">-</span><span class="n">points</span><span class="o">.</span><span class="s2">&quot;opm.wake_word.verifier&quot;</span><span class="p">]</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">my</span><span class="o">-</span><span class="n">verifier</span> <span class="o">=</span> <span class="s2">&quot;my_package:MyVerifier&quot;</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># pyproject.toml</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.wake_word.verifier&quot;</span><span class="k">]</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">my-verifier</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_package:MyVerifier&quot;</span>
 </span></code></pre></div>
+<p>The listener makes each verifier with <code>MyVerifier(config=...)</code>. <code>config</code> is the entry of the plugin under <code>listener.ww_verifiers</code>, or an empty dictionary.</p>
+<p><code>chunk</code> is the raw PCM audio that the listener kept up to the detection. With the default microphone settings, it is 16-bit mono at 16 kHz. It holds at most <code>listener.wakeword_chunks_to_save</code> microphone chunks (default <code>15</code>). If the pre-wake VAD gate opened for this detection, <code>chunk</code> starts after the audio chunk that opened the gate.</p>
+<ul>
+<li>A false return value rejects the detection. <code>None</code> is a false value.</li>
+<li>If <code>verify()</code> raises an exception, the listener logs it. That verifier then does not reject the detection.</li>
+<li>If the constructor raises an exception, the listener does not load that verifier.</li>
+</ul>
+<p>The listener verifies only the wake words that start listening. It does not verify other hot words, stop words or the wake-up word of sleep mode.</p>
 <hr />
 <h2 id="silero-verifier">Silero Verifier<a class="headerlink" href="#silero-verifier" title="Permanent link">&para;</a></h2>
 <p>The reference verifier wraps the Silero VAD model to confirm that captured audio contains actual speech, not silence or transient noise:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">&quot;ww_verifiers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">      </span><span class="nt">&quot;ovos-ww-verifier-silero&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;threshold&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.1</span><span class="p">}</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">}</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">      </span><span class="nt">&quot;ovos-ww-verifier-silero&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;enabled&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;threshold&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.1</span><span class="p">}</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nt">&quot;vad_pre_wake_enabled&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>A lower <code>threshold</code> accepts quieter speech. Raise it to require stronger speech confidence.</p>
+<p>The verifier scores the audio in 32 ms frames. It accepts the detection when one window of frames holds enough speech.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td><code>true</code> (shipped configuration: <code>false</code>)</td>
+<td>Turn the verifier on or off</td>
+</tr>
+<tr>
+<td><code>threshold</code></td>
+<td><code>0.5</code> (shipped configuration: <code>0.1</code>)</td>
+<td>Lowest speech probability for a frame to count as speech</td>
+</tr>
+<tr>
+<td><code>min_speech_ratio</code></td>
+<td><code>0.15</code></td>
+<td>Lowest share of speech frames in the best window</td>
+</tr>
+<tr>
+<td><code>window_seconds</code></td>
+<td><code>1.0</code></td>
+<td>Length of that window in seconds</td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>bundled <code>silero_vad.onnx</code></td>
+<td>Path to a custom Silero ONNX model</td>
+</tr>
+</tbody>
+</table>
+<p>A higher <code>threshold</code> needs stronger speech confidence. A lower value counts more frames as speech.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable release 0.1.0 of <code>ovos-vad-plugin-silero</code> does not have <code>min_speech_ratio</code> or <code>window_seconds</code>, and this section does not describe it. Upgrade the plugin with <code>pip install -U --pre ovos-vad-plugin-silero</code>.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><code>ovos-ww-verifier-silero</code> is the reference verifier used throughout the listener's own examples and end-to-end tests. It is not a separate PyPI package. It is an <code>opm.wake_word.verifier</code> entry point registered by <a href="../vad-plugins/"><code>ovos-vad-plugin-silero</code></a>. Run <code>pip install --pre ovos-vad-plugin-silero</code> to make it available.</p>
+<p><code>ovos-ww-verifier-silero</code> is the verifier that the listener's own examples use. It is not a separate PyPI package. It is an <code>opm.wake_word.verifier</code> entry point registered by <a href="https://github.com/OpenVoiceOS/ovos-vad-plugin-silero"><code>ovos-vad-plugin-silero</code></a> (see <a href="../vad-plugins/">VAD Plugins</a>). Run <code>pip install -U --pre ovos-vad-plugin-silero</code> to make it available.</p>
 </div>
 <hr />
 <h2 id="speaker-verification">Speaker Verification<a class="headerlink" href="#speaker-verification" title="Permanent link">&para;</a></h2>
-<p>The <code>ovos-ww-verifier-plugin-speaker</code> plugin gates wake-word detections against enrolled household profiles. Only recognized household members can activate the assistant. The plugin silently ignores guests. With no profiles enrolled, the verifier fails open and allows everyone.</p>
+<p>The <a href="https://github.com/OpenVoiceOS/ovos-ww-verifier-plugin-speaker"><code>ovos-ww-verifier-plugin-speaker</code></a> plugin gates wake-word detections against enrolled household profiles. Only recognized household members can activate the assistant. The plugin silently ignores guests. With no profiles enrolled, the verifier fails open by default and allows everyone. The full procedure is in <a href="../answer-only-your-voice/">Make OVOS Answer Only Your Voice</a>.</p>
+<p>The plugin has prereleases only. Install it in the environment that OVOS runs in:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-ww-verifier-plugin-speaker
+</span></code></pre></div>
 <p>Enrollment is a one-time CLI step per person:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ovos-speaker-enroll<span class="w"> </span>Alice<span class="w"> </span>clip1.wav<span class="w"> </span>clip2.wav<span class="w"> </span>clip3.wav
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>ovos-speaker-enroll<span class="w"> </span>Alice<span class="w"> </span>clip1.wav<span class="w"> </span>clip2.wav<span class="w"> </span>clip3.wav
 </span></code></pre></div>
 <p>Profiles are stored as embedding vectors in <code>~/.local/share/ovos_speaker_verifier/profiles.json</code>. No audio is retained. The plugin registers under <code>opm.wake_word.verifier</code> as <code>ovos-ww-verifier-speaker</code>. Wire it like any other verifier:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">&quot;ww_verifiers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">      </span><span class="nt">&quot;ovos-ww-verifier-speaker&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">        </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;wespeaker-resnet34&quot;</span><span class="p">,</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">        </span><span class="nt">&quot;threshold&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.45</span><span class="p">,</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">        </span><span class="nt">&quot;fail_open&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">      </span><span class="p">}</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">&quot;ww_verifiers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">      </span><span class="nt">&quot;ovos-ww-verifier-speaker&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">        </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;wespeaker-resnet34&quot;</span><span class="p">,</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">        </span><span class="nt">&quot;threshold&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.45</span><span class="p">,</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">        </span><span class="nt">&quot;fail_open&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="p">}</span>
 </span></code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Fail-open is the default</p>
 <p><code>fail_open</code> defaults to <strong><code>true</code></strong>: an installed-but-unenrolled plugin accepts <em>every</em> activation. Set <code>"fail_open": false</code> to reject all detections until at least one profile is enrolled.</p>
+<p><code>fail_open</code> also applies when profiles exist and the verifier cannot make an embedding of the audio, for example when the model download fails. With <code>true</code>, the verifier accepts that wake word. With <code>false</code>, it rejects it.</p>
 </div>
 <h3 id="config-keys">Config keys<a class="headerlink" href="#config-keys" title="Permanent link">&para;</a></h3>
 <table>
@@ -1946,7 +2016,7 @@ activates on install alone.</p>
 <td><code>fail_open</code></td>
 <td>bool</td>
 <td><code>true</code></td>
-<td>Accept all activations when no profiles are enrolled</td>
+<td>Result when no profile is enrolled or no embedding can be made: <code>true</code> accepts, <code>false</code> rejects</td>
 </tr>
 <tr>
 <td><code>per_profile_thresholds</code></td>
@@ -1958,7 +2028,7 @@ activates on install alone.</p>
 <td><code>profiles_path</code></td>
 <td>str</td>
 <td>XDG data dir</td>
-<td>Override the profile-storage location</td>
+<td>Override the profile-storage location. Use a full path: the plugin does not expand <code>~</code></td>
 </tr>
 <tr>
 <td><code>sample_rate</code> / <code>sample_width</code> / <code>channels</code></td>
@@ -1973,37 +2043,58 @@ activates on install alone.</p>
 <p class="admonition-title">Threshold is model-specific</p>
 <p>The <code>threshold</code> does <strong>not</strong> transfer between models. Cosine-similarity scales differ greatly by architecture. The same enrolled-vs-guest pair scored ~0.95 on <code>titanet-small</code> but ~0.17 on <code>campplus</code>. The default <code>0.45</code> is calibrated only for <code>wespeaker-resnet34</code>. If you change <code>model</code>, you must re-tune <code>threshold</code>.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">Enroll again after you change the model</p>
+<p>The enrollment command does not read <code>mycroft.conf</code>. A profile is valid only for the model that made it. If you change <code>model</code>, enroll each person again with <code>ovos-speaker-enroll --model &lt;alias&gt; &lt;name&gt; &lt;clips&gt;</code>. If you set <code>profiles_path</code>, give <code>--profiles-path</code> too. When the vector sizes of the profile and the model differ, the verifier raises an error. The listener then does not reject the detection, even with <code>fail_open</code> set to <code>false</code>.</p>
+<p>The verifier reads the profiles at the first wake word and keeps them. Restart OVOS after you enroll a person.</p>
+</div>
 <p>Use case: household authorization, a shared-wake-word deployment where each registered user's voice profile allows or denies activation.</p>
 <div class="admonition info">
 <p class="admonition-title">The verifier gates, it does not identify</p>
-<p><code>verify()</code> returns only a boolean. Which enrolled profile matched is never exposed (not
-on the bus, not in the session, not to skills), so the accept/reject gate is the whole
-feature: per-speaker personalization, per-speaker <a href="../permissions/">permissions</a>, and
-speaker-labelled logs cannot be built on top of it.</p>
+<p><code>verify()</code> returns only a boolean. The name of the matched profile goes to an <code>INFO</code> line
+of the listener log. It does not go on the bus, into the session or to skills. So the
+accept/reject gate is the whole feature: per-speaker personalization and per-speaker
+<a href="../permissions/">permissions</a> cannot be built on top of it.</p>
 </div>
 <hr />
 <h2 id="precise-onnx-plugin">Precise-ONNX Plugin<a class="headerlink" href="#precise-onnx-plugin" title="Permanent link">&para;</a></h2>
-<p><code>ovos-ww-plugin-precise-onnx</code> provides high-accuracy wake-word detection from <code>.onnx</code> model files, without TensorFlow Lite dependency.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;hotwords&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">&quot;hey_mycroft&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-ww-plugin-precise-onnx&quot;</span><span class="p">,</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://github.com/OpenVoiceOS/precise-lite-models/raw/master/wakewords/en/hey_mycroft.onnx&quot;</span><span class="p">,</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">      </span><span class="nt">&quot;trigger_level&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">      </span><span class="nt">&quot;sensitivity&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="p">}</span>
+<p><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-onnx"><code>ovos-ww-plugin-precise-onnx</code></a> provides high-accuracy wake-word detection from <code>.onnx</code> model files, without TensorFlow Lite dependency.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;hotwords&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="nt">&quot;hey_mycroft&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-ww-plugin-precise-onnx&quot;</span><span class="p">,</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://github.com/OpenVoiceOS/precise-lite-models/raw/master/wakewords/en/hey_mycroft.onnx&quot;</span><span class="p">,</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">      </span><span class="nt">&quot;trigger_level&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">      </span><span class="nt">&quot;sensitivity&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <h2 id="microwakeword-plugin">microWakeWord Plugin<a class="headerlink" href="#microwakeword-plugin" title="Permanent link">&para;</a></h2>
 <blockquote>
-<p><strong>Status:</strong> <a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-microwakeword">OpenVoiceOS/ovos-ww-plugin-microwakeword</a> is on PyPI as an alpha: <code>pip install --pre ovos-ww-plugin-microwakeword</code>.</p>
+<p><strong>Status:</strong> <a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-microwakeword">OpenVoiceOS/ovos-ww-plugin-microwakeword</a> is on PyPI as an alpha: <code>pip install -U --pre ovos-ww-plugin-microwakeword</code>.</p>
 </blockquote>
 <p>OVOS wake-word plugin wrapping <a href="https://github.com/kahrendt/microWakeWord">microWakeWord</a> TFLite streaming models from the ESPHome ecosystem. Enables zero-cost sub-1 MB wake-word models originally designed for microcontrollers.</p>
+<p>This example runs the version 2 <code>hey_mycroft</code> model:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">&quot;hotwords&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nt">&quot;hey_mycroft&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-ww-plugin-microwakeword&quot;</span><span class="p">,</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://github.com/esphome/micro-wake-word-models/raw/main/models/v2/hey_mycroft.tflite&quot;</span><span class="p">,</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">      </span><span class="nt">&quot;probability_cutoff&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.95</span><span class="p">,</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">      </span><span class="nt">&quot;sliding_window_size&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Set <code>model</code> in this entry. The shipped <code>hotwords.hey_mycroft</code> entry has a <code>model</code> key, and your entry merges with it. <code>model</code> has priority over <code>model_name</code>.</p>
+<p>For a wake word with no shipped entry, you can set <code>model_name</code> and <code>model_version</code> instead. The default <code>model_version</code> is <code>1</code>, and <code>hey_mycroft</code> exists only as version 2. The default <code>probability_cutoff</code> and <code>sliding_window_size</code> make a version 2 model wake on other speech. Copy both values from the ESPHome manifest of the model.</p>
 <hr />
 <h2 id="related-pages">Related Pages<a class="headerlink" href="#related-pages" title="Permanent link">&para;</a></h2>
 <ul>
+<li><a href="../answer-only-your-voice/">Make OVOS Answer Only Your Voice</a>: set up the speaker verifier</li>
+<li><a href="../change-wake-word-without-training/">Change the Wake Word Without Training</a>: other ways to cut false activations</li>
 <li><a href="../wake-word-plugins/">Wake-word Plugins</a>: detection plugin reference</li>
 <li><a href="../vad-plugins/">VAD Plugins</a></li>
 <li><a href="../speech-service/">Listener / Speech Service</a></li>

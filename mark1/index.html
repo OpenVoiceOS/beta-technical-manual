@@ -1642,44 +1642,80 @@
 
 
 <h1 id="mycroft-mark-1-hardware">Mycroft Mark 1 Hardware<a class="headerlink" href="#mycroft-mark-1-hardware" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: How skills and tools control the Mark 1 faceplate: EnclosureAPI, ovos-mark1-utils, the enclosure bus topics and the control panel page.
+source: OpenVoiceOS/ovos-mark1-utils:ovos_mark1/__init__.py, OpenVoiceOS/ovos-mark1-utils:ovos_mark1/eyes/__init__.py, OpenVoiceOS/ovos-mark1-utils:ovos_mark1/faceplate/__init__.py, OpenVoiceOS/ovos-gui-api-client:ovos_gui_api_client/enclosure.py, OpenVoiceOS/ovos-PHAL-plugin-mk1:ovos_PHAL_plugin_mk1/__init__.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/phal.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-control-panel:docs/mark1.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: phal.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>The <strong>Mark 1</strong> was the original Mycroft smart speaker, recognizable by its little face: a grid of LEDs that forms a scrolling "mouth" and two colored "eyes". This developer page explains how OVOS lets skills control that faceplate: showing text or images on the mouth, and changing the eyes' color, blinking, and animations. It covers both a simple high-level interface and a lower-level library for fine-grained, pixel-by-pixel effects. See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
-<p>The <strong>Mycroft Mark 1</strong> was the first official hardware for Mycroft AI. It features a distinctive faceplate with a 32x8 LED "mouth" and two RGB LED "eyes". OpenVoiceOS provides full support for the Mark 1 hardware, including both a high-level <code>EnclosureAPI</code> for common tasks and a low-level <code>ovos-mark1-utils</code> library for fine-grained control.</p>
+<p>The <strong>Mycroft Mark 1</strong> was the first official hardware for Mycroft AI. It features a distinctive faceplate with a 32x8 LED "mouth" and two RGB LED "eyes". OpenVoiceOS supports the Mark 1 hardware with both a high-level <code>EnclosureAPI</code> for common tasks and a low-level <code>ovos-mark1-utils</code> library for fine-grained control.</p>
 <hr />
 <h2 id="enclosure-api">Enclosure API<a class="headerlink" href="#enclosure-api" title="Permanent link">&para;</a></h2>
 <p>The <code>EnclosureAPI</code> is an abstraction over the "body" of the device. It provides a standard way for skills to interact with hardware features like displays and LEDs without needing to know the low-level details of the hardware transport.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.apis.enclosure</span> <span class="kn">import</span> <span class="n">EnclosureAPI</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_gui_api_client</span> <span class="kn">import</span> <span class="n">EnclosureAPI</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">api</span> <span class="o">=</span> <span class="n">EnclosureAPI</span><span class="p">(</span><span class="n">bus</span><span class="p">)</span>
 </span></code></pre></div>
-<p>In a standard <code>OVOSSkill</code>, the <code>EnclosureAPI</code> is available as <code>self.enclosure</code>.</p>
+<p><code>EnclosureAPI</code> is part of <a href="https://github.com/OpenVoiceOS/ovos-gui-api-client">ovos-gui-api-client</a>
+(<code>pip install ovos-gui-api-client</code>).
+In a standard <a href="../ovos-skill/"><code>OVOSSkill</code></a>, the <code>EnclosureAPI</code> is available as <code>self.enclosure</code>.</p>
+<p>The API sends messagebus messages, and a plugin on the device must receive them. For the
+Mark 1, that is the <a href="../phal/">PHAL</a> plugin
+<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1">ovos-PHAL-plugin-mk1</a>. Without the
+plugin, nothing appears on the faceplate.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable release of <code>ovos-PHAL-plugin-mk1</code> does not load with <code>ovos-utils</code> 0.8.5,
+because it imports the module <code>ovos_utils.signal</code>, which that version does not have.
+Install the prerelease of the plugin on the device:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-PHAL-plugin-mk1
+</span></code></pre></div>
+<p>To change the serial port, set <code>port</code> under <code>PHAL</code> &gt; <code>ovos-phal-mk1</code> in <code>mycroft.conf</code>.
+The default is <code>/dev/ttyAMA0</code>. To load the plugin on hardware that it does not detect,
+set <code>enabled</code> to <code>true</code> in the same block.</p>
+</div>
 <h3 id="drawing-to-the-mouth-display">Drawing to the Mouth Display<a class="headerlink" href="#drawing-to-the-mouth-display" title="Permanent link">&para;</a></h3>
 <p>The mouth display is a grid of 32x8 pixels. You can send text, which will scroll if it's too long, or draw custom images.</p>
 <p><strong>Displaying Text:</strong></p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">enclosure</span><span class="o">.</span><span class="n">mouth_text</span><span class="p">(</span><span class="s1">&#39;The meaning of life, the universe and everything is 42&#39;</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">enclosure</span><span class="o">.</span><span class="n">mouth_text</span><span class="p">(</span><span class="s1">&#39;The meaning of life, the universe and everything is 42&#39;</span><span class="p">)</span>
 </span></code></pre></div>
 <p><strong>Displaying Images (Code):</strong>
-Images can be encoded as a string where each character represents 4 pixels.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">enclosure</span><span class="o">.</span><span class="n">mouth_display</span><span class="p">(</span><span class="n">img_code</span><span class="o">=</span><span class="s2">&quot;HIAAAAAAAAAAAAAA&quot;</span><span class="p">,</span> <span class="n">refresh</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+Images are encoded as a string. The first character is the width (<code>B</code> is 1 pixel, <code>C</code> is 2).
+The second character is the height (<code>I</code> is 8 pixels). Each next character, <code>A</code> to <code>P</code>, holds
+4 pixels. In an image of 8 rows, these are the top half or the bottom half of one column.
+The example below is a blank block, 7 pixels wide and 8 pixels high.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">enclosure</span><span class="o">.</span><span class="n">mouth_display</span><span class="p">(</span><span class="n">img_code</span><span class="o">=</span><span class="s2">&quot;HIAAAAAAAAAAAAAA&quot;</span><span class="p">,</span> <span class="n">refresh</span><span class="o">=</span><span class="s2">&quot;false&quot;</span><span class="p">)</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Pass the clear flag as a string</p>
+<p><code>ovos-PHAL-plugin-mk1</code> fails with <code>AttributeError</code> when the clear flag is a boolean, and
+the default is a boolean. The image does not appear. Pass <code>"true"</code> or <code>"false"</code>: use
+<code>refresh</code> for <code>mouth_display()</code>, and <code>clear</code> for the <code>display()</code> method of grids, icons
+and animations.</p>
+</div>
 <p><strong>Displaying Images (PNG):</strong>
-You can also display 32x8 PNG images.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">enclosure</span><span class="o">.</span><span class="n">mouth_display_png</span><span class="p">(</span><span class="s1">&#39;/path/to/image.png&#39;</span><span class="p">,</span> <span class="n">invert</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">refresh</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span></code></pre></div>
+<code>mouth_display_png()</code> sends <code>enclosure.mouth.display_image</code>. <code>ovos-PHAL-plugin-mk1</code> does not
+subscribe to this message, so nothing appears on the faceplate. To draw a picture, use
+<code>mouth_display()</code> or a <code>FaceplateGrid</code>.</p>
 <hr />
 <h2 id="mark-1-utilities-ovos-mark1-utils">Mark 1 Utilities (<code>ovos-mark1-utils</code>)<a class="headerlink" href="#mark-1-utilities-ovos-mark1-utils" title="Permanent link">&para;</a></h2>
 <p>For more advanced control, such as pixel-by-pixel eye manipulation or complex faceplate
 animations, use the <a href="https://github.com/OpenVoiceOS/ovos-mark1-utils">ovos-mark1-utils</a>
 library (import name <code>ovos_mark1</code>, <code>pip install ovos-mark1-utils</code>). It interacts with the
 faceplate over the <a href="../bus-service/">messagebus</a> (see the
-<a href="https://openvoiceos.github.io/message_spec/phal_mk1/">PHAL Mark 1 message spec</a>) and offers
-three layers:</p>
+<a href="https://github.com/OpenVoiceOS/ovos-ui-enclosure-protocol/blob/dev/docs/enclosure-protocol.md">enclosure protocol</a>)
+and offers three layers:</p>
 <ul>
 <li><strong><code>Mark1EnclosureAPI</code></strong>: the high-level enclosure API (mouth text, mouth animations, eye
-  color, system reset). It subclasses the standard <code>EnclosureAPI</code> and is what
-  <code>self.enclosure</code> resolves to on Mark 1 hardware.</li>
+  color, system reset). It subclasses the <code>EnclosureAPI</code> of <code>ovos-bus-client</code> and
+  adds no methods. <code>self.enclosure</code> in a skill is a plain <code>EnclosureAPI</code>, not this class.
+  Both send the same <code>enclosure.*</code> messages.</li>
 <li><strong><code>Eyes</code></strong>: fine-grained eye control (color, brightness, blink, spins).</li>
 <li><strong><code>FaceplateGrid</code> / <code>BlackScreen</code></strong>: pixel-level drawing on the 32×8 mouth display, plus
   ready-made icons and animations.</li>
@@ -1699,14 +1735,23 @@ does not install it
 Install <code>ovos-lingua-franca</code> too, or the import fails with <code>ModuleNotFoundError</code>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-mark1-utils<span class="w"> </span>ovos-lingua-franca
 </span></code></pre></div>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">lingua_franca.util.colors</span> <span class="kn">import</span> <span class="n">Color</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span> <span class="nn">ovos_mark1.eyes</span> <span class="kn">import</span> <span class="n">Eyes</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.util</span> <span class="kn">import</span> <span class="n">get_mycroft_bus</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">get_mycroft_bus</span><span class="p">()</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">eyes</span> <span class="o">=</span> <span class="n">Eyes</span><span class="p">(</span><span class="n">bus</span><span class="p">)</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">eyes</span><span class="o">.</span><span class="n">change_color</span><span class="p">(</span><span class="n">Color</span><span class="o">.</span><span class="n">from_hex</span><span class="p">(</span><span class="s2">&quot;#0000ff&quot;</span><span class="p">))</span>  <span class="c1"># blue</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">eyes</span><span class="o">.</span><span class="n">on</span><span class="p">();</span> <span class="n">eyes</span><span class="o">.</span><span class="n">off</span><span class="p">()</span>                         <span class="c1"># raw on / off</span>
+<p><code>Eyes</code> reads the eye colors from the faceplate when you create it. If nothing answers,
+<code>Eyes()</code> raises <code>TimeoutError</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable release of <code>ovos-PHAL-plugin-mk1</code> does not answer the eye color request, so
+<code>Eyes()</code> raises <code>TimeoutError</code>. Install the prerelease of the plugin on the device:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-PHAL-plugin-mk1
+</span></code></pre></div>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">lingua_franca.util.colors</span> <span class="kn">import</span> <span class="n">Color</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span> <span class="nn">ovos_mark1.eyes</span> <span class="kn">import</span> <span class="n">Eyes</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.util</span> <span class="kn">import</span> <span class="n">get_mycroft_bus</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">get_mycroft_bus</span><span class="p">()</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">eyes</span> <span class="o">=</span> <span class="n">Eyes</span><span class="p">(</span><span class="n">bus</span><span class="p">)</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">eyes</span><span class="o">.</span><span class="n">change_color</span><span class="p">(</span><span class="n">Color</span><span class="o">.</span><span class="n">from_hex</span><span class="p">(</span><span class="s2">&quot;#0000ff&quot;</span><span class="p">))</span>  <span class="c1"># blue</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">eyes</span><span class="o">.</span><span class="n">on</span><span class="p">();</span> <span class="n">eyes</span><span class="o">.</span><span class="n">off</span><span class="p">()</span>                         <span class="c1"># raw on / off</span>
 </span></code></pre></div>
 <p>Give <code>change_color</code> a <code>Color</code> object. A color name such as <code>"blue"</code> raises <code>AttributeError</code>
 (<a href="https://github.com/OpenVoiceOS/ovos-mark1-utils/issues/21">ovos-mark1-utils#21</a>).</p>
@@ -1717,60 +1762,73 @@ control back. The <code>Eyes</code> API also exposes <code>set_hue</code> and <c
 <code>1</code>-<code>30</code>, bigger is brighter).</p>
 <h3 id="faceplate-icons">Faceplate Icons<a class="headerlink" href="#faceplate-icons" title="Permanent link">&para;</a></h3>
 <p>You can define icons using a simple string grid:</p>
-<p>Each icon is 32 columns wide by 8 rows tall. <code>X</code> is a lit pixel, space is unlit:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_mark1.faceplate</span> <span class="kn">import</span> <span class="n">BlackScreen</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="k">class</span> <span class="nc">MusicIcon</span><span class="p">(</span><span class="n">BlackScreen</span><span class="p">):</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="n">str_grid</span> <span class="o">=</span> <span class="s2">&quot;&quot;&quot;</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="s2">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="s2">XXXXXXXXXXXXXX     XXXXXXXXXXXXX</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="s2">XXXXXXXXXXXXXX     XXXXXXXXXXXXX</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="s2">XXXXXXXXXXXXXX XXX XXXXXXXXXXXXX</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="s2">XXXXXXXXXXXXXX XXX XXXXXXXXXXXXX</span>
-</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="s2">XXXXXXXXXXXXX  XX  XXXXXXXXXXXXX</span>
-</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="s2">XXXXXXXXXXXX   X   XXXXXXXXXXXXX</span>
-</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="s2">XXXXXXXXXXXXX XXX XXXXXXXXXXXXXX</span>
-</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="s2">&quot;&quot;&quot;</span>
-</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>
-</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>
-</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="n">icon</span> <span class="o">=</span> <span class="n">MusicIcon</span><span class="p">()</span>  <span class="c1"># connects to the bus via get_mycroft_bus() if none is passed</span>
-</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="n">icon</span><span class="o">.</span><span class="n">display</span><span class="p">()</span>      <span class="c1"># push the grid to the Mark 1 faceplate over the bus</span>
+<p>Each icon is 32 columns wide by 8 rows tall. In a <code>BlackScreen</code> subclass, a space is a lit
+pixel and <code>X</code> is unlit when you call <code>display()</code> with the default <code>invert=True</code>. The art
+below lights the music note.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span> <span class="nn">ovos_mark1.faceplate</span> <span class="kn">import</span> <span class="n">BlackScreen</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="k">class</span> <span class="nc">MusicIcon</span><span class="p">(</span><span class="n">BlackScreen</span><span class="p">):</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="n">str_grid</span> <span class="o">=</span> <span class="s2">&quot;&quot;&quot;</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="s2">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="s2">XXXXXXXXXXXXXX     XXXXXXXXXXXXX</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="s2">XXXXXXXXXXXXXX     XXXXXXXXXXXXX</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="s2">XXXXXXXXXXXXXX XXX XXXXXXXXXXXXX</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="s2">XXXXXXXXXXXXXX XXX XXXXXXXXXXXXX</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="s2">XXXXXXXXXXXXX  XX  XXXXXXXXXXXXX</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="s2">XXXXXXXXXXXX   X   XXXXXXXXXXXXX</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="s2">XXXXXXXXXXXXX XXX XXXXXXXXXXXXXX</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="s2">&quot;&quot;&quot;</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="n">icon</span> <span class="o">=</span> <span class="n">MusicIcon</span><span class="p">()</span>  <span class="c1"># connects to the bus via get_mycroft_bus() if none is passed</span>
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a><span class="n">icon</span><span class="o">.</span><span class="n">display</span><span class="p">(</span><span class="n">clear</span><span class="o">=</span><span class="s2">&quot;true&quot;</span><span class="p">)</span>  <span class="c1"># push the grid to the Mark 1 faceplate over the bus</span>
 </span></code></pre></div>
 <h3 id="faceplate-animations">Faceplate Animations<a class="headerlink" href="#faceplate-animations" title="Permanent link">&para;</a></h3>
 <p>The library includes base classes for creating dynamic animations, such as cellular automata or particle systems.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span> <span class="nn">ovos_mark1.faceplate.cellular_automaton</span> <span class="kn">import</span> <span class="n">Rule110</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.util</span> <span class="kn">import</span> <span class="n">get_mycroft_bus</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="kn">from</span> <span class="nn">time</span> <span class="kn">import</span> <span class="n">sleep</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">get_mycroft_bus</span><span class="p">()</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">a</span> <span class="o">=</span> <span class="n">Rule110</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="k">for</span> <span class="n">grid</span> <span class="ow">in</span> <span class="n">a</span><span class="p">:</span>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="n">grid</span><span class="o">.</span><span class="n">display</span><span class="p">(</span><span class="n">invert</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">ovos_mark1.faceplate.cellular_automaton</span> <span class="kn">import</span> <span class="n">Rule110</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.util</span> <span class="kn">import</span> <span class="n">get_mycroft_bus</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="kn">from</span> <span class="nn">time</span> <span class="kn">import</span> <span class="n">sleep</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">get_mycroft_bus</span><span class="p">()</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">a</span> <span class="o">=</span> <span class="n">Rule110</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">bus</span><span class="p">)</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="k">for</span> <span class="n">grid</span> <span class="ow">in</span> <span class="n">a</span><span class="p">:</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    <span class="n">grid</span><span class="o">.</span><span class="n">display</span><span class="p">(</span><span class="n">invert</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">clear</span><span class="o">=</span><span class="s2">&quot;true&quot;</span><span class="p">)</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>    <span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
 </span></code></pre></div>
 <hr />
-<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-mark1-utils">OpenVoiceOS/ovos-mark1-utils</a>. See also the <a href="https://openvoiceos.github.io/message_spec/phal_mk1/">PHAL Mark 1 message spec</a>.</em></p>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-mark1-utils">OpenVoiceOS/ovos-mark1-utils</a>.</em></p>
 <div class="admonition note">
-<p class="admonition-title">Bus topics follow the OVOS spec namespace</p>
-<p>The Mark 1 PHAL plugin emits its faceplate/enclosure bus messages under the standard OVOS
-spec message namespace rather than legacy topic names. See the
-<a href="https://openvoiceos.github.io/message_spec/phal_mk1/">PHAL Mark 1 message spec</a> for the
-current topic names.</p>
+<p class="admonition-title">Bus topics</p>
+<p>The faceplate commands use the <code>enclosure.*</code> bus topics. <code>ovos-PHAL-plugin-mk1</code>
+subscribes to the eye, mouth and system commands, but not to
+<code>enclosure.mouth.display_image</code>. See the
+<a href="https://github.com/OpenVoiceOS/ovos-ui-enclosure-protocol/blob/dev/docs/enclosure-protocol.md">enclosure protocol</a>
+for each topic and its data.</p>
 </div>
 <hr />
 <h2 id="faceplate-page-in-the-control-panel">Faceplate page in the control panel<a class="headerlink" href="#faceplate-page-in-the-control-panel" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/OpenVoiceOS/ovos-control-panel">OVOS Control Panel</a> has a Mark 1 faceplate page that draws the same
-32x8 mouth grid and two twelve-LED eye rings as the real hardware — every LED is drawn
-whether lit or not, matching the plastic faceplate rather than a simplified sketch. It works
-as a simulator in the browser with no plugin installed; with <code>ovos-PHAL-plugin-mk1</code> running
-on the device, the page can also mirror the live face and send designs to it.</p>
-<p><img alt="The Mark 1 faceplate page in the control panel" src="../img/mark1-wide.png" /></p>
-<p><img alt="The same page on a phone" src="../img/mark1-mobile.png" /></p>
-<p>The device shown in these screenshots is a stand-in: the page could not confirm a connected
-Mark 1 when the screenshots were taken, so they show the browser simulator, not a live
-faceplate.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <a href="https://github.com/OpenVoiceOS/ovos-control-panel">OVOS Control Panel</a> and its
+Mark 1 extension are published only as prereleases.</p>
+<p>Where <code>ovos-PHAL-plugin-mk1</code> is installed, the panel shows a Mark 1 faceplate page with
+these controls:</p>
+<ul>
+<li>Eyes: on, off, blink, narrow, spin and reset.</li>
+<li>Eye color: blue, green, red or white.</li>
+<li>Eye brightness: dim, medium or bright.</li>
+<li>Mouth: scroll a text, or reset the display.</li>
+<li>System: mute, unmute, blink and reset.</li>
+</ul>
+<p>The drawing editors, the animations, the preview in the browser and the firmware update
+are in a panel extension,
+<a href="https://github.com/andlo/ovos-control-panel-mark1">ovos-control-panel-mark1</a>. Install it
+where the control panel runs, then restart the panel. Its page replaces the plain page.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-control-panel-mark1
+</span></code></pre></div>
+</div>
 <hr />
 <p><strong>Read next:</strong> <a href="../mark2/">Mark 2 Hardware</a>
 <strong>Related:</strong> <a href="../i2c-sound/">i2c Sound &amp; Audio Setup</a> · <a href="../hardware-integrators/">Hardware Integrators</a> · <a href="../phal/">PHAL</a></p>

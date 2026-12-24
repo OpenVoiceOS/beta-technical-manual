@@ -1222,6 +1222,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#other-subsystems" class="md-nav__link">
+    <span class="md-ellipsis">
+      Other subsystems
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#legacy-spec-migration" class="md-nav__link">
     <span class="md-ellipsis">
       Legacy ↔ spec migration
@@ -1683,6 +1692,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#other-subsystems" class="md-nav__link">
+    <span class="md-ellipsis">
+      Other subsystems
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#legacy-spec-migration" class="md-nav__link">
     <span class="md-ellipsis">
       Legacy ↔ spec migration
@@ -1725,6 +1743,14 @@
 
 
 <h1 id="bus-events-reference">Bus Events Reference<a class="headerlink" href="#bus-events-reference" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: Bus topics by lifecycle stage, with their handlers and their legacy and spec names.
+source: OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/messages.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/converse_service.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-media:ovos_media/bus/api.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-common-query-pipeline-plugin:ovos_commonqa/opm.py, OpenVoiceOS/ovos-PHAL-plugin-system:ovos_PHAL_plugin_system/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: bus-service.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Every OVOS component talks to every other one by sending small named messages over the
@@ -1753,13 +1779,26 @@ under the spec name also puts a legacy twin frame on the wire by default (<code>
 An emit under the legacy name puts one frame on the wire, and each client's bus library
 re-dispatches it under the spec name, so a handler on either name receives it
 (see <a href="../bus-namespace-migration/#namespace-migration">Bus Service: namespace migration</a>). Use the
-spec name in the code you write. The legacy bridge is a transition layer, and the
-kill-switch pull request
-<a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/272">ovos-bus-client#272</a>
-removes it. The tables below show both names where applicable.</p>
+spec name in the code you write. The legacy bridge is a transition layer. The tables
+below show both names where applicable.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>ovos.*</code> names that replace a legacy name, and the bridge between the two names, need a
+2.x prerelease of <a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a>.
+<code>ovos.stop.ping</code>, <code>&lt;skill_id&gt;:stop</code>, <code>&lt;pipeline_id&gt;:global_stop</code>, <code>ovos.converse.active.list</code>,
+<code>ovos.intent.matched</code> and the <code>ovos.intent.handler.*</code> trio need an <code>ovos-core</code> prerelease. The
+<a href="../release-channels/">stable and testing channels</a> have none of these. On those channels, use
+the legacy name of each pair in the <a href="#legacy-spec-migration">migration table</a>.</p>
+<p>On those channels, <code>{skill_id}.activate</code> is sent for each match that names a skill, unless the
+skill deactivated itself. For a targeted stop, the stop pipeline sends the audio stop only
+after the skill confirms the stop. <code>@killable_intent</code> emits the audio stop on each abort when
+<code>stop_tts=True</code>, also when the audio service already got a stop. <code>ovos.utterance.cancelled</code>
+carries no data.</p>
 </div>
 <h2 id="listener-wake-word">Listener / wake word<a class="headerlink" href="#listener-wake-word" title="Permanent link">&para;</a></h2>
-<p>Emitted by <code>ovos-dinkum-listener</code> as the audio pipeline runs. See
+<p><a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a> emits these
+messages as the audio pipeline runs, and handles the requests. See
 <a href="../speech-service/">Speech Service</a> for the full lifecycle.</p>
 <table>
 <thead>
@@ -1783,7 +1822,7 @@ removes it. The tables below show both names where applicable.</p>
 <tr>
 <td><code>recognizer_loop:wakeword</code></td>
 <td><code>{"utterance": str, "key_phrase": str, …}</code></td>
-<td>Wake word detected, capture is opening. Legacy-only: no <code>ovos.listener.*</code> counterpart exists, see <a href="../speech-service/">Speech Service</a></td>
+<td>Wake word detected, capture is opening. Legacy name only: OVOS-AUDIO-IN-1 names this event <code>ovos.listener.wakeword</code>, but the listener does not emit that name, see <a href="../speech-service/">Speech Service</a></td>
 </tr>
 <tr>
 <td><code>recognizer_loop:speech.recognition.unknown</code></td>
@@ -1799,6 +1838,16 @@ removes it. The tables below show both names where applicable.</p>
 <td><code>ovos.listener.awoken</code> (legacy: <code>mycroft.awoken</code>)</td>
 <td>none</td>
 <td>Listener woke from sleep</td>
+</tr>
+<tr>
+<td><code>ovos.mic.listen</code> (legacy: <code>mycroft.mic.listen</code>)</td>
+<td>none</td>
+<td>Request: the listener starts to record a command without a wake word</td>
+</tr>
+<tr>
+<td><code>recognizer_loop:wake_up</code></td>
+<td>none</td>
+<td>Request: the listener leaves sleep mode</td>
 </tr>
 </tbody>
 </table>
@@ -1822,10 +1871,15 @@ removes it. The tables below show both names where applicable.</p>
 <td>none</td>
 <td>Universal utterance-lifecycle end-marker. See <a href="../bus-service/#core-intent-pipeline">Bus Service</a></td>
 </tr>
+<tr>
+<td><code>ovos.utterance.cancelled</code></td>
+<td><code>{"cancel_reason", "cancel_by"}</code> (each only when set)</td>
+<td>A transformer cancelled the utterance. No intent is matched, and <code>ovos.utterance.handled</code> follows</td>
+</tr>
 </tbody>
 </table>
 <h2 id="intent-matching-context">Intent matching &amp; context<a class="headerlink" href="#intent-matching-context" title="Permanent link">&para;</a></h2>
-<p>Handled by <code>ovos-core</code>'s <code>IntentService</code>. See <a href="../intent-service/#bus-events-handled">Intent Service</a>.</p>
+<p>Handled by the <code>IntentService</code> of <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a>. See <a href="../intent-service/#bus-events-handled">Intent Service</a>.</p>
 <table>
 <thead>
 <tr>
@@ -1853,7 +1907,7 @@ removes it. The tables below show both names where applicable.</p>
 <tr>
 <td><code>intent.service.skills.deactivate</code></td>
 <td><code>_handle_deactivate</code></td>
-<td>Remove a skill from active/converse consideration</td>
+<td>Record that a skill deactivated itself, so that the match in progress does not activate it again. The converse service removes it from the list</td>
 </tr>
 <tr>
 <td><code>intent.service.pipelines.reload</code></td>
@@ -1878,7 +1932,7 @@ removes it. The tables below show both names where applicable.</p>
 <tbody>
 <tr>
 <td><code>{skill_id}.activate</code></td>
-<td>Mark the matched skill active in the session</td>
+<td>Mark the matched skill active in the session. Not sent for converse, response, targeted stop and common query matches, or when the skill deactivated itself in the same round</td>
 </tr>
 <tr>
 <td><code>ovos.intent.matched</code></td>
@@ -1931,6 +1985,11 @@ removes it. The tables below show both names where applicable.</p>
 <td>Dispatch an utterance to an active skill's <code>converse</code></td>
 </tr>
 <tr>
+<td><code>ovos.converse.active.list</code></td>
+<td><code>handle_converse_active_list</code></td>
+<td>Query the converse list of a session. The reply is <code>ovos.converse.active.list.response</code> with <code>converse_handlers</code></td>
+</tr>
+<tr>
 <td><code>{skill_id}.converse.get_response</code></td>
 <td>none</td>
 <td>Feed the user's reply back into a pending <code>get_response</code> (see <a href="../ovos-skill/#system-bus-events-handled-per-skill">OVOSSkill API</a>)</td>
@@ -1956,6 +2015,18 @@ removes it. The tables below show both names where applicable.</p>
 <td>Common query service discovery</td>
 </tr>
 <tr>
+<td><code>ovos.common_query.pong</code></td>
+<td>Reply to the ping: a skill says that it has a common query handler</td>
+</tr>
+<tr>
+<td><code>question:query.response</code></td>
+<td>A skill's answer and confidence for <code>question:query</code>, or <code>searching: true</code> to ask for more time</td>
+</tr>
+<tr>
+<td><code>common_query.question</code></td>
+<td>Request with <code>{"utterance"}</code>: ask the skills without question detection</td>
+</tr>
+<tr>
 <td><code>question:action.{skill_id}</code></td>
 <td>Callback: this skill's answer was selected</td>
 </tr>
@@ -1965,6 +2036,11 @@ removes it. The tables below show both names where applicable.</p>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>After a <code>common_query.question</code> request, the dispatch to the winning skill needs a prerelease
+of <code>ovos-common-query-pipeline-plugin</code>.</p>
+</div>
 <h3 id="fallback">Fallback<a class="headerlink" href="#fallback" title="Permanent link">&para;</a></h3>
 <p>See <a href="../fallback-pipeline/#bus-events-handled">Fallback Pipeline</a>.</p>
 <table>
@@ -2015,15 +2091,15 @@ removes it. The tables below show both names where applicable.</p>
 <tbody>
 <tr>
 <td><code>ovos.stop</code> (legacy: <code>mycroft.stop</code>)</td>
-<td>Global stop broadcast: every skill subscribes and ceases activity for the inbound session (see below). Only this pair is translator-bridged</td>
+<td>Global stop broadcast: every skill subscribes and ceases activity for the inbound session (see below). The bus library bridges the two names</td>
 </tr>
 <tr>
 <td><code>{skill_id}.stop</code></td>
-<td>Skill-directed stop dispatch. Per-skill topics are <strong>not</strong> translator-bridged, because the <code>{skill_id}.*</code> shape cannot be a static map key, and the base class subscribes to this form only</td>
+<td>Targeted stop to one skill. The stop pipeline dispatches <code>&lt;skill_id&gt;:stop</code>, and the bus library also delivers it as <code>{skill_id}.stop</code>, which is the form that the base class subscribes to</td>
 </tr>
 <tr>
 <td><code>{skill_id}.stop.ping</code></td>
-<td>Check whether this skill can stop. Same as above: this exact form, not bridged, no spec-namespaced alias</td>
+<td>Asks one skill whether it can stop. This is the pre-spec form of the broadcast <code>ovos.stop.ping</code>. <code>ovos-core</code> emits both, and a skill answers one time. <code>ovos-core</code> marks the per-skill form for removal in its next major release</td>
 </tr>
 <tr>
 <td><code>mycroft.skills.loaded</code></td>
@@ -2039,7 +2115,7 @@ removes it. The tables below show both names where applicable.</p>
 </tr>
 <tr>
 <td><code>mycroft.skills.train</code> / <code>mycroft.skills.trained</code></td>
-<td>Pipeline retrain request (fire-and-forget from the manager) and the Padatious pipeline's completion announcement</td>
+<td>Pipeline retrain request from the manager and the Padatious pipeline's completion announcement. On the stable and testing channels, the manager waits up to 60 seconds for the announcement</td>
 </tr>
 <tr>
 <td><code>mycroft.skill.enable_intent</code> / <code>mycroft.skill.disable_intent</code></td>
@@ -2067,13 +2143,18 @@ removes it. The tables below show both names where applicable.</p>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>On an <code>ovos-core</code> prerelease, the manager sends <code>mycroft.skills.train</code> and does not wait for
+<code>mycroft.skills.trained</code>.</p>
+</div>
 <h3 id="stop-pipeline">Stop pipeline<a class="headerlink" href="#stop-pipeline" title="Permanent link">&para;</a></h3>
 <p><code>ovos.stop</code> and the per-skill stop handshake above are driven by the dedicated
 <a href="../stop-pipeline/#bus-events">Stop Pipeline</a> plugin, not by a generic intent match.</p>
-<p>Only the two broadcast topics carry spec names here: <code>ovos.stop</code> (legacy <code>mycroft.stop</code>) and
-<code>ovos.stop.pong</code> (legacy <code>skill.stop.pong</code>) are the entries the migration map holds. The
-per-skill and match-type topics below have no <code>ovos.*</code> alias — subscribe to the exact names
-shown, and do not translate them by analogy:</p>
+<p>The bus library bridges <code>ovos.stop</code> (legacy <code>mycroft.stop</code>), <code>ovos.stop.pong</code> (legacy
+<code>skill.stop.pong</code>) and the targeted dispatch <code>&lt;skill_id&gt;:stop</code>, which it also delivers as
+<code>{skill_id}.stop</code>. The last mapping works in that direction only. <code>{skill_id}.stop.ping</code> has no
+mapping — subscribe to the exact name, and do not translate it by analogy:</p>
 <table>
 <thead>
 <tr>
@@ -2089,9 +2170,14 @@ shown, and do not translate them by analogy:</p>
 <td>Global-stop dispatch: its handler emits the <code>ovos.stop</code> broadcast; the orchestrator then emits <code>ovos.utterance.handled</code></td>
 </tr>
 <tr>
-<td><code>{skill_id}.stop</code></td>
+<td><code>&lt;skill_id&gt;:stop</code> (legacy: <code>{skill_id}.stop</code>)</td>
 <td>out</td>
-<td>Targeted stop dispatch to one skill, produced by a <code>&lt;skill_id&gt;:stop</code> match (legacy: <code>stop:skill</code>)</td>
+<td>Targeted stop dispatch to one skill. <code>ovos-core</code> also emits the pre-spec <code>stop:skill</code> event for old observers</td>
+</tr>
+<tr>
+<td><code>ovos.stop.ping</code></td>
+<td>out</td>
+<td>Broadcast that asks each stop candidate whether it can stop. Each skill answers on <code>ovos.stop.pong</code></td>
 </tr>
 <tr>
 <td><code>{skill_id}.stop.ping</code></td>
@@ -2111,7 +2197,8 @@ shown, and do not translate them by analogy:</p>
 </tbody>
 </table>
 <h2 id="tts-audio-playback">TTS / audio playback<a class="headerlink" href="#tts-audio-playback" title="Permanent link">&para;</a></h2>
-<p>Handled by <code>ovos-audio</code>. See <a href="../audio-service/">Audio Service</a>.</p>
+<p>Handled by <a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a>. See
+<a href="../audio-service/">Audio Service</a>.</p>
 <table>
 <thead>
 <tr>
@@ -2125,16 +2212,16 @@ shown, and do not translate them by analogy:</p>
 <td>Natural-language response to synthesize and play: the exit point of the utterance lifecycle</td>
 </tr>
 <tr>
-<td><code>mycroft.audio.queue</code></td>
+<td><code>ovos.audio.queue</code> (legacy: <code>mycroft.audio.queue</code>)</td>
 <td>Queue a sound effect / audio file for playback (see <a href="../ovos-skill/#playing-audio-files"><code>play_audio</code></a>)</td>
 </tr>
 <tr>
-<td><code>mycroft.audio.play_sound</code></td>
+<td><code>ovos.audio.play_sound</code> (legacy: <code>mycroft.audio.play_sound</code>)</td>
 <td>Play a sound effect / audio file instantly</td>
 </tr>
 <tr>
-<td><code>mycroft.audio.speech.stop</code></td>
-<td>Interrupt in-progress TTS speech (emitted by the <a href="../decorators/"><code>@intent_handler(..., stop_tts=True)</code></a> decorator, among others)</td>
+<td><code>ovos.audio.stop</code> (legacy: <code>mycroft.audio.speech.stop</code>)</td>
+<td>Interrupt TTS speech that is in progress. The stop pipeline emits it before a targeted stop. <a href="../decorators-advanced/#killable_intent"><code>@killable_intent</code></a> emits it on abort by default (<code>stop_tts=True</code>), unless the audio service already got a stop. <code>OVOSSkill.send_stop_signal()</code> emits it too</td>
 </tr>
 <tr>
 <td><code>mycroft.audio.service.play</code></td>
@@ -2146,16 +2233,17 @@ shown, and do not translate them by analogy:</p>
 </tr>
 <tr>
 <td><code>ovos.audio.output.started</code> (legacy: <code>recognizer_loop:audio_output_start</code>)</td>
-<td>Emitted by the playback thread when audio actually starts playing</td>
+<td>Sent one time when the playback queue starts, before the first <code>utterance_start</code></td>
 </tr>
 <tr>
 <td><code>ovos.audio.output.ended</code> (legacy: <code>recognizer_loop:audio_output_end</code>)</td>
-<td>Emitted by the playback thread when audio finishes playing</td>
+<td>Sent when the playback queue is empty</td>
 </tr>
 </tbody>
 </table>
 <h2 id="gui-forwarding">GUI forwarding<a class="headerlink" href="#gui-forwarding" title="Permanent link">&para;</a></h2>
-<p>Handled by <code>ovos-gui</code>. See <a href="../gui-service/">GUI Service</a>.</p>
+<p>Handled by <a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a>. See
+<a href="../gui-service/">GUI Service</a>.</p>
 <table>
 <thead>
 <tr>
@@ -2187,11 +2275,26 @@ shown, and do not translate them by analogy:</p>
 </tbody>
 </table>
 <h2 id="ocp-media-playback">OCP / media playback<a class="headerlink" href="#ocp-media-playback" title="Permanent link">&para;</a></h2>
-<p>Handled by <code>ovos-media</code>'s <code>MediaService</code>/<code>OCPPlayer</code> and the <code>ovos-ocp-pipeline-plugin</code>
-intent pipeline. All topics live under the <code>ovos.common_play.*</code> namespace, there is no
-legacy alias for this surface. For behavior notes on the service-level subset (ping,
-status, SEI queries), see
+<p>Handled by the <code>MediaService</code>/<code>OCPPlayer</code> of
+<a href="https://github.com/OpenVoiceOS/ovos-media"><code>ovos-media</code></a> and the
+<a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin"><code>ovos-ocp-pipeline-plugin</code></a>
+<a href="../ocp-pipeline/">intent pipeline</a>. All topics live under the <code>ovos.common_play.*</code> namespace,
+there is no legacy alias for this surface. For behavior notes on the service-level subset
+(ping, status, SEI queries), see
 <a href="../ovos-media/#service-level-bus-messages">ovos-media: Service-level bus messages</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Each <code>ovos-media</code> release is a prerelease: <code>pip install -U --pre ovos-media</code>. The search of
+MediaProvider plugins needs a prerelease of <code>ovos-ocp-pipeline-plugin</code> and
+<code>ovos-plugin-manager</code>. On the stable and testing channels, the pipeline plugin searches only
+the loaded OCP skills.</p>
+</div>
+<p><code>ovos-media</code> obeys the playback-control topics only for the <code>default</code> session. These topics
+are play, pause, resume, stop, next, previous, seek, set position, playlist, shuffle, repeat,
+duck, cork and like. It ignores them from any other session, such as the session of a
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellite, and logs a
+warning. Set <code>media.validate_source: false</code> to obey all sessions. See
+<a href="../ovos-media/#hivemind-multi-session-gating">multi-session gating</a>.</p>
 <table>
 <thead>
 <tr>
@@ -2204,7 +2307,7 @@ status, SEI queries), see
 <tr>
 <td><code>ovos.common_play.search</code></td>
 <td>in</td>
-<td>External client (a GUI search box, for example) asks the OCP pipeline plugin to search across skills; the plugin performs the search itself and replies with results</td>
+<td>An external client (a GUI search box, for example) asks the OCP pipeline plugin to search. The plugin searches the <a href="../ovos-media/#mediaprovider-plugins-replace-ocp-skills">MediaProvider plugins</a> and the loaded OCP skills, then replies on <code>ovos.common_play.search.response</code></td>
 </tr>
 <tr>
 <td><code>ovos.common_play.play_search</code></td>
@@ -2284,12 +2387,17 @@ status, SEI queries), see
 <tr>
 <td><code>ovos.common_play.status.response</code></td>
 <td>out</td>
-<td>Reply to <code>.status</code>, carries current player state: <code>{playback_type, media_type, player_state, loop_state, media_state, shuffle, playlist_position, playlist_size, title, artist, image}</code></td>
+<td>Reply to <code>.status</code>, carries current player state: <code>{playback_type, media_type, player_state, loop_state, media_state, shuffle, playlist_position, playlist_size, title, artist, image, next_track, next_track_hint}</code></td>
 </tr>
 <tr>
 <td><code>ovos.common_play.track.state</code></td>
 <td>out</td>
-<td><code>{"state": TrackState}</code> playback state changed (loading, playing audio/video, paused, ended)</td>
+<td><code>{"state": TrackState}</code>: what handles the current track (<code>DISAMBIGUATION</code>, a <code>QUEUED_*</code> value or a <code>PLAYING_*</code> value). Pause and stop are on <code>.player.state</code>. Loading and end of media are on <code>.media.state</code></td>
+</tr>
+<tr>
+<td><code>ovos.common_play.player.state</code></td>
+<td>out</td>
+<td><code>{"state": PlayerState}</code>: stopped, playing or paused</td>
 </tr>
 <tr>
 <td><code>ovos.common_play.media.state</code></td>
@@ -2299,7 +2407,7 @@ status, SEI queries), see
 <tr>
 <td><code>ovos.common_play.home</code></td>
 <td>in</td>
-<td>Request the OCP home/media browser view</td>
+<td>The "open" media intent of the pipeline plugin asks for the media browser view. Only the legacy <a href="https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin"><code>ovos-ocp-audio-plugin</code></a> listens; <code>ovos-media</code> does not</td>
 </tr>
 <tr>
 <td><code>ovos.common_play.ping</code> / <code>.pong</code></td>
@@ -2319,7 +2427,7 @@ status, SEI queries), see
 <tr>
 <td><code>ovos.common_play.announce</code></td>
 <td>in</td>
-<td>A skill registers itself as an OCP media provider</td>
+<td>An OCP skill (kept for games) registers itself as a search source. New media sources are MediaProvider plugins</td>
 </tr>
 <tr>
 <td><code>ovos.common_play.register_keyword</code> / <code>.deregister_keyword</code></td>
@@ -2349,7 +2457,8 @@ status, SEI queries), see
 </tbody>
 </table>
 <h2 id="phal-hardware-abstraction">PHAL (hardware abstraction)<a class="headerlink" href="#phal-hardware-abstraction" title="Permanent link">&para;</a></h2>
-<p>Handled by the PHAL service (<code>ovos-PHAL</code>) and its plugins. See <a href="../phal/">PHAL</a>.</p>
+<p>Handled by the PHAL service (<a href="https://github.com/OpenVoiceOS/ovos-PHAL"><code>ovos-PHAL</code></a>) and
+its plugins. See <a href="../phal/">PHAL</a>.</p>
 <table>
 <thead>
 <tr>
@@ -2362,7 +2471,7 @@ status, SEI queries), see
 <tr>
 <td><code>system.reboot</code></td>
 <td>in</td>
-<td>Request a device reboot, handled by <code>ovos-PHAL-plugin-system</code></td>
+<td>Request a device reboot, handled by <a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-system"><code>ovos-PHAL-plugin-system</code></a></td>
 </tr>
 <tr>
 <td><code>system.reboot.start</code></td>
@@ -2407,12 +2516,12 @@ status, SEI queries), see
 <tr>
 <td><code>system.mycroft.service.restart</code></td>
 <td>in</td>
-<td>Request <code>ovos-core</code> be restarted</td>
+<td>Request a restart of the systemd unit in the plugin setting <code>core_service</code> (default <code>ovos.service</code>)</td>
 </tr>
 <tr>
 <td><code>system.mycroft.service.restart.start</code></td>
 <td>out</td>
-<td><code>ovos-core</code> restart is starting</td>
+<td>The restart of that unit is starting</td>
 </tr>
 <tr>
 <td><code>system.ssh.enable</code> / <code>.disable</code></td>
@@ -2441,10 +2550,14 @@ above (<code>recognizer_loop:record_begin</code>, <code>recognizer_loop:audio_ou
 <code>mycroft.awoken</code>, <code>speak</code>, and the <code>enclosure.*</code> display/eyes/mouth topics), so a PHAL
 plugin can react to the utterance lifecycle without going through a skill.</p>
 <h2 id="volume-mute">Volume / mute<a class="headerlink" href="#volume-mute" title="Permanent link">&para;</a></h2>
-<p>Handled by <code>ovos-PHAL-plugin-alsa</code> and <code>ovos-PHAL-plugin-pulseaudio</code> (whichever is loaded
-for the platform's audio stack). Only the pulseaudio plugin handles <code>mycroft.volume.set.gui</code>
-and <code>mycroft.volume.get.sliding.panel</code>. <code>percent</code> is a fraction from 0 to 1. <code>ovos-audio</code> also emits <code>mycroft.volume.*</code> on its own
-startup to normalize the initial volume.</p>
+<p>Handled by <a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-alsa"><code>ovos-PHAL-plugin-alsa</code></a>
+and <a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-pulseaudio"><code>ovos-PHAL-plugin-pulseaudio</code></a>
+(whichever is loaded for the platform's audio stack). Only the pulseaudio plugin handles
+<code>mycroft.volume.set.gui</code> and <code>mycroft.volume.get.sliding.panel</code>. <code>percent</code> is a fraction from
+0 to 1.</p>
+<p><code>ovos-audio</code> emits <code>mycroft.volume.*</code> only for a <code>play_sound</code> message that has
+<code>force_unmute: true</code>, such as the listen sound. It reads the volume, and makes a muted or zero
+output audible for the sound. Then it restores the previous state.</p>
 <table>
 <thead>
 <tr>
@@ -2529,7 +2642,7 @@ startup to normalize the initial volume.</p>
 </tr>
 <tr>
 <td><code>ovos.session.sync</code></td>
-<td>new client</td>
+<td>any client, on demand (pre-spec). On the stable and testing channels, a client also sends it when it connects</td>
 <td><code>ovos-core</code></td>
 </tr>
 <tr>
@@ -2539,24 +2652,59 @@ startup to normalize the initial volume.</p>
 </tr>
 <tr>
 <td><code>mycroft.network.connected</code> / <code>mycroft.internet.connected</code></td>
-<td><code>ovos-PHAL</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-connectivity-events"><code>ovos-PHAL-plugin-connectivity-events</code></a> (in the <code>extras</code> install of <code>ovos-PHAL</code>) and <code>ovos-core</code></td>
 <td><code>ovos-core</code>, skills</td>
 </tr>
 </tbody>
 </table>
+<h2 id="other-subsystems">Other subsystems<a class="headerlink" href="#other-subsystems" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Topics</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ovos.skills.install</code> / <code>.uninstall</code>, <code>ovos.pip.install</code> / <code>.uninstall</code></td>
+<td><a href="../skill-installer/">Skill Installer</a></td>
+</tr>
+<tr>
+<td><code>skillmanager.activate</code> / <code>.deactivate</code> / <code>.keep</code></td>
+<td><a href="../skill-manager/">Skill Manager</a></td>
+</tr>
+<tr>
+<td><code>ovos.persona.query</code> / <code>ovos.persona.answer</code></td>
+<td><a href="../persona-pipeline/">Persona Pipeline</a></td>
+</tr>
+<tr>
+<td><code>mycroft.ready</code>, <code>mycroft.ready.check</code></td>
+<td><a href="../production-operations/">Production Operations</a></td>
+</tr>
+<tr>
+<td><code>ovos.scheduler.schedule</code> / <code>.cancel</code> / <code>.get</code> / <code>.list</code> (requests), <code>ovos.scheduler.ready</code> / <code>.missed</code> (broadcasts)</td>
+<td><a href="../scheduler-service/">Scheduled Events</a></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos.persona.query</code> and <code>ovos.persona.answer</code> need an <code>ovos-persona</code> prerelease. The
+<code>ovos.scheduler.*</code> topics need an <code>ovos-bus-client</code> prerelease.</p>
+</div>
 <h2 id="legacy-spec-migration">Legacy ↔ spec migration<a class="headerlink" href="#legacy-spec-migration" title="Permanent link">&para;</a></h2>
 <p>OVOS is renaming its bus topics onto the <code>ovos.*</code> spec namespace. During the migration,
 <code>ovos-bus-client</code>'s receive-side bridge makes legacy and spec names interchangeable, both
 directions on by default (see
-<a href="../bus-namespace-migration/#namespace-migration">Bus Service: namespace migration</a>). That bridge is
-scheduled for removal by the open kill-switch pull request
-<a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/272">ovos-bus-client#272</a>: after it
-merges, only the spec names work. Use the table below to move any legacy name in your
-code to its spec name ahead of that.</p>
-<p>The pairs below are from the rename map (<code>ovos_spec_tools</code>'s <code>MIGRATION_MAP</code>). Unless
-marked <strong>shape-changing</strong>, the payload is identical on both topics. Shape-changing pairs are
-reshaped best-effort by the translator and may lose fields, so prefer adopting the spec payload
-directly.</p>
+<a href="../bus-namespace-migration/#namespace-migration">Bus Service: namespace migration</a>). The bridge
+is a transition layer. Use the table below to move each legacy name in your code to its spec
+name.</p>
+<p>The pairs below are from the rename map (<code>MIGRATION_MAP</code> in
+<a href="https://github.com/OpenVoiceOS/ovos-spec-tools"><code>ovos-spec-tools</code></a>), except the targeted stop
+pair, which the translator maps by pattern. Unless marked <strong>shape-changing</strong>, the payload is
+identical on both topics. Shape-changing pairs are reshaped best-effort by the translator and
+may lose fields, so prefer adopting the spec payload directly.</p>
 <table>
 <thead>
 <tr>
@@ -2657,6 +2805,11 @@ directly.</p>
 <td>universal stop broadcast (STOP-1 §5.3)</td>
 </tr>
 <tr>
+<td><code>&lt;skill_id&gt;.stop</code></td>
+<td><code>&lt;skill_id&gt;:stop</code></td>
+<td>targeted stop (STOP-1 §2). Mapped from the spec name to the legacy name only</td>
+</tr>
+<tr>
 <td><code>skill.stop.pong</code></td>
 <td><code>ovos.stop.pong</code></td>
 <td>stoppability reply (STOP-1 §4.2)</td>
@@ -2688,12 +2841,12 @@ directly.</p>
 </tr>
 </tbody>
 </table>
-<p>On <code>ovos.intent.register.keyword</code> / <code>.template</code>, <code>ovos.intent.deregister</code>, <code>ovos.skill.deregister</code>, and <code>ovos.intent.enable</code> / <code>.disable</code>, the payload <code>skill_id</code> names the <strong>target</strong>: the skill whose registration is created, removed, suppressed or re-armed (INTENT-4 §3.2). The context <code>skill_id</code> names the <strong>source</strong> and is provenance only. A consumer logs the two at DEBUG when they differ and never substitutes one for the other, never rejects on a difference, and never treats an absent context <code>skill_id</code> as malformed. A skill built on <code>ovos-workshop</code> never emits these directly, since the base class already fills both fields.</p>
+<p>On <code>ovos.intent.register.keyword</code> / <code>.template</code>, <code>ovos.intent.deregister</code>, <code>ovos.skill.deregister</code>, and <code>ovos.intent.enable</code> / <code>.disable</code>, the payload <code>skill_id</code> names the <strong>target</strong>: the skill whose registration is created, removed, suppressed or re-armed (INTENT-4 §3.2). The context <code>skill_id</code> names the <strong>source</strong> and is provenance only. A consumer logs the two at DEBUG when they differ, never rejects on a difference, and never treats an absent context <code>skill_id</code> as malformed. A deregistration with no payload <code>skill_id</code> removes nothing. For <code>ovos.intent.enable</code> / <code>.disable</code> with no payload <code>skill_id</code>, which is what the bridge makes from the legacy topics, <code>ovos-core</code> acts on the context <code>skill_id</code> and logs a warning. A skill built on <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> never emits these directly, since the base class already fills both fields.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>Only <code>ovos-core</code> prereleases ship the orchestrator manifest that answers these topics.
 The stable and testing channels do not have the manifest, these topics, or the
-identity rule below.</p>
+identity rule above.</p>
 </div>
 <p>Write <code>ovos.skill.deregister</code> for a skill removing its own registrations. Sending it with a payload <code>skill_id</code> naming a different skill is not a supported operation, and the deregistration messages a skill emits for itself are unaffected by that.</p>
 <p>Enable and disable are also scoped to the session doing the toggling (INTENT-4 §11.3), the same session key every registration carries: they change the enabled state of entries matching <code>(session_id, skill_id, intent_name, lang)</code>, so disabling an intent from a satellite's session leaves the same intent enabled under the default session and under every other session that registered it. A pipeline engine that suppresses an intent for every session regardless of which one asked is not honoring this scope.</p>
@@ -2712,14 +2865,13 @@ in the producer and consumer, not a topic swap:</p>
   <code>ovos.entity.register</code> message (INTENT-4 §5), which inlines the vocab descriptors. This requires
   producers and consumers to adopt INTENT-4, not a rename.</li>
 <li>
-<p><strong>Per-skill stop.</strong> The <code>{skill_id}.stop</code> / <code>{skill_id}.stop.ping</code> handshake uses
-  runtime-assembled per-skill topics, which cannot be static map keys. STOP-1 defines the
-  broadcast forms <code>ovos.stop</code> / <code>ovos.stop.ping</code> / <code>ovos.stop.pong</code> to replace them, and the
-  migration map carries the two that have a legacy counterpart (<code>mycroft.stop</code> → <code>ovos.stop</code>,
-  <code>skill.stop.pong</code> → <code>ovos.stop.pong</code>).</p>
-<p>The skill base class subscribes to the broadcast <code>ovos.stop.ping</code> and to the per-skill
-forms <code>{skill_id}.stop</code> and <code>{skill_id}.stop.ping</code>, plus the bridged <code>mycroft.stop</code>. When a
-core emits both pings in one round, the skill answers with one pong.</p>
+<p><strong>Per-skill stop ping.</strong> <code>{skill_id}.stop.ping</code> has no translator mapping. STOP-1 replaces
+  it with the broadcast <code>ovos.stop.ping</code>, and <code>ovos-core</code> emits both. Write new code on
+  <code>ovos.stop.ping</code>.</p>
+<p>The skill base class subscribes to <code>ovos.stop</code>, <code>ovos.stop.ping</code>, <code>{skill_id}.stop</code> and
+<code>{skill_id}.stop.ping</code>. The bus library also delivers a legacy <code>mycroft.stop</code> to the
+<code>ovos.stop</code> subscription. When a core emits both pings in one round, the skill answers with
+one pong.</p>
 </li>
 </ul>
 <hr />

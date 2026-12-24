@@ -1777,6 +1777,14 @@
 
 
 <h1 id="architecture-overview">Architecture Overview<a class="headerlink" href="#architecture-overview" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the services of an OVOS install, the path of an utterance through them, and where each transformer stage runs
+source: OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/transformers.py, OpenVoiceOS/ovos-messagebus:ovos_messagebus/event_handler.py, OpenVoiceOS/ovos-messagebus:ovos_messagebus/__main__.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-gui:ovos_gui/service.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/service.py, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/tasks/gui.yml, OpenVoiceOS/architecture:pipeline-1.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: life-of-an-utterance.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>OpenVoiceOS is a voice assistant built from many small, independent parts rather than one big program. Think of it like a team where each member has one job: listening for the wake word, turning speech into text, figuring out what you asked, or answering. They all talk to each other over a shared channel.</p>
@@ -1801,7 +1809,7 @@ surface that lets third-party skills and plugins build against OVOS without
 knowing about each other. In <code>ovos-core</code> the third argument is the bus <code>Message</code>, which carries
 the session. See the <a href="../architecture-specs/">Formal Specifications</a>.</p>
 <h2 id="high-level-flow">High-Level Flow<a class="headerlink" href="#high-level-flow" title="Permanent link">&para;</a></h2>
-<p><img alt="Diagram: an utterance flowing from microphone input through wake word, STT, the intent pipeline, skill execution, TTS, and audio/GUI output" src="../img/Full%20flow.jpeg" /></p>
+<p><img alt="Diagram: audio input goes to the listener (microphone, wake word, VAD, audio transformers, STT), then to ovos-core (utterance and metadata transformers, intent pipeline, selected skill), then to ovos-audio (dialog transformers, TTS, TTS transformers, playback queue) and to audio output" src="../img/Full%20flow.jpeg" /></p>
 <p>The diagram above illustrates how a user utterance moves through the system:</p>
 <ol>
 <li><strong>Microphone Input</strong>: Captured by a microphone plugin.</li>
@@ -1813,6 +1821,15 @@ the session. See the <a href="../architecture-specs/">Formal Specifications</a>.
 <li><strong>Response</strong>: The handler emits an <code>ovos.utterance.speak</code> message, the natural-language response (<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1 §9.6</a>).</li>
 <li><strong><a href="../tts-plugins/">Text-to-Speech</a> (<a href="../tts-plugins/">TTS</a>)</strong>: <code>ovos-audio</code> converts the response text to audio and plays it.</li>
 </ol>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The match time limit in step 5 needs <code>ovos-core</code> 3.7.0a1 or later. The typed-slots transformer
+stage, shown in the component map below, needs <code>ovos-core</code> 3.3.0a1 or later. The stable
+<code>ovos-core</code> 2.1.1 has neither.</p>
+<p>The <code>ovos.utterance.handle</code> and <code>ovos.utterance.speak</code> topics also need a prerelease install.
+The stable services use only the legacy names, <code>recognizer_loop:utterance</code> and <code>speak</code>.</p>
+<p><code>ovos-media</code>, shown in the component map below, has prereleases only.</p>
+</div>
 <hr />
 <h2 id="component-map">Component Map<a class="headerlink" href="#component-map" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart TD
@@ -1823,6 +1840,7 @@ the session. See the <a href="../architecture-specs/">Formal Specifications</a>.
     IS --- UTS[UtteranceTransformersService]
     IS --- MTS[MetadataTransformersService]
     IS --- ITS[IntentTransformersService]
+    IS --- TSS[TypedSlotsTransformersService]
     IS --- PP["Pipeline plugins&lt;br/&gt;Adapt, Padatious, Converse, Fallback, …"]
     CORE --- SS["SkillsStore&lt;br/&gt;runtime pip install/uninstall"]
     CORE --- ES["EventScheduler&lt;br/&gt;timed bus events"]
@@ -1832,10 +1850,12 @@ the session. See the <a href="../architecture-specs/">Formal Specifications</a>.
     BUS --- GUI["ovos-gui&lt;br/&gt;GUI layer"]
     BUS --- PHAL["ovos-phal&lt;br/&gt;hardware/platform plugins"]</code></pre>
 <p><em>Diagram: the messagebus sits at the center, with ovos-core (and its SkillManager, IntentService, transformer chains, and pipeline plugins), ovos-dinkum-listener, ovos-audio, ovos-media, ovos-gui, and ovos-phal each connected to it as independent clients. Note that <a href="../ovos-media/">ovos-media</a> is an opt-in proof of concept, not a default component — see its page for the full status warning.</em></p>
-<p><code>ovos-messagebus</code> is the hub; every other box is a client connected to it, not a node in a
-hierarchy. Besides <code>ovos-core</code>, five services — the listener, audio, media, GUI, and PHAL — are
-separate processes and could in principle run on separate machines, each responsible for one
-stage of the <a href="../life-of-an-utterance/">utterance lifecycle</a>.</p>
+<p><code>ovos-messagebus</code> is at the center. <code>ovos-core</code> and five other services (the listener, audio,
+media, GUI and PHAL) are clients connected to it. The boxes below <code>ovos-core</code> are parts of the
+<code>ovos-core</code> process, not separate clients. The five services are separate processes and can run on
+separate machines. The listener and audio services handle the start and the end of the
+<a href="../life-of-an-utterance/">utterance lifecycle</a>. Media, GUI and PHAL handle playback, screens and
+hardware.</p>
 <p>The <a href="../transformer-plugins/">seven transformer stages</a> don't all run in the same place:</p>
 <table>
 <thead>
@@ -1877,18 +1897,19 @@ stage of the <a href="../life-of-an-utterance/">utterance lifecycle</a>.</p>
 </table>
 <h2 id="key-services">Key Services<a class="headerlink" href="#key-services" title="Permanent link">&para;</a></h2>
 <h3 id="messagebus">messagebus<a class="headerlink" href="#messagebus" title="Permanent link">&para;</a></h3>
-<p>The backbone of OVOS. All components communicate via this WebSocket-based bus. It ensures loose coupling and enables remote control and multi-device setups.</p>
+<p>The backbone of OVOS. All components communicate through this WebSocket-based bus (<code>ws://127.0.0.1:8181/core</code> by default). It keeps the services loosely coupled, so each one can run as a separate process.</p>
+<p>The bus has <strong>no authentication</strong>, and no encryption by default. Keep it on localhost, or on a network that you fully control. To connect devices in other rooms, do not expose the bus. Use <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a>. See <a href="../bus-service/">Bus Service</a>.</p>
 <h3 id="ovos-core">ovos-core<a class="headerlink" href="#ovos-core" title="Permanent link">&para;</a></h3>
-<p>The "brain" of the system. It manages the lifecycle of skills and coordinates intent matching through a multi-stage pipeline. In the formal model it is the <strong>orchestrator</strong>: the role that runs the <a href="../pipelines-overview/">pipeline</a> of matcher plugins, dispatches the winning match to a handler on <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code>, and emits the handler-lifecycle events (<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1</a>).</p>
+<p>The "brain" of the system. It manages the lifecycle of skills and coordinates intent matching through a multi-stage pipeline. In the formal model it is the <strong>orchestrator</strong>: the role that runs the <a href="../pipelines-overview/">pipeline</a> of matcher plugins, dispatches the winning match to a handler on <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code>, and emits the handler-lifecycle events (<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1</a>). See <a href="../core/">ovos-core</a>.</p>
 <h3 id="speech-service">Speech Service<a class="headerlink" href="#speech-service" title="Permanent link">&para;</a></h3>
-<p>Handles audio capture, wake-word detection, and STT. It is responsible for turning "sound" into "data".</p>
+<p><code>ovos-dinkum-listener</code> handles audio capture, wake-word detection, <a href="../vad-plugins/">voice activity detection</a> (VAD) and STT. It turns "sound" into "data". See <a href="../speech-service/">Speech Service</a>.</p>
 <h3 id="audio-service">Audio Service<a class="headerlink" href="#audio-service" title="Permanent link">&para;</a></h3>
-<p>The output layer. It manages TTS generation and audio playback, ensuring that only one thing is speaking at a time and handling audio focus.</p>
+<p>The output layer. It manages TTS generation and audio playback, ensuring that only one thing is speaking at a time and handling audio focus. The package is <code>ovos-audio</code>. See <a href="../audio-service/">Audio Service</a>.</p>
 <h3 id="gui-service">GUI Service<a class="headerlink" href="#gui-service" title="Permanent link">&para;</a></h3>
 <p>Provides a visual interface for skills. It uses a specialized protocol to push <a href="../qt5-gui/">QML</a>-based or HTML-based views to a screen.</p>
-<p>⚠️ The current ("legacy") <a href="../gui-service/">GUI Service</a> is <strong>deprecated</strong>. There is no generally usable OVOS GUI, and a replacement is in progress. On Mark 2, the <a href="../ovos-installer/"><code>ovos-installer</code></a> keeps the legacy GUI running in the meantime.</p>
+<p>⚠️ The legacy <a href="../gui-service/">GUI Service</a> is <strong>deprecated</strong>. There is no generally usable OVOS GUI. On a Mark 2 with Debian Trixie, <a href="../ovos-installer/"><code>ovos-installer</code></a> installs the legacy GUI by default. See <a href="../gui-status/">Screens on OVOS</a>.</p>
 <h3 id="phal-platform-hardware-abstraction-layer">PHAL (Platform &amp; Hardware Abstraction Layer)<a class="headerlink" href="#phal-platform-hardware-abstraction-layer" title="Permanent link">&para;</a></h3>
-<p>Handles hardware-specific tasks like volume control, battery monitoring, and connectivity management.</p>
+<p>Handles hardware-specific tasks like volume control, battery monitoring, and connectivity management. See <a href="../phal/">PHAL</a>.</p>
 <hr />
 <h2 id="modularity-and-plugins">Modularity and Plugins<a class="headerlink" href="#modularity-and-plugins" title="Permanent link">&para;</a></h2>
 <p>One of OVOS's greatest strengths is its plugin-based architecture. Almost every major function is a plugin, and the manual keeps a maintained catalog for each category:</p>
@@ -1897,15 +1918,16 @@ stage of the <a href="../life-of-an-utterance/">utterance lifecycle</a>.</p>
 <li><strong>STT Plugins</strong>: see the <a href="../stt-plugins/">STT Plugins catalog</a>.</li>
 <li><strong>TTS Plugins</strong>: see the <a href="../tts-plugins/">TTS Plugins catalog</a>.</li>
 <li><strong>Wake-word Plugins</strong>: see the <a href="../wake-word-plugins/">Wake-word Plugins catalog</a>.</li>
+<li><strong>VAD Plugins</strong>: see the <a href="../vad-plugins/">VAD Plugins catalog</a>.</li>
 <li><strong>Intent Plugins</strong>: <a href="../adapt-pipeline/">Adapt</a>, <a href="../padatious-pipeline/">Padatious</a>, <a href="../cq-pipeline/">Common Query</a>, and the rest of the <a href="../pipelines-overview/">pipeline overview</a>.</li>
 </ul>
-<p>This allows OVOS to run on everything from a high-end server to a Raspberry Pi Zero.</p>
+<p>This allows OVOS to run on hardware from a high-end server to a Raspberry Pi 3. A smaller board, such as a Raspberry Pi Zero, can be a <a href="../satellites/">HiveMind satellite</a> that runs only a microphone and a VAD plugin, but it cannot run the full stack.</p>
 <h2 id="further-reading">Further reading<a class="headerlink" href="#further-reading" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="https://blog.openvoiceos.org/posts/2025-11-25-gofai">Good Old-Fashioned AI: The Secret Ingredient in a Modern Voice Assistant</a>: OVOS blog</li>
 </ul>
 <hr />
-<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-core">OpenVoiceOS/ovos-core</a>.</em></p>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> · <a href="https://github.com/OpenVoiceOS/ovos-messagebus">ovos-messagebus</a> · <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener">ovos-dinkum-listener</a> · <a href="https://github.com/OpenVoiceOS/ovos-audio">ovos-audio</a> · <a href="https://github.com/OpenVoiceOS/ovos-media">ovos-media</a> · <a href="https://github.com/OpenVoiceOS/ovos-gui">ovos-gui</a> · <a href="https://github.com/OpenVoiceOS/ovos-PHAL">ovos-PHAL</a> · <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../life-of-an-utterance/">Life of an Utterance</a> · <a href="../bus-service/">MessageBus Service</a>
 <strong>Related:</strong> <a href="../architecture-specs/">Formal Specifications</a> · <a href="../plugin-manager/">Plugin Manager</a> · <a href="../core/">ovos-core Overview</a> · <a href="../composable-deployments/">Composable Deployments</a></p>

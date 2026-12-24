@@ -1849,6 +1849,14 @@
 
 
 <h1 id="contributing-project-status">Contributing &amp; Project Status<a class="headerlink" href="#contributing-project-status" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: how a change reaches a release, where the code is, the spec conformance checks, local tests, and where to ask
+source: OpenVoiceOS/gh-automations:.github/workflows/publish-alpha.yml, OpenVoiceOS/gh-automations:.github/workflows/ovoscope.yml, OpenVoiceOS/gh-automations:scripts/docs_only.py, OpenVoiceOS/ovos-test-harness:.github/workflows/backcompat_matrix.yml, OpenVoiceOS/ovos-core:.github/workflows/build_tests.yml, OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-utils:pyproject.toml, OpenVoiceOS/ovos-dinkum-listener:pyproject.toml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: dev-environment.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>OVOS is built from many small, independent repositories rather than one monolith. This
@@ -1860,69 +1868,108 @@ spec" gets checked, and where to ask if you get stuck.</p>
 <a href="../dev-environment/">Development Environment</a> for cloning, an editable install, running the
 service you're changing, and reloading your changes while you work.</p>
 <h2 id="how-a-change-reaches-a-release">How a change reaches a release<a class="headerlink" href="#how-a-change-reaches-a-release" title="Permanent link">&para;</a></h2>
-<p>Every OVOS repository publishes through the same shared pipeline, described in full on the
-<a href="../gh-automations-overview/">gh-automations</a> page:</p>
+<p>Most OVOS Python packages publish through one shared pipeline,
+<a href="https://github.com/OpenVoiceOS/gh-automations"><code>gh-automations</code></a>. The
+<a href="../gh-automations-overview/">gh-automations overview</a> describes it in full. Other repositories do
+not publish through it. <a href="https://github.com/OpenVoiceOS/ovos-installer"><code>ovos-installer</code></a>, for
+example, has a <code>main</code> branch and no <code>dev</code> branch. Before you cut a branch, look at the branches of
+the repository. If there is no <code>dev</code> branch, branch from the default branch and open the pull
+request against it.</p>
+<p>The steps for a package are:</p>
 <ol>
 <li><strong>Branch</strong>: fork the repo on GitHub, clone your fork, and cut a feature branch <strong>from
    <code>dev</code></strong>, never from <code>master</code> and never directly on <code>dev</code>. The <strong>PR
    title</strong> (not the branch name) must carry the conventional-commit prefix
    (<code>fix:</code>, <code>feat:</code>, …) — a per-repo labeller reads the title to apply the label that
    decides the version bump on merge. See
-   <a href="../gh-automations-release/#version-bump-rules">Version bump rules</a>.</li>
+   <a href="../gh-automations-release/#version-bump-rules">Version bump rules</a>. Do not edit <code>version.py</code>
+   or <code>CHANGELOG.md</code>. The release workflow writes <code>version.py</code> after the merge. In repositories
+   that generate a changelog, it also writes <code>CHANGELOG.md</code>.</li>
 <li><strong>Pull request into <code>dev</code></strong>: opening a PR against <code>dev</code> triggers the shared <strong>OVOS PR
    Checks</strong>: build/install/test, license and dependency scanning, plugin-manifest detection
-   (for plugin repos), coverage, and a version-bump preview. These checks post their results
-   as a single comment on the PR. A maintainer then decides on the merge. The checks are
-   advisory: no repository of the OpenVoiceOS organisation requires a check on <code>dev</code>, so
+   (for plugin repos), coverage, and a version-bump preview. On a PR from a branch of the
+   repository itself, these checks post their results as a single comment on the PR. On a PR
+   from a fork, the checks have a read-only token and post no comment. Open the <strong>Checks</strong> tab
+   of the PR and read the log of each check. If you have no merged commit or PR in the
+   repository yet, GitHub starts the checks only after a maintainer approves the run. A
+   maintainer then decides on the merge. The checks
+   are advisory: no repository of the OpenVoiceOS organisation requires a check on <code>dev</code>, so
    GitHub lets a maintainer merge a PR that has a failed check. Fix each failure before you ask
    for the merge, because the code on <code>dev</code> goes into the next alpha. Push the fix to the same
    branch, and the checks run again. See
    <a href="../gh-automations-overview/#what-github-enforces">What GitHub enforces</a>.</li>
 <li><strong>Merge to <code>dev</code></strong>: a merged PR triggers an automatic alpha release to PyPI, so the change
-   is installable (as a pre-release) right away.</li>
+   is installable (as a pre-release) right away. For a PR that a person opens, there are two
+   main exceptions. The first is a PR
+   from a fork, in a repository whose release workflow starts on <code>pull_request</code> and not on
+   <code>pull_request_target</code>. The merge then has a read-only token and publishes nothing. The
+   change goes out with a later alpha, or when a maintainer runs the release workflow by hand.
+   The second is a PR that changes only documentation. It makes no alpha and no release PR,
+   whatever its title is. The
+   <a href="../gh-automations-release/#alpha-release-on-pr-merge-to-dev">alpha release rules</a> list the
+   files that count as documentation.</li>
 <li><strong>Promotion to stable</strong>: each alpha release opens a release PR to <code>master</code> from a
    <code>release-&lt;version&gt;</code> branch cut from <code>dev</code>, and closes the earlier one that is still open. A
    maintainer reviews and merges it to tag and publish the stable release.</li>
 </ol>
 <p>See <a href="../gh-automations-release/">Release Flow</a> and <a href="../gh-automations-workflows/">Workflow Reference</a>
-for the full mechanics, including how versions are bumped from conventional-commit prefixes.</p>
+for the full mechanics, including how versions are bumped from conventional-commit prefixes.
+<a href="../release-channels/">Release Channels</a> shows how a user installs the stable or the alpha
+versions.</p>
 <h2 id="finding-the-code">Finding the code<a class="headerlink" href="#finding-the-code" title="Permanent link">&para;</a></h2>
 <p>OVOS is split across many small repositories: one per plugin, one per core service, one per
-skill. The <a href="../ecosystem-index/">OVOS Repository Index</a> is the map of every public repository in
-the project. The <a href="../plugins-index/">Plugin Ecosystem</a> page is the narrower view of installable
-plugins by category (STT, TTS, wake word, and so on). Start there rather than guessing a repo
-name.</p>
+skill. The <a href="../ecosystem-index/">OVOS Repository Index</a> is the map of the public repositories of
+the project. For the full list, look at the
+<a href="https://github.com/OpenVoiceOS">OpenVoiceOS organization</a>. The
+<a href="../plugins-index/">Plugin Ecosystem</a> page is the narrower view of installable plugins by category
+(STT, TTS, wake word, and so on). Start there rather than guessing a repo name.</p>
 <h2 id="how-spec-correct-is-checked">How "spec-correct" is checked<a class="headerlink" href="#how-spec-correct-is-checked" title="Permanent link">&para;</a></h2>
 <p>Core subsystems (the messagebus, the audio pipeline, OCP, and others) are backed by written
-<strong>architecture specs</strong>. See the <a href="../architecture-specs/">spec index</a>. Conformance to those specs
+<a href="https://github.com/OpenVoiceOS/architecture"><strong>architecture specs</strong></a>. See the
+<a href="../architecture-specs/">spec index</a>. Conformance to those specs
 isn't just asserted in prose. <a href="https://github.com/OpenVoiceOS/ovos-test-harness"><code>ovos-test-harness</code></a>
 is an executable conformance suite that exercises a running OVOS instance against the spec's
 observable behavior. See <a href="../spec-tooling/">Specs &amp; Tooling</a> for how the specs, the harness, and
 the message-spec definitions fit together.</p>
 <p>The harness also runs a <strong>mixed-version back-compat matrix</strong>: two package sets alive at once
-(a skill container and a core in separate venvs, talking through a real <code>ovos-messagebus</code>),
+(a skill container and a core in separate venvs, talking through a real
+<a href="https://github.com/OpenVoiceOS/ovos-messagebus"><code>ovos-messagebus</code></a>),
 covering old/new version boundaries and cells pinned to the live release channels' constraints
 files. Heavier tiers run on pushes to <code>dev</code> and on a schedule, not on every PR. If your change
-touches a wire surface (bus topics, session fields, registration payloads), expect it to land as a matrix
-cell — see <a href="../spec-test-harness/">ovos-test-harness</a> for the full grid and what each cell pins.</p>
+touches a wire surface (bus topics, session fields, registration payloads), expect it to land as
+a matrix cell. The
+<a href="https://github.com/OpenVoiceOS/ovos-test-harness/blob/dev/.github/workflows/backcompat_matrix.yml"><code>backcompat_matrix.yml</code></a>
+workflow lists every cell, and
+<a href="https://github.com/OpenVoiceOS/ovos-test-harness/blob/dev/test/backcompat/build_venvs.sh"><code>build_venvs.sh</code></a>
+holds the version pins. The
+<a href="https://github.com/OpenVoiceOS/ovos-test-harness#mixed-version-back-compat-matrix">matrix tables</a>
+explain the main cells. See <a href="../spec-test-harness/">ovos-test-harness</a> for the model of the
+harness.</p>
 <h2 id="testing-your-change-locally">Testing your change locally<a class="headerlink" href="#testing-your-change-locally" title="Permanent link">&para;</a></h2>
 <p>The shared <strong>OVOS PR Checks</strong> above catch a broken change, but waiting for CI to tell you is the
 slow way to find out. Run the same kind of check locally first:</p>
 <ul>
 <li><strong>Skills and plugins</strong>: use <a href="../ovoscope-overview/"><code>ovoscope</code></a>, the official end-to-end test
-  tool. It runs a small in-process pretend assistant, so you can confirm a request is understood
-  and answered correctly without real hardware or a full install. Most <code>ovos-skill-*</code>
-  repositories run their <code>ovoscope</code> E2E tests on every PR through the shared
-  <a href="../gh-automations-skill-test-workflows/#ovoscopeyml"><code>ovoscope.yml</code></a> workflow. In those
-  repositories, the test you write for your change is also a test that the PR check runs.</li>
-<li><strong>Core repositories</strong> (<code>ovos-core</code>, <code>ovos-bus-client</code>, <code>ovos-utils</code>, and the other libraries
-  under <a href="../ecosystem-index/">the repository index</a>): run that repo's own <code>pytest</code> suite from a
+  tool (<a href="https://github.com/OpenVoiceOS/ovoscope">repository</a>). It runs a small in-process
+  pretend assistant, so you can confirm a request is understood and answered correctly without
+  real hardware or a full install. <a href="../testing-your-skill/">Test Your Skill</a> shows how to write
+  the first test. Most <code>ovos-skill-*</code> repositories run their <code>ovoscope</code> E2E tests through the
+  shared <a href="../gh-automations-skill-test-workflows/#ovoscopeyml"><code>ovoscope.yml</code></a> workflow. The
+  workflow runs on each PR that changes more than documentation. In those repositories, put the
+  test for your change in <code>test/end2end/</code>, and the PR check runs it.</li>
+<li><strong>Core repositories</strong> (<a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a>,
+  <a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a>,
+  <a href="https://github.com/OpenVoiceOS/ovos-utils"><code>ovos-utils</code></a>, and the other libraries under
+  <a href="../ecosystem-index/">the repository index</a>): run that repo's own <code>pytest</code> suite from a
   checkout before opening the PR. The name of the test extra differs per repo, so check
   <code>pyproject.toml</code> first: <code>uv</code> only prints a warning when an extra does not exist. Many core
-  repos, such as <code>ovos-core</code>, use <code>test</code>: run <code>uv pip install -e ".[test]"</code>, then <code>pytest</code>.
-  <code>ovos-dinkum-listener</code> uses <code>tests</code>. Some repos, such as <code>ovos-number-parser</code>, have no test
-  extra: run <code>uv pip install -e . pytest</code>. For <code>ovos-utils</code>, run
-  <code>uv pip install -e ".[extras]" pytest</code>.
+  repos use <code>test</code>: run <code>uv pip install -e ".[test]"</code>, then <code>pytest</code>.
+  <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a> uses <code>tests</code>.
+  Some repos have no test extra: run <code>uv pip install -e . pytest</code>. For <code>ovos-utils</code>, run
+  <code>uv pip install -e ".[extras]" pytest</code>. <code>ovos-core</code> needs more extras. On Debian or Ubuntu,
+  install the system packages <code>swig</code>, <code>libssl-dev</code>, <code>portaudio19-dev</code> and <code>libpulse-dev</code>. Then
+  run <code>uv pip install -U --prerelease=allow -e ".[mycroft,plugins,skills-essential,test]"</code>,
+  <code>pytest test/unittests</code> and <code>pytest test/end2end</code>.
   See <a href="../dev-environment/">Development Environment</a> for the full local setup.</li>
 </ul>
 <p>Either way, the goal is the same. Catch a failure on your own machine, where you can iterate on

@@ -1481,18 +1481,9 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#mycroft-bus-client-package-retirement-package-level-not-wire-level" class="md-nav__link">
+  <a href="#mycroft-messagebus-client-package-retirement-package-level-not-wire-level" class="md-nav__link">
     <span class="md-ellipsis">
-      mycroft-bus-client package retirement (package-level, not wire-level)
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#gui-wire-protocol-template-rework-in-the-alpha-releases" class="md-nav__link">
-    <span class="md-ellipsis">
-      GUI wire protocol: template rework in the alpha releases
+      mycroft-messagebus-client package retirement (package-level, not wire-level)
     </span>
   </a>
   
@@ -1520,6 +1511,24 @@
   <a href="#session-1-spec-adoption-shipped" class="md-nav__link">
     <span class="md-ellipsis">
       SESSION-1 spec adoption: shipped
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gui-wire-protocol-template-rework-in-the-alpha-releases" class="md-nav__link">
+    <span class="md-ellipsis">
+      GUI wire protocol: template rework in the alpha releases
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#legacy-mycroftrecognizer_loop-topic-bridge-scheduled-for-removal" class="md-nav__link">
+    <span class="md-ellipsis">
+      Legacy mycroft.*/recognizer_loop:* topic bridge scheduled for removal
     </span>
   </a>
   
@@ -1770,18 +1779,9 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#mycroft-bus-client-package-retirement-package-level-not-wire-level" class="md-nav__link">
+  <a href="#mycroft-messagebus-client-package-retirement-package-level-not-wire-level" class="md-nav__link">
     <span class="md-ellipsis">
-      mycroft-bus-client package retirement (package-level, not wire-level)
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#gui-wire-protocol-template-rework-in-the-alpha-releases" class="md-nav__link">
-    <span class="md-ellipsis">
-      GUI wire protocol: template rework in the alpha releases
+      mycroft-messagebus-client package retirement (package-level, not wire-level)
     </span>
   </a>
   
@@ -1814,6 +1814,24 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#gui-wire-protocol-template-rework-in-the-alpha-releases" class="md-nav__link">
+    <span class="md-ellipsis">
+      GUI wire protocol: template rework in the alpha releases
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#legacy-mycroftrecognizer_loop-topic-bridge-scheduled-for-removal" class="md-nav__link">
+    <span class="md-ellipsis">
+      Legacy mycroft.*/recognizer_loop:* topic bridge scheduled for removal
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1838,9 +1856,17 @@
 
 
 <h1 id="updating-remote-bus-clients-from-older-ovos">Updating Remote Bus Clients From Older OVOS<a class="headerlink" href="#updating-remote-bus-clients-from-older-ovos" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: Changes to the bus package, topics, sessions and GUI messages that affect a remote bus client.
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/gui.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/session.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/messages.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service_legacy.py, OpenVoiceOS/ovos-audio:ovos_audio/audio.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-simple-listener:ovos_simple_listener/__main__.py, OpenVoiceOS/ovos-gui:ovos_gui/namespace.py, OpenVoiceOS/ovos-messagebus-chat-plugin:ovos_messagebus_chat_plugin/__init__.py, JarbasHiveMind/hivemind-ovos-agent-plugin:pyproject.toml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: updating-from-older-ovos.md
+-->
+
 <h2 id="in-a-nutshell">In a nutshell<a class="headerlink" href="#in-a-nutshell" title="Permanent link">&para;</a></h2>
 <p>The entries below are for code that connects to the bus as a separate process:
-HiveMind satellites, custom dashboards, external automation, or any code
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellites, custom dashboards, external automation, or any code
 that parses raw wire messages instead of going through a skill. Entries
 are in date order: start at the version you run and
 read forward to your target version. For the big-ticket migrations (the
@@ -1848,24 +1874,21 @@ changes with the widest blast radius, including the bus-client dual-emit
 bridge), see
 <a href="../updating-from-older-ovos/#big-ticket-migrations">Updating from Older OVOS</a>.</p>
 <h2 id="if-you-consume-the-message-bus-remotely-hivemind-and-other-clients">If you consume the message bus remotely (HiveMind and other clients)<a class="headerlink" href="#if-you-consume-the-message-bus-remotely-hivemind-and-other-clients" title="Permanent link">&para;</a></h2>
-<h3 id="mycroft-bus-client-package-retirement-package-level-not-wire-level"><code>mycroft-bus-client</code> package retirement (package-level, not wire-level)<a class="headerlink" href="#mycroft-bus-client-package-retirement-package-level-not-wire-level" title="Permanent link">&para;</a></h3>
+<h3 id="mycroft-messagebus-client-package-retirement-package-level-not-wire-level"><code>mycroft-messagebus-client</code> package retirement (package-level, not wire-level)<a class="headerlink" href="#mycroft-messagebus-client-package-retirement-package-level-not-wire-level" title="Permanent link">&para;</a></h3>
 <p>Every repo in the org switched its dependency and imports from the
-upstream <code>mycroft-bus-client</code> package to <code>ovos-bus-client</code>. This is a
+upstream <code>mycroft-messagebus-client</code> package, which provides
+<code>mycroft_bus_client</code>, to
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a>. This is a
 Python import change, not a wire change: listed here because it is the
-package-level ancestor of the topic-level migration above.</p>
+package-level ancestor of the topic-level migration below.</p>
 <ul>
-<li>
-<p>Migration: <code>from mycroft_bus_client import Message</code> →
+<li>Migration: <code>from mycroft_bus_client import Message</code> →
   <code>from ovos_bus_client.message import Message</code> (or
-  <code>from ovos_bus_client import MessageBusClient</code>).</p>
-<div class="admonition warning">
-<p class="admonition-title">Alpha channel only</p>
-<p><code>pip install --pre ovos-bus-client</code>. The stable release does not have the
-dual-emit bridge.</p>
-</div>
-<p>Lifecycle:</p>
-</li>
+  <code>from ovos_bus_client import Message</code>). Replace
+  <code>from mycroft_bus_client import MessageBusClient</code> with
+  <code>from ovos_bus_client import MessageBusClient</code>.</li>
 </ul>
+<p>Lifecycle:</p>
 <table>
 <thead>
 <tr>
@@ -1882,8 +1905,8 @@ dual-emit bridge.</p>
 </tr>
 <tr>
 <td>Deprecated but functional</td>
-<td>isinstance compat kept briefly, <code>04def5d</code></td>
-<td></td>
+<td>the <code>isinstance</code> compatibility of <code>04def5d</code></td>
+<td>removed in <code>1.0.3a1</code> (<code>68147ad</code>)</td>
 </tr>
 <tr>
 <td>Dropped</td>
@@ -1895,35 +1918,39 @@ dual-emit bridge.</p>
 <p>The ecosystem-wide dependency swap landed at <code>b1a9d39e16</code> (2023-04-11) in
 <code>ovos-core</code>, and matching one-line swaps in <code>ovos-audio</code> (<code>426a48b</code>) and
 <code>ovos-messagebus</code> (<code>a1bc1c1</code>), all within the same week.</p>
-<h3 id="gui-wire-protocol-template-rework-in-the-alpha-releases">GUI wire protocol: template rework in the alpha releases<a class="headerlink" href="#gui-wire-protocol-template-rework-in-the-alpha-releases" title="Permanent link">&para;</a></h3>
-<p>No stable release contains the template rework.</p>
-<div class="admonition warning">
-<p class="admonition-title">Alpha channel only</p>
-<p>From <code>ovos-gui</code> 1.6.0a1, the WebSocket server for Qt clients on port <code>18181</code> is in the adapter
-<code>ovos-legacy-mycroft-gui-plugin</code>, and not in <code>ovos-gui</code>. A Qt client needs this adapter in the
-environment of <code>ovos-gui</code>. The adapter has no PyPI release. An <code>ovos-gui</code> version below 1.6
-has the server built in. See <a href="../gui-adapters/#built-in-adapters">GUI Adapter Plugins</a>.</p>
-<p>On the messagebus, an application names a <code>SYSTEM_*</code> template in <code>gui.page.show</code> instead of a
-QML page. The <code>PageTemplates</code> enum and the matching <code>show_*</code> helpers are in the separate
-package <code>ovos-gui-api-client</code>.</p>
-<p>From <code>ovos-bus-client</code> 2.11.30a1, each message of its <code>GUIInterface</code> carries the context of
-the message that caused it, with <code>skill_id</code>
-(<a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/397">ovos-bus-client#397</a>). A client
-that ignores the context needs no change.</p>
-</div>
 <h3 id="hivemind-agent-protocol-and-messagebus-solver-removed-from-ovos-bus-client">HiveMind agent protocol and messagebus-solver removed from ovos-bus-client<a class="headerlink" href="#hivemind-agent-protocol-and-messagebus-solver-removed-from-ovos-bus-client" title="Permanent link">&para;</a></h3>
-<p><code>ovos_bus_client/hpm.py</code> (<code>OVOSAgentProtocol</code>/<code>OVOSProtocol</code>) and
+<p><code>ovos_bus_client/hpm.py</code> (<code>OVOSProtocol</code>) and
 <code>ovos_bus_client/opm.py</code> (the <code>neon.plugin.solver</code>-based chat class) were
 deleted, along with the <code>hivemind.agent.protocol</code> entry point.</p>
 <ul>
-<li>Migration: <code>from ovos_bus_client.hpm import OVOSAgentProtocol</code> → install
-  <code>hivemind-ovos-agent-plugin</code> and import from there (the entry-point
-  <em>name</em> is preserved, so HiveMind-core configs need no change, only the
-  dependency install). <code>ovos_bus_client.opm</code> (QuestionSolver-based chat) →
-  <code>ovos-messagebus-chat-plugin</code> (implements <code>ChatEngine</code>, uses
-  <code>SessionManager</code> for multi-turn state).
-Lifecycle:</li>
+<li>
+<p>Migration: replace <code>from ovos_bus_client.hpm import OVOSProtocol</code> with
+  <code>from hivemind_ovos_agent_plugin import OVOSAgentProtocol</code>, from
+  <a href="https://github.com/JarbasHiveMind/hivemind-ovos-agent-plugin"><code>hivemind-ovos-agent-plugin</code></a>
+  (<code>OVOSProtocol</code> is an alias of it). The entry-point name
+  <code>hivemind-ovos-agent-plugin</code> is the same, so the <code>hivemind-core</code>
+  configuration needs no change.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>pip install -U --pre hivemind-ovos-agent-plugin</code>. The stable 0.1.0 requires
+<code>ovos-bus-client&lt;2.0.0</code>. <code>hivemind-core</code> 4.6.2a1 and later prereleases install
+this package as a dependency.</p>
+</div>
+</li>
+<li>
+<p>Migration: replace <code>ovos_bus_client.opm</code> (QuestionSolver-based chat) with
+  <a href="https://github.com/OpenVoiceOS/ovos-messagebus-chat-plugin"><code>ovos-messagebus-chat-plugin</code></a>.
+  It implements <code>ChatEngine</code> and keeps the session of each chat for multi-turn state. The entry
+  point changes from <code>ovos-solver-bus-plugin</code> (group <code>neon.plugin.solver</code>) to <code>ovos-messagebus</code>
+  (group <code>opm.agents.chat</code>). Change each persona file that names the old plugin. See
+  <a href="../agent-plugins-reference/#ovos-messagebus-chat-plugin">ovos-messagebus-chat-plugin</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>pip install -U --pre ovos-messagebus-chat-plugin</code>. The plugin has no stable release.</p>
+</div>
+</li>
 </ul>
+<p>Lifecycle:</p>
 <table>
 <thead>
 <tr>
@@ -1940,7 +1967,7 @@ Lifecycle:</li>
 </tr>
 <tr>
 <td>Deprecated but functional</td>
-<td>unverified</td>
+<td>none: no release has a deprecation shim</td>
 <td></td>
 </tr>
 <tr>
@@ -1951,11 +1978,23 @@ Lifecycle:</li>
 </tbody>
 </table>
 <h3 id="per-service-legacy-topic-migrations-spec-bus-adoption-2026-06">Per-service legacy topic migrations (spec-bus adoption, 2026-06)<a class="headerlink" href="#per-service-legacy-topic-migrations-spec-bus-adoption-2026-06" title="Permanent link">&para;</a></h3>
-<p>Every listener/core service in the org migrated its own emit/listen sites
-to <code>ovos_spec_tools.SpecMessage</code> constants around the same time. Wire
-compatibility with legacy producers and consumers comes from the
-<code>ovos-bus-client</code> bridge (receive-side re-dispatch plus marked legacy wire
-twins for canonical emits), not from any per-service config flag:</p>
+<p>The listener, audio and core services use
+<a href="https://github.com/OpenVoiceOS/ovos-spec-tools"><code>ovos_spec_tools.SpecMessage</code></a> constants for most
+of the topics in the table below. Some subscriptions and emits keep the legacy name, for example
+<code>recognizer_loop:record_begin</code> in <code>ovos-audio</code> and <code>mycroft.stop</code> in <code>ovos-dinkum-listener</code>. Wire
+compatibility with legacy producers and consumers comes from the <code>ovos-bus-client</code> bridge
+(receive-side re-dispatch plus marked legacy wire twins for canonical emits).</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>pip install -U --pre ovos-core ovos-audio</code>. A raw client has no bridge of its own. Use
+<code>ovos.utterance.handle</code> only against <code>ovos-core</code> 2.2.0a2 or later. Use <code>ovos.utterance.speak</code>
+only against <code>ovos-audio</code> 2.0.0a1 or later. The stable <code>ovos-core</code> 2.1.1 listens on
+<code>recognizer_loop:utterance</code>, and the stable <code>ovos-audio</code> 1.2.0 listens on <code>speak</code>. The stable
+<code>ovos-bus-client</code> 1.5.0 does not translate.</p>
+<p>Two listeners also have a flag in some prereleases: <code>ovos-simple-listener</code> 0.3.x and
+<code>ovos-dinkum-listener</code> 0.7.x emit the legacy utterance topic unless <code>legacy_namespace</code> is
+<code>false</code>.</p>
+</div>
 <table>
 <thead>
 <tr>
@@ -1968,7 +2007,12 @@ twins for canonical emits), not from any per-service config flag:</p>
 <tr>
 <td><code>recognizer_loop:utterance</code></td>
 <td><code>ovos.utterance.handle</code> (<code>SpecMessage.UTTERANCE</code>)</td>
-<td>ovos-core <code>1672e35ed0</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/772" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #772">#772</a>/<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/775" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #775">#775</a>) · ovos-dinkum-listener <code>d9dc04e</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/232" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #232">#232</a>) · ovos-simple-listener <code>b8326fa</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/26" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #26">#26</a>) · mycroft-classic-listener <code>4458a3f</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/23" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #23">#23</a>, <code>1.0.0a1</code>)</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> <code>1672e35ed0</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/772" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #772">#772</a>/<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/775" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #775">#775</a>) · ovos-dinkum-listener <code>d9dc04e</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/232" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #232">#232</a>) · ovos-simple-listener <code>af77ef6</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/30" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #30">#30</a>, first tag <code>0.4.0a1</code>) · mycroft-classic-listener <code>4458a3f</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/23" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #23">#23</a>, <code>1.0.0a1</code>)</td>
+</tr>
+<tr>
+<td><code>speak</code></td>
+<td><code>ovos.utterance.speak</code> (<code>SpecMessage.SPEAK</code>)</td>
+<td>ovos-audio <code>d730aef</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/165" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #165">#165</a>, <code>2.0.0a1</code>)</td>
 </tr>
 <tr>
 <td><code>mycroft.awoken</code></td>
@@ -1996,17 +2040,29 @@ twins for canonical emits), not from any per-service config flag:</p>
 <td>ovos-dinkum-listener <code>d9dc04e</code> · mycroft-classic-listener <code>4458a3f</code></td>
 </tr>
 <tr>
-<td><code>mycroft.stop</code>, per-skill stop pings, <code>complete_intent_failure</code></td>
-<td><code>ovos.stop</code>, <code>ovos.stop.ping</code>, <code>ovos.intent.unmatched</code></td>
+<td><code>mycroft.stop</code></td>
+<td><code>ovos.stop</code></td>
 <td>ovos-core <code>690cb42</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/802" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #802">#802</a>, first tag <code>3.0.0a1</code>)</td>
 </tr>
 <tr>
+<td><code>&lt;skill_id&gt;.stop.ping</code></td>
+<td><code>ovos.stop.ping</code></td>
+<td>ovos-core <code>d33849758f</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/932" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #932">#932</a>, first tag <code>3.2.9a1</code>). The bus client does not bridge this pair: ovos-core sends both until 4.0.0</td>
+</tr>
+<tr>
+<td><code>complete_intent_failure</code></td>
+<td><code>ovos.intent.unmatched</code></td>
+<td>ovos-core <code>2178788d97</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/788" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #788">#788</a>, first tag <code>2.3.0a1</code>)</td>
+</tr>
+<tr>
 <td><code>stop.openvoiceos.stop.response</code></td>
-<td>removal pending, not replaced</td>
-<td>ovos-core <code>2b05201705</code>, <strong>unmerged</strong> (feature branch): would stop <code>StopService</code> registering itself as a skill. On current <code>dev</code> the legacy stop service still registers as <code>stop.openvoiceos</code>; once this lands, do not count it as a participating skill in custom global-stop aggregation</td>
+<td>removed, not replaced</td>
+<td>ovos-core <code>2178788d97</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/788" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #788">#788</a>, first tag <code>2.3.0a1</code>): the stop plugin is not a skill. Do not count it as a participating skill in a global stop. Until ovos-core 4.0.0, a legacy bridge in the plugin emits <code>stop.openvoiceos.activate</code> with the skill id <code>stop.openvoiceos</code></td>
 </tr>
 </tbody>
 </table>
+<p>This table is not complete. See the <a href="../bus-events/#legacy-spec-migration">legacy to spec table</a>.
+For the stop topics, see <a href="../stop-pipeline/">Stop Pipeline</a>.</p>
 <ul>
 <li>Migration: subscribe to the <code>ovos.*</code> spec topics; the bus-client bridge keeps
   legacy producers and consumers working in the meantime (its own flags are
@@ -2014,9 +2070,15 @@ twins for canonical emits), not from any per-service config flag:</p>
   see <a href="../bus-namespace-migration/">Bus Namespace Migration</a>). Prefer
   <code>ovos_spec_tools.SpecMessage.*</code> constants over hardcoded topic strings,
   because their literal values are not always the same as
-  the legacy strings they replace.
-Lifecycle:</li>
+  the legacy strings they replace.</li>
+<li>A sender on <code>ovos-bus-client</code> 2.8.3a1 or later puts two frames on the wire for one canonical
+  emit of a mapped topic. A raw client receives both. The second frame is on the legacy topic and has
+  <code>context._namespace_compat_twin: true</code>. If you handle the <code>ovos.*</code> topic, drop this frame when
+  you already received the matching <code>ovos.*</code> frame. An old client can copy the marker into a
+  reply, so do not drop a frame on the marker alone. The <code>.intent</code> copy of an intent dispatch has
+  <code>context._intent_compat_twin: true</code>.</li>
 </ul>
+<p>Lifecycle:</p>
 <table>
 <thead>
 <tr>
@@ -2038,42 +2100,70 @@ Lifecycle:</li>
 </tr>
 <tr>
 <td>Dropped</td>
-<td>no hard drop has shipped</td>
-<td><code>ovos-bus-client</code>'s bridge removal is the unmerged kill-switch <a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/272">PR #272</a> (commit <code>f1a481d</code> on its branch)</td>
+<td>no release removes the bridge</td>
+<td>The removal of the bridge from <code>ovos-bus-client</code> is planned</td>
 </tr>
 </tbody>
 </table>
-<p>No <code>legacy_namespace</code> flag exists in shipped <code>ovos-core</code>: the branch that proposed
-it (<code>f4c00d90b2</code>/<code>f9862a760e</code>) was superseded by the unconditional spec-topic emits
-plus the bus-client bridge. Shipped <code>ovos-core</code> listens only on the spec topics;
-a legacy <code>recognizer_loop:utterance</code> from an old satellite reaches it through the
-bridge, not through any core-side compatibility flag.</p>
+<p><code>ovos-core</code> has no <code>legacy_namespace</code> flag. From <code>ovos-core</code> 2.2.0a2, the utterance entry
+subscribes only to <code>ovos.utterance.handle</code>. A legacy <code>recognizer_loop:utterance</code> from an old
+satellite reaches it through the bus-client bridge, not through a core-side compatibility flag.</p>
 <h3 id="session-1-spec-adoption-shipped">SESSION-1 spec adoption: shipped<a class="headerlink" href="#session-1-spec-adoption-shipped" title="Permanent link">&para;</a></h3>
-<p><code>SessionManager</code> enforces one live <code>Session</code> object per id (singleton, <code>7a2e39f</code>,</p>
-<h1 id="249-code-holding-a-stale-session-reference-expecting-it-to-stay-independent">249). Code holding a stale <code>Session</code> reference expecting it to stay independent<a class="headerlink" href="#249-code-holding-a-stale-session-reference-expecting-it-to-stay-independent" title="Permanent link">&para;</a></h1>
-<p>from the manager's canonical instance will observe shared-state changes it did
-not make.</p>
-<p>The rest of the SESSION-1 rebuild has shipped too: <code>SessionManager</code> subclasses
-the <code>ovos-spec-tools</code> session registry (<code>d453cac</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/254" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #254">#254</a>, first tag <code>2.6.2a2</code>),
-session TTL/pruning is deprecated (<code>prune_sessions</code> logs a deprecation warning),
-and <code>serialize()</code> omits empty list-valued override fields per SESSION-1 §3.4, so
-absence of a key like <code>pipeline</code> on the wire means "deployment default".</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This entry applies from <code>ovos-bus-client</code> 2.11.4a1 (<code>pip install -U --pre ovos-bus-client</code>). The
+<code>SessionManager</code> of the stable 1.5.0 also stores named sessions.</p>
+</div>
+<p><code>SessionManager</code> stores only the <code>"default"</code> session, as one live object. Code that holds a
+reference to that object sees the changes that other code makes to it. The client owns a named
+session: its full state is on each Message, and <code>SessionManager</code> keeps no copy. Do not expect a
+change to a named <code>Session</code> object to persist to the next utterance. Keep the session that the
+replies carry, and send it with your next Message. See <a href="../session/">Session</a>.</p>
+<p><code>SessionManager</code> is the <code>ovos-spec-tools</code> session registry, with the bus handlers of
+<code>ovos-bus-client</code> added to it. Session TTL and pruning are deprecated (<code>prune_sessions</code> logs a
+deprecation warning).</p>
+<p><code>serialize()</code> omits an empty override field (SESSION-1 §3.4). On the wire, an absent override key
+means "deployment default". A <code>Session</code> of <code>ovos-bus-client</code> fills <code>pipeline</code>, <code>blacklisted_skills</code>,
+<code>blacklisted_intents</code> and <code>blacklisted_pipelines</code> from the local configuration when the message has
+none, so it can send these keys.</p>
 <ul>
 <li>Migration: read sessions through <code>Session.deserialize()</code>/the <code>Session</code>
   class, not by holding raw references or indexing the raw wire dict.</li>
 </ul>
+<h3 id="gui-wire-protocol-template-rework-in-the-alpha-releases">GUI wire protocol: template rework in the alpha releases<a class="headerlink" href="#gui-wire-protocol-template-rework-in-the-alpha-releases" title="Permanent link">&para;</a></h3>
+<p>No stable release of <code>ovos-gui</code> contains the template rework. The <code>PageTemplates</code> enum and the
+matching <code>show_*</code> helpers are in the separate package
+<a href="https://github.com/OpenVoiceOS/ovos-gui-api-client"><code>ovos-gui-api-client</code></a>, which has a stable
+release.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>From <code>ovos-gui</code> 1.6.0a1, the WebSocket server for Qt clients on port <code>18181</code> is in the adapter
+<code>ovos-legacy-mycroft-gui-plugin</code>, and not in <code>ovos-gui</code>. A Qt client needs this adapter in the
+environment of <code>ovos-gui</code>. The adapter has no PyPI release. An <code>ovos-gui</code> version below 1.6
+has the server built in. See <a href="../gui-adapters/#built-in-adapters">GUI Adapter Plugins</a>.</p>
+<p>On the messagebus, an application names a <code>SYSTEM_*</code> template in <code>gui.page.show</code> instead of a
+QML page.</p>
+<p>From <code>ovos-bus-client</code> 2.11.21a1, the image helpers of <code>GUIInterface</code> send a local image file
+as a <code>data:</code> URI, not as a file path. A <code>gui.value.set</code> message can carry <code>null</code>, and <code>ovos-gui</code>
+1.6.0a1 or later removes that key. A remote GUI client must accept both.</p>
+<p>From <code>ovos-bus-client</code> 2.11.30a1, each <code>gui.*</code> message of its <code>GUIInterface</code> carries <code>skill_id</code>
+in its context. If the interface sends it while a message is handled, it also carries the
+context of that message. The <code>ovos.notification.api.*</code> messages do not carry this context. A
+client that ignores the context needs no change.</p>
+</div>
 <h3 id="legacy-mycroftrecognizer_loop-topic-bridge-scheduled-for-removal">Legacy <code>mycroft.*</code>/<code>recognizer_loop:*</code> topic bridge scheduled for removal<a class="headerlink" href="#legacy-mycroftrecognizer_loop-topic-bridge-scheduled-for-removal" title="Permanent link">&para;</a></h3>
-<p>See <a href="../migration-bus-dual-emit/">The bus-client legacy-topic dual-emit and its removal</a>
-for the full timeline. The short version for remote clients: the
-bridge is on by default in current releases, and the open kill-switch
-<a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/272">ovos-bus-client#272</a>
-deletes it once the fleet has migrated. After it merges,
-<code>MessageBusClient</code> speaks OVOS-MSG-1 (<code>ovos.*</code>) topics only, and a
-HiveMind satellite still emitting or expecting legacy topics silently
-stops being received. Migrate ahead of it.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>pip install -U --pre ovos-bus-client</code>. The bridge is on by default from <code>ovos-bus-client</code> 2.3.0a1.
+The stable 1.5.0 has no bridge.</p>
+</div>
+<p>The removal of the bridge is planned. No release removes it. Without the bridge,
+<code>MessageBusClient</code> does not translate between the legacy topics and the <code>ovos.*</code> topics. Move each
+HiveMind satellite to the <code>ovos.*</code> topics while the bridge translates the two spellings. See
+<a href="../migration-bus-dual-emit/">Migrating Bus Topics Off the Legacy Namespace</a>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a>
-<strong>Related:</strong> <a href="../updating-from-older-ovos/">Updating from Older OVOS</a> · <a href="../bus-service/">Bus Service</a></p>
+<strong>Related:</strong> <a href="../updating-from-older-ovos/">Updating from Older OVOS</a> · <a href="../bus-service/">Bus Service</a> · <a href="../satellites/">Satellites</a></p>
 
 
 

@@ -1013,9 +1013,9 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#session-aware-read-from-current-session" class="md-nav__link">
+  <a href="#language-location-and-unit-preferences" class="md-nav__link">
     <span class="md-ellipsis">
-      Session-aware (read from current Session)
+      Language, location and unit preferences
     </span>
   </a>
   
@@ -1772,9 +1772,9 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#session-aware-read-from-current-session" class="md-nav__link">
+  <a href="#language-location-and-unit-preferences" class="md-nav__link">
     <span class="md-ellipsis">
-      Session-aware (read from current Session)
+      Language, location and unit preferences
     </span>
   </a>
   
@@ -1900,12 +1900,20 @@
 
 
 <h1 id="ovosskill">OVOSSkill<a class="headerlink" href="#ovosskill" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the OVOSSkill base class: properties, speaking, intent registration, context, scheduling, runtime requirements and the bus events that each skill handles
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/events.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/scheduler.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/util/scheduled_events/service.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-utils:ovos_utils/process_utils.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-classes.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A "skill" is an add-on that teaches your voice assistant to do one new thing, like telling the weather or setting a timer. Every skill is built on top of a shared starter kit called <code>OVOSSkill</code>, which quietly handles the housekeeping: starting up, listening for commands, speaking replies, remembering settings, and shutting down. The reference below covers that starter kit and its methods. New to all this? Start with <a href="../skill-classes/">Skill Classes</a> or the <a href="../glossary/">Glossary</a>.</p>
 </div>
 <p><strong>Module:</strong> <code>ovos_workshop.skills.ovos.OVOSSkill</code></p>
-<p><code>OVOSSkill</code> is the base class that all OVOS skills inherit from. It handles startup, intent registration, resource loading, settings, event management, GUI, and shutdown.</p>
+<p><code>OVOSSkill</code> is the base class in <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> that all OVOS skills inherit from. It handles startup, intent registration, resource loading, settings, event management, GUI, and shutdown.</p>
 <div class="admonition note">
 <p class="admonition-title">Constructor, lifecycle, and startup/shutdown sequence</p>
 <p>The constructor signature, the lifecycle methods to override (<code>initialize()</code>, <code>stop()</code>,
@@ -1915,7 +1923,8 @@ surface: properties, speaking, user input, scheduling, <code>SkillApi</code>, an
 handles.</p>
 </div>
 <h2 id="key-properties">Key Properties<a class="headerlink" href="#key-properties" title="Permanent link">&para;</a></h2>
-<h3 id="session-aware-read-from-current-session">Session-aware (read from current Session)<a class="headerlink" href="#session-aware-read-from-current-session" title="Permanent link">&para;</a></h3>
+<h3 id="language-location-and-unit-preferences">Language, location and unit preferences<a class="headerlink" href="#language-location-and-unit-preferences" title="Permanent link">&para;</a></h3>
+<p><code>core_lang</code>, <code>secondary_langs</code> and <code>native_langs</code> come from the configuration. <code>lang</code> follows the message that the skill handles. The other properties come from the current Session.</p>
 <table>
 <thead>
 <tr>
@@ -2000,22 +2009,22 @@ handles.</p>
 <tr>
 <td><code>gui</code></td>
 <td><code>SkillGUI</code></td>
-<td>GUI interface</td>
+<td><a href="../skill-gui/">GUI interface</a></td>
 </tr>
 <tr>
 <td><code>enclosure</code></td>
 <td><code>EnclosureAPI</code></td>
-<td>Mark 1 faceplate interface (⚠️ <a href="../mark1/">being removed from the base class</a> like <code>self.gui</code>, moves to <code>ovos-mark1-utils</code>, faceplate becomes a GUI plugin)</td>
+<td><a href="../mark1/">Mark 1 faceplate</a> interface</td>
 </tr>
 <tr>
 <td><code>file_system</code></td>
 <td><code>FileSystemAccess</code></td>
-<td>Managed local file access</td>
+<td><a href="../skill-filesystem/">Managed local file access</a></td>
 </tr>
 <tr>
 <td><code>resources</code></td>
 <td><code>SkillResources</code></td>
-<td>Resource files for <code>self.lang</code></td>
+<td><a href="../resource-files/">Resource files</a> for <code>self.lang</code></td>
 </tr>
 <tr>
 <td><code>dialog_renderer</code></td>
@@ -2044,13 +2053,13 @@ handles.</p>
 </tr>
 <tr>
 <td><code>translator</code></td>
-<td><code>OVOSLangTranslation</code></td>
-<td>Language translation (lazy init)</td>
+<td><code>LanguageTranslator</code></td>
+<td>Language translation plugin (lazy init)</td>
 </tr>
 <tr>
 <td><code>lang_detector</code></td>
-<td><code>OVOSLangDetection</code></td>
-<td>Language detection (lazy init)</td>
+<td><code>LanguageDetector</code></td>
+<td>Language detection plugin (lazy init)</td>
 </tr>
 <tr>
 <td><code>is_fully_initialized</code></td>
@@ -2066,8 +2075,8 @@ handles.</p>
 </table>
 <h2 id="speaking">Speaking<a class="headerlink" href="#speaking" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Hello world&quot;</span><span class="p">)</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;my.dialog.file&quot;</span><span class="p">)</span>            <span class="c1"># uses locale/lang/dialog/my.dialog.file</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;my.dialog&quot;</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Alice&quot;</span><span class="p">})</span>  <span class="c1"># Mustache templating</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;greeting&quot;</span><span class="p">)</span>                          <span class="c1"># uses locale/&lt;lang&gt;/dialog/greeting.dialog</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;greeting&quot;</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Alice&quot;</span><span class="p">})</span>  <span class="c1"># fills {name} in the dialog line</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Anything else?&quot;</span><span class="p">,</span> <span class="n">expect_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># speak, then listen for a reply</span>
 </span></code></pre></div>
@@ -2076,6 +2085,7 @@ re-opens the microphone as soon as the prompt finishes speaking, so the user's n
 captured without a wake word. This is the basis of a follow-up question. (To capture and <em>return</em> that
 reply inside your handler, use <code>get_response</code> instead. See <a href="#getting-user-input">Getting User Input</a>
 below and the <a href="../skill-cookbook/">Skill Cookbook</a>.)</p>
+<p>Both methods also accept <code>wait</code>. <code>wait=True</code> blocks until the speech output ends or 15 seconds pass. <code>wait=&lt;seconds&gt;</code> sets a different limit.</p>
 <h3 id="playing-audio-files">Playing audio files<a class="headerlink" href="#playing-audio-files" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">play_audio</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">find_resource</span><span class="p">(</span><span class="s2">&quot;chime.mp3&quot;</span><span class="p">,</span> <span class="s2">&quot;snd&quot;</span><span class="p">))</span>
 </span></code></pre></div>
@@ -2083,13 +2093,16 @@ below and the <a href="../skill-cookbook/">Skill Cookbook</a>.)</p>
 immediately plays) an audio file through <code>ovos-audio</code>. <code>filename</code> must be a path to a real
 file on disk or a URI. <code>play_audio</code> does <strong>not</strong> search skill resource directories for you,
 so resolve the path yourself first, typically with <code>self.find_resource(name, "snd")</code> (looking
-up <code>&lt;skill&gt;/snd/&lt;name&gt;</code> or a locale-specific variant). Pass <code>wait=True</code> to block until playback
-finishes or a 30-second default timeout elapses, or <code>wait=&lt;seconds&gt;</code> for a custom timeout.</p>
+up <code>&lt;skill&gt;/snd/&lt;name&gt;</code> or a locale-specific variant).</p>
+<p>Pass <code>wait=True</code> to block until queued playback finishes or 30 seconds pass. <code>wait=&lt;seconds&gt;</code> sets
+a different limit. Do not use <code>wait</code> with <code>instant=True</code>. An instant sound sends no end-of-output
+event, so the call does not return when the sound ends.</p>
 <h2 id="getting-user-input">Getting User Input<a class="headerlink" href="#getting-user-input" title="Permanent link">&para;</a></h2>
 <p><code>get_response</code>, <code>ask_yesno</code>, and <code>ask_selection</code> ask the user a question and capture the
 reply. See <a href="../prompts/">Asking the User for Responses</a> for the full reference, including
 the <code>validator</code>, <code>on_fail</code>, and <code>num_retries</code> options.</p>
 <h2 id="intent-registration">Intent Registration<a class="headerlink" href="#intent-registration" title="Permanent link">&para;</a></h2>
+<p>A skill can register <a href="../intents-padatious/">Padatious</a> intent files and <a href="../intents-adapt/">Adapt</a> keyword intents. <a href="../intents/">Intent Design</a> helps you choose between them.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Padatious (intent file)</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="bp">self</span><span class="o">.</span><span class="n">register_intent_file</span><span class="p">(</span><span class="s2">&quot;my.intent&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">handler</span><span class="p">)</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
@@ -2103,6 +2116,7 @@ the <code>validator</code>, <code>on_fail</code>, and <code>num_retries</code> o
 </span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="bp">self</span><span class="o">.</span><span class="n">register_entity_file</span><span class="p">(</span><span class="s2">&quot;food.entity&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="context-management">Context Management<a class="headerlink" href="#context-management" title="Permanent link">&para;</a></h2>
+<p>See <a href="../context/">Context</a> for intent context, the gates that use it and how it decays.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">set_context</span><span class="p">(</span><span class="s2">&quot;MyContext&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">)</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="bp">self</span><span class="o">.</span><span class="n">remove_context</span><span class="p">(</span><span class="s2">&quot;MyContext&quot;</span><span class="p">)</span>
 </span></code></pre></div>
@@ -2110,20 +2124,28 @@ the <code>validator</code>, <code>on_fail</code>, and <code>num_retries</code> o
 <p>Skills can ask the <a href="#infrastructure"><code>event_scheduler</code></a> to call a handler at a future time,
 once or repeatedly:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">import</span> <span class="nn">datetime</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1"># once, 60 seconds from now</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="bp">self</span><span class="o">.</span><span class="n">schedule_event</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">handle_timeout</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;my-timeout&quot;</span><span class="p">)</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="c1"># once, at a specific point in time</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="bp">self</span><span class="o">.</span><span class="n">schedule_event</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">handle_timeout</span><span class="p">,</span> <span class="n">datetime</span><span class="o">.</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span> <span class="o">+</span> <span class="n">datetime</span><span class="o">.</span><span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>                    <span class="n">name</span><span class="o">=</span><span class="s2">&quot;my-timeout&quot;</span><span class="p">)</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="c1"># repeating every 30 minutes, starting 30 minutes from now</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="bp">self</span><span class="o">.</span><span class="n">schedule_repeating_event</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">handle_tick</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">60</span> <span class="o">*</span> <span class="mi">30</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;my-tick&quot;</span><span class="p">)</span>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="c1"># cancel a scheduled event by name</span>
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="bp">self</span><span class="o">.</span><span class="n">cancel_scheduled_event</span><span class="p">(</span><span class="s2">&quot;my-tick&quot;</span><span class="p">)</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span> <span class="nn">ovos_utils.time</span> <span class="kn">import</span> <span class="n">now_local</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># once, 60 seconds from now</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="bp">self</span><span class="o">.</span><span class="n">schedule_event</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">handle_timeout</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;my-timeout&quot;</span><span class="p">)</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># once, at a specific point in time (timezone-aware)</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="bp">self</span><span class="o">.</span><span class="n">schedule_event</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">handle_timeout</span><span class="p">,</span> <span class="n">now_local</span><span class="p">()</span> <span class="o">+</span> <span class="n">datetime</span><span class="o">.</span><span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>                    <span class="n">name</span><span class="o">=</span><span class="s2">&quot;my-timeout&quot;</span><span class="p">)</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="c1"># repeating every 30 minutes, starting 30 minutes from now</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="bp">self</span><span class="o">.</span><span class="n">schedule_repeating_event</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">handle_tick</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">60</span> <span class="o">*</span> <span class="mi">30</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;my-tick&quot;</span><span class="p">)</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="c1"># cancel a scheduled event by name</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="bp">self</span><span class="o">.</span><span class="n">cancel_scheduled_event</span><span class="p">(</span><span class="s2">&quot;my-tick&quot;</span><span class="p">)</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The SCHEDULER-1 scheduler needs a prerelease of <code>ovos-bus-client</code>, and <code>ovos-workshop</code> uses it only in
+its prereleases, which also add <code>repeating_schedules_outlive_the_skill</code>. Install them with
+<code>pip install -U --pre ovos-core ovos-workshop ovos-bus-client</code>. A stable install has the older
+scheduler. There, <code>update_scheduled_event</code> has no effect.</p>
+</div>
 <ul>
 <li><strong><code>schedule_event(handler, when, data=None, name=None, context=None)</code></strong>: single-shot.
   <code>when</code> is either a <code>datetime</code> or a number of seconds from now. A naive <code>datetime</code> (no
@@ -2138,22 +2160,29 @@ once or repeatedly:</p>
   <code>cancel_scheduled_event(name)</code>. With a SCHEDULER-1 scheduler, re-scheduling <code>schedule_event</code>
   under a <code>name</code> that already has a pending one-shot replaces it, so a skill that re-creates
   its schedules on every load does not accumulate duplicates. The older scheduler adds a second
-  event instead. <code>schedule_repeating_event</code> does not replace an existing
-  repeating schedule of the same name. Cancel it first. <code>update_scheduled_event</code> changes an
+  event instead. <code>update_scheduled_event</code> changes an
   existing event's payload without touching its fire time; <code>get_scheduled_event_status</code>
-  returns <code>None</code> (not an exception) when nothing is scheduled under that name. A repeating
-  schedule survives skill shutdown/restart. It is tied to the skill id, not the running
-  process.</li>
-<li>Scheduled events are persisted by the <a href="../bus-service/"><code>EventScheduler</code></a> so they survive an
-  <code>ovos-core</code> restart. They are not tied to the skill instance staying in memory. See
-  <a href="../scheduler-service/">Scheduled Events</a> for the misfire policy and replay guarantees behind this.</li>
+  returns <code>None</code> when a SCHEDULER-1 scheduler has nothing scheduled under that name. In the stable
+  <code>ovos-workshop</code> it raises an exception instead.</li>
+<li><code>schedule_repeating_event</code> ignores a name that the running skill already scheduled. Cancel it
+  first to change it.</li>
+<li>With a SCHEDULER-1 scheduler, a repeating schedule stays stored after the skill shuts down, but
+  its handler does not stay bound. Call <code>schedule_repeating_event</code> again in <code>initialize()</code>. That
+  call replaces the stored schedule and sets a new start time. To bind the handler of a pending
+  one-shot event, call <code>schedule_event</code> again with the same name and time. To cancel repeating
+  events at shutdown, set the class attribute <code>repeating_schedules_outlive_the_skill</code> to <code>False</code>.</li>
+<li>With the older scheduler, a skill cancels its repeating events when it shuts down.</li>
+<li>A SCHEDULER-1 scheduler writes a schedule from these methods to disk when it accepts it, so the
+  schedule survives an <code>ovos-core</code> restart. The older scheduler writes only the pending one-shot
+  events, and only when it shuts down. The handler binding lives in the skill process. See
+  <a href="../scheduler-service/">Scheduled Events</a> for the misfire policy and replay guarantees.</li>
 </ul>
 <h2 id="public-skill-api">Public Skill API<a class="headerlink" href="#public-skill-api" title="Permanent link">&para;</a></h2>
 <p>Decorate a method with <code>@skill_api_method</code> to expose it over the bus. Other skills or tools can call it via <code>SkillApi</code>. The full RPC mechanism — discovery, call protocol, the <code>SkillApi</code> proxy class, and a worked client/server example — is documented on <a href="../skill-api/">Skill API: Inter-Skill RPC</a>.</p>
 <h2 id="runtimerequirements">RuntimeRequirements<a class="headerlink" href="#runtimerequirements" title="Permanent link">&para;</a></h2>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><code>RuntimeRequirements</code> is a deprecated mechanism. See <a href="../skill-runtime-requirements/">Runtime Requirements</a> for what it does.</p>
+<p>See <a href="../skill-runtime-requirements/">Runtime Requirements</a> for what each field does.</p>
 </div>
 <p>Override the class property to declare connectivity needs:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_utils</span> <span class="kn">import</span> <span class="n">classproperty</span>
@@ -2175,9 +2204,24 @@ once or repeatedly:</p>
 </span></code></pre></div>
 <p>Five fields default <code>True</code>: <code>network_before_load</code>, <code>internet_before_load</code>, <code>requires_internet</code>,
 <code>requires_network</code> and <code>no_gui_fallback</code>. Four fields default <code>False</code>: <code>gui_before_load</code>,
-<code>requires_gui</code>, <code>no_internet_fallback</code> and <code>no_network_fallback</code>. This is used by <code>SkillManager</code> to defer loading until the required connectivity is
-available.</p>
+<code>requires_gui</code>, <code>no_internet_fallback</code> and <code>no_network_fallback</code>.</p>
+<p>When <code>skills.use_deferred_loading</code> is <code>true</code>, <code>SkillManager</code> delays the load of a skill until the
+connectivity that <code>network_before_load</code> and <code>internet_before_load</code> ask for is available. The
+default is <code>false</code>, and then these values do not delay a load.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>skills.use_deferred_loading</code> option needs a prerelease of <code>ovos-core</code>
+(<code>pip install -U --pre ovos-core</code>). The stable <code>ovos-core</code> has no such option. It always waits for
+the connectivity that <code>network_before_load</code> and <code>internet_before_load</code> ask for.</p>
+</div>
 <h2 id="system-bus-events-handled-per-skill">System Bus Events Handled (per skill)<a class="headerlink" href="#system-bus-events-handled-per-skill" title="Permanent link">&para;</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>ovos.stop</code>, <code>ovos.stop.ping</code> and <code>ovos.converse.ping</code> subscriptions need a prerelease of
+<code>ovos-workshop</code> (<code>pip install -U --pre ovos-workshop</code>). In the stable release a skill subscribes to
+<code>mycroft.stop</code> in place of <code>ovos.stop</code> and answers <code>{skill_id}.stop.ping</code> with <code>skill.stop.pong</code>.
+There, only a <code>ConversationalSkill</code> answers a converse poll, on <code>{skill_id}.converse.ping</code>.</p>
+</div>
 <table>
 <thead>
 <tr>
@@ -2204,11 +2248,15 @@ available.</p>
 </tr>
 <tr>
 <td><code>ovos.converse.ping</code>, <code>{skill_id}.converse.ping</code></td>
-<td>Converse poll. A skill with no <code>can_converse</code> method declines at once. A <code>ConversationalSkill</code> answers with its <code>can_converse</code> decision</td>
+<td><a href="../converse/">Converse</a> poll. A skill with no <code>can_converse</code> method declines at once. A <code>ConversationalSkill</code> answers with its <code>can_converse</code> decision. A skill answers the broadcast <code>ovos.converse.ping</code> only when <code>session.converse_handlers</code> lists it</td>
 </tr>
 <tr>
 <td><code>{skill_id}.converse.get_response</code></td>
 <td>Feed user response to <code>get_response</code></td>
+</tr>
+<tr>
+<td><code>mycroft.skills.abort_question</code></td>
+<td>End a waiting <code>get_response()</code> in that session, which then returns <code>None</code>. <code>data.skill_id</code>, when present, must be this skill</td>
 </tr>
 <tr>
 <td><code>mycroft.skill.enable_intent</code></td>
@@ -2248,7 +2296,7 @@ available.</p>
 </tr>
 <tr>
 <td><code>question:action</code></td>
-<td>Common query callback (generic, any skill's answer was selected)</td>
+<td>Compatibility form of the common query callback. The skill acts only when <code>data.skill_id</code> is its own id and it has a callback. It then sends the message again on <code>question:action.{skill_id}</code></td>
 </tr>
 <tr>
 <td><code>homescreen.metadata.get</code></td>
@@ -2262,8 +2310,9 @@ available.</p>
 </table>
 <p>A skill subscribes to <strong>both</strong> stop topics (OVOS-STOP-1 §9): <code>{skill_id}.stop</code>, the
 targeted dispatch that ceases only its own stoppable activity for the inbound session, and
-<code>ovos.stop</code>, the universal broadcast that ceases everything for that session. A duplicate
-arrival on either topic while the skill is already stopping is a no-op. See the
+<code>ovos.stop</code>, the universal broadcast that ceases everything for that session. The base class
+does not filter a duplicate stop. Each arrival on either topic calls <code>stop_session()</code>, and then
+<code>stop()</code> if <code>stop_session()</code> returns <code>False</code>. Make both methods safe to call twice. See the
 <a href="../stop-pipeline/">Stop Pipeline</a>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../skill-api/">Skill API: Inter-Skill RPC</a>

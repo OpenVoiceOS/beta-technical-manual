@@ -1323,6 +1323,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#migration-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      Migration checklist
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1699,6 +1708,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#migration-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      Migration checklist
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1718,65 +1736,104 @@
 
 
 <h1 id="migrating-bus-topics-off-the-legacy-namespace">Migrating Bus Topics Off the Legacy Namespace<a class="headerlink" href="#migrating-bus-topics-off-the-legacy-namespace" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: how to move bus producers and consumers from the legacy topic names to the ovos.* spec topics
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/async_client.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/messages.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/intent_topics.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: bus-namespace-migration.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Remote/HiveMind operators and anyone producing or consuming bus
-messages are affected. <code>ovos-bus-client</code> 2.x added a transitional
-bridge that accepts both legacy and spec topics, and it is on a path to
-removal. Fix it by moving every producer and consumer to <code>ovos.*</code> spec
-topics now, while both spellings still work.</p>
-<p>The checklist below is the migration path. For how the bridge works and its
+<p>This page affects remote operators of a
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> network and anyone who
+produces or consumes bus messages.
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a> 2.x has a transitional
+bridge between the legacy topics and the <code>ovos.*</code> spec topics. The removal of the bridge is
+<strong>Upcoming</strong>. Move every producer and consumer to the <code>ovos.*</code> spec topics. Both spellings
+of a bridged topic work while the bridge is present.</p>
+<p>Follow the <a href="#migration-checklist">migration checklist</a>. For how the bridge works and its
 flags, see <a href="../bus-namespace-migration/">Bus Namespace Migration</a>.</p>
 </div>
 <div class="admonition warning">
-<p class="admonition-title">"Dual-emit" is literal again for canonical emits</p>
-<p>The bridge translates incoming messages on the <strong>receive</strong> side (<code>modernize</code>), and —
-since bus-client 2.8.3a1 — a canonical emit of any mapped topic also puts a real,
-marked legacy-spelled twin frame on the wire, so pre-spec wire listeners keep hearing
-it. One canonical <code>emit()</code> is therefore <strong>two</strong> websocket messages by default; disable
-with the <code>OVOS_BUS_WIRE_LEGACY_TWINS</code> env var or <code>websocket.wire_legacy_twins</code> config
-key (added 2.8.4a1) only when no pre-spec listener is on the bus. Legacy-spelled emits
-are not twinned; their canonical counterpart is receive-side only.</p>
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable <code>ovos-bus-client</code> releases (1.x) have no bridge and do not translate topics. A
+1.x consumer that subscribes to an <code>ovos.*</code> topic does not receive the messages of a legacy
+producer. Upgrade a process before you move it to the <code>ovos.*</code> topics:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-bus-client&gt;=2.8.4a1&quot;</span>
+</span></code></pre></div>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">A canonical emit sends two frames</p>
+<p>The bridge translates an incoming legacy message on the <strong>receive</strong> side (<code>modernize</code>).
+From <code>ovos-bus-client</code> 2.8.3a1, an emit of a mapped <code>ovos.*</code> topic also sends a marked
+legacy twin frame. Listeners without the bridge receive that frame. One such <code>emit()</code> is
+two websocket messages by default. An emit of a legacy topic has no twin.</p>
+<p>To stop the twin, set the <code>OVOS_BUS_WIRE_LEGACY_TWINS=false</code> environment variable or
+<code>websocket.wire_legacy_twins: false</code> (2.8.4a1 or later). Do this only when every listener
+on the bus has the bridge or uses the <code>ovos.*</code> topics. This setting does not stop the
+<code>.intent</code> twin of an intent dispatch. <code>emit_legacy</code> controls that twin.</p>
 </div>
 <h3 id="the-bus-client-legacy-topic-dual-emit-and-its-removal">The bus-client legacy-topic dual-emit and its removal<a class="headerlink" href="#the-bus-client-legacy-topic-dual-emit-and-its-removal" title="Permanent link">&para;</a></h3>
-<p>This is the change every remote/HiveMind operator needs to plan for, and
-it is still mid-flight: the project built a transitional bridge so a
-fleet with some satellites upgraded and some not could keep working while
-topics migrated from legacy <code>mycroft.*</code>/<code>recognizer_loop:*</code> spellings to
-the <code>ovos.*</code> spec namespace, then spent several follow-up commits fixing
-bugs in that bridge itself, including one that doubled every message on
-the raw firehose for about a week. The bridge is on by default in current
-releases; its planned removal sits on an unmerged pull request gated on
-the fleet already being upgraded, so operators are meant to move onto
-<code>ovos.*</code> topics now, while both spellings still work, rather than wait for
-the kill switch to force the issue.</p>
-<p>The commit-level history of that bridge:</p>
+<p><code>MessageBusClient</code> bridges the legacy topic names (such as <code>mycroft.*</code> and
+<code>recognizer_loop:*</code>) and the <code>ovos.*</code> spec names. Thus you can move one process at a time.</p>
+<p>The two flags of the bridge, <code>modernize</code> and <code>emit_legacy</code>, are on by default. They are not
+<code>MessageBusClient</code> constructor arguments. Set them with the environment variables
+<code>OVOS_BUS_MODERNIZE</code> and <code>OVOS_BUS_EMIT_LEGACY</code>, or with the configuration keys
+<code>websocket.modernize</code> and <code>websocket.emit_legacy</code>.</p>
+<p>The bridge covers the topics in the <code>MIGRATION_MAP</code> table of
+<a href="https://github.com/OpenVoiceOS/ovos-spec-tools"><code>ovos-spec-tools</code></a>. See the
+<a href="../bus-events/#legacy-spec-migration">Legacy ↔ spec table</a>. It also covers the
+<code>&lt;skill_id&gt;:stop</code> dispatch, in one direction only: to the legacy <code>&lt;skill_id&gt;.stop</code> topic.
+Intent registration (<code>register_vocab</code>, <code>register_intent</code>), the three <code>mycroft.skill.handler.*</code>
+topics and <code>&lt;skill_id&gt;.stop.ping</code> are
+<a href="../bus-events/#not-bridged-adopt-the-spec-directly">not bridged</a>.</p>
+<p>The same flags also bridge the <code>.intent</code> suffix of intent dispatch topics. Subscribe to
+<code>&lt;skill_id&gt;:&lt;intent_name&gt;</code>, not to <code>&lt;skill_id&gt;:&lt;intent_name&gt;.intent</code>. In code, compute the
+topic with <code>ovos_spec_tools.intent_topics.canonical_intent_topic()</code>. See
+<a href="../bus-namespace-migration/#intent-dispatch-topics-the-intent-suffix-is-gone">Intent dispatch topics</a>.</p>
+<p>Three topics also change their payload, so a rename is not sufficient for them:</p>
+<table>
+<thead>
+<tr>
+<th>Legacy topic and payload</th>
+<th>Spec topic and payload</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>detach_intent</code> <code>{"intent_name": "&lt;skill_id&gt;:&lt;name&gt;"}</code></td>
+<td><code>ovos.intent.deregister</code> <code>{"skill_id", "intent_name", "lang" (optional)}</code></td>
+</tr>
+<tr>
+<td><code>mycroft.skill.enable_intent</code> <code>{"intent_name"}</code></td>
+<td><code>ovos.intent.enable</code> <code>{"skill_id", "intent_name", "lang" (optional)}</code></td>
+</tr>
+<tr>
+<td><code>mycroft.skill.disable_intent</code> <code>{"intent_name"}</code></td>
+<td><code>ovos.intent.disable</code> <code>{"skill_id", "intent_name", "lang" (optional)}</code></td>
+</tr>
+</tbody>
+</table>
+<p>The bridge reshapes these payloads, but it cannot supply every field. A legacy enable or
+disable message arrives on the spec topic without <code>skill_id</code>. A spec enable or disable message
+arrives on the legacy topic with <code>intent_name</code> only.</p>
+<h2 id="migration-checklist">Migration checklist<a class="headerlink" href="#migration-checklist" title="Permanent link">&para;</a></h2>
 <ol>
-<li><code>679f120</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/228" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #228">#228</a>, 2026-06-25): opt-in (default OFF) dual-emit + dedup bridge.</li>
-<li><code>e25ab12</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/230" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #230">#230</a>, 2026-06-25): split into two flags, <strong>both default ON</strong>
-   during the migration window: <code>modernize</code> (env <code>OVOS_BUS_MODERNIZE</code>,
-   config <code>websocket.modernize</code>) and <code>emit_legacy</code> (env
-   <code>OVOS_BUS_EMIT_LEGACY</code>, config <code>websocket.emit_legacy</code>).</li>
-<li><code>4a08946</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/232" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #232">#232</a>, 2026-06-25): dedup logic delegated to
-   <code>ovos_spec_tools.NamespaceTranslator</code> (shared with <code>FakeBus</code>).</li>
-<li><code>0f0a241</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/258" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #258">#258</a>, 2026-07-03): fixes a bug where the dual-emit doubled
-   every message on the raw <code>on_message</code> firehose between <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/230" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #230">#230</a> and this fix.</li>
-<li>Planned removal: the open kill-switch pull request
-   <a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/272">ovos-bus-client#272</a>
-   (not merged to <code>dev</code>) deletes the bridge
-   entirely: <code>MessageBusClient</code> then speaks OVOS-MSG-1 spec topics only, the
-   <code>emit_legacy</code>/<code>modernize</code> flags are deleted from the <code>websocket</code> config and
-   the <code>OVOS_BUS_*</code> env vars, and a client that starts with one of them
-   explicitly enabled raises <code>RuntimeError</code>. Its stated merge condition is a
-   fleet already upgraded.</li>
+<li>Upgrade <code>ovos-bus-client</code> to 2.8.4a1 or later in every process that connects to the bus.</li>
+<li>Rename each legacy topic that your code emits or subscribes to. Use the
+   <a href="../bus-events/#legacy-spec-migration">Legacy ↔ spec table</a>.</li>
+<li>Change the payload of <code>detach_intent</code>, <code>mycroft.skill.enable_intent</code> and
+   <code>mycroft.skill.disable_intent</code> to the spec shape.</li>
+<li>Adopt the spec directly for the topics that are
+   <a href="../bus-events/#not-bridged-adopt-the-spec-directly">not bridged</a>.</li>
+<li>Remove the <code>.intent</code> suffix from intent dispatch topics.</li>
+<li>Delete each setting that sets <code>modernize</code> or <code>emit_legacy</code> to true. True is the default.
+   Keep a <code>false</code> setting unless you want that direction on again.</li>
 </ol>
-<p>Migration: move every producer and consumer to <code>ovos.*</code> spec topics now,
-while the bridge still covers both spellings. The flags are not
-<code>MessageBusClient</code> constructor arguments: they come from the env vars
-<code>OVOS_BUS_MODERNIZE</code> / <code>OVOS_BUS_EMIT_LEGACY</code> or the config keys
-<code>websocket.modernize</code> / <code>websocket.emit_legacy</code>. Remove explicit settings of
-them so the eventual flag deletion cannot break you. The mapping tables (<code>ovos_spec_tools.MIGRATION_MAP</code>, <code>SPEC_TO_LEGACY</code>)
-remain available for migration tooling.</p>
+<p>For migration tooling, <code>ovos_spec_tools</code> exports the mapping tables <code>MIGRATION_MAP</code> and
+<code>SPEC_TO_LEGACY</code>.</p>
 <p>Lifecycle:</p>
 <table>
 <thead>
@@ -1789,22 +1846,16 @@ remain available for migration tooling.</p>
 </thead>
 <tbody>
 <tr>
-<td>Legacy-only <code>mycroft.*</code>/<code>recognizer_loop:*</code> topics, no bridge</td>
-<td>before <code>679f120</code> (2026-06-25)</td>
-<td>n/a</td>
-<td>superseded by dual-emit</td>
-</tr>
-<tr>
-<td>Dual-emit bridge (<code>modernize</code>/<code>emit_legacy</code>, both default ON)</td>
-<td><code>e25ab12</code> (2026-06-25)</td>
-<td>current releases (bridge on by default)</td>
-<td>pending: <a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/272">ovos-bus-client#272</a>, unmerged</td>
+<td>Legacy topic names</td>
+<td><code>ovos-bus-client</code> before 2.2.0a1</td>
+<td>bridged, with both directions on by default from 2.3.0a1</td>
+<td><strong>Upcoming</strong></td>
 </tr>
 </tbody>
 </table>
 <hr />
 <p><strong>Read next:</strong> <a href="../updating-from-older-ovos/">Updating From Older OVOS</a>
-<strong>Related:</strong> <a href="../updating-remote-clients/">For Remote Clients</a> · <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a></p>
+<strong>Related:</strong> <a href="../updating-remote-clients/">For Remote Clients</a> · <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a> · <a href="../bus-events/">Bus Events Reference</a> · <a href="../bus-service/">messagebus Service</a> · <a href="../spec-tooling/">Spec Tooling</a></p>
 
 
 

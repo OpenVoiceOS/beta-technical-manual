@@ -1850,9 +1850,17 @@
 
 
 <h1 id="raspovos-troubleshooting">RaspOVOS Troubleshooting<a class="headerlink" href="#raspovos-troubleshooting" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: raspOVOS power, boot, readiness, intent debugging, skill commands, wake word, audio and speech-to-text troubleshooting.
+source: OpenVoiceOS/raspOVOS:overlays/base_ovos/usr/local/bin/ovos-reset-brain, OpenVoiceOS/raspOVOS:overlays/base/usr/libexec/soundcard-autoconfigure, OpenVoiceOS/raspOVOS:build_raspOVOS_base_lite.sh, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-skill-boot-finished:__init__.py, OpenVoiceOS/ovos-ww-plugin-vosk:ovos_ww_plugin_vosk/__init__.py, OpenVoiceOS/ovos-utterance-corrections-plugin:ovos_utterance_corrections_transformer/__init__.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: troubleshooting.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>raspOVOS is the ready-made, actively maintained OVOS image for the Raspberry Pi mini-computer. This fix-it guide covers the common things that go wrong on those devices: weak power supplies, no sound, a wake word that won't trigger, or wrong speech-to-text results. It walks through hands-on commands you type into a terminal to diagnose and correct each problem. See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
+<p>raspOVOS is the ready-made OVOS image for the Raspberry Pi mini-computer. Its stable images do not receive updates: read the <a href="../install-raspovos/">image status</a>. This fix-it guide covers the common things that go wrong on those devices: weak power supplies, no sound, a wake word that won't trigger, or wrong speech-to-text results. It walks through hands-on commands you type into a terminal to diagnose and correct each problem. See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">raspOVOS-specific commands</p>
@@ -1887,10 +1895,17 @@ problems in plain language before you dig into the technical steps below.</p>
 </ol>
 <h2 id="ovos-fails-to-speak-i-am-ready">OVOS Fails to Speak "I am Ready"<a class="headerlink" href="#ovos-fails-to-speak-i-am-ready" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Confirm the device has a working Internet connection. Otherwise OVOS won't consider itself ready</li>
-<li>The "I am Ready" announcement is spoken by the <code>ovos-skill-boot-finished</code> skill: if that skill is not installed or failed to load, the device can be fully working yet stay silent at boot. Check it appears in the loaded-skills list (see <a href="#how-to-check-installed-skills">How to check installed skills</a> below, where <code>ovos-skill-boot-finished.openvoiceos</code> should be present).</li>
+<li>By default, OVOS is ready when <code>ovos-core</code> and each installed skill report ready. One skill that fails during its initialization stops the "I am Ready" message. A skill whose package cannot be imported is not in the list of skills that OVOS waits for, so it does not stop the message. Find the error in <code>~/.local/state/mycroft/skills.log</code>.</li>
+<li>The <a href="https://github.com/OpenVoiceOS/ovos-skill-boot-finished"><code>ovos-skill-boot-finished</code></a> skill speaks the "I am Ready" announcement. If that skill is not installed or failed to load, the device can work fully and stay silent at boot.</li>
+<li>Check that <code>ovos-skill-boot-finished.openvoiceos</code> is in the list of installed skills (see <a href="#how-to-check-installed-skills">How to check installed skills</a>). The skill does not speak the message if its <code>speak_ready</code> setting is <code>false</code>. It still plays the ready sound, unless its <code>ready_sound</code> setting is also <code>false</code>.</li>
+<li>If you set the <code>ready_settings</code> of that skill, it waits only for the entries in that list. An <code>internet</code> entry makes an Internet connection necessary.</li>
+<li>With a stable <code>ovos-core</code>, a skill waits for the network and the Internet before it loads, unless the skill declares that it does not need them. The published stable raspOVOS images behave in the same way. Connect such a device to the Internet.</li>
 <li>For what "ready" actually means and how to probe it on headless or fleet deployments, see <a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">Knowing when the assistant is actually ready</a>.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-core</code> 2.1.4a1 and later loads each skill at startup. With these versions, the "I am Ready" message does not need an Internet connection by default. It needs one if you set <code>skills.use_deferred_loading</code> to <code>true</code>. The published stable raspOVOS images have an older <code>ovos-core</code>. The rule above for a stable <code>ovos-core</code> applies to them. To see the installed version, run <code>uv pip show ovos-core</code>.</p>
+</div>
 <h2 id="how-to-debug-intent-matching">How to debug intent matching<a class="headerlink" href="#how-to-debug-intent-matching" title="Permanent link">&para;</a></h2>
 <p>To easily debug intent parsing, open a terminal and run <code>ologs | grep intent</code>. This shows you live logs related only to intent parsing.</p>
 <details class="example">
@@ -1898,34 +1913,18 @@ problems in plain language before you dig into the technical steps below.</p>
 <div class="admonition note">
 <p class="admonition-title"><code>ologs</code> is a raspOVOS shortcut</p>
 <p><code>ologs</code> is a raspOVOS-only shell alias (<code>tail -f</code> over the log files, see <a href="../raspovos-commands-reference/#helpful-commands">raspOVOS commands</a>). It is <strong>not</strong> the portable <a href="../cli-tools/#reading-the-logs-ovos-logs"><code>ovos-logs</code></a> CLI. On a non-raspOVOS install use <code>ovos-logs</code> (or <code>tail -f</code> on the <a href="../troubleshooting/">log files</a>) instead.</p>
-<p>It also <strong>excludes <code>bus.log</code></strong>, so a messagebus problem never shows up in <code>ologs</code> output.
-Tail that one on its own: <code>tail -f ~/.local/state/mycroft/bus.log</code>.</p>
+<p><code>ologs</code> does not show the message bus. raspOVOS runs a Rust build of the message bus,
+which writes no <code>bus.log</code> file. Read its service output with
+<code>journalctl --user -u ovos-messagebus -f</code>.</p>
 </div>
 <p>then in another terminal send commands with <code>ovos-say-to "sentence to test"</code>  (or use your voice)</p>
-<p>The <code>Session pipeline</code> line in the log below shows the <a href="../pipelines-overview/#available-pipeline-components">default pipeline order</a>:</p>
-<p><code>ovos-stop-pipeline-plugin-high</code>, <code>ovos-converse-pipeline-plugin</code>, <code>ovos-ocp-pipeline-plugin-high</code>,
-<code>ovos-padatious-pipeline-plugin-high</code>, <code>ovos-adapt-pipeline-plugin-high</code>, <code>ovos-m2v-pipeline-high</code>,
-<code>ovos-ocp-pipeline-plugin-medium</code>, <code>ovos-fallback-pipeline-plugin-high</code>,
-<code>ovos-stop-pipeline-plugin-medium</code>, <code>ovos-padatious-pipeline-plugin-medium</code>,
-<code>ovos-adapt-pipeline-plugin-medium</code>,
-<code>ovos-fallback-pipeline-plugin-medium</code>, <code>ovos-fallback-pipeline-plugin-low</code></p>
-<div class="admonition warning">
-<p class="admonition-title">Alpha channel only</p>
-<p>This list is the default of the prerelease <code>ovos-config</code>. The testing default has no
-<code>ovos-padatious-pipeline-plugin-medium</code> entry. The stable default uses short ids, such as
-<code>adapt_high</code>. It includes <code>adapt_low</code> and <code>common_qa</code>. It has no Model2Vec entry and no
-Padatious medium entry.</p>
-</div>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="o">(</span>ovos<span class="o">)</span><span class="w"> </span>ovos@raspOVOS:~<span class="w"> </span>$<span class="w"> </span>ologs<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>intent
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="m">2025</span>-01-23<span class="w"> </span><span class="m">16</span>:29:54.299<span class="w"> </span>-<span class="w"> </span>skills<span class="w"> </span>-<span class="w"> </span>ovos_core.intent_services:handle_utterance:416<span class="w"> </span>-<span class="w"> </span>INFO<span class="w"> </span>-<span class="w"> </span>common_qa<span class="w"> </span>match:<span class="w"> </span>IntentHandlerMatch<span class="o">(</span><span class="nv">match_type</span><span class="o">=</span><span class="s1">&#39;question:action.ovos-skill-wikipedia.openvoiceos&#39;</span>,<span class="w"> </span><span class="nv">match_data</span><span class="o">={</span><span class="s1">&#39;phrase&#39;</span>:<span class="w"> </span><span class="s1">&#39;Who is Ada Lovelace&#39;</span>,<span class="w"> </span><span class="s1">&#39;skill_id&#39;</span>:<span class="w"> </span><span class="s1">&#39;ovos-skill-wikipedia.openvoiceos&#39;</span>,<span class="w"> </span><span class="s1">&#39;answer&#39;</span>:<span class="w"> </span><span class="s2">&quot;Ada Lovelace was a mathematician known for her work on Charles Babbage&#39;s Analytical Engine.&quot;</span>,<span class="w"> </span><span class="s1">&#39;callback_data&#39;</span>:<span class="w"> </span><span class="o">{</span><span class="s1">&#39;answer&#39;</span>:<span class="w"> </span><span class="s2">&quot;Ada Lovelace was a mathematician known for her work on Charles Babbage&#39;s Analytical Engine.&quot;</span><span class="o">}</span>,<span class="w"> </span><span class="s1">&#39;conf&#39;</span>:<span class="w"> </span><span class="m">0</span>.6<span class="o">}</span>,<span class="w"> </span><span class="nv">skill_id</span><span class="o">=</span><span class="s1">&#39;ovos-skill-wikipedia.openvoiceos&#39;</span>,<span class="w"> </span><span class="nv">utterance</span><span class="o">=</span><span class="s1">&#39;Who is Ada Lovelace&#39;</span>,<span class="w"> </span><span class="nv">updated_session</span><span class="o">=</span>None<span class="o">)</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="m">2025</span>-01-23<span class="w"> </span><span class="m">16</span>:29:54.300<span class="w"> </span>-<span class="w"> </span>skills<span class="w"> </span>-<span class="w"> </span>ovos_core.intent_services:handle_utterance:436<span class="w"> </span>-<span class="w"> </span>DEBUG<span class="w"> </span>-<span class="w"> </span>intent<span class="w"> </span>matching<span class="w"> </span>took:<span class="w"> </span><span class="m">1</span>.5732948780059814
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="m">2025</span>-01-23<span class="w"> </span><span class="m">16</span>:34:07.672<span class="w"> </span>-<span class="w"> </span>skills<span class="w"> </span>-<span class="w"> </span>ovos_core.intent_services:handle_utterance:399<span class="w"> </span>-<span class="w"> </span>INFO<span class="w"> </span>-<span class="w"> </span>Parsing<span class="w"> </span>utterance:<span class="w"> </span><span class="o">[</span><span class="s1">&#39;what time is it&#39;</span><span class="o">]</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="m">2025</span>-01-23<span class="w"> </span><span class="m">16</span>:34:07.675<span class="w"> </span>-<span class="w"> </span>skills<span class="w"> </span>-<span class="w"> </span>ovos_core.intent_services:get_pipeline:234<span class="w"> </span>-<span class="w"> </span>DEBUG<span class="w"> </span>-<span class="w"> </span>Session<span class="w"> </span>pipeline:<span class="w"> </span><span class="o">[</span><span class="s1">&#39;stop_high&#39;</span>,<span class="w"> </span><span class="s1">&#39;converse&#39;</span>,<span class="w"> </span><span class="s1">&#39;ocp_high&#39;</span>,<span class="w"> </span><span class="s1">&#39;padatious_high&#39;</span>,<span class="w"> </span><span class="s1">&#39;adapt_high&#39;</span>,<span class="w"> </span><span class="s1">&#39;ocp_medium&#39;</span>,<span class="w"> </span><span class="s1">&#39;fallback_high&#39;</span>,<span class="w"> </span><span class="s1">&#39;stop_medium&#39;</span>,<span class="w"> </span><span class="s1">&#39;adapt_medium&#39;</span>,<span class="w"> </span><span class="s1">&#39;adapt_low&#39;</span>,<span class="w"> </span><span class="s1">&#39;common_qa&#39;</span>,<span class="w"> </span><span class="s1">&#39;fallback_medium&#39;</span>,<span class="w"> </span><span class="s1">&#39;fallback_low&#39;</span><span class="o">]</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="m">2025</span>-01-23<span class="w"> </span><span class="m">16</span>:34:07.678<span class="w"> </span>-<span class="w"> </span>skills<span class="w"> </span>-<span class="w"> </span>ovos_core.intent_services:handle_utterance:430<span class="w"> </span>-<span class="w"> </span>DEBUG<span class="w"> </span>-<span class="w"> </span>no<span class="w"> </span>match<span class="w"> </span>from<span class="w"> </span>&lt;bound<span class="w"> </span>method<span class="w"> </span>StopService.match_high<span class="w"> </span>of<span class="w"> </span>&lt;ovos_core.intent_services.stop_service.StopService<span class="w"> </span>object<span class="w"> </span>at<span class="w"> </span>0x7fff2b036310&gt;&gt;
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="m">2025</span>-01-23<span class="w"> </span><span class="m">16</span>:34:07.686<span class="w"> </span>-<span class="w"> </span>skills<span class="w"> </span>-<span class="w"> </span>ovos_core.intent_services:handle_utterance:430<span class="w"> </span>-<span class="w"> </span>DEBUG<span class="w"> </span>-<span class="w"> </span>no<span class="w"> </span>match<span class="w"> </span>from<span class="w"> </span>&lt;bound<span class="w"> </span>method<span class="w"> </span>ConverseService.match<span class="w"> </span>of<span class="w"> </span>&lt;ovos_core.intent_services.converse_service.ConverseService<span class="w"> </span>object<span class="w"> </span>at<span class="w"> </span>0x7fff7159ae50&gt;&gt;
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="m">2025</span>-01-23<span class="w"> </span><span class="m">16</span>:34:07.691<span class="w"> </span>-<span class="w"> </span>skills<span class="w"> </span>-<span class="w"> </span>ovos_core.intent_services:handle_utterance:430<span class="w"> </span>-<span class="w"> </span>DEBUG<span class="w"> </span>-<span class="w"> </span>no<span class="w"> </span>match<span class="w"> </span>from<span class="w"> </span>&lt;bound<span class="w"> </span>method<span class="w"> </span>OCPPipelineMatcher.match_high<span class="w"> </span>of<span class="w"> </span>&lt;ocp_pipeline.opm.OCPPipelineMatcher<span class="w"> </span>object<span class="w"> </span>at<span class="w"> </span>0x7fff26ac3910&gt;&gt;
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="m">2025</span>-01-23<span class="w"> </span><span class="m">16</span>:34:07.696<span class="w"> </span>-<span class="w"> </span>skills<span class="w"> </span>-<span class="w"> </span>ovos_core.intent_services:handle_utterance:416<span class="w"> </span>-<span class="w"> </span>INFO<span class="w"> </span>-<span class="w"> </span>padatious_high<span class="w"> </span>match:<span class="w"> </span>IntentHandlerMatch<span class="o">(</span><span class="nv">match_type</span><span class="o">=</span><span class="s1">&#39;ovos-skill-date-time.openvoiceos:what.time.is.it.intent&#39;</span>,<span class="w"> </span><span class="nv">match_data</span><span class="o">={}</span>,<span class="w"> </span><span class="nv">skill_id</span><span class="o">=</span><span class="s1">&#39;ovos-skill-date-time.openvoiceos&#39;</span>,<span class="w"> </span><span class="nv">utterance</span><span class="o">=</span><span class="s1">&#39;what time is it&#39;</span>,<span class="w"> </span><span class="nv">updated_session</span><span class="o">=</span>None<span class="o">)</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="m">2025</span>-01-23<span class="w"> </span><span class="m">16</span>:34:07.698<span class="w"> </span>-<span class="w"> </span>skills<span class="w"> </span>-<span class="w"> </span>ovos_core.intent_services:handle_utterance:436<span class="w"> </span>-<span class="w"> </span>DEBUG<span class="w"> </span>-<span class="w"> </span>intent<span class="w"> </span>matching<span class="w"> </span>took:<span class="w"> </span><span class="m">0</span>.022924184799194336
+<p>The <code>Session final pipeline</code> line in the log lists the pipeline stages in the order that OVOS tries them. The raspOVOS image sets its own list in <code>intents.pipeline</code> of the <a href="../config/">configuration file</a> <code>~/.config/mycroft/mycroft.conf</code>. This list can differ from the <a href="../pipelines-overview/#available-pipeline-components">default pipeline order</a>. The line <code>&lt;stage&gt; match (&lt;language&gt;):</code> names the stage that matched the utterance.</p>
+<p>The log messages have this form. Each line also starts with the time, the service name and the source location.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Parsing utterance: [&#39;what time is it&#39;]
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>Session final pipeline: [&#39;&lt;stage&gt;&#39;, &#39;&lt;stage&gt;&#39;, ...]
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>no match from &lt;bound method ...&gt;
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>&lt;stage&gt; match (&lt;language&gt;): IntentHandlerMatch(...)
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>intent matching took: &lt;seconds&gt;
 </span></code></pre></div>
 </details>
 <h2 id="how-to-check-installed-skills">How to check installed skills<a class="headerlink" href="#how-to-check-installed-skills" title="Permanent link">&para;</a></h2>
@@ -2040,104 +2039,119 @@ Padatious medium entry.</p>
 </details>
 <h2 id="how-to-remove-all-skills">How to remove all skills<a class="headerlink" href="#how-to-remove-all-skills" title="Permanent link">&para;</a></h2>
 <p>If you want to revert OVOS to a blank state you can use <code>ovos-reset-brain</code> to remove ALL skills</p>
+<div class="admonition warning">
+<p class="admonition-title">The command removes more than skills</p>
+<p><code>ovos-reset-brain</code> uninstalls each Python package that has <code>skill</code> in its name. This includes <code>ovos-skill-config-tool</code>, the skill settings web editor on port 8000.</p>
+<p>To install the editor again, run <code>ovos-install ovos-skill-config-tool</code> and then <code>systemctl --user restart ovos-skill-settings-ui</code>. To install the skills of the base image again, run the command below. A language image can have more skills from the <code>ovos-core[skills-&lt;language&gt;]</code> extra, for example <code>ovos-skill-word-of-the-day</code> in the English image. The command does not install them.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ovos-install<span class="w"> </span>--pre<span class="w"> </span>-r<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/raspOVOS/dev/skills.list
+</span></code></pre></div>
+</div>
 <details class="example">
 <summary>Full <code>ovos-reset-brain</code> transcript</summary>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="o">(</span>ovos<span class="o">)</span><span class="w"> </span>ovos@raspOVOS:~<span class="w"> </span>$<span class="w"> </span>ovos-reset-brain<span class="w"> </span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="o">[</span>INFO<span class="o">]</span><span class="w"> </span>Starting<span class="w"> </span>OpenVoiceOS<span class="w"> </span>skill<span class="w"> </span>uninstallation<span class="w"> </span>process...
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>WARNING:<span class="w"> </span>This<span class="w"> </span>will<span class="w"> </span>uninstall<span class="w"> </span>all<span class="w"> </span>installed<span class="w"> </span>skills.<span class="w"> </span>Do<span class="w"> </span>you<span class="w"> </span>want<span class="w"> </span>to<span class="w"> </span><span class="k">continue</span>?<span class="w"> </span><span class="o">(</span>y/n<span class="o">)</span>:<span class="w"> </span>y
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>Using<span class="w"> </span>Python<span class="w"> </span><span class="m">3</span>.11.2<span class="w"> </span>environment<span class="w"> </span>at:<span class="w"> </span>.venvs/ovos
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="o">[</span>INFO<span class="o">]</span><span class="w"> </span>The<span class="w"> </span>following<span class="w"> </span>skills<span class="w"> </span>will<span class="w"> </span>be<span class="w"> </span>uninstalled:
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>-<span class="w"> </span>ovos-skill-alerts
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>-<span class="w"> </span>ovos-skill-audio-recording
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>-<span class="w"> </span>ovos-skill-boot-finished
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>-<span class="w"> </span>ovos-skill-camera
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>-<span class="w"> </span>ovos-skill-cmd
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>-<span class="w"> </span>ovos-skill-confucius-quotes
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>-<span class="w"> </span>ovos-skill-date-time
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>-<span class="w"> </span>ovos-skill-days-in-history
-</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>-<span class="w"> </span>ovos-skill-dictation
-</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>-<span class="w"> </span>ovos-skill-fallback-unknown
-</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>-<span class="w"> </span>ovos-skill-example-quotes
-</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>-<span class="w"> </span>ovos-skill-hello-world
-</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>-<span class="w"> </span>ovos-skill-icanhazdadjokes
-</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>-<span class="w"> </span>ovos-skill-ip
-</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>-<span class="w"> </span>ovos-skill-iss-location
-</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>-<span class="w"> </span>ovos-skill-laugh
-</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>-<span class="w"> </span>ovos-skill-local-media
-</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>-<span class="w"> </span>ovos-skill-moviemaster
-</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>-<span class="w"> </span>ovos-skill-naptime
-</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a>-<span class="w"> </span>ovos-skill-number-facts
-</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>-<span class="w"> </span>ovos-skill-parrot
-</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>-<span class="w"> </span>ovos-skill-personal
-</span><span id="__span-3-29"><a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>-<span class="w"> </span>ovos-skill-pyradios
-</span><span id="__span-3-30"><a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>-<span class="w"> </span>ovos-skill-randomness
-</span><span id="__span-3-31"><a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a>-<span class="w"> </span>ovos-skill-somafm
-</span><span id="__span-3-32"><a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a>-<span class="w"> </span>ovos-skill-speedtest
-</span><span id="__span-3-33"><a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a>-<span class="w"> </span>ovos-skill-spelling
-</span><span id="__span-3-34"><a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a>-<span class="w"> </span>ovos-skill-spotify
-</span><span id="__span-3-35"><a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a>-<span class="w"> </span>ovos-skill-volume
-</span><span id="__span-3-36"><a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a>-<span class="w"> </span>ovos-skill-weather
-</span><span id="__span-3-37"><a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a>-<span class="w"> </span>ovos-skill-wikihow
-</span><span id="__span-3-38"><a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a>-<span class="w"> </span>ovos-skill-wikipedia
-</span><span id="__span-3-39"><a id="__codelineno-3-39" name="__codelineno-3-39" href="#__codelineno-3-39"></a>-<span class="w"> </span>ovos-skill-ddg
-</span><span id="__span-3-40"><a id="__codelineno-3-40" name="__codelineno-3-40" href="#__codelineno-3-40"></a>-<span class="w"> </span>ovos-skill-news
-</span><span id="__span-3-41"><a id="__codelineno-3-41" name="__codelineno-3-41" href="#__codelineno-3-41"></a>-<span class="w"> </span>skill-ovos-fallback-chatgpt
-</span><span id="__span-3-42"><a id="__codelineno-3-42" name="__codelineno-3-42" href="#__codelineno-3-42"></a>-<span class="w"> </span>ovos-skill-wolfie
-</span><span id="__span-3-43"><a id="__codelineno-3-43" name="__codelineno-3-43" href="#__codelineno-3-43"></a>-<span class="w"> </span>ovos-skill-wordnet
-</span><span id="__span-3-44"><a id="__codelineno-3-44" name="__codelineno-3-44" href="#__codelineno-3-44"></a><span class="o">[</span>INFO<span class="o">]</span><span class="w"> </span>Uninstalling<span class="w"> </span>skills...
-</span><span id="__span-3-45"><a id="__codelineno-3-45" name="__codelineno-3-45" href="#__codelineno-3-45"></a>Using<span class="w"> </span>Python<span class="w"> </span><span class="m">3</span>.11.2<span class="w"> </span>environment<span class="w"> </span>at:<span class="w"> </span>.venvs/ovos
-</span><span id="__span-3-46"><a id="__codelineno-3-46" name="__codelineno-3-46" href="#__codelineno-3-46"></a>Uninstalled<span class="w"> </span><span class="m">37</span><span class="w"> </span>packages<span class="w"> </span><span class="k">in</span><span class="w"> </span>513ms
-</span><span id="__span-3-47"><a id="__codelineno-3-47" name="__codelineno-3-47" href="#__codelineno-3-47"></a>
-</span><span id="__span-3-48"><a id="__codelineno-3-48" name="__codelineno-3-48" href="#__codelineno-3-48"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-alerts<span class="o">==</span><span class="m">0</span>.1.28
-</span><span id="__span-3-49"><a id="__codelineno-3-49" name="__codelineno-3-49" href="#__codelineno-3-49"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-audio-recording<span class="o">==</span><span class="m">0</span>.2.7
-</span><span id="__span-3-50"><a id="__codelineno-3-50" name="__codelineno-3-50" href="#__codelineno-3-50"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-boot-finished<span class="o">==</span><span class="m">0</span>.5.0
-</span><span id="__span-3-51"><a id="__codelineno-3-51" name="__codelineno-3-51" href="#__codelineno-3-51"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-camera<span class="o">==</span><span class="m">1</span>.0.4
-</span><span id="__span-3-52"><a id="__codelineno-3-52" name="__codelineno-3-52" href="#__codelineno-3-52"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-cmd<span class="o">==</span><span class="m">0</span>.2.11
-</span><span id="__span-3-53"><a id="__codelineno-3-53" name="__codelineno-3-53" href="#__codelineno-3-53"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-confucius-quotes<span class="o">==</span><span class="m">0</span>.2.0
-</span><span id="__span-3-54"><a id="__codelineno-3-54" name="__codelineno-3-54" href="#__codelineno-3-54"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-date-time<span class="o">==</span><span class="m">1</span>.1.5
-</span><span id="__span-3-55"><a id="__codelineno-3-55" name="__codelineno-3-55" href="#__codelineno-3-55"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-days-in-history<span class="o">==</span><span class="m">0</span>.3.11
-</span><span id="__span-3-56"><a id="__codelineno-3-56" name="__codelineno-3-56" href="#__codelineno-3-56"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-dictation<span class="o">==</span><span class="m">0</span>.2.21
-</span><span id="__span-3-57"><a id="__codelineno-3-57" name="__codelineno-3-57" href="#__codelineno-3-57"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-fallback-unknown<span class="o">==</span><span class="m">0</span>.1.9
-</span><span id="__span-3-58"><a id="__codelineno-3-58" name="__codelineno-3-58" href="#__codelineno-3-58"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-example-quotes<span class="o">==</span><span class="m">0</span>.0.1
-</span><span id="__span-3-59"><a id="__codelineno-3-59" name="__codelineno-3-59" href="#__codelineno-3-59"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-hello-world<span class="o">==</span><span class="m">0</span>.2.1
-</span><span id="__span-3-60"><a id="__codelineno-3-60" name="__codelineno-3-60" href="#__codelineno-3-60"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-icanhazdadjokes<span class="o">==</span><span class="m">0</span>.3.7
-</span><span id="__span-3-61"><a id="__codelineno-3-61" name="__codelineno-3-61" href="#__codelineno-3-61"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-ip<span class="o">==</span><span class="m">0</span>.2.8
-</span><span id="__span-3-62"><a id="__codelineno-3-62" name="__codelineno-3-62" href="#__codelineno-3-62"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-iss-location<span class="o">==</span><span class="m">0</span>.2.16
-</span><span id="__span-3-63"><a id="__codelineno-3-63" name="__codelineno-3-63" href="#__codelineno-3-63"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-laugh<span class="o">==</span><span class="m">1</span>.0.5
-</span><span id="__span-3-64"><a id="__codelineno-3-64" name="__codelineno-3-64" href="#__codelineno-3-64"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-local-media<span class="o">==</span><span class="m">0</span>.2.12
-</span><span id="__span-3-65"><a id="__codelineno-3-65" name="__codelineno-3-65" href="#__codelineno-3-65"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-moviemaster<span class="o">==</span><span class="m">0</span>.0.12
-</span><span id="__span-3-66"><a id="__codelineno-3-66" name="__codelineno-3-66" href="#__codelineno-3-66"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-naptime<span class="o">==</span><span class="m">0</span>.3.15
-</span><span id="__span-3-67"><a id="__codelineno-3-67" name="__codelineno-3-67" href="#__codelineno-3-67"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-number-facts<span class="o">==</span><span class="m">0</span>.1.12
-</span><span id="__span-3-68"><a id="__codelineno-3-68" name="__codelineno-3-68" href="#__codelineno-3-68"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-parrot<span class="o">==</span><span class="m">0</span>.1.25
-</span><span id="__span-3-69"><a id="__codelineno-3-69" name="__codelineno-3-69" href="#__codelineno-3-69"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-personal<span class="o">==</span><span class="m">0</span>.1.19
-</span><span id="__span-3-70"><a id="__codelineno-3-70" name="__codelineno-3-70" href="#__codelineno-3-70"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-pyradios<span class="o">==</span><span class="m">0</span>.1.5
-</span><span id="__span-3-71"><a id="__codelineno-3-71" name="__codelineno-3-71" href="#__codelineno-3-71"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-randomness<span class="o">==</span><span class="m">1</span>.0.1
-</span><span id="__span-3-72"><a id="__codelineno-3-72" name="__codelineno-3-72" href="#__codelineno-3-72"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-somafm<span class="o">==</span><span class="m">0</span>.1.5
-</span><span id="__span-3-73"><a id="__codelineno-3-73" name="__codelineno-3-73" href="#__codelineno-3-73"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-speedtest<span class="o">==</span><span class="m">0</span>.3.6
-</span><span id="__span-3-74"><a id="__codelineno-3-74" name="__codelineno-3-74" href="#__codelineno-3-74"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-spelling<span class="o">==</span><span class="m">0</span>.2.6
-</span><span id="__span-3-75"><a id="__codelineno-3-75" name="__codelineno-3-75" href="#__codelineno-3-75"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-spotify<span class="o">==</span><span class="m">0</span>.1.10
-</span><span id="__span-3-76"><a id="__codelineno-3-76" name="__codelineno-3-76" href="#__codelineno-3-76"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-volume<span class="o">==</span><span class="m">0</span>.1.16
-</span><span id="__span-3-77"><a id="__codelineno-3-77" name="__codelineno-3-77" href="#__codelineno-3-77"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-weather<span class="o">==</span><span class="m">1</span>.0.6
-</span><span id="__span-3-78"><a id="__codelineno-3-78" name="__codelineno-3-78" href="#__codelineno-3-78"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-wikihow<span class="o">==</span><span class="m">0</span>.3.3
-</span><span id="__span-3-79"><a id="__codelineno-3-79" name="__codelineno-3-79" href="#__codelineno-3-79"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-wikipedia<span class="o">==</span><span class="m">0</span>.8.13
-</span><span id="__span-3-80"><a id="__codelineno-3-80" name="__codelineno-3-80" href="#__codelineno-3-80"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-ddg<span class="o">==</span><span class="m">0</span>.3.7
-</span><span id="__span-3-81"><a id="__codelineno-3-81" name="__codelineno-3-81" href="#__codelineno-3-81"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-news<span class="o">==</span><span class="m">0</span>.4.6
-</span><span id="__span-3-82"><a id="__codelineno-3-82" name="__codelineno-3-82" href="#__codelineno-3-82"></a><span class="w"> </span>-<span class="w"> </span>skill-ovos-fallback-chatgpt<span class="o">==</span><span class="m">0</span>.1.13
-</span><span id="__span-3-83"><a id="__codelineno-3-83" name="__codelineno-3-83" href="#__codelineno-3-83"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-wolfie<span class="o">==</span><span class="m">0</span>.5.8
-</span><span id="__span-3-84"><a id="__codelineno-3-84" name="__codelineno-3-84" href="#__codelineno-3-84"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-wordnet<span class="o">==</span><span class="m">0</span>.2.6
-</span><span id="__span-3-85"><a id="__codelineno-3-85" name="__codelineno-3-85" href="#__codelineno-3-85"></a><span class="o">[</span>SUCCESS<span class="o">]</span><span class="w"> </span>All<span class="w"> </span>skills<span class="w"> </span>have<span class="w"> </span>been<span class="w"> </span>uninstalled<span class="w"> </span>successfully.
-</span><span id="__span-3-86"><a id="__codelineno-3-86" name="__codelineno-3-86" href="#__codelineno-3-86"></a><span class="o">[</span>WARNING<span class="o">]</span><span class="w"> </span>Note:<span class="w"> </span>This<span class="w"> </span>operation<span class="w"> </span>only<span class="w"> </span>deletes<span class="w"> </span>the<span class="w"> </span>skills.<span class="w"> </span>Configuration<span class="w"> </span>files<span class="w"> </span>and<span class="w"> </span>pipeline<span class="w"> </span>plugins<span class="w"> </span><span class="o">(</span>which<span class="w"> </span>still<span class="w"> </span>influence<span class="w"> </span>intent<span class="w"> </span>matching<span class="o">)</span><span class="w"> </span>are<span class="w"> </span>NOT<span class="w"> </span>affected<span class="w"> </span>by<span class="w"> </span>this<span class="w"> </span>action.
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="o">(</span>ovos<span class="o">)</span><span class="w"> </span>ovos@raspOVOS:~<span class="w"> </span>$<span class="w"> </span>ovos-reset-brain<span class="w"> </span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="o">[</span>INFO<span class="o">]</span><span class="w"> </span>Starting<span class="w"> </span>OpenVoiceOS<span class="w"> </span>skill<span class="w"> </span>uninstallation<span class="w"> </span>process...
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>WARNING:<span class="w"> </span>This<span class="w"> </span>will<span class="w"> </span>uninstall<span class="w"> </span>all<span class="w"> </span>installed<span class="w"> </span>skills.<span class="w"> </span>Do<span class="w"> </span>you<span class="w"> </span>want<span class="w"> </span>to<span class="w"> </span><span class="k">continue</span>?<span class="w"> </span><span class="o">(</span>y/n<span class="o">)</span>:<span class="w"> </span>y
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>Using<span class="w"> </span>Python<span class="w"> </span><span class="m">3</span>.11.2<span class="w"> </span>environment<span class="w"> </span>at:<span class="w"> </span>.venvs/ovos
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="o">[</span>INFO<span class="o">]</span><span class="w"> </span>The<span class="w"> </span>following<span class="w"> </span>skills<span class="w"> </span>will<span class="w"> </span>be<span class="w"> </span>uninstalled:
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>-<span class="w"> </span>ovos-skill-alerts
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>-<span class="w"> </span>ovos-skill-audio-recording
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>-<span class="w"> </span>ovos-skill-boot-finished
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>-<span class="w"> </span>ovos-skill-camera
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>-<span class="w"> </span>ovos-skill-cmd
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>-<span class="w"> </span>ovos-skill-confucius-quotes
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>-<span class="w"> </span>ovos-skill-date-time
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>-<span class="w"> </span>ovos-skill-days-in-history
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>-<span class="w"> </span>ovos-skill-dictation
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>-<span class="w"> </span>ovos-skill-fallback-unknown
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>-<span class="w"> </span>ovos-skill-example-quotes
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>-<span class="w"> </span>ovos-skill-hello-world
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>-<span class="w"> </span>ovos-skill-icanhazdadjokes
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>-<span class="w"> </span>ovos-skill-ip
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>-<span class="w"> </span>ovos-skill-iss-location
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>-<span class="w"> </span>ovos-skill-laugh
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>-<span class="w"> </span>ovos-skill-local-media
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>-<span class="w"> </span>ovos-skill-moviemaster
+</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>-<span class="w"> </span>ovos-skill-naptime
+</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>-<span class="w"> </span>ovos-skill-number-facts
+</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>-<span class="w"> </span>ovos-skill-parrot
+</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>-<span class="w"> </span>ovos-skill-personal
+</span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>-<span class="w"> </span>ovos-skill-pyradios
+</span><span id="__span-4-30"><a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>-<span class="w"> </span>ovos-skill-randomness
+</span><span id="__span-4-31"><a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>-<span class="w"> </span>ovos-skill-somafm
+</span><span id="__span-4-32"><a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>-<span class="w"> </span>ovos-skill-speedtest
+</span><span id="__span-4-33"><a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a>-<span class="w"> </span>ovos-skill-spelling
+</span><span id="__span-4-34"><a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a>-<span class="w"> </span>ovos-skill-spotify
+</span><span id="__span-4-35"><a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a>-<span class="w"> </span>ovos-skill-volume
+</span><span id="__span-4-36"><a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a>-<span class="w"> </span>ovos-skill-weather
+</span><span id="__span-4-37"><a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a>-<span class="w"> </span>ovos-skill-wikihow
+</span><span id="__span-4-38"><a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a>-<span class="w"> </span>ovos-skill-wikipedia
+</span><span id="__span-4-39"><a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a>-<span class="w"> </span>ovos-skill-ddg
+</span><span id="__span-4-40"><a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a>-<span class="w"> </span>ovos-skill-news
+</span><span id="__span-4-41"><a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a>-<span class="w"> </span>skill-ovos-fallback-chatgpt
+</span><span id="__span-4-42"><a id="__codelineno-4-42" name="__codelineno-4-42" href="#__codelineno-4-42"></a>-<span class="w"> </span>ovos-skill-wolfie
+</span><span id="__span-4-43"><a id="__codelineno-4-43" name="__codelineno-4-43" href="#__codelineno-4-43"></a>-<span class="w"> </span>ovos-skill-wordnet
+</span><span id="__span-4-44"><a id="__codelineno-4-44" name="__codelineno-4-44" href="#__codelineno-4-44"></a><span class="o">[</span>INFO<span class="o">]</span><span class="w"> </span>Uninstalling<span class="w"> </span>skills...
+</span><span id="__span-4-45"><a id="__codelineno-4-45" name="__codelineno-4-45" href="#__codelineno-4-45"></a>Using<span class="w"> </span>Python<span class="w"> </span><span class="m">3</span>.11.2<span class="w"> </span>environment<span class="w"> </span>at:<span class="w"> </span>.venvs/ovos
+</span><span id="__span-4-46"><a id="__codelineno-4-46" name="__codelineno-4-46" href="#__codelineno-4-46"></a>Uninstalled<span class="w"> </span><span class="m">37</span><span class="w"> </span>packages<span class="w"> </span><span class="k">in</span><span class="w"> </span>513ms
+</span><span id="__span-4-47"><a id="__codelineno-4-47" name="__codelineno-4-47" href="#__codelineno-4-47"></a>
+</span><span id="__span-4-48"><a id="__codelineno-4-48" name="__codelineno-4-48" href="#__codelineno-4-48"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-alerts<span class="o">==</span><span class="m">0</span>.1.28
+</span><span id="__span-4-49"><a id="__codelineno-4-49" name="__codelineno-4-49" href="#__codelineno-4-49"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-audio-recording<span class="o">==</span><span class="m">0</span>.2.7
+</span><span id="__span-4-50"><a id="__codelineno-4-50" name="__codelineno-4-50" href="#__codelineno-4-50"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-boot-finished<span class="o">==</span><span class="m">0</span>.5.0
+</span><span id="__span-4-51"><a id="__codelineno-4-51" name="__codelineno-4-51" href="#__codelineno-4-51"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-camera<span class="o">==</span><span class="m">1</span>.0.4
+</span><span id="__span-4-52"><a id="__codelineno-4-52" name="__codelineno-4-52" href="#__codelineno-4-52"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-cmd<span class="o">==</span><span class="m">0</span>.2.11
+</span><span id="__span-4-53"><a id="__codelineno-4-53" name="__codelineno-4-53" href="#__codelineno-4-53"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-confucius-quotes<span class="o">==</span><span class="m">0</span>.2.0
+</span><span id="__span-4-54"><a id="__codelineno-4-54" name="__codelineno-4-54" href="#__codelineno-4-54"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-date-time<span class="o">==</span><span class="m">1</span>.1.5
+</span><span id="__span-4-55"><a id="__codelineno-4-55" name="__codelineno-4-55" href="#__codelineno-4-55"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-days-in-history<span class="o">==</span><span class="m">0</span>.3.11
+</span><span id="__span-4-56"><a id="__codelineno-4-56" name="__codelineno-4-56" href="#__codelineno-4-56"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-dictation<span class="o">==</span><span class="m">0</span>.2.21
+</span><span id="__span-4-57"><a id="__codelineno-4-57" name="__codelineno-4-57" href="#__codelineno-4-57"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-fallback-unknown<span class="o">==</span><span class="m">0</span>.1.9
+</span><span id="__span-4-58"><a id="__codelineno-4-58" name="__codelineno-4-58" href="#__codelineno-4-58"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-example-quotes<span class="o">==</span><span class="m">0</span>.0.1
+</span><span id="__span-4-59"><a id="__codelineno-4-59" name="__codelineno-4-59" href="#__codelineno-4-59"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-hello-world<span class="o">==</span><span class="m">0</span>.2.1
+</span><span id="__span-4-60"><a id="__codelineno-4-60" name="__codelineno-4-60" href="#__codelineno-4-60"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-icanhazdadjokes<span class="o">==</span><span class="m">0</span>.3.7
+</span><span id="__span-4-61"><a id="__codelineno-4-61" name="__codelineno-4-61" href="#__codelineno-4-61"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-ip<span class="o">==</span><span class="m">0</span>.2.8
+</span><span id="__span-4-62"><a id="__codelineno-4-62" name="__codelineno-4-62" href="#__codelineno-4-62"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-iss-location<span class="o">==</span><span class="m">0</span>.2.16
+</span><span id="__span-4-63"><a id="__codelineno-4-63" name="__codelineno-4-63" href="#__codelineno-4-63"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-laugh<span class="o">==</span><span class="m">1</span>.0.5
+</span><span id="__span-4-64"><a id="__codelineno-4-64" name="__codelineno-4-64" href="#__codelineno-4-64"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-local-media<span class="o">==</span><span class="m">0</span>.2.12
+</span><span id="__span-4-65"><a id="__codelineno-4-65" name="__codelineno-4-65" href="#__codelineno-4-65"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-moviemaster<span class="o">==</span><span class="m">0</span>.0.12
+</span><span id="__span-4-66"><a id="__codelineno-4-66" name="__codelineno-4-66" href="#__codelineno-4-66"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-naptime<span class="o">==</span><span class="m">0</span>.3.15
+</span><span id="__span-4-67"><a id="__codelineno-4-67" name="__codelineno-4-67" href="#__codelineno-4-67"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-number-facts<span class="o">==</span><span class="m">0</span>.1.12
+</span><span id="__span-4-68"><a id="__codelineno-4-68" name="__codelineno-4-68" href="#__codelineno-4-68"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-parrot<span class="o">==</span><span class="m">0</span>.1.25
+</span><span id="__span-4-69"><a id="__codelineno-4-69" name="__codelineno-4-69" href="#__codelineno-4-69"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-personal<span class="o">==</span><span class="m">0</span>.1.19
+</span><span id="__span-4-70"><a id="__codelineno-4-70" name="__codelineno-4-70" href="#__codelineno-4-70"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-pyradios<span class="o">==</span><span class="m">0</span>.1.5
+</span><span id="__span-4-71"><a id="__codelineno-4-71" name="__codelineno-4-71" href="#__codelineno-4-71"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-randomness<span class="o">==</span><span class="m">1</span>.0.1
+</span><span id="__span-4-72"><a id="__codelineno-4-72" name="__codelineno-4-72" href="#__codelineno-4-72"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-somafm<span class="o">==</span><span class="m">0</span>.1.5
+</span><span id="__span-4-73"><a id="__codelineno-4-73" name="__codelineno-4-73" href="#__codelineno-4-73"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-speedtest<span class="o">==</span><span class="m">0</span>.3.6
+</span><span id="__span-4-74"><a id="__codelineno-4-74" name="__codelineno-4-74" href="#__codelineno-4-74"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-spelling<span class="o">==</span><span class="m">0</span>.2.6
+</span><span id="__span-4-75"><a id="__codelineno-4-75" name="__codelineno-4-75" href="#__codelineno-4-75"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-spotify<span class="o">==</span><span class="m">0</span>.1.10
+</span><span id="__span-4-76"><a id="__codelineno-4-76" name="__codelineno-4-76" href="#__codelineno-4-76"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-volume<span class="o">==</span><span class="m">0</span>.1.16
+</span><span id="__span-4-77"><a id="__codelineno-4-77" name="__codelineno-4-77" href="#__codelineno-4-77"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-weather<span class="o">==</span><span class="m">1</span>.0.6
+</span><span id="__span-4-78"><a id="__codelineno-4-78" name="__codelineno-4-78" href="#__codelineno-4-78"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-wikihow<span class="o">==</span><span class="m">0</span>.3.3
+</span><span id="__span-4-79"><a id="__codelineno-4-79" name="__codelineno-4-79" href="#__codelineno-4-79"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-wikipedia<span class="o">==</span><span class="m">0</span>.8.13
+</span><span id="__span-4-80"><a id="__codelineno-4-80" name="__codelineno-4-80" href="#__codelineno-4-80"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-ddg<span class="o">==</span><span class="m">0</span>.3.7
+</span><span id="__span-4-81"><a id="__codelineno-4-81" name="__codelineno-4-81" href="#__codelineno-4-81"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-news<span class="o">==</span><span class="m">0</span>.4.6
+</span><span id="__span-4-82"><a id="__codelineno-4-82" name="__codelineno-4-82" href="#__codelineno-4-82"></a><span class="w"> </span>-<span class="w"> </span>skill-ovos-fallback-chatgpt<span class="o">==</span><span class="m">0</span>.1.13
+</span><span id="__span-4-83"><a id="__codelineno-4-83" name="__codelineno-4-83" href="#__codelineno-4-83"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-wolfie<span class="o">==</span><span class="m">0</span>.5.8
+</span><span id="__span-4-84"><a id="__codelineno-4-84" name="__codelineno-4-84" href="#__codelineno-4-84"></a><span class="w"> </span>-<span class="w"> </span>ovos-skill-wordnet<span class="o">==</span><span class="m">0</span>.2.6
+</span><span id="__span-4-85"><a id="__codelineno-4-85" name="__codelineno-4-85" href="#__codelineno-4-85"></a><span class="o">[</span>SUCCESS<span class="o">]</span><span class="w"> </span>All<span class="w"> </span>skills<span class="w"> </span>have<span class="w"> </span>been<span class="w"> </span>uninstalled<span class="w"> </span>successfully.
+</span><span id="__span-4-86"><a id="__codelineno-4-86" name="__codelineno-4-86" href="#__codelineno-4-86"></a><span class="o">[</span>WARNING<span class="o">]</span><span class="w"> </span>Note:<span class="w"> </span>This<span class="w"> </span>operation<span class="w"> </span>only<span class="w"> </span>deletes<span class="w"> </span>the<span class="w"> </span>skills.<span class="w"> </span>Configuration<span class="w"> </span>files<span class="w"> </span>and<span class="w"> </span>pipeline<span class="w"> </span>plugins<span class="w"> </span><span class="o">(</span>which<span class="w"> </span>still<span class="w"> </span>influence<span class="w"> </span>intent<span class="w"> </span>matching<span class="o">)</span><span class="w"> </span>are<span class="w"> </span>NOT<span class="w"> </span>affected<span class="w"> </span>by<span class="w"> </span>this<span class="w"> </span>action.
 </span></code></pre></div>
 </details>
 <h2 id="wake-word-issues">Wake-word Issues<a class="headerlink" href="#wake-word-issues" title="Permanent link">&para;</a></h2>
 <p>Wake-word detection can misfire or fail to trigger depending on your microphone, the wake word you chose, or the plugin in use.</p>
+<p>See <a href="../wake-word-plugins/">Wake-word Plugins</a> and <a href="../change-wake-word-without-training/">Change the wake word without training</a>.</p>
 <details class="example">
 <summary>Fix</summary>
 <p>Wake-word detection in raspOVOS offers several options, each with its advantages and limitations. Understanding these
 can help resolve potential issues and improve performance.</p>
-<p>By default, raspOVOS uses the <code>precise-onnx</code> engine with the wake word "hey mycroft"
-(with a WakeForge streaming model configured as the fallback when precise-onnx is not installed).
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The engine of the <code>hey_mycroft</code> wake word depends on the installed <code>ovos-config</code> version,
+not on the image. In <code>ovos-config</code> 3.9.0a1 and later, it uses the <code>precise-onnx</code> engine,
+and a WakeForge streaming model is the fallback when <code>precise-onnx</code> is not installed. The
+stable <code>ovos-config</code> release and the published stable raspOVOS images use the
+<code>precise-lite</code> engine. To see the installed version, run <code>uv pip show ovos-config</code>.</p>
+</div>
+<p>By default, the wake word of raspOVOS is "hey mycroft". The <code>precise-onnx</code> and <code>precise-lite</code> engines use a Precise model for it.
 The underlying model was trained by MycroftAI for their Mark2 device. However, there are
 a few things to consider:</p>
 <ul>
@@ -2161,12 +2175,12 @@ ONNX exports of already-trained models live on. Train an
 <a href="https://github.com/kahrendt/microWakeWord">microWakeWord</a> model instead; both train on
 synthetic speech, so no recording campaign is needed. The ecosystem's own
 <a href="https://github.com/TigreGotico/wakeforge">WakeForge</a> framework (prerelease, runs via
-<code>ovos-ww-plugin-wakeforge</code>) trains a detector from a single typed phrase and is the
+<a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge"><code>ovos-ww-plugin-wakeforge</code></a>) trains a detector from a single typed phrase and is the
 intended successor to the Precise path. Helpful resources:</p>
 <ul>
 <li><a href="https://huggingface.co/collections/Jarbas/wake-word-datasets-672cc275fa4bddff9cf69c39">Helpful Wake-word Datasets on Hugging Face</a></li>
 <li><a href="https://github.com/secretsauceai/wakeword-data-collector">Data Collection</a></li>
-<li><a href="https://github.com/OpenVoiceOS/ovos-ww-auto-synth-dataset">Synthetic Data Creation for Wake words</a></li>
+<li><a href="https://github.com/TigreGotico/wakeforge">Synthetic data creation for wake words (WakeForge)</a></li>
 </ul>
 <h3 id="alternative-wake-word-plugin-vosk">Alternative Wake-word Plugin: Vosk<a class="headerlink" href="#alternative-wake-word-plugin-vosk" title="Permanent link">&para;</a></h3>
 <p>If you're looking for an alternative to the precise model, the Vosk wake-word plugin is another option.</p>
@@ -2183,21 +2197,21 @@ others, so it's essential to test and evaluate the plugin with your chosen word.
 <p class="admonition-title">Tip</p>
 <p>For example, <code>hey mycroft</code> is usually transcribed as <code>hey microsoft</code>.</p>
 </div>
-<p>example for "hey computer"</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>  &quot;listener&quot;: {
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    &quot;wake_word&quot;: &quot;hey_computer&quot;
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>  },
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>  &quot;hotwords&quot;: {
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    &quot;hey_computer&quot;: {
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>        &quot;module&quot;: &quot;ovos-ww-plugin-vosk&quot;,
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>        &quot;lang&quot;: &quot;en&quot;,
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>        &quot;listen&quot;: true,
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>        &quot;debug&quot;: true,
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>        &quot;samples&quot;: [&quot;hey computer&quot;, &quot;a computer&quot;, &quot;hey computed&quot;],
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>        &quot;rule&quot;: &quot;equals&quot;,
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>        &quot;full_vocab&quot;: false
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    }
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>  }
+<p>Example for "hey computer". Merge these keys into the <code>listener</code> and <code>hotwords</code> sections of <code>~/.config/mycroft/mycroft.conf</code>. Add a section if the file does not have it.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>  &quot;listener&quot;: {
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    &quot;wake_word&quot;: &quot;hey_computer&quot;
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>  },
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>  &quot;hotwords&quot;: {
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    &quot;hey_computer&quot;: {
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>        &quot;module&quot;: &quot;ovos-ww-plugin-vosk&quot;,
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>        &quot;lang&quot;: &quot;en&quot;,
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>        &quot;listen&quot;: true,
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>        &quot;debug&quot;: true,
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>        &quot;samples&quot;: [&quot;hey computer&quot;, &quot;a computer&quot;, &quot;hey computed&quot;],
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>        &quot;rule&quot;: &quot;equals&quot;,
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>        &quot;full_vocab&quot;: false
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    }
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>  }
 </span></code></pre></div>
 <ul>
 <li><code>lang</code> - lang code for model, optional, will use global value if not set. only used to download models</li>
@@ -2208,10 +2222,13 @@ others, so it's essential to test and evaluate the plugin with your chosen word.
 <li><code>starts</code> - if the transcript starts with any of provided samples</li>
 <li><code>ends</code> - if the transcript ends with any of provided samples</li>
 <li><code>fuzzy</code> - fuzzy match transcript against samples</li>
+<li><code>token_set_ratio</code>, <code>token_sort_ratio</code>, <code>partial_token_set_ratio</code>, <code>partial_token_sort_ratio</code> - other fuzzy match methods</li>
 </ul>
 </li>
 <li><code>samples</code> - list of samples to match the rules against, optional, by default uses keyword name</li>
 <li><code>full_vocab</code> - use the full language model vocabulary for transcriptions, if false (default) will run in keyword mode</li>
+<li><code>threshold</code> - the minimum match score for the fuzzy rules, from 0 to 1, default 0.75</li>
+<li><code>model</code> - path or URL of a Vosk model to use instead of the model for <code>lang</code></li>
 </ul>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
@@ -2261,24 +2278,24 @@ those first on any raspOVOS box too. The checks below are raspOVOS-specific.</p>
 </ul>
 </li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="o">(</span>ovos<span class="o">)</span><span class="w"> </span>ovos@raspOVOS:~<span class="w"> </span>$<span class="w"> </span>ovos-audio-diagnostics
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="o">===========================</span><span class="w"> </span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>raspOVOS<span class="w"> </span>Audio<span class="w"> </span><span class="nv">Diagnostics</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="o">===========================</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="c1"># Detected sound server:</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>pipewire
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="c1"># Available audio outputs:</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="m">36</span><span class="w"> </span>-<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w"> </span>Stereo<span class="w"> </span><span class="o">[</span>vol:<span class="w"> </span><span class="m">0</span>.40<span class="o">]</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="m">45</span><span class="w"> </span>-<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w"> </span>Stereo<span class="w"> </span><span class="o">[</span>vol:<span class="w"> </span><span class="m">0</span>.85<span class="o">]</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="m">46</span><span class="w"> </span>-<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w"> </span>Digital<span class="w"> </span>Stereo<span class="w"> </span><span class="o">(</span>HDMI<span class="o">)</span><span class="w"> </span><span class="o">[</span>vol:<span class="w"> </span><span class="m">0</span>.40<span class="o">]</span>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="c1"># Default audio output:</span>
-</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>ID:<span class="w"> </span><span class="m">36</span>
-</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>NAME:<span class="w"> </span>WM8731<span class="w"> </span>HiFi<span class="w"> </span>wm8731-hifi-0
-</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>CARD<span class="w"> </span>NUMBER:<span class="w"> </span><span class="m">2</span>
-</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>CARD<span class="w"> </span>NAME:<span class="w"> </span>snd_rpi_proto
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="o">(</span>ovos<span class="o">)</span><span class="w"> </span>ovos@raspOVOS:~<span class="w"> </span>$<span class="w"> </span>ovos-audio-diagnostics
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="o">===========================</span><span class="w"> </span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>raspOVOS<span class="w"> </span>Audio<span class="w"> </span><span class="nv">Diagnostics</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="o">===========================</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="c1"># Detected sound server:</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>pipewire
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="c1"># Available audio outputs:</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="m">36</span><span class="w"> </span>-<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w"> </span>Stereo<span class="w"> </span><span class="o">[</span>vol:<span class="w"> </span><span class="m">0</span>.40<span class="o">]</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="m">45</span><span class="w"> </span>-<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w"> </span>Stereo<span class="w"> </span><span class="o">[</span>vol:<span class="w"> </span><span class="m">0</span>.85<span class="o">]</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="m">46</span><span class="w"> </span>-<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w"> </span>Digital<span class="w"> </span>Stereo<span class="w"> </span><span class="o">(</span>HDMI<span class="o">)</span><span class="w"> </span><span class="o">[</span>vol:<span class="w"> </span><span class="m">0</span>.40<span class="o">]</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="c1"># Default audio output:</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>ID:<span class="w"> </span><span class="m">36</span>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>NAME:<span class="w"> </span>WM8731<span class="w"> </span>HiFi<span class="w"> </span>wm8731-hifi-0
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>CARD<span class="w"> </span>NUMBER:<span class="w"> </span><span class="m">2</span>
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>CARD<span class="w"> </span>NAME:<span class="w"> </span>snd_rpi_proto
 </span></code></pre></div>
 <ul>
 <li><strong>Check audio setup logs:</strong></li>
@@ -2287,32 +2304,33 @@ those first on any raspOVOS box too. The checks below are raspOVOS-specific.</p>
 </ul>
 </li>
 </ul>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>==&gt; /tmp/autosoundcard.log &lt;==
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>Fri 17 Jan 11:42:46 WET 2025 - **** List of PLAYBACK Hardware Devices ****
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>card 0: Headphones [bcm2835 Headphones], device 0: bcm2835 Headphones [bcm2835 Headphones]
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>Subdevices: 8/8
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>Subdevice #0: subdevice #0
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>Subdevice #1: subdevice #1
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>Subdevice #2: subdevice #2
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>Subdevice #3: subdevice #3
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>Subdevice #4: subdevice #4
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>Subdevice #5: subdevice #5
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>Subdevice #6: subdevice #6
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>Subdevice #7: subdevice #7
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>card 1: Device [USB Audio Device], device 0: USB Audio [USB Audio]
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>Subdevices: 1/1
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>Subdevice #0: subdevice #0
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>card 2: vc4hdmi [vc4-hdmi], device 0: MAI PCM i2s-hifi-0 [MAI PCM i2s-hifi-0]
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>Subdevices: 1/1
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>Subdevice #0: subdevice #0
-</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>card 3: sndrpiproto [snd_rpi_proto], device 0: WM8731 HiFi wm8731-hifi-0 [WM8731 HiFi wm8731-hifi-0]
-</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>Subdevices: 0/1
-</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>Subdevice #0: subdevice #0
-</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>Fri 17 Jan 11:42:48 WET 2025 - Mark 1 soundcard detected by ovos-i2csound.
-</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>Fri 17 Jan 11:42:48 WET 2025 - Detected CARD_NUMBER for Mark 1 soundcard: 3
-</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>Fri 17 Jan 11:42:48 WET 2025 - Configuring ALSA default card
-</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>Fri 17 Jan 11:42:48 WET 2025 - Running as user, modifying ~/.asoundrc
-</span><span id="__span-6-26"><a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>Fri 17 Jan 11:42:48 WET 2025 - ALSA default card set to: 3
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>==&gt; /tmp/autosoundcard.log &lt;==
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>Fri 17 Jan 11:42:46 WET 2025 - Soundcards detected:
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>Fri 17 Jan 11:42:46 WET 2025 - **** List of PLAYBACK Hardware Devices ****
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>card 0: Headphones [bcm2835 Headphones], device 0: bcm2835 Headphones [bcm2835 Headphones]
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>Subdevices: 8/8
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>Subdevice #0: subdevice #0
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>Subdevice #1: subdevice #1
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>Subdevice #2: subdevice #2
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>Subdevice #3: subdevice #3
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>Subdevice #4: subdevice #4
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>Subdevice #5: subdevice #5
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>Subdevice #6: subdevice #6
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>Subdevice #7: subdevice #7
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>card 1: Device [USB Audio Device], device 0: USB Audio [USB Audio]
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>Subdevices: 1/1
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>Subdevice #0: subdevice #0
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>card 2: vc4hdmi [vc4-hdmi], device 0: MAI PCM i2s-hifi-0 [MAI PCM i2s-hifi-0]
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>Subdevices: 1/1
+</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>Subdevice #0: subdevice #0
+</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>card 3: sndrpiproto [snd_rpi_proto], device 0: WM8731 HiFi wm8731-hifi-0 [WM8731 HiFi wm8731-hifi-0]
+</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>Subdevices: 0/1
+</span><span id="__span-7-22"><a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>Subdevice #0: subdevice #0
+</span><span id="__span-7-23"><a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a>Fri 17 Jan 11:42:48 WET 2025 - Mark 1 soundcard detected by ovos-i2csound.
+</span><span id="__span-7-24"><a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a>Fri 17 Jan 11:42:48 WET 2025 - Detected CARD_NUMBER for Mark 1 soundcard: 3
+</span><span id="__span-7-25"><a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a>Fri 17 Jan 11:42:48 WET 2025 - Configuring ALSA for PipeWire at &#39;/home/ovos/.asoundrc&#39;
+</span><span id="__span-7-26"><a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a>Fri 17 Jan 11:42:48 WET 2025 - Match card 3 to audio sink
+</span><span id="__span-7-27"><a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a>Fri 17 Jan 11:42:48 WET 2025 - Setting default sink: &lt;sink id&gt;
 </span></code></pre></div>
 <ul>
 <li><strong>Confirm available audio sinks:</strong><ul>
@@ -2324,75 +2342,75 @@ those first on any raspOVOS box too. The checks below are raspOVOS-specific.</p>
 </ul>
 <details class="example">
 <summary>Full <code>wpctl status</code> / <code>wpctl inspect</code> transcript</summary>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="o">(</span>ovos<span class="o">)</span><span class="w"> </span>ovos@raspOVOS:~<span class="w"> </span>$<span class="w"> </span>wpctl<span class="w"> </span>status
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>PipeWire<span class="w"> </span><span class="s1">&#39;pipewire-0&#39;</span><span class="w"> </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>cookie:3349583741<span class="o">]</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>└─<span class="w"> </span>Clients:
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">   </span><span class="m">33</span>.<span class="w"> </span>WirePlumber<span class="w">                         </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>pid:695<span class="o">]</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">   </span><span class="m">34</span>.<span class="w"> </span>WirePlumber<span class="w"> </span><span class="o">[</span>export<span class="o">]</span><span class="w">                </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>pid:695<span class="o">]</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">   </span><span class="m">47</span>.<span class="w"> </span>PipeWire<span class="w"> </span>ALSA<span class="w"> </span><span class="o">[</span>librespot<span class="o">]</span><span class="w">           </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>pid:702<span class="o">]</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
-</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="w">   </span><span class="m">67</span>.<span class="w"> </span>PipeWire<span class="w"> </span>ALSA<span class="w"> </span><span class="o">[</span>python3.11<span class="o">]</span><span class="w">          </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>pid:691<span class="o">]</span>
-</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>
-</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="w">   </span><span class="m">75</span>.<span class="w"> </span>PipeWire<span class="w"> </span>ALSA<span class="w"> </span><span class="o">[</span>python3.11<span class="o">]</span><span class="w">          </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>pid:699<span class="o">]</span>
-</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>
-</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="w">   </span><span class="m">83</span>.<span class="w"> </span>PipeWire<span class="w"> </span>ALSA<span class="w"> </span><span class="o">[</span>python3.11<span class="o">]</span><span class="w">          </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>pid:700<span class="o">]</span>
-</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>
-</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="w">   </span><span class="m">84</span>.<span class="w"> </span>wpctl<span class="w">                               </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>pid:1710<span class="o">]</span>
-</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>
-</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>Audio
-</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>├─<span class="w"> </span>Devices:
-</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>│<span class="w">      </span><span class="m">42</span>.<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w">                      </span><span class="o">[</span>alsa<span class="o">]</span>
-</span><span id="__span-7-22"><a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>│<span class="w">      </span><span class="m">43</span>.<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w">                      </span><span class="o">[</span>alsa<span class="o">]</span>
-</span><span id="__span-7-23"><a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a>│<span class="w">      </span><span class="m">44</span>.<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w">                      </span><span class="o">[</span>alsa<span class="o">]</span>
-</span><span id="__span-7-24"><a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a>│<span class="w">  </span>
-</span><span id="__span-7-25"><a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a>├─<span class="w"> </span>Sinks:
-</span><span id="__span-7-26"><a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a>│<span class="w">  </span>*<span class="w">   </span><span class="m">36</span>.<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w"> </span>Stereo<span class="w">               </span><span class="o">[</span>vol:<span class="w"> </span><span class="m">0</span>.40<span class="o">]</span>
-</span><span id="__span-7-27"><a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a>│<span class="w">      </span><span class="m">45</span>.<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w"> </span>Stereo<span class="w">               </span><span class="o">[</span>vol:<span class="w"> </span><span class="m">0</span>.85<span class="o">]</span>
-</span><span id="__span-7-28"><a id="__codelineno-7-28" name="__codelineno-7-28" href="#__codelineno-7-28"></a>│<span class="w">      </span><span class="m">46</span>.<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w"> </span>Digital<span class="w"> </span>Stereo<span class="w"> </span><span class="o">(</span>HDMI<span class="o">)</span><span class="w"> </span><span class="o">[</span>vol:<span class="w"> </span><span class="m">0</span>.40<span class="o">]</span>
-</span><span id="__span-7-29"><a id="__codelineno-7-29" name="__codelineno-7-29" href="#__codelineno-7-29"></a>│<span class="w">  </span>
-</span><span id="__span-7-30"><a id="__codelineno-7-30" name="__codelineno-7-30" href="#__codelineno-7-30"></a>├─<span class="w"> </span>Sink<span class="w"> </span>endpoints:
-</span><span id="__span-7-31"><a id="__codelineno-7-31" name="__codelineno-7-31" href="#__codelineno-7-31"></a>│<span class="w">  </span>
-</span><span id="__span-7-32"><a id="__codelineno-7-32" name="__codelineno-7-32" href="#__codelineno-7-32"></a>├─<span class="w"> </span>Sources:
-</span><span id="__span-7-33"><a id="__codelineno-7-33" name="__codelineno-7-33" href="#__codelineno-7-33"></a>│<span class="w">  </span>*<span class="w">   </span><span class="m">37</span>.<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w"> </span>Stereo<span class="w">               </span><span class="o">[</span>vol:<span class="w"> </span><span class="m">1</span>.00<span class="o">]</span>
-</span><span id="__span-7-34"><a id="__codelineno-7-34" name="__codelineno-7-34" href="#__codelineno-7-34"></a>│<span class="w">  </span>
-</span><span id="__span-7-35"><a id="__codelineno-7-35" name="__codelineno-7-35" href="#__codelineno-7-35"></a>├─<span class="w"> </span>Source<span class="w"> </span>endpoints:
-</span><span id="__span-7-36"><a id="__codelineno-7-36" name="__codelineno-7-36" href="#__codelineno-7-36"></a>│<span class="w">  </span>
-</span><span id="__span-7-37"><a id="__codelineno-7-37" name="__codelineno-7-37" href="#__codelineno-7-37"></a>└─<span class="w"> </span>Streams:
-</span><span id="__span-7-38"><a id="__codelineno-7-38" name="__codelineno-7-38" href="#__codelineno-7-38"></a>
-</span><span id="__span-7-39"><a id="__codelineno-7-39" name="__codelineno-7-39" href="#__codelineno-7-39"></a><span class="w">   </span><span class="m">48</span>.<span class="w"> </span>PipeWire<span class="w"> </span>ALSA<span class="w"> </span><span class="o">[</span>librespot<span class="o">]</span><span class="w">                                   </span>
-</span><span id="__span-7-40"><a id="__codelineno-7-40" name="__codelineno-7-40" href="#__codelineno-7-40"></a>
-</span><span id="__span-7-41"><a id="__codelineno-7-41" name="__codelineno-7-41" href="#__codelineno-7-41"></a><span class="w">        </span><span class="m">63</span>.<span class="w"> </span>output_FL<span class="w">       </span>&gt;<span class="w"> </span>WM8731<span class="w"> </span>HiFi<span class="w"> </span>wm8731-hifi-0:playback_FL<span class="w"> </span><span class="o">[</span>active<span class="o">]</span>
-</span><span id="__span-7-42"><a id="__codelineno-7-42" name="__codelineno-7-42" href="#__codelineno-7-42"></a>
-</span><span id="__span-7-43"><a id="__codelineno-7-43" name="__codelineno-7-43" href="#__codelineno-7-43"></a><span class="w">        </span><span class="m">64</span>.<span class="w"> </span>output_FR<span class="w">       </span>&gt;<span class="w"> </span>WM8731<span class="w"> </span>HiFi<span class="w"> </span>wm8731-hifi-0:playback_FR<span class="w"> </span><span class="o">[</span>active<span class="o">]</span>
-</span><span id="__span-7-44"><a id="__codelineno-7-44" name="__codelineno-7-44" href="#__codelineno-7-44"></a>
-</span><span id="__span-7-45"><a id="__codelineno-7-45" name="__codelineno-7-45" href="#__codelineno-7-45"></a><span class="w">   </span><span class="m">68</span>.<span class="w"> </span>PipeWire<span class="w"> </span>ALSA<span class="w"> </span><span class="o">[</span>python3.11<span class="o">]</span><span class="w">                                  </span>
-</span><span id="__span-7-46"><a id="__codelineno-7-46" name="__codelineno-7-46" href="#__codelineno-7-46"></a>
-</span><span id="__span-7-47"><a id="__codelineno-7-47" name="__codelineno-7-47" href="#__codelineno-7-47"></a><span class="w">        </span><span class="m">69</span>.<span class="w"> </span>input_FL<span class="w">        </span>&lt;<span class="w"> </span>WM8731<span class="w"> </span>HiFi<span class="w"> </span>wm8731-hifi-0:capture_FL<span class="w">  </span><span class="o">[</span>active<span class="o">]</span>
-</span><span id="__span-7-48"><a id="__codelineno-7-48" name="__codelineno-7-48" href="#__codelineno-7-48"></a>
-</span><span id="__span-7-49"><a id="__codelineno-7-49" name="__codelineno-7-49" href="#__codelineno-7-49"></a><span class="w">        </span><span class="m">70</span>.<span class="w"> </span>monitor_FL<span class="w">     </span>
-</span><span id="__span-7-50"><a id="__codelineno-7-50" name="__codelineno-7-50" href="#__codelineno-7-50"></a>
-</span><span id="__span-7-51"><a id="__codelineno-7-51" name="__codelineno-7-51" href="#__codelineno-7-51"></a><span class="w">        </span><span class="m">71</span>.<span class="w"> </span>input_FR<span class="w">        </span>&lt;<span class="w"> </span>WM8731<span class="w"> </span>HiFi<span class="w"> </span>wm8731-hifi-0:capture_FR<span class="w">  </span><span class="o">[</span>active<span class="o">]</span>
-</span><span id="__span-7-52"><a id="__codelineno-7-52" name="__codelineno-7-52" href="#__codelineno-7-52"></a>
-</span><span id="__span-7-53"><a id="__codelineno-7-53" name="__codelineno-7-53" href="#__codelineno-7-53"></a><span class="w">        </span><span class="m">72</span>.<span class="w"> </span>monitor_FR<span class="w">              </span>
-</span><span id="__span-7-54"><a id="__codelineno-7-54" name="__codelineno-7-54" href="#__codelineno-7-54"></a>
-</span><span id="__span-7-55"><a id="__codelineno-7-55" name="__codelineno-7-55" href="#__codelineno-7-55"></a><span class="o">(</span>ovos<span class="o">)</span><span class="w"> </span>ovos@raspOVOS:~<span class="w"> </span>$<span class="w"> </span>wpctl<span class="w"> </span>inspect<span class="w"> </span><span class="m">36</span>
-</span><span id="__span-7-56"><a id="__codelineno-7-56" name="__codelineno-7-56" href="#__codelineno-7-56"></a>id<span class="w"> </span><span class="m">36</span>,<span class="w"> </span><span class="nb">type</span><span class="w"> </span>PipeWire:Interface:Node
-</span><span id="__span-7-57"><a id="__codelineno-7-57" name="__codelineno-7-57" href="#__codelineno-7-57"></a><span class="w">   </span>alsa.card<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;2&quot;</span>
-</span><span id="__span-7-58"><a id="__codelineno-7-58" name="__codelineno-7-58" href="#__codelineno-7-58"></a><span class="w">   </span>alsa.card_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;snd_rpi_proto&quot;</span>
-</span><span id="__span-7-59"><a id="__codelineno-7-59" name="__codelineno-7-59" href="#__codelineno-7-59"></a><span class="w">   </span>alsa.class<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;generic&quot;</span>
-</span><span id="__span-7-60"><a id="__codelineno-7-60" name="__codelineno-7-60" href="#__codelineno-7-60"></a><span class="w">   </span>alsa.device<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0&quot;</span>
-</span><span id="__span-7-61"><a id="__codelineno-7-61" name="__codelineno-7-61" href="#__codelineno-7-61"></a><span class="w">   </span>alsa.driver_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;snd_soc_rpi_proto&quot;</span>
-</span><span id="__span-7-62"><a id="__codelineno-7-62" name="__codelineno-7-62" href="#__codelineno-7-62"></a><span class="w">   </span>alsa.id<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;sndrpiproto&quot;</span>
-</span><span id="__span-7-63"><a id="__codelineno-7-63" name="__codelineno-7-63" href="#__codelineno-7-63"></a><span class="w">   </span>alsa.long_card_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;snd_rpi_proto&quot;</span>
-</span><span id="__span-7-64"><a id="__codelineno-7-64" name="__codelineno-7-64" href="#__codelineno-7-64"></a><span class="w">   </span>alsa.name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;WM8731 HiFi wm8731-hifi-0&quot;</span>
-</span><span id="__span-7-65"><a id="__codelineno-7-65" name="__codelineno-7-65" href="#__codelineno-7-65"></a><span class="w">   </span>alsa.resolution_bits<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;16&quot;</span>
-</span><span id="__span-7-66"><a id="__codelineno-7-66" name="__codelineno-7-66" href="#__codelineno-7-66"></a><span class="w">   </span>alsa.subclass<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;generic-mix&quot;</span>
-</span><span id="__span-7-67"><a id="__codelineno-7-67" name="__codelineno-7-67" href="#__codelineno-7-67"></a><span class="w">   </span>alsa.subdevice<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0&quot;</span>
-</span><span id="__span-7-68"><a id="__codelineno-7-68" name="__codelineno-7-68" href="#__codelineno-7-68"></a><span class="w">   </span>alsa.subdevice_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;subdevice #0&quot;</span>
-</span><span id="__span-7-69"><a id="__codelineno-7-69" name="__codelineno-7-69" href="#__codelineno-7-69"></a><span class="w">   </span>...
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="o">(</span>ovos<span class="o">)</span><span class="w"> </span>ovos@raspOVOS:~<span class="w"> </span>$<span class="w"> </span>wpctl<span class="w"> </span>status
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>PipeWire<span class="w"> </span><span class="s1">&#39;pipewire-0&#39;</span><span class="w"> </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>cookie:3349583741<span class="o">]</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>└─<span class="w"> </span>Clients:
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">   </span><span class="m">33</span>.<span class="w"> </span>WirePlumber<span class="w">                         </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>pid:695<span class="o">]</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">   </span><span class="m">34</span>.<span class="w"> </span>WirePlumber<span class="w"> </span><span class="o">[</span>export<span class="o">]</span><span class="w">                </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>pid:695<span class="o">]</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">   </span><span class="m">47</span>.<span class="w"> </span>PipeWire<span class="w"> </span>ALSA<span class="w"> </span><span class="o">[</span>librespot<span class="o">]</span><span class="w">           </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>pid:702<span class="o">]</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="w">   </span><span class="m">67</span>.<span class="w"> </span>PipeWire<span class="w"> </span>ALSA<span class="w"> </span><span class="o">[</span>python3.11<span class="o">]</span><span class="w">          </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>pid:691<span class="o">]</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="w">   </span><span class="m">75</span>.<span class="w"> </span>PipeWire<span class="w"> </span>ALSA<span class="w"> </span><span class="o">[</span>python3.11<span class="o">]</span><span class="w">          </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>pid:699<span class="o">]</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="w">   </span><span class="m">83</span>.<span class="w"> </span>PipeWire<span class="w"> </span>ALSA<span class="w"> </span><span class="o">[</span>python3.11<span class="o">]</span><span class="w">          </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>pid:700<span class="o">]</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="w">   </span><span class="m">84</span>.<span class="w"> </span>wpctl<span class="w">                               </span><span class="o">[</span><span class="m">1</span>.2.4,<span class="w"> </span>ovos@raspOVOS,<span class="w"> </span>pid:1710<span class="o">]</span>
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>Audio
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>├─<span class="w"> </span>Devices:
+</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a>│<span class="w">      </span><span class="m">42</span>.<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w">                      </span><span class="o">[</span>alsa<span class="o">]</span>
+</span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a>│<span class="w">      </span><span class="m">43</span>.<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w">                      </span><span class="o">[</span>alsa<span class="o">]</span>
+</span><span id="__span-8-23"><a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a>│<span class="w">      </span><span class="m">44</span>.<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w">                      </span><span class="o">[</span>alsa<span class="o">]</span>
+</span><span id="__span-8-24"><a id="__codelineno-8-24" name="__codelineno-8-24" href="#__codelineno-8-24"></a>│<span class="w">  </span>
+</span><span id="__span-8-25"><a id="__codelineno-8-25" name="__codelineno-8-25" href="#__codelineno-8-25"></a>├─<span class="w"> </span>Sinks:
+</span><span id="__span-8-26"><a id="__codelineno-8-26" name="__codelineno-8-26" href="#__codelineno-8-26"></a>│<span class="w">  </span>*<span class="w">   </span><span class="m">36</span>.<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w"> </span>Stereo<span class="w">               </span><span class="o">[</span>vol:<span class="w"> </span><span class="m">0</span>.40<span class="o">]</span>
+</span><span id="__span-8-27"><a id="__codelineno-8-27" name="__codelineno-8-27" href="#__codelineno-8-27"></a>│<span class="w">      </span><span class="m">45</span>.<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w"> </span>Stereo<span class="w">               </span><span class="o">[</span>vol:<span class="w"> </span><span class="m">0</span>.85<span class="o">]</span>
+</span><span id="__span-8-28"><a id="__codelineno-8-28" name="__codelineno-8-28" href="#__codelineno-8-28"></a>│<span class="w">      </span><span class="m">46</span>.<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w"> </span>Digital<span class="w"> </span>Stereo<span class="w"> </span><span class="o">(</span>HDMI<span class="o">)</span><span class="w"> </span><span class="o">[</span>vol:<span class="w"> </span><span class="m">0</span>.40<span class="o">]</span>
+</span><span id="__span-8-29"><a id="__codelineno-8-29" name="__codelineno-8-29" href="#__codelineno-8-29"></a>│<span class="w">  </span>
+</span><span id="__span-8-30"><a id="__codelineno-8-30" name="__codelineno-8-30" href="#__codelineno-8-30"></a>├─<span class="w"> </span>Sink<span class="w"> </span>endpoints:
+</span><span id="__span-8-31"><a id="__codelineno-8-31" name="__codelineno-8-31" href="#__codelineno-8-31"></a>│<span class="w">  </span>
+</span><span id="__span-8-32"><a id="__codelineno-8-32" name="__codelineno-8-32" href="#__codelineno-8-32"></a>├─<span class="w"> </span>Sources:
+</span><span id="__span-8-33"><a id="__codelineno-8-33" name="__codelineno-8-33" href="#__codelineno-8-33"></a>│<span class="w">  </span>*<span class="w">   </span><span class="m">37</span>.<span class="w"> </span>Built-in<span class="w"> </span>Audio<span class="w"> </span>Stereo<span class="w">               </span><span class="o">[</span>vol:<span class="w"> </span><span class="m">1</span>.00<span class="o">]</span>
+</span><span id="__span-8-34"><a id="__codelineno-8-34" name="__codelineno-8-34" href="#__codelineno-8-34"></a>│<span class="w">  </span>
+</span><span id="__span-8-35"><a id="__codelineno-8-35" name="__codelineno-8-35" href="#__codelineno-8-35"></a>├─<span class="w"> </span>Source<span class="w"> </span>endpoints:
+</span><span id="__span-8-36"><a id="__codelineno-8-36" name="__codelineno-8-36" href="#__codelineno-8-36"></a>│<span class="w">  </span>
+</span><span id="__span-8-37"><a id="__codelineno-8-37" name="__codelineno-8-37" href="#__codelineno-8-37"></a>└─<span class="w"> </span>Streams:
+</span><span id="__span-8-38"><a id="__codelineno-8-38" name="__codelineno-8-38" href="#__codelineno-8-38"></a>
+</span><span id="__span-8-39"><a id="__codelineno-8-39" name="__codelineno-8-39" href="#__codelineno-8-39"></a><span class="w">   </span><span class="m">48</span>.<span class="w"> </span>PipeWire<span class="w"> </span>ALSA<span class="w"> </span><span class="o">[</span>librespot<span class="o">]</span><span class="w">                                   </span>
+</span><span id="__span-8-40"><a id="__codelineno-8-40" name="__codelineno-8-40" href="#__codelineno-8-40"></a>
+</span><span id="__span-8-41"><a id="__codelineno-8-41" name="__codelineno-8-41" href="#__codelineno-8-41"></a><span class="w">        </span><span class="m">63</span>.<span class="w"> </span>output_FL<span class="w">       </span>&gt;<span class="w"> </span>WM8731<span class="w"> </span>HiFi<span class="w"> </span>wm8731-hifi-0:playback_FL<span class="w"> </span><span class="o">[</span>active<span class="o">]</span>
+</span><span id="__span-8-42"><a id="__codelineno-8-42" name="__codelineno-8-42" href="#__codelineno-8-42"></a>
+</span><span id="__span-8-43"><a id="__codelineno-8-43" name="__codelineno-8-43" href="#__codelineno-8-43"></a><span class="w">        </span><span class="m">64</span>.<span class="w"> </span>output_FR<span class="w">       </span>&gt;<span class="w"> </span>WM8731<span class="w"> </span>HiFi<span class="w"> </span>wm8731-hifi-0:playback_FR<span class="w"> </span><span class="o">[</span>active<span class="o">]</span>
+</span><span id="__span-8-44"><a id="__codelineno-8-44" name="__codelineno-8-44" href="#__codelineno-8-44"></a>
+</span><span id="__span-8-45"><a id="__codelineno-8-45" name="__codelineno-8-45" href="#__codelineno-8-45"></a><span class="w">   </span><span class="m">68</span>.<span class="w"> </span>PipeWire<span class="w"> </span>ALSA<span class="w"> </span><span class="o">[</span>python3.11<span class="o">]</span><span class="w">                                  </span>
+</span><span id="__span-8-46"><a id="__codelineno-8-46" name="__codelineno-8-46" href="#__codelineno-8-46"></a>
+</span><span id="__span-8-47"><a id="__codelineno-8-47" name="__codelineno-8-47" href="#__codelineno-8-47"></a><span class="w">        </span><span class="m">69</span>.<span class="w"> </span>input_FL<span class="w">        </span>&lt;<span class="w"> </span>WM8731<span class="w"> </span>HiFi<span class="w"> </span>wm8731-hifi-0:capture_FL<span class="w">  </span><span class="o">[</span>active<span class="o">]</span>
+</span><span id="__span-8-48"><a id="__codelineno-8-48" name="__codelineno-8-48" href="#__codelineno-8-48"></a>
+</span><span id="__span-8-49"><a id="__codelineno-8-49" name="__codelineno-8-49" href="#__codelineno-8-49"></a><span class="w">        </span><span class="m">70</span>.<span class="w"> </span>monitor_FL<span class="w">     </span>
+</span><span id="__span-8-50"><a id="__codelineno-8-50" name="__codelineno-8-50" href="#__codelineno-8-50"></a>
+</span><span id="__span-8-51"><a id="__codelineno-8-51" name="__codelineno-8-51" href="#__codelineno-8-51"></a><span class="w">        </span><span class="m">71</span>.<span class="w"> </span>input_FR<span class="w">        </span>&lt;<span class="w"> </span>WM8731<span class="w"> </span>HiFi<span class="w"> </span>wm8731-hifi-0:capture_FR<span class="w">  </span><span class="o">[</span>active<span class="o">]</span>
+</span><span id="__span-8-52"><a id="__codelineno-8-52" name="__codelineno-8-52" href="#__codelineno-8-52"></a>
+</span><span id="__span-8-53"><a id="__codelineno-8-53" name="__codelineno-8-53" href="#__codelineno-8-53"></a><span class="w">        </span><span class="m">72</span>.<span class="w"> </span>monitor_FR<span class="w">              </span>
+</span><span id="__span-8-54"><a id="__codelineno-8-54" name="__codelineno-8-54" href="#__codelineno-8-54"></a>
+</span><span id="__span-8-55"><a id="__codelineno-8-55" name="__codelineno-8-55" href="#__codelineno-8-55"></a><span class="o">(</span>ovos<span class="o">)</span><span class="w"> </span>ovos@raspOVOS:~<span class="w"> </span>$<span class="w"> </span>wpctl<span class="w"> </span>inspect<span class="w"> </span><span class="m">36</span>
+</span><span id="__span-8-56"><a id="__codelineno-8-56" name="__codelineno-8-56" href="#__codelineno-8-56"></a>id<span class="w"> </span><span class="m">36</span>,<span class="w"> </span><span class="nb">type</span><span class="w"> </span>PipeWire:Interface:Node
+</span><span id="__span-8-57"><a id="__codelineno-8-57" name="__codelineno-8-57" href="#__codelineno-8-57"></a><span class="w">   </span>alsa.card<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;2&quot;</span>
+</span><span id="__span-8-58"><a id="__codelineno-8-58" name="__codelineno-8-58" href="#__codelineno-8-58"></a><span class="w">   </span>alsa.card_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;snd_rpi_proto&quot;</span>
+</span><span id="__span-8-59"><a id="__codelineno-8-59" name="__codelineno-8-59" href="#__codelineno-8-59"></a><span class="w">   </span>alsa.class<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;generic&quot;</span>
+</span><span id="__span-8-60"><a id="__codelineno-8-60" name="__codelineno-8-60" href="#__codelineno-8-60"></a><span class="w">   </span>alsa.device<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0&quot;</span>
+</span><span id="__span-8-61"><a id="__codelineno-8-61" name="__codelineno-8-61" href="#__codelineno-8-61"></a><span class="w">   </span>alsa.driver_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;snd_soc_rpi_proto&quot;</span>
+</span><span id="__span-8-62"><a id="__codelineno-8-62" name="__codelineno-8-62" href="#__codelineno-8-62"></a><span class="w">   </span>alsa.id<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;sndrpiproto&quot;</span>
+</span><span id="__span-8-63"><a id="__codelineno-8-63" name="__codelineno-8-63" href="#__codelineno-8-63"></a><span class="w">   </span>alsa.long_card_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;snd_rpi_proto&quot;</span>
+</span><span id="__span-8-64"><a id="__codelineno-8-64" name="__codelineno-8-64" href="#__codelineno-8-64"></a><span class="w">   </span>alsa.name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;WM8731 HiFi wm8731-hifi-0&quot;</span>
+</span><span id="__span-8-65"><a id="__codelineno-8-65" name="__codelineno-8-65" href="#__codelineno-8-65"></a><span class="w">   </span>alsa.resolution_bits<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;16&quot;</span>
+</span><span id="__span-8-66"><a id="__codelineno-8-66" name="__codelineno-8-66" href="#__codelineno-8-66"></a><span class="w">   </span>alsa.subclass<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;generic-mix&quot;</span>
+</span><span id="__span-8-67"><a id="__codelineno-8-67" name="__codelineno-8-67" href="#__codelineno-8-67"></a><span class="w">   </span>alsa.subdevice<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0&quot;</span>
+</span><span id="__span-8-68"><a id="__codelineno-8-68" name="__codelineno-8-68" href="#__codelineno-8-68"></a><span class="w">   </span>alsa.subdevice_name<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;subdevice #0&quot;</span>
+</span><span id="__span-8-69"><a id="__codelineno-8-69" name="__codelineno-8-69" href="#__codelineno-8-69"></a><span class="w">   </span>...
 </span></code></pre></div>
 </details>
 <h3 id="re-triggering-auto-detection-without-a-reboot">Re-triggering auto-detection without a reboot<a class="headerlink" href="#re-triggering-auto-detection-without-a-reboot" title="Permanent link">&para;</a></h3>
@@ -2403,14 +2421,17 @@ re-run detection. Two separate systemd services do it:</p>
 <li><code>sudo systemctl restart i2csound.service</code>: re-detects an i2c sound HAT (Respeaker, Mark 2's
   SJ201, etc.).</li>
 </ul>
-<p>These are the same services the boot-time helper scripts run automatically. Restarting them by
-hand re-runs the same detection logic without a full reboot.</p>
-<p>raspOVOS also ships a handful of non-interactive <code>/usr/libexec</code> helper scripts, invoked by
+<p>systemd starts these two services at boot, and each service runs one helper script. A manual
+restart runs the same detection logic without a full reboot.</p>
+<p>raspOVOS also ships non-interactive <code>/usr/libexec</code> helper scripts, invoked by
 systemd rather than typed at a prompt: <code>ovos-i2csound</code> and <code>soundcard-autoconfigure</code> (the
-scripts behind the two services above), <code>usb-autovolume</code>, the <code>ovos-systemd-*</code> service
+scripts behind the two services above), the <code>ovos-systemd-*</code> service
 launchers, and <code>ovos-reboot-signal</code>/<code>ovos-shutdown-signal</code> (bus signal emitters for reboot and
-shutdown). You won't normally run these directly, but their names are worth knowing when reading
-<code>ologs</code> output during audio troubleshooting.</p>
+shutdown). You do not usually run these scripts.</p>
+<p>To read the output of the two sound card services, run
+<code>sudo journalctl -u i2csound.service -u autoconfigure_soundcard.service</code>.
+<code>soundcard-autoconfigure</code> also writes to <code>/tmp/autosoundcard.log</code>. <code>ologs</code> does not show this
+output.</p>
 </details>
 <h2 id="stt-tips-and-tricks">STT tips and tricks<a class="headerlink" href="#stt-tips-and-tricks" title="Permanent link">&para;</a></h2>
 <p>Wrong or garbled transcriptions usually trace back to the audio itself, a plugin mismatch, or the listen sound leaking into the recording.</p>
@@ -2421,23 +2442,26 @@ shutdown). You won't normally run these directly, but their names are worth know
 intelligible? is it being cropped? too noisy? low volume?</p>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
-<p>Set <code>"save_utterances": true</code> in your <a href="https://github.com/OpenVoiceOS/ovos-config/blob/V0.0.13a19/ovos_config/mycroft.conf">listener config</a>. Recordings will be saved to <code>~/.local/share/mycroft/listener/utterances</code>.</p>
+<p>Set <code>"save_utterances": true</code> in the <code>listener</code> section of <code>~/.config/mycroft/mycroft.conf</code> (<a href="https://github.com/OpenVoiceOS/ovos-config/blob/dev/ovos_config/mycroft.conf">default values</a>). Recordings will be saved to <code>~/.local/share/mycroft/listener/utterances</code>.</p>
 </div>
 <p>If the recorded audio looks good to you, maybe you need to use a different STT plugin, maybe the one you are using does
 not like your microphone, or just isn't very good for your language</p>
 <h3 id="wrong-transcriptions">Wrong Transcriptions<a class="headerlink" href="#wrong-transcriptions" title="Permanent link">&para;</a></h3>
 <p>If you consistently get specific words or utterances transcribed wrong, you can remedy around this to some extent by
 using the <a href="https://github.com/OpenVoiceOS/ovos-utterance-corrections-plugin">ovos-utterance-corrections-plugin</a></p>
+<p>See <a href="../utterance-transformers/">Utterance Transformers</a>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
-<p>You can define replacements at word level in <code>~/.local/share/mycroft/word_corrections.json</code>.</p>
+<p>You can define replacements at word level in <code>~/.local/share/mycroft/word_corrections.json</code>.
+The plugin reads the file when it loads. After you edit the file, run <code>systemctl --user restart ovos-skills</code>.
+The plugin also reads <code>corrections.json</code> (full utterances) and <code>regex_corrections.json</code> (regular expressions) from the same directory.</p>
 </div>
 <p>for example whisper STT often gets artist names wrong, this allows you to correct them</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;Jimmy Hendricks&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Jimi Hendrix&quot;</span><span class="p">,</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="nt">&quot;Eric Klapptern&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Eric Clapton&quot;</span><span class="p">,</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="nt">&quot;Eric Klappton&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Eric Clapton&quot;</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">&quot;Jimmy Hendricks&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Jimi Hendrix&quot;</span><span class="p">,</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="nt">&quot;Eric Klapptern&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Eric Clapton&quot;</span><span class="p">,</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">  </span><span class="nt">&quot;Eric Klappton&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Eric Clapton&quot;</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="p">}</span>
 </span></code></pre></div>
 <h3 id="silence-removal">Silence Removal<a class="headerlink" href="#silence-removal" title="Permanent link">&para;</a></h3>
 <p>By default OVOS applies <a href="../vad-plugins/">VAD</a> (<a href="../vad-plugins/">Voice Activity Detection</a>) to crop silence from the audio sent to STT, this helps in
@@ -2445,14 +2469,14 @@ performance and in accuracy (reduces hallucinations in plugins like FasterWhispe
 <p>Depending on your microphone/VAD plugin, this might be removing too much audio</p>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
-<p>Set <code>"remove_silence": false</code> in your <a href="https://github.com/OpenVoiceOS/ovos-config/blob/V0.0.13a19/ovos_config/mycroft.conf">listener config</a>. This will send the full audio recording to STT.</p>
+<p>Set <code>"remove_silence": false</code> in the <code>listener</code> section of <code>~/.config/mycroft/mycroft.conf</code> (<a href="https://github.com/OpenVoiceOS/ovos-config/blob/dev/ovos_config/mycroft.conf">default values</a>). This will send the full audio recording to STT.</p>
 </div>
 <h3 id="listen-sound">Listen Sound<a class="headerlink" href="#listen-sound" title="Permanent link">&para;</a></h3>
 <p>does your listen sound contain speech? some users replace the "ding" sound with words such as "yes?"</p>
 <p>In this case the listen sound will be sent to STT and might negatively affect the transcription</p>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
-<p>Set <code>"instant_listen": false</code> in your <a href="https://github.com/OpenVoiceOS/ovos-config/blob/V0.0.13a19/ovos_config/mycroft.conf">listener config</a>. This will drop the listen sound audio from the STT audio buffer. You will need to wait for the listen sound to finish before speaking your command in this case.</p>
+<p>Set <code>"instant_listen": false</code> in the <code>listener</code> section of <code>~/.config/mycroft/mycroft.conf</code> (<a href="https://github.com/OpenVoiceOS/ovos-config/blob/dev/ovos_config/mycroft.conf">default values</a>). This will drop the listen sound audio from the STT audio buffer. You will need to wait for the listen sound to finish before speaking your command in this case.</p>
 </div>
 </details>
 <hr />

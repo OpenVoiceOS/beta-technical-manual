@@ -1901,6 +1901,14 @@
 
 
 <h1 id="configuration-internals">Configuration Internals<a class="headerlink" href="#configuration-internals" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: Configuration class, patch overlay, configuration.* bus events, file watcher, LocalConf layer classes, environment variables, ovos-config package layout
+source: OpenVoiceOS/ovos-config:ovos_config/config.py, OpenVoiceOS/ovos-config:ovos_config/models.py, OpenVoiceOS/ovos-config:ovos_config/locations.py, OpenVoiceOS/ovos-config:ovos_config/meta.py, OpenVoiceOS/ovos-config:pyproject.toml, OpenVoiceOS/ovos-utils:ovos_utils/json_helper.py, OpenVoiceOS/ovos-utils:ovos_utils/file_utils.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: config.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>The sections below cover how <code>ovos-config</code> is built under the hood: the Python classes
@@ -1910,16 +1918,36 @@ package layout. Most users never need this. If you only want to change a setting
 see <a href="../config/">Configuration Management</a>. For the settings catalog, see the
 <a href="../config-reference/">Configuration Reference</a>.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the prerelease <code>ovos-config</code>. The stable release 2.1.1 has no
+<code>runtime.conf</code> layer and no <code>update_assistant_config()</code>. It names the layer classes
+<code>MycroftDefaultConfig</code>, <code>OvosDistributionConfig</code>, <code>MycroftSystemConfig</code> and
+<code>MycroftUserConfig</code>. It keeps a <code>Configuration.remote</code> layer. Its file watcher covers only
+files that exist when the watcher starts. The watch of a file that does not exist also needs
+the prerelease <code>ovos-utils</code> (0.13.9a1 or later). The stable <code>ovos-utils</code> 0.8.5 does not have
+it.</p>
+</div>
 <hr />
 <h2 id="patch-mechanism">Patch Mechanism<a class="headerlink" href="#patch-mechanism" title="Permanent link">&para;</a></h2>
 <p>The <code>__patch</code> overlay is an in-memory dict merged on top of all file-backed layers. It is used for temporary overrides that should not be persisted to disk. Writing a key on the singleton goes into this patch:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">config</span> <span class="o">=</span> <span class="n">Configuration</span><span class="p">()</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">config</span><span class="p">[</span><span class="s2">&quot;lang&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;fr-fr&quot;</span>   <span class="c1"># stored in the in-memory __patch layer</span>
 </span></code></pre></div>
-<p>The patch is applied and cleared via <code>Configuration.patch(message)</code> and
-<code>Configuration.patch_clear(message)</code>. Both are <code>@staticmethod</code>s that take a bus
-<code>Message</code> (they read <code>message.data["config"]</code>), not a plain dict. In practice they
-are driven by the bus handlers below rather than called directly.</p>
+<p>If the process called <code>Configuration.set_config_update_handlers(bus)</code>, a <code>config[key] = value</code>
+write also emits <code>configuration.patch</code>. Every process with these handlers then applies the
+value. <code>config.update(...)</code> changes only the local patch and emits nothing.</p>
+<p>The system constraints apply to the patch. <code>system.protected_keys.user</code> removes the listed
+keys from it, and <code>system.disable_user_config</code> drops the whole patch. See
+<a href="../config/#protected-keys-and-system-restrictions">Protected Keys and System Restrictions</a>.</p>
+<p>An instance of <code>Configuration</code> is a <code>dict</code> that refreshes on <code>config[key]</code>, iteration,
+<code>keys()</code>, <code>values()</code> and <code>items()</code>. <code>config.get(key)</code> does not refresh it. On an instance that
+you keep, use <code>config[key]</code>, or call <code>Configuration()</code> again before <code>get()</code>.</p>
+<p><code>Configuration.patch(message)</code> writes each top-level key of <code>message.data["config"]</code> into the
+patch. A second patch of the same section replaces the earlier patch of that section.
+<code>Configuration.patch_clear(message)</code> empties the whole patch and ignores the message data.
+Both are <code>@staticmethod</code>s that take a bus <code>Message</code>, not a plain dict. In practice the bus
+handlers below call them.</p>
 <hr />
 <h2 id="bus-integration">Bus Integration<a class="headerlink" href="#bus-integration" title="Permanent link">&para;</a></h2>
 <p><code>Configuration.set_config_update_handlers(bus)</code> registers the following listeners:</p>
@@ -1954,16 +1982,31 @@ are driven by the bus handlers below rather than called directly.</p>
 </tr>
 </tbody>
 </table>
-<p><code>configuration.updated</code> reloads <strong>every</strong> layer: <code>reload()</code> re-reads default, distribution,
-system, assistant, and all the XDG configs from disk (the read-only layers included — their
-<code>reload()</code> does a real, mtime-checked re-read). A script that edits any layer's file and then
-emits this event sees the change immediately, without waiting for the file watcher.</p>
-<p><code>Configuration.set_config_watcher()</code> uses <code>ovos-utils</code>' <code>FileWatcher</code> (watchdog) to monitor
-config files on disk, and reloads when a watched file changes.</p>
-<p>The watcher covers every config path (distribution, system, assistant and all XDG paths),
-including files that do not exist yet. A file created after the service started is watched
-when its parent directory exists. <code>~/.config/mycroft</code> always exists, because importing
-<code>ovos_config.locations</code> creates it.</p>
+<p>A limit of <code>configuration.patch.clear</code>: a patched value inside a section (for example
+<code>tts.module</code>) can stay in the merged configuration after the clear. Restart the process to get
+the file value back. See
+<a href="https://github.com/OpenVoiceOS/ovos-config/issues/363">ovos-config#363</a>.</p>
+<p><code>configuration.updated</code> reloads <strong>every</strong> layer: <code>reload()</code> re-reads the default,
+distribution, system, assistant, and XDG files whose modification time changed. A script can
+change or add a value in a layer file and then emit this event. The change applies without a
+wait for the file watcher.</p>
+<p>A reload does not remove keys. It sets each top-level key that the file contains. A top-level
+key that you delete from the file stays in memory until the process restarts. A deleted file
+also keeps its keys. A deleted nested key can stay too, because the merge writes into the
+layers (<a href="https://github.com/OpenVoiceOS/ovos-config/issues/363">ovos-config#363</a>).</p>
+<p><code>Configuration.set_config_watcher(callback=None)</code> uses the
+<a href="../core-libraries/#ovos-utils"><code>ovos-utils</code></a> <code>FileWatcher</code> (watchdog) to monitor config files
+on disk. It reloads a watched file when the file is written and closed.
+<code>set_config_update_handlers(bus)</code> starts it. The optional <code>callback</code> takes no arguments. It
+runs after a watched file changes the loaded values. <code>configuration.updated</code> and
+<code>configuration.patch</code> do not call it.</p>
+<p>Some tools save a file as a temporary file and then rename it over the config file. Such a save
+raises no reload, so emit <code>configuration.updated</code> after it. The watcher does not work on macOS
+(<a href="https://github.com/OpenVoiceOS/ovos-config/issues/120">ovos-config#120</a>).</p>
+<p>The watcher covers the distribution, system, assistant and all XDG paths, including files that
+do not exist yet. It does not watch the bundled default config. A file that does not exist is
+watched only if its parent directory exists when the watcher starts. <code>~/.config/mycroft</code>
+always exists, because importing <code>ovos_config.locations</code> creates it.</p>
 <hr />
 <h2 id="config-models">Config Models<a class="headerlink" href="#config-models" title="Permanent link">&para;</a></h2>
 <p>Each layer is a <code>LocalConf</code> instance, a file-backed <code>dict</code> subclass.</p>
@@ -1985,7 +2028,7 @@ when its parent directory exists. <code>~/.config/mycroft</code> always exists, 
 <tr>
 <td><code>ReadOnlyConfig</code></td>
 <td>any path</td>
-<td>Raises <code>PermissionError</code> on mutation (unless <code>allow_overwrite=True</code>)</td>
+<td>Item assignment, <code>merge()</code> and <code>store()</code> raise <code>PermissionError</code> (unless <code>allow_overwrite=True</code>). Other <code>dict</code> methods such as <code>update()</code> and <code>pop()</code> are not blocked</td>
 </tr>
 <tr>
 <td><code>DefaultConfig</code></td>
@@ -2023,9 +2066,10 @@ paired-server cache) is deprecated without replacement — constructing it emits
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># Direct access to a layer</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">user</span> <span class="o">=</span> <span class="n">UserConfig</span><span class="p">()</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">user</span><span class="p">[</span><span class="s2">&quot;tts&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;module&quot;</span><span class="p">:</span> <span class="s2">&quot;ovos-tts-plugin-phoonnx&quot;</span><span class="p">}</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">user</span><span class="o">.</span><span class="n">merge</span><span class="p">({</span><span class="s2">&quot;tts&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;module&quot;</span><span class="p">:</span> <span class="s2">&quot;ovos-tts-plugin-phoonnx&quot;</span><span class="p">}})</span>   <span class="c1"># keeps the other tts settings</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">user</span><span class="o">.</span><span class="n">store</span><span class="p">()</span>   <span class="c1"># write to disk</span>
 </span></code></pre></div>
+<p><code>store()</code> rewrites the whole file, so comments in the file are lost.</p>
 <h3 id="localconf-key-methods"><code>LocalConf</code> Key Methods<a class="headerlink" href="#localconf-key-methods" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2037,7 +2081,7 @@ paired-server cache) is deprecated without replacement — constructing it emits
 <tbody>
 <tr>
 <td><code>load_local(path=None)</code></td>
-<td>Read from <code>path</code> (or <code>self.path</code>) and merge into self</td>
+<td>Read <code>path</code> (or <code>self.path</code>) and set each top-level key from the file on self. It does not deep-merge and does not remove keys</td>
 </tr>
 <tr>
 <td><code>store(path=None)</code></td>
@@ -2075,6 +2119,10 @@ paired-server cache) is deprecated without replacement — constructing it emits
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">Configuration</span><span class="o">.</span><span class="n">assistant</span>     <span class="c1"># AssistantConfig — OVOS&#39;s own runtime-write layer</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">Configuration</span><span class="o">.</span><span class="n">xdg_configs</span>   <span class="c1"># list[LocalConf] — the user/XDG layer(s)</span>
 </span></code></pre></div>
+<p>Do not use a nested value of a layer object to find where a value comes from. The merge writes
+higher-layer values into the sections of lower layer objects
+(<a href="https://github.com/OpenVoiceOS/ovos-config/issues/363">ovos-config#363</a>). To read one file
+alone, load it with <code>LocalConf(path)</code> from <code>ovos_config.models</code>.</p>
 <p>There is no <code>Configuration.remote</code>: <code>ovos-config</code> has no Mycroft Home / <code>mycroft.ai</code> backend
 layer. Accessing <code>Configuration.remote</code> raises <code>AttributeError</code>, both from the class and from an instance.
 <code>RemoteConf</code> stays importable as a deprecated class that warns on construction.</p>
@@ -2083,12 +2131,18 @@ layer. Accessing <code>Configuration.remote</code> raises <code>AttributeError</
 XDG dirs such as <code>/etc/xdg/mycroft/mycroft.conf</code> first, then <code>$XDG_CONFIG_HOME</code> — and the
 merge runs left to right, so the last entry wins: the user's own file. See <a href="../config/#config-layer-stack">Config Layer
 Stack</a>. To write the user file directly, use <code>UserConfig()</code>
-(see Config Models above). To persist a runtime change and notify other processes, call
-<code>update_assistant_config(config, bus)</code>, which writes <code>runtime.conf</code>. <code>update_mycroft_config()</code>
-is deprecated, and it emits <code>configuration.patch</code> only when you pass <code>bus=</code>.</p>
+(see Config Models above).</p>
+<p>To persist a runtime change and notify other processes, call
+<code>update_assistant_config(config, bus)</code> from <code>ovos_config.config</code>, which writes <code>runtime.conf</code>.
+The emitted patch overrides all files in the processes that receive it, subject to the system
+constraints on the patch. After a restart, a value for the same key in the user's
+<code>mycroft.conf</code> wins. Keys listed in <code>system.protected_keys.assistant</code> are not written.
+<code>update_mycroft_config()</code> is deprecated, and it emits <code>configuration.patch</code> only when you pass
+<code>bus=</code>.</p>
 <hr />
 <h2 id="environment-variable-overrides">Environment Variable Overrides<a class="headerlink" href="#environment-variable-overrides" title="Permanent link">&para;</a></h2>
-<p><strong>Module:</strong> <code>ovos_config.meta</code></p>
+<p><strong>Modules:</strong> <code>ovos_config.meta</code> reads <code>OVOS_CONFIG_BASE_FOLDER</code>, <code>OVOS_CONFIG_FILENAME</code> and
+<code>OVOS_DEFAULT_CONFIG</code>. <code>ovos_config.locations</code> reads the other three variables.</p>
 <table>
 <thead>
 <tr>
@@ -2106,17 +2160,33 @@ is deprecated, and it emits <code>configuration.patch</code> only when you pass 
 <tr>
 <td><code>OVOS_CONFIG_FILENAME</code></td>
 <td><code>"mycroft.conf"</code></td>
-<td>Config filename inside the XDG config directory</td>
+<td>Config filename of the distribution, system and XDG layers</td>
 </tr>
 <tr>
 <td><code>OVOS_DEFAULT_CONFIG</code></td>
 <td>package <code>mycroft.conf</code></td>
 <td>Path to the bundled default config</td>
 </tr>
+<tr>
+<td><code>OVOS_DISTRIBUTION_CONFIG</code></td>
+<td><code>/usr/share/&lt;base&gt;/&lt;filename&gt;</code></td>
+<td>Full path of the distribution config</td>
+</tr>
+<tr>
+<td><code>MYCROFT_SYSTEM_CONFIG</code></td>
+<td><code>/etc/&lt;base&gt;/&lt;filename&gt;</code></td>
+<td>Full path of the system config</td>
+</tr>
+<tr>
+<td><code>MYCROFT_WEB_CACHE</code></td>
+<td><code>~/.config/&lt;base&gt;/web_cache.json</code></td>
+<td>Full path of the legacy cache file that <code>AssistantConfig</code> migrates into <code>runtime.conf</code></td>
+</tr>
 </tbody>
 </table>
+<p>In this table, <code>&lt;base&gt;</code> is the base folder and <code>&lt;filename&gt;</code> is the config filename.</p>
 <p>The framework reads these when <code>ovos_config.config</code> is first imported: the <code>Configuration</code>
-singleton resolves its layer paths (<code>default</code>, <code>distribution</code>, <code>system</code>, <code>xdg_configs</code>) as
+singleton resolves its layer paths (<code>default</code>, <code>distribution</code>, <code>system</code>, <code>assistant</code>, <code>xdg_configs</code>) as
 class attributes at that moment, and nothing later rebuilds them — <code>Configuration.reset()</code>
 and <code>reload()</code> re-read the existing file paths, they do not recompute the path list.</p>
 <p>Python setters exist (<code>set_xdg_base</code>, <code>set_config_filename</code>, <code>set_default_config</code> in
@@ -2124,9 +2194,9 @@ and <code>reload()</code> re-read the existing file paths, they do not recompute
 (<code>get_xdg_config_save_path()</code>, <code>find_user_config()</code>, <code>get_xdg_config_dirs()</code>). They cannot
 redirect the <code>Configuration</code> singleton itself: importing <code>ovos_config.meta</code> executes the
 package <code>__init__</code>, which imports <code>ovos_config.config</code> first, so by the time a setter is
-even importable the singleton's paths are already frozen. <strong>Setting the environment
-variables before the process starts is the only mechanism that changes where
-<code>Configuration</code> looks</strong>:</p>
+even importable the singleton's paths are already frozen. <strong>To change where
+<code>Configuration</code> looks, set the environment variables before the first import of
+<code>ovos_config</code>. The usual way is to set them in the environment that starts the process</strong>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OVOS_CONFIG_BASE_FOLDER</span><span class="o">=</span>my_distro<span class="w">          </span><span class="c1"># ~/.config/my_distro/</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OVOS_CONFIG_FILENAME</span><span class="o">=</span>mycroft.conf<span class="w">          </span><span class="c1"># filename inside the XDG dir</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OVOS_DEFAULT_CONFIG</span><span class="o">=</span>/opt/my_distro/default.conf
@@ -2162,11 +2232,13 @@ full reference and usage examples.</p>
 </span></code></pre></div>
 <hr />
 <h2 id="entry-points">Entry Points<a class="headerlink" href="#entry-points" title="Permanent link">&para;</a></h2>
-<p><code>ovos-config</code> registers no plugin entry points of its own. Every other OVOS component consumes it as a dependency.</p>
+<p><code>ovos-config</code> registers no plugin entry points of its own. Packages such as <code>ovos-core</code>,
+<code>ovos-bus-client</code> and <code>ovos-messagebus</code> use it as a library dependency.</p>
 <p>The CLI is registered in <code>pyproject.toml</code>:</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[project.scripts]</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">ovos-config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_config.__main__:config&quot;</span>
 </span></code></pre></div>
+<p>For the commands and their options, see the <a href="../config/#cli-reference">CLI Reference</a>.</p>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-config">OpenVoiceOS/ovos-config</a>.</em></p>
 <hr />

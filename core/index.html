@@ -1796,6 +1796,14 @@
 
 
 <h1 id="ovos-core">ovos-core<a class="headerlink" href="#ovos-core" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the role of ovos-core, its subsystems, pipeline match limits, skill loading, console commands and subsystem enable flags
+source: OpenVoiceOS/ovos-core:ovos_core/__main__.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-manager.md
+-->
+
 <div class="admonition success">
 <p class="admonition-title">Maturity: Mature ⬤⬤⬤⬤⬤</p>
 <p>Long-lived and actively maintained. Depend on it freely. Rated by <a href="../maturity/">repository health</a>, not version.</p>
@@ -1821,12 +1829,13 @@
 <p><strong>Routing utterances</strong> through various NLP and intent-matching stages.</p>
 </li>
 <li>
-<p><strong>Managing sessions</strong> and their associated states.</p>
+<p><strong>Managing <a href="../session/">sessions</a></strong> and their associated states.</p>
 </li>
 <li>
 <p><strong>Coordinating system-wide events</strong> via the <a href="../bus-service/">messagebus</a>.</p>
 </li>
 </ul>
+<p>For the full path of one request, see <a href="../life-of-an-utterance/">The Life of an Utterance</a>.</p>
 <h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
 <p>The diagram below shows the key components within <code>ovos-core</code> and how they interact with other services:</p>
 <pre class="mermaid"><code>flowchart TD
@@ -1845,15 +1854,25 @@
     BUS --- GUI["ovos-gui&lt;br/&gt;GUI layer"]
     BUS --- PHAL["ovos-phal&lt;br/&gt;hardware/platform plugins"]</code></pre>
 <p><em>Diagram: the messagebus connects ovos-core, with its Skill Manager, Intent Service (transformers and pipeline plugins), Skill Installer, and Event Scheduler, to the sibling services ovos-dinkum-listener, ovos-audio, ovos-gui, and ovos-phal.</em></p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-dinkum-listener</code> 0.8.0a1 and later emit <code>ovos.utterance.handle</code>. The stable <code>ovos-dinkum-listener</code> 0.5.0 emits <code>recognizer_loop:utterance</code>, and the stable <code>ovos-core</code> 2.1.1 listens only for that message.</p>
+</div>
+<p>The sibling services have their own pages: <a href="../speech-service/">Speech Service</a> (<code>ovos-dinkum-listener</code>), <a href="../audio-service/">Audio Service</a> (<code>ovos-audio</code>), <a href="../gui-service/">GUI Service</a> (<code>ovos-gui</code>) and <a href="../phal/">PHAL</a> (<code>ovos-phal</code>).</p>
 <h2 id="key-components">Key Components<a class="headerlink" href="#key-components" title="Permanent link">&para;</a></h2>
 <p>For more detail on each subsystem:</p>
 <ul>
-<li><strong><a href="../skill-manager/">Skill Manager</a></strong>: finds, loads, and manages skill lifecycles, including connectivity gating (skills only load once requirements like internet access are met).</li>
+<li><strong><a href="../skill-manager/">Skill Manager</a></strong>: finds, loads, and manages skill lifecycles. Its connectivity gate can hold back a skill that requires a network or internet connection until that connection is available. A skill that does not declare its <a href="../skill-runtime-requirements/">runtime requirements</a> requires both by default.</li>
 <li><strong><a href="../intent-service/">Intent Service</a></strong>: the utterance handling flow, language disambiguation, and the query API.</li>
-<li><strong>Intent Pipeline</strong>: the ordered sequence of <strong>pipeline plugins</strong> that decide what the user wants. Each exposes a single <code>match(utterances, lang, session) → Match | None</code> contract (in <code>ovos-core</code> the third argument is the bus <code>Message</code>, which carries the session), and they run <strong>first-match-wins</strong>, with no cross-plugin confidence scoring (OVOS-PIPELINE-1 §4, §6.2). See <a href="../adapt-pipeline/">Adapt</a>, <a href="../padatious-pipeline/">Padatious</a>, and <a href="../cq-pipeline/">Common Query</a>.</li>
-<li><strong>Transformer Plugins</strong>: modify utterances, metadata, or intent matches as they move through the pipeline.</li>
-<li><strong><a href="../skill-installer/">Skill Installer</a></strong>: installs and manages skills and Python packages dynamically at runtime.</li>
+<li><strong>Intent Pipeline</strong>: the ordered sequence of <strong>pipeline plugins</strong> that decide what the user wants. Each exposes a single <code>match(utterances, lang, session) → Match | None</code> contract (in <code>ovos-core</code> the third argument is the bus <code>Message</code>, which carries the session), and they run <strong>first-match-wins</strong>, with no cross-plugin confidence scoring (OVOS-PIPELINE-1 §4, §6.2). <code>ovos-core</code> ships three pipeline plugins itself: <a href="../converse-pipeline/">Converse</a>, <a href="../fallback-pipeline/">Fallback</a> and <a href="../stop-pipeline/">Stop</a>. Other pipeline plugins are separate packages, for example <a href="../adapt-pipeline/">Adapt</a>, <a href="../padatious-pipeline/">Padatious</a> and <a href="../cq-pipeline/">Common Query</a>. See <a href="../pipelines-overview/">Pipelines Overview</a>.</li>
+<li><strong><a href="../transformer-plugins/">Transformer Plugins</a></strong>: modify utterances, metadata, or intent matches as they move through the pipeline.</li>
+<li><strong><a href="../scheduler-service/">Event Scheduler</a></strong>: fires bus events at a set time.</li>
+<li><strong><a href="../skill-installer/">Skill Installer</a></strong>: installs and uninstalls Python packages, skills included, on a bus request. It refuses each request until you set <code>skills.installer.allow_pip</code> to <code>true</code>.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In <code>ovos-core</code> 2.1.4a1 and later, the connectivity gate is off by default. Every skill loads at startup unless you set <code>skills.use_deferred_loading</code> to <code>true</code>. The stable <code>ovos-core</code> 2.1.1 always applies the gate.</p>
+</div>
 <h3 id="intent-pipeline-limits">Intent pipeline limits<a class="headerlink" href="#intent-pipeline-limits" title="Permanent link">&para;</a></h3>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
@@ -1894,13 +1913,17 @@ and waits until the match call returns.</p>
 </table>
 <p><code>&lt;pipe_id&gt;</code> is the plugin id without the <code>-high</code>, <code>-medium</code> or <code>-low</code> suffix. A match call that does not return before its timeout is a decline, and the pipeline continues to the next plugin. Each plugin has its own worker pool, so a plugin that stops responding fills only its own pool. When all workers of a pool are held by calls past their timeout, the plugin declines each new call immediately.</p>
 <h3 id="skill-loading-events">Skill loading events<a class="headerlink" href="#skill-loading-events" title="Permanent link">&para;</a></h3>
-<p>The skill manager loads plugin skills when these events occur:</p>
+<p>The skill manager scans for installed skills every 30 seconds and loads each skill that is not loaded. The scan skips each skill in <code>skills.blacklisted_skills</code>, each skill that the connectivity gate holds back, and each skill that <code>skillmanager.deactivate</code> or <code>skillmanager.keep</code> turned off. To load a deactivated skill again, send <code>skillmanager.activate</code>. The scan does not try again a skill that raised an error while it started. Correct the cause and restart <code>ovos-core</code>. See <a href="../skill-manager/">Skill Manager</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The skill manager also loads and unloads plugin skills when these events occur. The stable <code>ovos-core</code> 2.1.1 handles none of them. It finds a new skill in the periodic scan, and an uninstalled skill stays loaded until you restart.</p>
 <ul>
-<li><code>ovos.skills.install.complete</code> or <code>ovos.pip.install.complete</code>: it reloads each loaded skill that the installer upgraded, then loads each skill that the installer made available.</li>
-<li><code>ovos.skills.uninstall.complete</code> or <code>ovos.pip.uninstall.complete</code>: it unloads each skill whose package is no longer installed.</li>
-<li><code>skillmanager.rescan</code>: it scans for skills that are not loaded and loads them. It replies <code>skillmanager.rescan.response</code> with the data <code>{"loaded": [...]}</code>, the list of skill ids that the scan loaded.</li>
+<li><code>ovos.skills.install.complete</code> or <code>ovos.pip.install.complete</code> (3.5.4a2 and later): it loads each skill that the installer made available. In 3.7.0a2 and later, it first reloads each loaded skill that the installer upgraded.</li>
+<li><code>ovos.skills.uninstall.complete</code> or <code>ovos.pip.uninstall.complete</code> (3.5.5a1 and later): it unloads each skill whose package is not installed.</li>
+<li><code>skillmanager.rescan</code> (3.5.4a2 and later): it scans for skills that are not loaded and loads them. It replies <code>skillmanager.rescan.response</code> with the data <code>{"loaded": [...]}</code>, the list of skill ids that the scan loaded.</li>
 </ul>
-<p>A periodic scan every 30 seconds loads each skill that these events did not load.</p>
+<p>The skill manager loads one skill after another by default. In 3.7.27a2 and later, set <code>skills.parallel_load_workers</code> to a number above 1 to load several skills at the same time.</p>
+</div>
 <hr />
 <h2 id="entry-points">Entry Points<a class="headerlink" href="#entry-points" title="Permanent link">&para;</a></h2>
 <p>If you are running OVOS manually, you can use these commands:</p>
@@ -1914,7 +1937,7 @@ and waits until the match call returns.</p>
 <tbody>
 <tr>
 <td><code>ovos-core</code></td>
-<td><code>ovos_core.__main__:cli</code></td>
+<td><code>ovos_core.__main__:main</code></td>
 </tr>
 <tr>
 <td><code>ovos-intent-service</code></td>
@@ -1926,6 +1949,12 @@ and waits until the match call returns.</p>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In <code>ovos-core</code> 3.7.6a2 and later, the <code>ovos-core</code> command runs <code>ovos_core.__main__:cli</code>.</p>
+</div>
+<p><code>ovos-core</code> runs the intent service and the skill installer in its own process. To run <code>ovos-intent-service</code> as a separate process, start the core with <code>python -m ovos_core --disable-intent-service</code>. To run <code>ovos-skill-installer</code> as a separate process, start the core with <code>python -m ovos_core --disable-installer</code>. The <code>ovos-core</code> command of the stable 2.1.1 ignores these flags. See <a href="#subsystem-enable-flags">Subsystem Enable Flags</a>.</p>
+<p>Without the flag, two processes answer the same messages. Each utterance is matched and dispatched twice, and each install request runs twice. With <code>--disable-intent-service</code>, <code>ovos-core</code> waits for an intent service on the bus before it loads skills. See <a href="../composable-deployments/">Composable Deployments</a>.</p>
 <h2 id="subsystem-enable-flags">Subsystem Enable Flags<a class="headerlink" href="#subsystem-enable-flags" title="Permanent link">&para;</a></h2>
 <p>You can customize which parts of <code>ovos-core</code> start from the <strong>CLI</strong> flags, or from Python. These are
 keyword arguments to <code>main()</code>/<code>SkillManager</code>, not <code>mycroft.conf</code> keys, so there is no
@@ -1960,7 +1989,12 @@ configuration-file equivalent:</p>
 </tr>
 </tbody>
 </table>
-<p>CLI equivalents are the <code>--disable-*</code> forms: <code>--disable-intent-service</code>, <code>--disable-installer</code>, <code>--disable-file-watcher</code>, and so on.</p>
+<p><code>main()</code> turns on all five subsystems by default. The <code>SkillManager</code> constructor does not. Its <code>enable_intent_service</code>, <code>enable_installer</code>, <code>enable_event_scheduler</code> and <code>enable_skill_api</code> arguments default to <code>False</code>. Its <code>enable_file_watcher</code> argument defaults to <code>True</code>.</p>
+<p><code>python -m ovos_core</code> has one flag to turn off each subsystem: <code>--disable-intent-service</code>, <code>--disable-installer</code>, <code>--disable-event-scheduler</code>, <code>--disable-skill-api</code> and <code>--disable-file-watcher</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In <code>ovos-core</code> 3.7.6a2 and later, the <code>ovos-core</code> command also reads these flags. The <code>ovos-core</code> command of the stable 2.1.1 ignores them and starts all five subsystems. With the stable release, use <code>python -m ovos_core</code> with the flag.</p>
+</div>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-core">OpenVoiceOS/ovos-core</a>.</em></p>
 <hr />

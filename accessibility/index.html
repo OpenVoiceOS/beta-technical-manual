@@ -1530,7 +1530,7 @@
 <h1 id="accessibility">Accessibility<a class="headerlink" href="#accessibility" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: voice-only use, scenario install, speech rate, earcons, accessibility limits
-source: OpenVoiceOS/ovos-installer:utils/scenario.sh, TigreGotico/phoonnx:phoonnx/opm.py, OpenVoiceOS/ovos-tts-plugin-edge-tts:ovos_tts_plugin_edge_tts/__init__.py, OpenVoiceOS/ovos-utils:ovos_utils/ssml.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+source: OpenVoiceOS/ovos-installer:utils/scenario.sh, OpenVoiceOS/ovos-installer:ansible/roles/ovos_finalize/tasks/main.yml, TigreGotico/phoonnx:phoonnx/opm.py, TigreGotico/phoonnx:phoonnx/voice.py, OpenVoiceOS/ovos-tts-plugin-edge-tts:ovos_tts_plugin_edge_tts/__init__.py, OpenVoiceOS/ovos-utils:ovos_utils/ssml.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/accessibility.md
 see: personalize.md, ssml.md
@@ -1568,6 +1568,10 @@ the interactive wizard entirely. Write the file to <code>~/.config/ovos-installe
 before running the installer, and it reads that file automatically instead of showing any menus.
 See <a href="../ovos-installer/#non-interactive-scenario-install">Non-interactive (scenario) install</a> for
 the full file format and ready-made examples.</p>
+<p>You can also answer the setup questions in a web browser, on any computer. The
+<a href="../ovos-installer/#set-up-from-the-web-wizard">web wizard</a> gives you one command to paste into
+the terminal of the device. It installs from the alpha channel and does not offer every
+installer option.</p>
 <h2 id="tuning-speech-for-long-listening-sessions">Tuning speech for long listening sessions<a class="headerlink" href="#tuning-speech-for-long-listening-sessions" title="Permanent link">&para;</a></h2>
 <p>For someone listening to OVOS for extended periods, two things help most: a comfortable speaking
 rate, and a voice that stays intelligible at that rate. There is no single global "speaking rate"
@@ -1577,15 +1581,25 @@ the plugin's module name, under <code>tts</code> in <code>mycroft.conf</code>, f
 <code>tts.&lt;module-name&gt;.&lt;key&gt;</code> (for example, <code>tts.ovos-tts-plugin-phoonnx.voice</code>).
 <a href="../tts-plugins-reference/#ovos-tts-plugin-phoonnx"><code>ovos-tts-plugin-phoonnx</code></a>
 and <a href="../tts-plugins-reference/#ovos-tts-plugin-edge-tts"><code>ovos-tts-plugin-edge-tts</code></a> each expose their own
-<code>voice</code> key for picking a specific speaker. This manual's <a href="../tts-plugins/">TTS Plugins</a> reference
-lists the plugin settings. <code>ovos-tts-plugin-phoonnx</code> reads <code>length-scale</code> (a larger value
-speaks slower), and <code>ovos-tts-plugin-edge-tts</code> reads <code>rate</code> (for example <code>"-20%"</code>). For
-another plugin, check its own repository before falling back to SSML below.</p>
+<code>voice</code> key for picking a specific speaker. The
+<a href="../tts-plugins-reference/">TTS Plugins Reference</a> describes each plugin.
+<code>ovos-tts-plugin-phoonnx</code> reads <code>length-scale</code> (a larger value speaks slower), and
+<code>ovos-tts-plugin-edge-tts</code> reads <code>rate</code> (for example <code>"-20%"</code>). The defaults of
+<code>ovos-tts-plugin-edge-tts</code> are <code>voice</code>: <code>en-US-AriaNeural</code> and <code>rate</code>: <code>+0%</code>. For another plugin,
+check its own repository before falling back to SSML below.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Install the <code>phoonnx</code> prerelease with <code>pip install -U --pre phoonnx</code>. It reads the SSML
+<code>&lt;prosody rate&gt;</code> tag, and the stable release does not. Some phoonnx engines cannot change
+their pace, for example Orpheus and Llasa. For a voice of such an engine, also set
+<code>tts.ovos-tts-plugin-phoonnx.stretch_pace</code> to <code>true</code>. If you do not, <code>length-scale</code> has no
+effect.</p>
+</div>
 <p>Rate control is per-plugin config, so check the active plugin's page first. <a href="../ssml/">SSML</a>'s
 <code>&lt;prosody rate="..."&gt;</code> tag is a niche fallback, applied per-utterance from a skill. It is
-<strong>experimental</strong> and only honored by a couple of TTS plugins (espeakNG and Amazon
-Polly). Every other plugin just strips the tag and speaks the plain text, so it does nothing for
-most voices:</p>
+<strong>experimental</strong>. It works only in TTS plugins that declare SSML support, for example espeakNG
+and Amazon Polly. A plugin with no SSML support, for example <code>ovos-tts-plugin-edge-tts</code>, gets
+plain text, so the tag has no effect there:</p>
 <div class="admonition note">
 <p class="admonition-title">This one is for people who write skills</p>
 <p>The snippet below is Python code that goes inside a skill. If you do not write
@@ -1597,21 +1611,26 @@ skills, ask the skill author for a rate option, or pick a calmer voice instead.<
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">ssml_text</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">say_slow</span><span class="p">(</span><span class="s2">&quot;Here is the reminder you asked for.&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">build</span><span class="p">()</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="n">ssml_text</span><span class="p">)</span>
 </span></code></pre></div>
-<p>Sending SSML is always safe. An unsupported voice just ignores it and speaks the plain text. But
+<p>A plugin that declares no SSML tags gets the plain text, so SSML is safe there. A plugin that
+declares SSML tags gets the markup. If the markup is not valid, or the engine does not support a
+value in it, the engine can return an error and the user hears nothing. See <a href="../ssml/">SSML</a>. Also,
 don't rely on it as your primary rate-control mechanism. Prefer a plugin's own rate or speed
 config key where one exists.</p>
 <h2 id="motor-and-cognitive-access">Motor and cognitive access<a class="headerlink" href="#motor-and-cognitive-access" title="Permanent link">&para;</a></h2>
 <p>Voice-first interaction is itself the main accessibility feature for limited dexterity. Nothing
 in day-to-day use requires precise pointing, a keyboard, or reaching a physical control. A
 <a href="../wake-word-plugins/">wake word</a> and speech cover waking, asking, and adjusting
-<a href="../skill-examples-utilities/#volume">volume</a> without touching the device at all. Two things are worth
-tuning specifically for this:</p>
+<a href="../skill-examples-utilities/#volume">volume</a> without touching the device at all. These points help
+with motor, cognitive, and speech access:</p>
 <ul>
 <li><strong>Wake-word sensitivity.</strong> If pressing a physical button or repeating a phrase precisely is
   hard, tune the wake word to trigger more easily rather than relying on a hands-on retry. See
   <a href="../wake-word-plugins/#wake-word-configuration">Wake-word Plugins</a> for the <code>sensitivity</code> and
   <code>trigger_level</code> keys, and the "It's not listening to me" section of
   <a href="../everyday-help/#its-not-listening-to-me">It's Not Working</a> for the quick version.</li>
+<li><strong>A switch or key instead of the wake word.</strong> The <code>ovos-listen</code> command starts listening as if
+  you said the wake word (see <a href="../cli-tools/">Command-line Tools</a>). Bind it to a keyboard shortcut,
+  or to a switch tool that can run a command. Then you say only the request.</li>
 <li><strong>Fewer, calmer confirmation steps.</strong> For anyone who finds fast disambiguation prompts hard to
   follow, a common need for cognitive or attention-related disabilities, favor skills and
   phrasing that resolve in one turn over ones that chain several "did you mean X or Y"
@@ -1620,42 +1639,54 @@ tuning specifically for this:</p>
   all. This is a usage pattern more than a config switch. OVOS has no built-in setting that slows
   down or simplifies its clarification dialog.</li>
 <li><strong>If speaking isn't reliable.</strong> Voice-first is itself a barrier for non-verbal users and anyone
-  with a motor speech disorder, severe stutter, or temporary voice loss. The documented
-  text-input fallback is <code>ovos-simple-cli</code> (see <a href="../cli-tools/">Command-line Tools</a>), which opens
-  an interactive typed chat with the running assistant. You type instead of speaking and get the
-  same responses.</li>
+  with a motor speech disorder, severe stutter, or temporary voice loss. You can type instead. Use
+  <a href="https://github.com/andlo/ovos-tui-client"><code>ovos-tui</code></a>, a terminal client: you type what you
+  would say, and you read the reply. <code>ovos-installer</code> adds it to virtualenv installs (every
+  profile except satellite), where you run <code>~/.venvs/ovos/bin/ovos-tui</code>. On an <code>ovos</code> or
+  <code>listener</code> container install, run <code>docker exec -it ovos_cli ovos-tui</code>. <code>ovos-simple-cli</code> (see
+  <a href="../cli-tools/">Command-line Tools</a>) also sends typed text, but it does not print the reply.
+  OVOS only speaks it.</li>
 </ul>
 <h2 id="know-your-earcons">Know your earcons<a class="headerlink" href="#know-your-earcons" title="Permanent link">&para;</a></h2>
-<p>The short status sounds (wake confirmed, capture finished, request acknowledged, nothing
-matched, cancelled) are the assistant's whole status display when you can't see a screen.
-Each one is a configurable file, so you can swap any of them for sounds you tell apart more
+<p>The short status sounds are the assistant's status display when you can't see a screen. The OVOS
+packages ship sound files for three of them: wake confirmed (<code>sounds.start_listening</code>), request
+acknowledged (<code>sounds.acknowledge</code>), and nothing matched (<code>sounds.error</code>). The cancel cue
+(<code>sounds.cancel</code>) has no sound file in the packages: set the key to your own file to hear it. The
+capture-finished cue (<code>sounds.end_listening</code>) plays only when a recording session stops, not
+after an ordinary command, and it also needs your own file.</p>
+<p>Each cue is a configurable file, so you can swap any of them for sounds you tell apart more
 easily. The full trigger table lives at
 <a href="../audio-service/#audio-feedback-cues-earcons">Audio Service: Audio feedback cues</a>.</p>
 <h2 id="where-support-is-thin">Where support is thin<a class="headerlink" href="#where-support-is-thin" title="Permanent link">&para;</a></h2>
 <ul>
-<li>
-<p><strong>Typed input is terminal-only.</strong> <code>ovos-simple-cli</code> gives a text alternative to speech, but
-  there is no GUI or on-screen typed-input path, so it assumes comfort with a terminal.</p>
-</li>
-<li>
-<p><strong>The legacy GUI stack is deprecated.</strong> Anything that depended on visual screen content, rather
+<li><strong>Typed input needs a terminal or a web browser.</strong> The device screen is not a reliable place to
+  type. In a terminal, use <code>ovos-tui</code>. In a web browser, use the chat panel of
+  <a href="../troubleshooting-bus/"><code>ovos-busmon</code></a>, or a chat client of a
+  <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> network.</li>
+<li><strong>The legacy GUI stack is deprecated.</strong> Anything that depended on visual screen content, rather
   than speech, is not a reliable path regardless of assistive technology. See
-  <a href="../gui-service/">GUI Service</a> for the current status and the replacement effort underway.</p>
-</li>
+  <a href="../gui-service/">GUI Service</a> for the current status and the replacement effort underway.</li>
 <li><strong>No dedicated screen-reader integration exists for the installer's interactive wizard mode</strong>
-  beyond the scenario-file path above. The wizard itself is a standard terminal menu, not one
-  built with screen-reader affordances.</li>
+  beyond the scenario file and the web wizard above. The terminal wizard is a standard terminal
+  menu, not one built with screen-reader affordances.</li>
 <li><strong>Speaking-rate control is per-plugin, not a single global switch</strong> (see above). Expect to look
   up the specific voice or plugin in use rather than finding one universal setting.</li>
-<li><strong>No visual transcript or captioning of spoken output exists for Deaf or Hard-of-Hearing
-  users.</strong> What OVOS speaks is not also written to a screen anywhere in the stack. The
-  deprecated GUI stack noted above never implemented this either. A Deaf or Hard-of-Hearing user
-  has no supported way to read what the assistant said.</li>
+<li><strong>The device screen does not reliably caption spoken replies.</strong> A Deaf or Hard-of-Hearing user
+  can read the replies as text in these places:<ul>
+<li><code>ovos-tui</code>, the terminal client above. It shows what you typed or said, and what OVOS
+  answered.</li>
+<li><a href="../troubleshooting-bus/"><code>ovos-busmon</code></a>, in a web browser. Its message stream shows every
+  spoken reply, and its chat panel shows the replies to what you type there.</li>
+<li>The audio service log. Each spoken sentence has a line that contains <code>Speak:</code>. Read it with
+  <code>ovos-logs show -l audio</code>.</li>
+</ul>
+</li>
 <li><strong>No dedicated tuning exists for limited dexterity or cognitive load beyond what's described
   above.</strong> Wake-word sensitivity and phrasing choices help, but there is no built-in "simplified
   mode" or slower confirmation flow.</li>
 </ul>
 <hr />
+<p><strong>Source:</strong> <a href="https://github.com/OpenVoiceOS/ovos-installer">ovos-installer</a> · <a href="https://github.com/TigreGotico/phoonnx">phoonnx</a> · <a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-edge-tts">ovos-tts-plugin-edge-tts</a> · <a href="https://github.com/OpenVoiceOS/ovos-bus-client">ovos-bus-client</a> · <a href="https://github.com/OpenVoiceOS/ovos-utils">ovos-utils</a></p>
 <p><strong>Read next:</strong> <a href="../personalize/">Make it yours</a> · <a href="../everyday-help/">It's not behaving</a>
 <strong>Related:</strong> <a href="../wake-word-plugins/">Wake-word Plugins</a> · <a href="../cli-tools/">Command-line Tools</a> · <a href="../ssml/">SSML</a> · <a href="../troubleshooting/">Troubleshooting &amp; Debugging</a></p>
 

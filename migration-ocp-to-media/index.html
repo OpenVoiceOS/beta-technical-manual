@@ -1344,6 +1344,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#move-the-legacy-audio-service-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      Move the legacy audio-service settings
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1699,6 +1708,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#move-the-legacy-audio-service-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      Move the legacy audio-service settings
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1720,7 +1738,7 @@
 <h1 id="migrating-ocp-config-to-ovos-media">Migrating OCP Config to ovos-media<a class="headerlink" href="#migrating-ocp-config-to-ovos-media" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: moving OCP settings to the ovos-media config section
-source: OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-audio:ovos_audio/audio.py
+source: OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-media:ovos_media/media_backends/base.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-audio:ovos_audio/audio.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-ocp-audio-plugin:ovos_plugin_common_play/ocp/player.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: ovos-media.md
@@ -1728,11 +1746,11 @@ see: ovos-media.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Deployers and plugin maintainers with an <code>OCP</code> config block are
-affected. Splitting audio-service responsibility into a dedicated
-<code>ovos-media</code> daemon renamed the config root key and flipped the MPRIS
-toggle's polarity. Fix it by moving <code>OCP</code> to <code>media</code> and setting
-<code>enable_mpris: false</code> if you want MPRIS off.</p>
+<p>Deployers and plugin maintainers with OCP settings are affected. The
+separate <a href="../ovos-media/"><code>ovos-media</code></a> daemon reads its settings from the
+<code>media</code> block, and its MPRIS toggle has the opposite polarity. Fix it by
+moving your OCP settings from <code>Audio.backends.OCP</code> (or from a root <code>OCP</code>
+block) to <code>media</code>. Set <code>enable_mpris: false</code> if you want MPRIS off.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Legacy audioservice and ovos-media are alternatives — pick one</p>
@@ -1746,62 +1764,117 @@ works in both directions (switching back means <code>true</code> + stopping
 <a href="../audio-service/">Audio Service</a> for the coexistence model this
 migration guide assumes.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-media</code> and <a href="https://github.com/OpenVoiceOS/ovos-media-plugin-mpv"><code>ovos-media-plugin-mpv</code></a>
+have no stable release. Install the daemon with at least one media backend
+plugin, then start it. <code>ovos-media</code> plays nothing without a backend. The
+<code>mpv</code> plugin also needs the <code>mpv</code> program.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-media<span class="w"> </span>ovos-media-plugin-mpv
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>ovos-media
+</span></code></pre></div>
+<p>See <a href="../media-plugins/">Media Playback Plugins</a> for the other backends.</p>
+</div>
 <h3 id="ocp-ovos-media-config-split">OCP → ovos-media config split<a class="headerlink" href="#ocp-ovos-media-config-split" title="Permanent link">&para;</a></h3>
-<p>Splitting audio-service responsibility out of <code>ovos-audio</code> into a
-dedicated <code>ovos-media</code> daemon moved its config with it. The config root
-key also changed name in the process. Anything a deployer still
-had under the old <code>"OCP"</code> key was silently ignored by the new service
-rather than flagged as invalid.</p>
-<p>The MPRIS toggle was renamed and its
-polarity flipped in the same commit. A deployment that had never
-touched the key at all still felt the change: MPRIS integration turned
-itself off after the upgrade with no explicit setting to blame.</p>
-<p>Audio-service responsibility split out of <code>ovos-audio</code> into a dedicated
-<code>ovos-media</code> daemon starting January 2024. Two config changes to track:</p>
-<p>Old, <code>mycroft.conf</code>, read by <code>ovos-media</code> before <code>89a50c0</code>:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span><span class="nt">&quot;OCP&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;disable_mpris&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">}}</span>
+<p><code>ovos-media</code> is a separate daemon that takes over media playback from
+<code>ovos-audio</code>. It reads its settings from the top-level <code>media</code> block. It
+silently ignores the settings under an <code>OCP</code> key.</p>
+<p>The MPRIS toggle is <code>media.enable_mpris</code>. It has the opposite polarity to
+<code>disable_mpris</code>. <code>ovos-media</code> 2.4.0a2 and later turns MPRIS on unless
+<code>media.enable_mpris</code> is <code>false</code>. In the legacy code, <code>disable_mpris</code> is off by
+default. The shipped <code>mycroft.conf</code> sets <code>Audio.backends.OCP.disable_mpris</code> to
+<code>true</code>, so a stock legacy install has MPRIS off. The same install has MPRIS on
+after you move to <code>ovos-media</code>. To keep it off, set <code>media.enable_mpris</code> to
+<code>false</code>.</p>
+<p>Old, <code>mycroft.conf</code>, read by <code>ovos-media</code> 0.0.1a18 and earlier:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span><span class="nt">&quot;OCP&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;disable_mpris&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">}}</span>
 </span></code></pre></div>
-<p>New, <code>mycroft.conf</code>, <code>89a50c0</code> onward:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span><span class="nt">&quot;media&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;enable_mpris&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}}</span>
+<p>New, <code>mycroft.conf</code>, for <code>ovos-media</code> 0.0.1a20 and later:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span><span class="nt">&quot;media&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;enable_mpris&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}}</span>
 </span></code></pre></div>
-<p>The config root key <code>OCP</code> was renamed to <code>media</code>. Anything still under
-<code>"OCP"</code> is silently ignored by <code>ovos-media</code>. The MPRIS toggle was also
-polarity-flipped. <code>disable_mpris</code> (default off, meaning MPRIS was <strong>on</strong> by
-default) became <code>enable_mpris</code> (ovos-media <code>89a50c0</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/19" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #19">#19</a>). MPRIS is <strong>on</strong> unless
-<code>media.enable_mpris</code> is <code>false</code>.</p>
-<p>On the <code>ovos-audio</code> side, <code>AudioService.find_ocp()</code> stopped
-auto-discovering OCP from the generic plugin list and instead instantiates
-it directly, reading its config from the legacy <code>Audio.backends.OCP</code>
-location as a documented transitional shim (ovos-audio <code>3983816</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/80" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #80">#80</a>,
-2024-07-18).</p>
-<p>Lifecycle:</p>
+<p>The player settings and the MPRIS default depend on the <code>ovos-media</code> release:</p>
 <table>
 <thead>
 <tr>
-<th>Change</th>
-<th>Active</th>
-<th>Deprecated but functional</th>
-<th>Dropped</th>
+<th><code>ovos-media</code> release</th>
+<th>Player settings block</th>
+<th>MPRIS</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Config root <code>OCP</code> (ovos-media)</td>
-<td>before <code>89a50c0</code> (2024-03-29)</td>
-<td>n/a</td>
-<td><code>89a50c0</code> (now <code>media</code>)</td>
+<td>0.0.1a18 and earlier</td>
+<td><code>OCP</code></td>
+<td>on unless <code>disable_mpris</code> is <code>true</code></td>
 </tr>
 <tr>
-<td><code>disable_mpris</code> (MPRIS on by default)</td>
-<td>before <code>89a50c0</code></td>
-<td>n/a</td>
-<td><code>89a50c0</code> (now <code>enable_mpris</code>, on unless set to <code>false</code>)</td>
+<td>0.0.1a19</td>
+<td><code>media</code></td>
+<td>on unless <code>enable_mpris</code> is <code>true</code> (inverted test, do not use this release)</td>
+</tr>
+<tr>
+<td>0.0.1a20 to 2.4.0a1</td>
+<td><code>media</code></td>
+<td>on only when <code>enable_mpris</code> is <code>true</code></td>
+</tr>
+<tr>
+<td>2.4.0a2 and later</td>
+<td><code>media</code></td>
+<td>on unless <code>enable_mpris</code> is <code>false</code></td>
 </tr>
 </tbody>
 </table>
+<p>On the <code>ovos-audio</code> side, release 0.0.2a55 and later does not take OCP from the
+audio plugin list. <code>AudioService.find_ocp()</code> imports <code>OCPAudioBackend</code> directly
+and gives it the <code>Audio.backends.OCP</code> block.</p>
+<h3 id="move-the-legacy-audio-service-settings">Move the legacy audio-service settings<a class="headerlink" href="#move-the-legacy-audio-service-settings" title="Permanent link">&para;</a></h3>
+<p>The legacy audio service reads its OCP settings from <code>Audio.backends.OCP</code>.
+<code>ovos-media</code> does not read that block. Copy each setting that you changed to the
+top-level <code>media</code> block.</p>
+<table>
+<thead>
+<tr>
+<th><code>Audio.backends.OCP</code></th>
+<th><code>media</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>disable_mpris</code></td>
+<td><code>enable_mpris</code> (inverted)</td>
+</tr>
+<tr>
+<td><code>manage_external_players</code></td>
+<td><code>manage_external_players</code></td>
+</tr>
+<tr>
+<td><code>dbus_type</code></td>
+<td><code>dbus_type</code></td>
+</tr>
+<tr>
+<td><code>preferred_audio_services</code></td>
+<td><code>preferred_audio_services</code></td>
+</tr>
+<tr>
+<td><code>autoplay</code></td>
+<td><code>autoplay</code></td>
+</tr>
+<tr>
+<td><code>merge_search</code></td>
+<td><code>merge_search</code></td>
+</tr>
+<tr>
+<td><code>force_audioservice: true</code></td>
+<td><code>playback_mode: "FORCE_AUDIO"</code></td>
+</tr>
+</tbody>
+</table>
+<p>Each entry of <code>preferred_audio_services</code> is the name or an alias of a loaded
+media backend, for example <code>mpv</code> or <code>vlc</code>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../updating-from-older-ovos/">Updating From Older OVOS</a>
-<strong>Related:</strong> <a href="../updating-deployers/">For Device &amp; Fleet Operators</a> · <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a></p>
+<strong>Related:</strong> <a href="../ovos-media/">ovos-media</a> · <a href="../ovos-media-mpris/">MPRIS</a> · <a href="../ocp-audio-plugin/">OCP Audio Plugin</a> · <a href="../media-plugins/">Media Playback Plugins</a> · <a href="../ovos-media-compat/">ovos-media Legacy Compatibility</a> · <a href="../updating-deployers/">For Device &amp; Fleet Operators</a> · <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a>
+<strong>Source:</strong> <a href="https://github.com/OpenVoiceOS/ovos-media">ovos-media</a> · <a href="https://github.com/OpenVoiceOS/ovos-audio">ovos-audio</a></p>
 
 
 

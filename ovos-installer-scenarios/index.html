@@ -682,6 +682,24 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#existing-install-if-applicable" class="md-nav__link">
+    <span class="md-ellipsis">
+      Existing install (if applicable)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#welcome" class="md-nav__link">
+    <span class="md-ellipsis">
+      Welcome
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#environment-summary" class="md-nav__link">
     <span class="md-ellipsis">
       Environment Summary
@@ -790,6 +808,15 @@
   <a href="#sit-back-and-relax" class="md-nav__link">
     <span class="md-ellipsis">
       Sit Back and Relax
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#finish" class="md-nav__link">
+    <span class="md-ellipsis">
+      Finish
     </span>
   </a>
   
@@ -1552,6 +1579,24 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#existing-install-if-applicable" class="md-nav__link">
+    <span class="md-ellipsis">
+      Existing install (if applicable)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#welcome" class="md-nav__link">
+    <span class="md-ellipsis">
+      Welcome
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#environment-summary" class="md-nav__link">
     <span class="md-ellipsis">
       Environment Summary
@@ -1665,6 +1710,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#finish" class="md-nav__link">
+    <span class="md-ellipsis">
+      Finish
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1684,37 +1738,39 @@
 
 
 <h1 id="the-ovos-installer-wizard-screen-by-screen">The <code>ovos-installer</code> Wizard, Screen by Screen<a class="headerlink" href="#the-ovos-installer-wizard-screen-by-screen" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The screens of the ovos-installer TUI, in order, with their navigation keys, preselected answers and telemetry fields.
+source: OpenVoiceOS/ovos-installer:tui/navigation.sh, OpenVoiceOS/ovos-installer:tui/dialogs.sh, OpenVoiceOS/ovos-installer:tui/main.sh, OpenVoiceOS/ovos-installer:utils/speech.sh, OpenVoiceOS/ovos-installer:utils/common.sh, OpenVoiceOS/ovos-installer:ansible/roles/ovos_telemetry/tasks/main.yml, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovos-installer.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Every screen the <code>ovos-installer</code> TUI shows you is described below, in order, from
-language selection to the final telemetry prompts. Use it as a reference while the
+<p>Every screen the <a href="https://github.com/OpenVoiceOS/ovos-installer"><code>ovos-installer</code></a> TUI shows you is described below, in order, from
+language selection to the finish screen. Use it as a reference while the
 installer is running, or to see what a screen means before you get to it. For the
 commands that launch the installer, see <a href="../ovos-installer/">How to Install Open Voice OS</a>.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Scripting this instead?</p>
-<p>Everything below can be answered up front in a
-<a href="../ovos-installer/#non-interactive-scenario-install">scenario file</a>, so the installer runs
-with no prompts at all. Useful for fleets or CI.</p>
+<p>A <a href="../ovos-installer/#non-interactive-scenario-install">scenario file</a> can set most of
+these answers, so the installer runs with no prompts. Useful for fleets or CI.
+A scenario file has no key for the language or for overclocking. By default, a
+scripted install uses <code>en-us</code> and does not overclock. To install in another language,
+set <code>LOCALE</code> when you start the installer, for example
+<code>sudo env LOCALE=fr-fr sh installer.sh</code>.</p>
 </div>
 <hr />
 <h2 id="navigation">Navigation<a class="headerlink" href="#navigation" title="Permanent link">&para;</a></h2>
 <ul>
-<li>
-<p>navigation is done via arrow keys</p>
-</li>
-<li>
-<p>pressing space selects options in the lists</p>
-<ul>
-<li>eg. when selecting <code>virtualenv</code> or <code>containers</code></li>
-</ul>
-</li>
-<li>
-<p>pressing tab will switch between the options and the <code>&lt;next&gt;</code>/<code>&lt;back&gt;</code> buttons</p>
-</li>
-<li>
-<p>pressing enter will execute the highligted <code>&lt;next&gt;</code>/<code>&lt;back&gt;</code> option</p>
-</li>
+<li>Use the arrow keys to move in a list.</li>
+<li>On a screen with one choice, press Enter to take the highlighted entry. The cursor starts on the preselected answer.</li>
+<li>On the feature checklist, press Space to set or clear a box. Then press Enter.</li>
+<li>Press Tab to move between the list and the buttons. Most screens have the buttons <code>Next</code> and <code>Back</code>.</li>
+<li><code>Back</code> returns to the previous screen. In the Home Assistant and LLM questions, it returns to the feature checklist.</li>
+<li>To leave the installer, go back to the language screen and select <code>Exit</code>.</li>
 </ul>
 <hr />
 <h2 id="language-selection">Language Selection<a class="headerlink" href="#language-selection" title="Permanent link">&para;</a></h2>
@@ -1724,8 +1780,26 @@ assistant's language is actually chosen.</p>
 <p>Setting the global <code>lang</code> key is enough on its own. STT, TTS, and plugins follow it
 automatically. <code>ovos-config autoconfigure</code> can also swap in the recommended plugins and
 voices for that language.</p>
-<p>Follow the on-screen instructions. Use arrow keys and space to pick.</p>
-<p><img alt="Language selection screen listing Dutch, English, French, German, Hindi, Italian, Portuguese, and Spanish as radio-button choices, with English selected" src="https://gist.github.com/user-attachments/assets/61f9e089-1d54-49e9-8d4a-d5e1f6028ee2" /></p>
+<p>The list has Basque, Catalan, Dutch, English, French, Galician, German, Hindi, Italian,
+Kabyle, Portuguese and Spanish. English is preselected. Use the arrow keys to move to
+your language, then press Enter.</p>
+<p><img alt="Language selection screen with a list of installer languages, English preselected" src="https://gist.github.com/user-attachments/assets/61f9e089-1d54-49e9-8d4a-d5e1f6028ee2" /></p>
+<hr />
+<h2 id="existing-install-if-applicable">Existing install <em>(if applicable)</em><a class="headerlink" href="#existing-install-if-applicable" title="Permanent link">&para;</a></h2>
+<p>When the installer finds OVOS or HiveMind on the device, it asks about that install after
+the language screen.</p>
+<p>The first question is whether to uninstall. <strong>No</strong> is preselected. On a
+<code>virtualenv</code> install, <strong>Yes</strong> removes the services and the configuration. On a <code>containers</code>
+install, <strong>Yes</strong> does not remove the containers: use a scenario file, as
+<a href="../ovos-installer/#update-or-uninstall">Update or uninstall</a> shows. No other screen follows
+<strong>Yes</strong>. Before you answer <strong>Yes</strong>,
+make your own copy of <code>mycroft.conf</code> and of your skill settings. See
+<a href="../backup-restore/">Backup and Restore</a>.</p>
+<p>After <strong>No</strong>, the second question is whether to update. <strong>Yes</strong> is preselected. <strong>No</strong>
+closes the installer, and OVOS stays as it is.</p>
+<hr />
+<h2 id="welcome">Welcome<a class="headerlink" href="#welcome" title="Permanent link">&para;</a></h2>
+<p>A greeting with <code>Next</code> and <code>Back</code> buttons.</p>
 <hr />
 <h2 id="environment-summary">Environment Summary<a class="headerlink" href="#environment-summary" title="Permanent link">&para;</a></h2>
 <p>An informational screen. No action needed. It reports what the installer auto-detected about the machine, including:</p>
@@ -1734,28 +1808,31 @@ voices for that language.</p>
 <dd>distribution name and version (e.g. Debian, Ubuntu, macOS)</dd>
 <dt><code>Kernel</code></dt>
 <dd>kernel version string</dd>
-<dt><code>Raspberry Pi model</code></dt>
+<dt><code>RPi</code></dt>
 <dd>detected board, or <code>N/A</code> on non-Pi hardware</dd>
 <dt><code>Python</code></dt>
 <dd>detected Python interpreter version</dd>
-<dt><code>CPU capability</code></dt>
+<dt><code>AVX/SIMD</code></dt>
 <dd>whether the CPU supports AVX2/SIMD (affects which speech plugins are offered)</dd>
 <dt><code>Hardware</code></dt>
 <dd>detected hardware profile, such as a Mark II or DevKit signal</dd>
 <dt><code>Venv</code></dt>
-<dd>path to the Python environment the installer uses for OVOS</dd>
-<dt><code>Sound server</code></dt>
-<dd>PulseAudio or PipeWire, if detected</dd>
-<dt><code>Display server</code></dt>
-<dd>X11, Wayland, or <code>EGLFS</code> (used on Mark II/DevKit), if any</dd>
+<dd>path of the installer's own temporary Python environment (<code>~/.venvs/ovos-installer</code>). The installer deletes it after a successful run. A <code>virtualenv</code> install puts OVOS in <code>~/.venvs/ovos</code>.</dd>
+<dt><code>Sound</code></dt>
+<dd>PulseAudio or PipeWire on Linux, CoreAudio on macOS, if detected</dd>
+<dt><code>Display</code></dt>
+<dd>X11, Wayland, Aqua (macOS), or <code>EGLFS</code> (used on Mark II/DevKit), if any</dd>
 </dl>
 <p>If the board looks like a Mycroft Mark II or DevKit (Raspberry Pi 4 plus the
 matching audio/I²C hardware), a confirmation prompt asks you to verify that.
-Some generic HATs expose the same signal without being real Mark II hardware.</p>
+Some generic HATs expose the same signal without being real Mark II hardware.
+This prompt comes before the environment summary, and <strong>Yes</strong> is preselected.
+Answer <strong>No</strong> to continue as a generic Raspberry Pi. A Mark II or DevKit must run
+Debian Trixie (13). On any other system the installer stops.</p>
 <p><img alt="Environment summary screen listing the detected OS, kernel, Raspberry Pi model, Python version, AVX/SIMD support, hardware type, virtualenv path, sound server, and display server, with a Next button to continue" src="https://gist.github.com/user-attachments/assets/1268a703-2007-4bc0-b153-36f33b782b20" /></p>
 <hr />
 <h2 id="choose-installation-method">Choose Installation Method<a class="headerlink" href="#choose-installation-method" title="Permanent link">&para;</a></h2>
-<p>A radio-button list with up to two options:</p>
+<p>A list with up to two options:</p>
 <dl>
 <dt><code>virtualenv</code></dt>
 <dd>Python virtual environment. Recommended for most users. Supported everywhere, including macOS.</dd>
@@ -1766,9 +1843,13 @@ Some generic HATs expose the same signal without being real Mark II hardware.</p
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>sudo<span class="w"> </span>env<span class="w"> </span><span class="nv">OVOS_INSTALLER_CONTAINER_RUNTIME</span><span class="o">=</span>podman<span class="w"> </span>sh<span class="w"> </span>installer.sh
 </span></code></pre></div>
 <p>The installer refuses an explicit <code>docker</code> choice when the <code>docker</code> command is only a Podman shim. Use <code>podman</code> or <code>auto</code>, or remove the shim and install Docker Engine first.</p>
-<p>If you're re-running the installer on an existing install, only the method
-already in use is offered (you can't switch method in place).</p>
-<p><img alt="Installation method screen with a radio-button choice between containers and virtualenv, containers selected" src="https://gist.github.com/user-attachments/assets/e1b881fc-327d-4e1f-839b-396cffcd354c" /></p>
+<p>Docker Engine runs the OVOS images as user ID 1000. If your user has a different ID, an install with audio (all profiles except <code>server</code>) runs but hears nothing. The installer prints only a warning. In that case, use rootless Podman. To stop the install instead, set <code>OVOS_INSTALLER_DOCKER_UID_STRICT=true</code> through <code>sudo env</code>.</p>
+<p>On an existing install, the installer offers only the method that the install already uses.
+It also offers only the channel and the profile that the wizard saved in an earlier run. An
+install from a scenario file saves no channel and no profile, so the wizard does not limit
+them after such an install. To change the method, or a saved channel or profile, uninstall
+first.</p>
+<p><img alt="Installation method screen with a choice between containers and virtualenv, containers selected" src="https://gist.github.com/user-attachments/assets/e1b881fc-327d-4e1f-839b-396cffcd354c" /></p>
 <hr />
 <h2 id="choose-channel">Choose Channel<a class="headerlink" href="#choose-channel" title="Permanent link">&para;</a></h2>
 <dl>
@@ -1779,17 +1860,33 @@ pins an older snapshot (see <a href="../release-channels/">Release Channels</a>)
 <dt><code>alpha</code></dt>
 <dd>Bleeding-edge/pre-release packages. <strong>Required</strong> (and the only option offered) on macOS and on Mark II/DevKit hardware.</dd>
 </dl>
-<p><img alt="Release channel screen with a single available option, alpha, selected as a radio button" src="https://gist.github.com/user-attachments/assets/f782cebe-c86b-4474-93d7-894b712e8fe7" /></p>
+<p><img alt="Release channel screen with a single available option, alpha, selected" src="https://gist.github.com/user-attachments/assets/f782cebe-c86b-4474-93d7-894b712e8fe7" /></p>
 <hr />
 <h2 id="choose-profile">Choose Profile<a class="headerlink" href="#choose-profile" title="Permanent link">&para;</a></h2>
-<p>A radio-button list of installation profiles:</p>
+<p>A list of installation profiles:</p>
 <dl>
 <dt><code>ovos</code></dt>
 <dd>The classic, all-in-one experience. Voice pipeline, skills, and (optionally) GUI all run locally. It is the default, and the other sections use it as the base profile.</dd>
 <dt><code>satellite</code></dt>
-<dd>A microphone/speaker endpoint that talks to a separate OVOS core over the network. See <a href="../composable-deployments/">composable deployments</a>. It skips the feature-selection screen (no local skills/GUI/LLM/Home Assistant to configure), but adds four HiveMind connection prompts: host, port, access key, and password.</dd>
+<dd>
+<p>A microphone/speaker endpoint that talks to a separate OVOS core over the network. See <a href="../composable-deployments/">composable deployments</a>. It skips the feature-selection screen (no local skills/GUI/LLM/Home Assistant to configure), but adds four <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> connection prompts: host, port, access key, and password. The port prompt starts with <code>5678</code>.</p>
+<p>Before you install, run <code>hivemind-core add-client</code> on the HiveMind server. It prints the
+access key and the password.</p>
+<p>After the install, allow the satellite to send speech. On the server, run
+<code>hivemind-core list-clients</code> to find the Node ID. Then run
+<code>hivemind-core allow-msg recognizer_loop:utterance &lt;node-id&gt;</code> and
+<code>hivemind-core allow-msg ovos.utterance.handle &lt;node-id&gt;</code>. The server admits a satellite
+only on the exact topic that the satellite sends. See
+<a href="../hivemind-agents/#quickstart-expose-an-ovos-install">HiveMind agents</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>hivemind-core</code> gives a client no permission when you add it. Until you
+allow the topic that the satellite sends, that server refuses everything that the
+satellite says.</p>
+</div>
+</dd>
 <dt><code>listener</code></dt>
-<dd>A HiveMind Core hub (<code>hivemind-core listen</code>) that HiveMind satellites and bots connect
+<dd>A HiveMind server (<code>hivemind-core listen</code>) that HiveMind satellites and bots connect
 to. The installer treats <code>listener</code> as a desktop profile, so it also runs OVOS's own
 local <code>ovos-dinkum-listener</code> service. The <code>satellite</code> profile is different: it runs a
 HiveMind satellite client instead and has no local OVOS core or listener at all. See
@@ -1797,7 +1894,7 @@ HiveMind satellite client instead and has no local OVOS core or listener at all.
 <dt><code>server</code></dt>
 <dd>A headless core with no local audio hardware assumptions, meant to serve satellites. It also skips GUI/LLM/Home Assistant options.</dd>
 </dl>
-<p><img alt="Profile selection screen with four radio-button options — ovos, satellite, listener, server — and ovos selected" src="https://gist.github.com/user-attachments/assets/0ff4279d-69fa-4ab8-b372-0fef263e6d7c" /></p>
+<p><img alt="Profile selection screen with four options — ovos, satellite, listener, server — and ovos selected" src="https://gist.github.com/user-attachments/assets/0ff4279d-69fa-4ab8-b372-0fef263e6d7c" /></p>
 <hr />
 <h2 id="feature-selection">Feature Selection<a class="headerlink" href="#feature-selection" title="Permanent link">&para;</a></h2>
 <p>A checklist (only shown for the <code>ovos</code>/<code>listener</code>/<code>server</code> profiles, not <code>satellite</code>):</p>
@@ -1809,14 +1906,11 @@ HiveMind satellite client instead and has no local OVOS core or listener at all.
 <dt><code>gui</code></dt>
 <dd>Enable the OVOS GUI. Only offered on Mark II/DevKit hardware running Debian Trixie (the check is an exact match on Debian 13, so later Debian releases need an installer update). On those devices it defaults <strong>on</strong>. Not offered on the <code>server</code>/<code>satellite</code> profiles.</dd>
 <dt><code>homeassistant</code></dt>
-<dd>Enable Home Assistant integration. Prompts for a URL and access token. Only offered for the <code>ovos</code>/<code>listener</code> profiles with the <code>virtualenv</code> or <code>containers</code> method.</dd>
+<dd>Enable <a href="../home-assistant/">Home Assistant</a> integration. Prompts for a URL and access token. Only offered for the <code>ovos</code>/<code>listener</code> profiles with the <code>virtualenv</code> or <code>containers</code> method.</dd>
 <dt><code>llm</code></dt>
-<dd>Enable an LLM-backed fallback answer via the OVOS Persona pipeline. Prompts for an OpenAI-compatible API URL, key, model, and persona name. Same availability rule as <code>homeassistant</code>.</dd>
+<dd>Enable an LLM-backed fallback answer via the OVOS <a href="../persona-pipeline/">Persona pipeline</a>. Prompts for an OpenAI-compatible API URL, key and model. Then it prompts for the assistant style (a system prompt), the reply length (default 300 tokens), the creativity (temperature, default 0.2) and the focus (top_p, default 0.1). Same availability rule as <code>homeassistant</code>.</dd>
 </dl>
 <p><img alt="Feature selection checklist with skills and gui both checked on" src="https://gist.github.com/user-attachments/assets/bdb65ba6-18d6-42fd-aff6-22fab0826870" /></p>
-<blockquote>
-<p>⚠️ Note: Some features (like the GUI) may be unavailable on lower-end hardware like the Raspberry Pi 3B+.</p>
-</blockquote>
 <hr />
 <h2 id="speech-if-applicable">Speech <em>(if applicable)</em><a class="headerlink" href="#speech-if-applicable" title="Permanent link">&para;</a></h2>
 <p>This screen asks where OVOS processes speech:</p>
@@ -1831,8 +1925,9 @@ fully offline mode.</dd>
 <dd>Community servers process your recordings and the spoken replies over the internet.
 These volunteer-run servers are not a production service and can go offline at any time.</dd>
 </dl>
-<p>The screen preselects <code>local</code>, or <code>public</code> when you run the installer on a device that already
-has OVOS. The installer shows this screen only when all of these are true:</p>
+<p>The screen preselects your saved answer from the last run of the installer. With no saved
+answer, it preselects <code>local</code>, or <code>public</code> on a device that already has OVOS. The installer
+shows this screen only when all of these are true:</p>
 <ul>
 <li>The channel is <code>alpha</code>.</li>
 <li>The profile has audio: any profile except <code>server</code> with <code>virtualenv</code>, or <code>ovos</code> or
@@ -1848,24 +1943,29 @@ listener and audio containers keep the downloaded models in the <code>ovos_stt_m
 <a href="../docker-deployment/#speech-on-the-device">Docker deployment</a>.</p>
 <hr />
 <h2 id="raspberry-pi-tuning-if-applicable">Raspberry Pi Tuning <em>(if applicable)</em><a class="headerlink" href="#raspberry-pi-tuning-if-applicable" title="Permanent link">&para;</a></h2>
-<p>On Raspberry Pi boards only, a yes/no prompt offers system performance tweaks
-(including an overclock option on supported boards). It's highly recommended
-to enable this on a Pi.</p>
+<p>On Raspberry Pi boards only, a yes/no prompt offers system performance tweaks.
+It's highly recommended to enable this on a Pi. On a new install, <strong>Yes</strong> is
+preselected. If you answer <strong>Yes</strong>, a second screen asks whether to overclock, with
+<strong>No</strong> preselected.</p>
 <p><img alt="Raspberry Pi tuning prompt with a yes/no choice, yes selected" src="https://gist.github.com/user-attachments/assets/91bb5f18-9c5a-49ef-a0fe-5b0e52b44ee9" /></p>
 <hr />
 <h2 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
-<p>Before the installation begins, you'll see a summary of every option you
-selected on the previous screens (method, channel, profile, features, tuning).
-This is your last chance to cancel the process.</p>
-<p><img alt="Summary screen listing the chosen method (virtualenv), version/channel (alpha), profile (ovos), GUI and skills both enabled, and tuning enabled, with a Yes/No confirmation prompt" src="https://gist.github.com/user-attachments/assets/62a565f3-6871-4dfe-a441-c482199feac0" /></p>
+<p>Before the installation begins, the installer shows a summary of your choices: method,
+channel, profile, skills, extra skills, Home Assistant, LLM, speech and tuning. The GUI
+choice is not in this list. Select <code>Back</code> to change an answer. On a new install, the two
+telemetry screens come after the summary. The installation starts after the last screen.</p>
+<p><img alt="Summary screen listing the chosen method, channel, profile, features and tuning" src="https://gist.github.com/user-attachments/assets/62a565f3-6871-4dfe-a441-c482199feac0" /></p>
 <hr />
 <h2 id="anonymous-telemetry">Anonymous Telemetry<a class="headerlink" href="#anonymous-telemetry" title="Permanent link">&para;</a></h2>
 <div class="admonition tip">
 <p class="admonition-title">If you're unsure, decline both</p>
 <p>Declining both prompts changes nothing about how OVOS works. It only stops these two
 reports from being sent. There is no functional downside to declining.</p>
+<p>On both screens, <strong>Yes</strong> is preselected. To decline, move to <strong>No</strong> and press Enter.
+If you press Enter without a move, you accept the report.</p>
 </div>
-<p>There are actually <strong>two separate opt-in prompts</strong> here, and they are easy to
+<p>The installer shows these screens only on a new install.
+There are actually <strong>two separate opt-in prompts</strong> here, and they are easy to
 mix up. See <a href="../privacy-security/#install-time-telemetry-vs-ongoing-usage-telemetry">Privacy &amp; Security</a>
 for the full explanation. In short, the first ("Telemetry") is a one-time
 install report. The second ("Usage Metrics") configures the <em>installed
@@ -1910,7 +2010,7 @@ audio and no personal identifiers are in this report.</p>
 </tr>
 <tr>
 <td><code>display_server</code></td>
-<td>Is X or Wayland are used as display server</td>
+<td><code>x11</code>, <code>wayland</code>, <code>aqua</code>, <code>eglfs</code> or <code>n/a</code></td>
 </tr>
 <tr>
 <td><code>extra_skills_feature</code></td>
@@ -1922,7 +2022,7 @@ audio and no personal identifiers are in this report.</p>
 </tr>
 <tr>
 <td><code>hardware</code></td>
-<td>Is the device a Mark 1, Mark II or DevKit</td>
+<td>First detected audio or I²C device (for example <code>tas5806</code>), the Mac model on macOS, or <code>n/a</code></td>
 </tr>
 <tr>
 <td><code>homeassistant_feature</code></td>
@@ -1962,7 +2062,7 @@ audio and no personal identifiers are in this report.</p>
 </tr>
 <tr>
 <td><code>raspberry_pi</code></td>
-<td>Does OVOS has been installed on Raspberry Pi</td>
+<td>The Raspberry Pi model, or <code>n/a</code></td>
 </tr>
 <tr>
 <td><code>skills_feature</code></td>
@@ -1986,19 +2086,28 @@ audio and no personal identifiers are in this report.</p>
 </tr>
 <tr>
 <td><code>stt_engine</code></td>
-<td>The STT plugin the install selected</td>
+<td><code>local</code> or <code>public</code>: where speech recognition runs</td>
 </tr>
 <tr>
 <td><code>tts_engine</code></td>
-<td>The TTS plugin the install selected</td>
+<td><code>local</code> or <code>public</code>: where the assistant's voice is made</td>
 </tr>
 </tbody>
 </table>
 <h3 id="ongoing-usage-telemetry-share_usage_telemetry">Ongoing usage telemetry (<code>share_usage_telemetry</code>)<a class="headerlink" href="#ongoing-usage-telemetry-share_usage_telemetry" title="Permanent link">&para;</a></h3>
 <p>Accepting this prompt adds an <code>open_data.intent_urls</code> entry pointing at a
 community metrics endpoint to your installed <code>mycroft.conf</code>. That makes the
-<strong>running assistant</strong> report anonymous intent-matching data on an ongoing
-basis. It reports every time it processes a voice command, not just during setup.</p>
+<strong>running assistant</strong> report intent-matching data on an ongoing
+basis. It reports each voice command that the intent pipeline matches, not just during
+setup. A command that nothing matches is not reported.</p>
+<p>Each report contains the text of your request as the assistant transcribed it, the
+matched intent (or a failure marker), the language and the values taken from the
+request. Decline this prompt if the text of your requests must not leave the device.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-core</code> also sends the intent pipeline and its own version in each
+report.</p>
+</div>
 <p>If you want data collection to stop once installation is over, decline this
 prompt (declining the first, install-time prompt is not enough on its own).
 The choice always remains yours, whether made here in the installer or later
@@ -2006,18 +2115,20 @@ by hand editing the <code>open_data</code> key in <code>mycroft.conf</code>.</p>
 <hr />
 <h2 id="sit-back-and-relax">Sit Back and Relax<a class="headerlink" href="#sit-back-and-relax" title="Permanent link">&para;</a></h2>
 <p>The installation begins. This can take some time. Take a short break while it runs.</p>
-<p>Here is a demo of how the process should go if everything works as intended.
-The recording shows a full run of the wizard on a fresh machine, from launching
-<code>installer.sh</code> through the summary screen to the final "installation complete"
-message — in order: the language screen, installation method, release channel,
-profile, feature selection, speech engine, Raspberry Pi tuning, the summary
-confirmation, the two telemetry prompts (skipped on an existing install), and then the unattended install itself. Each of those screens
-is described with a screenshot above, so the recording adds pacing,
-not information.</p>
-<p><a href="https://asciinema.org/a/710286"><img alt="Terminal recording of the full installer wizard run described above" src="https://asciinema.org/a/710286.svg" /></a></p>
+<p>The recording below shows a run of the wizard, from the start of <code>installer.sh</code> to the
+end of the unattended install. It does not show the speech screen. For each screen, use
+the descriptions above.</p>
+<p><a href="https://asciinema.org/a/710286"><img alt="Terminal recording of an installer wizard run" src="https://asciinema.org/a/710286.svg" /></a></p>
+<hr />
+<h2 id="finish">Finish<a class="headerlink" href="#finish" title="Permanent link">&para;</a></h2>
+<p>When the install ends, the last screen shows example requests and the path of
+<code>mycroft.conf</code>. On a <code>virtualenv</code> install on Linux in English, it also shows the command that
+shows the service status. Where the install has the <code>ovos-tui</code> text client, the screen
+shows its command. On a satellite, it shows the commands to run on the HiveMind server. A
+scripted install does not show this screen.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../ovos-installer/">How to Install Open Voice OS</a>
-<strong>Related:</strong> <a href="../privacy-security/">Privacy &amp; Security</a> · <a href="../ovos-installer/#non-interactive-scenario-install">Non-interactive scenario install</a> · <a href="../composable-deployments/">Composable Deployments</a></p>
+<strong>Related:</strong> <a href="../privacy-security/">Privacy &amp; Security</a> · <a href="../ovos-installer/#non-interactive-scenario-install">Non-interactive scenario install</a> · <a href="../composable-deployments/">Composable Deployments</a> · <a href="../hivemind-agents/">HiveMind agents</a> · <a href="../satellites/">Satellites</a> · <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a> · <a href="https://github.com/OpenVoiceOS/ovos-installer">ovos-installer on GitHub</a> · <a href="https://github.com/JarbasHiveMind/HiveMind-core">HiveMind-core</a> · <a href="https://github.com/JarbasHiveMind/HiveMind-voice-sat">HiveMind-voice-sat</a></p>
 
 
 

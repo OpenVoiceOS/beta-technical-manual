@@ -1454,7 +1454,7 @@
 <h1 id="debugging-intent-matching">Debugging Intent Matching<a class="headerlink" href="#debugging-intent-matching" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: diagnosis of no match, wrong skill and wrong handler
-source: OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/opm.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py, OpenVoiceOS/ovos-common-query-pipeline-plugin:ovos_commonqa/opm.py, OpenVoiceOS/ovos-adapt-pipeline-plugin:ovos_adapt/opm.py, OpenVoiceOS/ovos-hierarchical-knn-pipeline:ovos_hierarchical_knn_pipeline/__init__.py
+source: OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/dispatcher.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/converse_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/fallback_service.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/opm.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py, OpenVoiceOS/ovos-common-query-pipeline-plugin:ovos_commonqa/opm.py, OpenVoiceOS/ovos-adapt-pipeline-plugin:ovos_adapt/opm.py, OpenVoiceOS/ovos-hierarchical-knn-pipeline:ovos_hierarchical_knn_pipeline/__init__.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: intent-service.md
@@ -1480,39 +1480,77 @@ pipeline.</p>
     C --&gt; C1["#35;matching-is-slow-or-works-only-after-a-while"]
     D --&gt; D1["#35;it-matched-but-the-wrong-handler-ran"]</code></pre>
 <p><em>Diagram: from the symptom question, four branches lead to the matching sections below: nothing matched, wrong skill answered, slow or works only after a while, and matched but wrong handler ran.</em></p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>ovos.intent.matched</code>, <code>ovos.intent.unmatched</code> and <code>ovos.intent.handler.*</code> topics need
+<code>ovos-core</code> 2.3.0a1 or later. The stable <code>ovos-core</code> 2.1.1 reports a failed match as
+<code>complete_intent_failure</code> and sends no match notification. It takes the utterance on
+<code>recognizer_loop:utterance</code>. On a stable system, find the match in the <code>match (&lt;lang&gt;)</code> line of
+<code>skills.log</code>. For the handler, watch <code>mycroft.skill.handler.start</code>, <code>.complete</code> and <code>.error</code>.</p>
+</div>
 <hr />
 <h2 id="nothing-matched">Nothing matched<a class="headerlink" href="#nothing-matched" title="Permanent link">&para;</a></h2>
-<p>The utterance reached <code>IntentService</code>, every pipeline stage passed on it, and the assistant said
-nothing (or spoke the fallback-unknown dialog if one is installed).</p>
+<p>The utterance reached the <a href="../intent-service/">intent service</a> and every pipeline stage passed on
+it. The assistant speaks no reply and plays the error sound (<code>sounds.error</code>, default
+<code>snd/error.mp3</code>). A fallback skill such as
+<a href="https://github.com/OpenVoiceOS/ovos-skill-fallback-unknown"><code>ovos-skill-fallback-unknown</code></a> can
+speak an "I do not understand" reply. In that case, a <a href="../fallback-pipeline/">fallback stage</a>
+claimed the utterance. The bus then shows <code>ovos.intent.matched</code>, not <code>ovos.intent.unmatched</code>.</p>
 <ul>
-<li>Reproduce it deterministically without speaking, using <code>ovos-say-to "the phrase"</code>, then grep
-  <code>skills.log</code> for the utterance. Every matcher that passed logs a miss line
-  (<code>no match from &lt;bound method ...&gt;</code>), naming the matcher's Python function. See
-  <a href="../troubleshooting/#stage-4-which-pipeline-stage-matched-or-didnt">Troubleshooting: Stage 4</a>.</li>
+<li>Reproduce it deterministically without speaking, using
+  <a href="../cli-tools/"><code>ovos-say-to</code></a> <code>"the phrase"</code>. The miss lines are <code>DEBUG</code> records, and the default
+  log level is <code>INFO</code>. Set <a href="../troubleshooting/#turning-up-log-detail"><code>log_level</code> to <code>DEBUG</code></a>, then
+  search <code>skills.log</code> for the utterance. After the <code>Parsing utterance</code> line, each matcher that
+  passed logs <code>no match from &lt;bound method ...&gt;</code>. The line names the Python function of the matcher.
+  See <a href="../troubleshooting/#stage-4-which-pipeline-stage-matched-or-didnt">Troubleshooting: Stage 4</a>.</li>
 <li>Check <code>intents.pipeline</code> in your config. A stage that is not listed is never tried, even if it
   is installed. Confirm the intent you expect is actually in an enabled matcher's confidence
   range. See <a href="../pipelines-overview/#customizing-the-pipeline">Pipelines Overview</a> and
   <a href="../building-your-pipeline/">Building Your Pipeline</a>.</li>
-<li>If the missing intent is a Padatious <code>.intent</code> file, remember training is asynchronous.
-  On a cold start, or right after installing a skill, Padatious matches will silently fail until
-  training completes. Set <code>instant_train</code> if you need deterministic behavior while testing. See
+<li>A listed stage with no installed plugin is skipped. <code>skills.log</code> shows an
+  <code>Unknown pipeline matcher</code> message with the stage ID.</li>
+<li>The intent service can refuse a match, for example when the session blacklists the skill or the
+  intent. At <code>DEBUG</code> level, <code>skills.log</code> shows an <code>ignoring match</code> line with the reason.</li>
+<li>A client can send its own session with a <code>pipeline</code> list. The intent service then uses that
+  list, not <code>intents.pipeline</code>. See <a href="../session/">Session</a>.</li>
+<li>If the missing intent is a Padatious <code>.intent</code> file, remember that Padatious must train first.
+  With the stable <code>ovos-padatious</code> 1.4.3, the match call waits for that training, so the answer is
+  late and not missing. Set <code>instant_train</code> if you need deterministic behavior while testing. See
   <a href="../padatious-pipeline/#advanced">Padatious Pipeline: gotcha</a>.</li>
 <li>If you expect Adapt to catch it, confirm both the vocabulary and the rule are registered by
   checking <code>bus.log</code> for <code>register_vocab</code> / <code>register_intent</code> traffic. The messagebus daemon
-  only logs individual topics when <code>websocket.filter: true</code> is set (off by default); with it
-  on, every topic except the <code>filter_logs</code> exclusions is logged at debug level (see
-  <a href="../bus-service/">Bus Service</a>). The pipeline plugin itself logs nothing on the
-  success path, so <code>skills.log</code> stays silent either way. Adapt has no training step and
+  only logs individual topics when <code>websocket.filter: true</code> is set (off by default). With
+  <code>websocket.filter</code> on and <code>log_level</code> set to <code>DEBUG</code>, <code>bus.log</code> shows every topic except the
+  <code>filter_logs</code> exclusions (see <a href="../bus-service/">Bus Service</a>). The pipeline plugin itself logs
+  nothing on the success path, so <code>skills.log</code> stays silent either way. Adapt has no training step and
   should match immediately once registered. See <a href="../adapt-pipeline/">Adapt Pipeline</a>.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The intent service also refuses a match that lacks a required slot (<code>ovos-core</code> 2.5.0a1 and
+later). It refuses a match with an unmet <a href="../context/">context</a> gate (3.0.0a1 and later). A
+plugin in <code>intents.blacklisted_pipelines</code> does not load (2.6.0a1 and later).</p>
+<p>With <code>ovos-padatious</code> 2.0.16a1 and later, training is asynchronous. A match call waits for the
+first training pass of a language for a maximum of 3 seconds for each candidate utterance, and
+does not wait for a later pass. An intent that has no trained model does not match until a
+training pass ends.</p>
+</div>
 <p><strong>Bus events to watch</strong> (with <code>ovos-busmon</code> or by grepping the logs): <code>ovos.utterance.handle</code>
 (legacy <code>recognizer_loop:utterance</code>, confirms the utterance entered the pipeline at all),
 <code>ovos.intent.matched</code> (absent means nothing claimed it), and the terminal
 <code>ovos.intent.unmatched</code> (legacy <code>complete_intent_failure</code>), the definitive "no pipeline stage
-claimed the utterance" marker. Every request also ends with exactly one <code>ovos.utterance.handled</code>
-regardless of outcome. Its absence means the intent service itself crashed or hung, which is a
-different problem than a genuine miss. See <a href="../bus-events/#intent-matching-context">Bus Events Reference</a>
+claimed the utterance" marker. An utterance that no stage claims gets <code>ovos.utterance.handled</code>
+immediately. For a matched utterance, <code>ovos.utterance.handled</code> comes after the handler ends, so it
+is absent while the handler runs. An unmatched utterance with no <code>ovos.utterance.handled</code> means
+that the intent service crashed or stopped responding. That is a different problem than a genuine
+miss. See <a href="../bus-events/#intent-matching-context">Bus Events Reference</a>
 and <a href="../troubleshooting/#stage-4-which-pipeline-stage-matched-or-didnt">Troubleshooting: Stage 4</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-core</code> 2.3.0a1 and later limits the wait for a handler. A handler can fail to report its
+end within <code>intents.handler_timeout</code> seconds (300 by default). The intent service then sends
+<code>ovos.intent.handler.error</code> and <code>ovos.utterance.handled</code>.</p>
+</div>
 <hr />
 <h2 id="the-wrong-skill-answered">The wrong skill answered<a class="headerlink" href="#the-wrong-skill-answered" title="Permanent link">&para;</a></h2>
 <p>The pipeline claimed the utterance, and something spoke, but it was not the skill you expected.</p>
@@ -1529,34 +1567,60 @@ and <a href="../troubleshooting/#stage-4-which-pipeline-stage-matched-or-didnt">
   deterministic engines' high tiers, or interleave by confidence. See
   <a href="../m2v-pipeline/#gotcha-ordering-against-the-deterministic-engines">Model2Vec Pipeline: gotcha</a>
   and <a href="../building-your-pipeline/#ordering-rules-of-thumb">Building Your Pipeline: ordering rules of thumb</a>.</li>
-<li><strong>Inspect which stage actually claimed it.</strong> <code>skills.log</code> logs the winning matcher by name
-  (for example <code>ovos-adapt-pipeline-plugin-high match (en-us): IntentMatch(...)</code>), and <code>ovos-busmon</code> shows the same
-  information in the <code>ovos.intent.matched</code> payload. Reproduce with <code>ovos-say-to</code> first so the
-  utterance is fixed while you inspect. See
+<li><strong>Inspect which stage actually claimed it.</strong> <code>skills.log</code> logs the winning matcher by name,
+  for example <code>ovos-adapt-pipeline-plugin-high match (en-US): IntentHandlerMatch(...)</code>. The service
+  can still refuse a match after this line. It then logs an <code>ignoring match</code> line at <code>DEBUG</code> level,
+  and matching continues. The service sends <code>ovos.intent.matched</code> only for a match that it accepts.
+  The payload names the plugin of that stage in <code>pipeline_id</code>.
+  Reproduce with <code>ovos-say-to</code> first so the utterance is fixed while you inspect. See
   <a href="../troubleshooting/#stage-4-which-pipeline-stage-matched-or-didnt">Troubleshooting: Stage 4</a>.</li>
+<li><strong>An intent parser is not the only stage that can give an utterance to a skill.</strong> These stages
+  use their own dispatch topics:<ul>
+<li><a href="../converse-pipeline/">Converse</a>: <code>converse:skill</code>. An active skill can take the utterance
+  before an intent parser sees it.</li>
+<li>A skill that waits in <code>get_response</code>: <code>&lt;skill_id&gt;.converse.get_response</code>.</li>
+<li><a href="../fallback-pipeline/">Fallback</a>: <code>ovos.skills.fallback.&lt;skill_id&gt;.request</code>.</li>
+<li><a href="../cq-pipeline/">Common Query</a>: <code>question:action.&lt;skill_id&gt;</code>, or plain <code>question:action</code> for
+  a skill that uses the classic Common Query class.</li>
 </ul>
+</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The domain and hierarchical Adapt plugins need <code>ovos-adapt-parser</code> 1.3.0a1 or later. To
+install it, run <code>pip install -U --pre "ovos-adapt-parser&gt;=1.3.0a1"</code>.</p>
+</div>
 <p><strong>Bus events to watch</strong>: <code>ovos.intent.matched</code> (its payload names the skill and intent that
-claimed the utterance, so filter on this first) and <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code> (the actual
-dispatch topic that invoked the handler, confirming which skill really ran). See
-<a href="../bus-events/#intent-matching-context">Bus Events Reference</a>.</p>
+claimed the utterance, so filter on this first). For an intent parser match, also watch
+<code>&lt;skill_id&gt;:&lt;intent_name&gt;</code>, the dispatch topic that invoked the handler. It confirms which skill
+ran. See <a href="../bus-events/#intent-matching-context">Bus Events Reference</a>.</p>
 <hr />
 <h2 id="matching-is-slow-or-works-only-after-a-while">Matching is slow or works only after a while<a class="headerlink" href="#matching-is-slow-or-works-only-after-a-while" title="Permanent link">&para;</a></h2>
 <p>The assistant eventually responds, or responds correctly only after the system has been running
 a while, but the first attempt (or every attempt) feels sluggish.</p>
 <ul>
-<li><strong>Padatious trains asynchronously.</strong> Right after boot or after installing/updating a skill,
-  Padatious retrains its model in the background. Matches silently fail (not slowly, but not at
-  all) until training finishes, which can look like "it started working after a minute." Set
-  <code>instant_train: true</code> if you need synchronous, deterministic training instead. See
+<li><strong>Padatious must train before it can match.</strong> Training occurs on a first start and after you
+  install a skill. With the stable <code>ovos-padatious</code> 1.4.3, a match call that finds untrained
+  intents trains them first, and the utterance waits until the training ends. Set
+  <code>intents.ovos-padatious-pipeline-plugin.instant_train</code> to <code>true</code> to train at each intent
+  registration, also before the first training pass. See
   <a href="../padatious-pipeline/#advanced">Padatious Pipeline: gotcha</a>.</li>
-<li><strong>Converse and stop both wait up to 0.5s</strong> for the active skills to answer a ping (one shared
-  window per turn) before moving on, so a slow-to-respond skill process adds latency to every turn while it is active.
+<li><strong>Converse waits up to 0.5 s</strong> for the active skills to answer a ping, with one shared window
+  for all of them. A skill process that answers slowly adds latency to each turn while the skill is
+  active. The stop stage waits in the same way only for an utterance that matches its stop words.
   See <a href="../converse-pipeline/#how-it-works">Converse Pipeline</a> and
   <a href="../stop-pipeline/#how-it-works">Stop Pipeline</a>.</li>
-<li><strong>Common Query can add several seconds.</strong> It waits <code>min_response_wait</code> (1s) before evaluating
-  answers and caps total gathering at <code>max_response_wait</code> (4s by default, 6s in the bundled
-  config), extending by <code>extension_time</code> per skill that reports it is still searching. A
-  reranker plugin, if configured, adds further latency, noticeably so on constrained hardware.
+<li><strong>Each fallback tier polls the fallback skills.</strong> A fallback stage pings the skills in its
+  priority range and waits for their answers, for a maximum of 0.5 s. See
+  <a href="../fallback-pipeline/">Fallback Pipeline</a>.</li>
+<li><strong>Common Query can add several seconds.</strong> It is not in the default pipeline. When you add it, it
+  asks the skills about an utterance that looks like a question. It stops early only when each Common
+  Query skill returns an answer. A skill that has no answer does not end the wait early. The first
+  limit is <code>max_response_wait</code> (4 s by default, 6 s in the bundled config). With the stable
+  <code>ovos-common-query-pipeline-plugin</code> 1.1.9, each skill that reports that it is searching moves the
+  limit to <code>extension_time</code> seconds after that report (1 s by default, 3 s in the bundled config).
+  To shorten the wait, lower <code>max_response_wait</code> and <code>extension_time</code> in
+  <code>intents.ovos-common-query-pipeline-plugin</code>. A reranker plugin, if installed, adds more latency.
   See <a href="../cq-pipeline/#configuration">Common Query Pipeline: Configuration</a> and
   <a href="../cq-pipeline/#performance">Performance</a>.</li>
 <li><strong>Hierarchical KNN matches a newly registered intent only after a sync, and only if its
@@ -1564,46 +1628,62 @@ a while, but the first attempt (or every attempt) feels sluggish.</p>
   and Padatious manifests on the bus. A manifest is the list of intents that an engine knows. The
   pipeline does this when it loads, and again 3 seconds after a skill registers an intent. A sync
   does not add an intent to the index. Another stage, such as Adapt or Padatious, must match an
-  intent that is not in the index. On the alpha channel the names of the published index do not
-  agree with the registered names, so the pipeline never matches. See
+  intent that is not in the index. See
   <a href="../knn-pipeline/#worked-example">Hierarchical KNN Pipeline: Worked example</a>.</li>
 <li><strong>The Hierarchical KNN <code>timeout</code> is the wait for each manifest, not a limit on the match.</strong> The
   default is 1 second. If a manifest does not arrive in time, the intents that are in both the
   manifest and the index can stay unmatched. Raise <code>timeout</code> on slow hardware, for example to <code>3</code>.
   A lower <code>timeout</code> does not make the match faster. See
   <a href="../knn-pipeline/#configuration">Hierarchical KNN Pipeline: Configuration</a>.</li>
-<li><strong>A match call that is too slow counts as no match.</strong> The intent service in <code>ovos-core</code> 3.7.0a1
-  and later stops the wait after 10 seconds and continues with the next stage. <code>skills.log</code> then
-  shows <code>match call timed out after 10s</code>. To change the limit for one plugin, set
-  <code>intents.&lt;pipe_id&gt;.match_timeout</code>, for example
-  <code>intents.ovos-hierarchical-knn-pipeline.match_timeout</code>. To change it for all plugins, set
-  <code>intents.match_timeout</code>. A higher limit also means a longer wait before the next stage starts.
-  The stable <code>ovos-core</code> 2.1.1 has no such limit and waits until the call returns. See
-  <a href="../core/#intent-pipeline-limits">Core: Intent pipeline limits</a>.</li>
 </ul>
-<p><strong>Bus events to watch</strong>: time the gap between <code>ovos.utterance.handle</code> and <code>ovos.intent.matched</code>
-(or the terminal <code>ovos.utterance.handled</code>) in <code>ovos-busmon</code>'s timeline view to see which stage
-is eating the time. For Common Query specifically, watch <code>question:query</code> and
-<code>question:query.response</code> to see how long skills take to reply. See
-<a href="../bus-events/">Bus Events Reference</a> and
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>ovos-padatious</code> 2.0.16a1 and later, Padatious trains in the background. A match call
+waits for the first training pass of a language for a maximum of 3 seconds for each candidate
+utterance. An intent with no trained model does not match until a training pass ends. This can
+look like "it started working after a minute." Intents that have a trained model continue to
+match during a later pass.</p>
+<p>With <code>ovos-core</code> 3.7.24a1 and later, <code>skills.fallbacks.poll_timeout</code> sets the fallback poll
+limit. <code>skills.fallbacks.stage_poll_timeouts.&lt;high|medium|low&gt;</code> sets it for one tier.</p>
+<p>With <code>ovos-common-query-pipeline-plugin</code> 1.1.16a1 and later, <code>max_response_wait</code> is a fixed limit
+and <code>extension_time</code> has no effect. One skill that has no answer makes the stage take the full
+<code>max_response_wait</code>. See <a href="../cq-pipeline/">Common Query Pipeline</a>.</p>
+<p>With <code>ovos-padatious</code> 2.0.1a1 and later, release 0.0.1 of the Hierarchical KNN plugin matches
+nothing from its published index, because the label names do not agree with the registered
+names. See <a href="../knn-pipeline/#worked-example">Hierarchical KNN Pipeline: Worked example</a>.</p>
+<p>A match call that is too slow counts as no match. The intent service in <code>ovos-core</code> 3.7.0a1 and
+later stops the wait after 10 seconds and continues with the next stage. <code>skills.log</code> then shows
+<code>match call timed out after 10s</code>. To change the limit for one plugin, set
+<code>intents.&lt;pipe_id&gt;.match_timeout</code>, for example
+<code>intents.ovos-hierarchical-knn-pipeline.match_timeout</code>. To change it for all plugins, set
+<code>intents.match_timeout</code>. A higher limit also means a longer wait before the next stage starts.
+The stable <code>ovos-core</code> 2.1.1 has no such limit and waits until the call returns. See
+<a href="../core/#intent-pipeline-limits">Core: Intent pipeline limits</a>.</p>
+</div>
+<p><strong>Bus events to watch</strong>: the time between <code>ovos.utterance.handle</code> and <code>ovos.intent.matched</code> (or
+<code>ovos.intent.unmatched</code>) in <code>ovos-busmon</code>'s timeline view is the total match time. To find the
+slow stage, set <code>log_level</code> to <code>DEBUG</code> and compare the timestamps of the <code>no match from</code> lines in
+<code>skills.log</code>. For Common Query, watch <code>question:query</code> and <code>question:query.response</code> to see how
+long the skills take to reply. See <a href="../bus-events/">Bus Events Reference</a> and
 <a href="../troubleshooting-bus/">Watching the Bus: ovos-busmon</a>.</p>
 <hr />
 <h2 id="it-matched-but-the-wrong-handler-ran">It matched but the wrong handler ran<a class="headerlink" href="#it-matched-but-the-wrong-handler-ran" title="Permanent link">&para;</a></h2>
 <p><code>ovos.intent.matched</code> fired, the correct skill and intent even look right in the log, but the
 behavior that ran was not what the intent should do.</p>
 <ul>
-<li><strong>Confirm the dispatch topic actually reached the skill.</strong> The winning match dispatches on
+<li><strong>Confirm the dispatch topic actually reached the skill.</strong> An intent parser match dispatches on
   <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code>. If the skill process never received it, check the skill actually
   loaded and that its registered <code>skill_id</code> matches the one in the match payload; a mismatch
   here means "no traceback, no speak, handler simply never runs." See
   <a href="../troubleshooting/#stage-5-did-the-skill-handler-raise">Troubleshooting: Stage 5</a>.
-  If a handler did run but raised, the traceback lands right after the <code>final intent match</code> log
-  line, in which case the fix is in the skill's own handler code, not the pipeline.</li>
+  If a handler ran but raised, <code>skills.log</code> shows the traceback after the
+  <code>&lt;stage_id&gt; match (&lt;lang&gt;): ...</code> line of that utterance. The fix is then in the handler code of
+  the skill, not in the pipeline.</li>
 <li><strong>Reserved intent names cannot be reused by skills.</strong> <code>converse</code>, <code>response</code>, <code>stop</code>,
   <code>common_query</code>, and <code>fallback</code> are reserved <code>intent_name</code> values leased to the converse, stop,
   common-query, and fallback stages. A skill that accidentally registers an intent under one of
   these names will collide with the reserved stage's own dispatch. See
-  <a href="../pipelines-overview/#what-is-an-intent-pipeline">Pipelines Overview: spec vocabulary</a>.</li>
+  <a href="../pipelines-overview/#matcher-taxonomy">Pipelines Overview: spec vocabulary</a>.</li>
 <li><strong>For Adapt, revisit the silent-collision gotcha above.</strong> A match with the right-looking skill
   ID but the wrong intent inside that skill is often two overlapping <code>IntentBuilder</code> rules in
   the same skill, or another skill's vocabulary bleeding into this one's rule. See
@@ -1616,6 +1696,14 @@ completion or raised. Filter <code>ovos-busmon</code> by the specific skill's ID
 See <a href="../bus-events/#intent-matching-context">Bus Events Reference</a> and
 <a href="../troubleshooting/#stage-5-did-the-skill-handler-raise">Troubleshooting: Stage 5</a>.</p>
 <hr />
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin">ovos-padatious-pipeline-plugin</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-adapt-pipeline-plugin">ovos-adapt-pipeline-plugin</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-m2v-pipeline">ovos-m2v-pipeline</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-hierarchical-knn-pipeline">ovos-hierarchical-knn-pipeline</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-common-query-pipeline-plugin">ovos-common-query-pipeline-plugin</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client">ovos-bus-client</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-busmon">ovos-busmon</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../adapt-pipeline/">Adapt Pipeline</a> · <a href="../padatious-pipeline/">Padatious Pipeline</a>
 <strong>Related:</strong> <a href="../troubleshooting/">Troubleshooting &amp; Debugging</a> · <a href="../building-your-pipeline/">Building Your Pipeline</a> · <a href="../pipelines-overview/">Pipelines Overview</a> · <a href="../bus-events/">Bus Events Reference</a></p>

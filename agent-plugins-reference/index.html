@@ -1656,6 +1656,14 @@
 
 
 <h1 id="agent-plugins-reference">Agent Plugins Reference<a class="headerlink" href="#agent-plugins-reference" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: Per-plugin reference of the agent plugins, with install commands, entry points and config keys.
+source: OpenVoiceOS/ovos-qdrant-embeddings-plugin:ovos_qdrant_embeddings/__init__.py, OpenVoiceOS/ovos-chromadb-embeddings-plugin:ovos_chromadb_embeddings/__init__.py, OpenVoiceOS/ovos-solver-plugin-aiml:ovos_solver_aiml_plugin/__init__.py, OpenVoiceOS/ovos-solver-plugin-rivescript:ovos_solver_rivescript_plugin/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/solvers.py, OpenVoiceOS/ovos-openai-plugin:pyproject.toml, OpenVoiceOS/ovos-messagebus-chat-plugin:ovos_messagebus_chat_plugin/__init__.py, OpenVoiceOS/ovos-wikipedia-plugin:ovos_wikipedia/__init__.py, OpenVoiceOS/ovos-wolfram-alpha-plugin:ovos_wolfram_alpha_plugin/__init__.py, OpenVoiceOS/ovos-ddg-plugin:ovos_ddg_plugin/__init__.py, OpenVoiceOS/ovos-wordnet-plugin:ovos_wordnet_plugin/__init__.py, OpenVoiceOS/ovos-YesNo-plugin:pyproject.toml, OpenVoiceOS/ovos-solver-failure-plugin:pyproject.toml, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__main__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: agent-plugins.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>The full technical entry for each agent plugin in the catalog: repository
@@ -1665,7 +1673,11 @@ Start at <a href="../agent-plugins/">Agent Plugins</a> to pick a plugin, come he
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The agent engines and toolboxes on this page need the prerelease of <code>ovos-plugin-manager</code>.
-See <a href="../agent-plugins/">Agent Plugins</a>.</p>
+A persona also needs the prerelease of <code>ovos-persona</code>:
+<code>pip install -U --pre ovos-plugin-manager ovos-persona</code>.
+The stable <code>ovos-persona</code> takes the engines of a persona only from the <code>solvers</code> key.
+It never calls an engine that a persona names in <code>handlers</code>. It raises <code>ImportError</code> for an
+engine in <code>solvers</code> that registers only under <code>opm.agents.*</code>. See <a href="../agent-plugins/">Agent Plugins</a>.</p>
 </div>
 <h2 id="ovos-qdrant-embeddings-plugin">ovos-qdrant-embeddings-plugin<a class="headerlink" href="#ovos-qdrant-embeddings-plugin" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1716,6 +1728,21 @@ See <a href="../agent-plugins/">Agent Plugins</a>.</p>
 <td><code>6334</code></td>
 <td>gRPC port for the remote client.</td>
 </tr>
+<tr>
+<td><code>api_key</code></td>
+<td>none</td>
+<td>API key of the remote server. Used only when <code>host</code> is set.</td>
+</tr>
+<tr>
+<td><code>path</code></td>
+<td>none</td>
+<td>Folder of the persistent local store. Not used when <code>host</code> is set.</td>
+</tr>
+<tr>
+<td><code>default_collection_name</code></td>
+<td><code>embeddings</code></td>
+<td>Collection that the plugin creates at start and uses when a call names none.</td>
+</tr>
 </tbody>
 </table>
 <hr />
@@ -1725,15 +1752,59 @@ See <a href="../agent-plugins/">Agent Plugins</a>.</p>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-solver-plugin-aiml">OpenVoiceOS/ovos-solver-plugin-aiml</a></p>
 </li>
 <li>
-<p><strong>Install</strong>: <code>pip install --pre ovos-solver-aiml-plugin</code>. The package and handler name put the words in a different order from the repo name.</p>
+<p><strong>Install</strong>: <code>pip install -U --pre ovos-solver-aiml-plugin</code>. The package and handler name put the words in a different order from the repo name. The stable release has no <code>opm.agents.chat</code> engine.</p>
+</li>
+<li>
+<p><strong>Entry point</strong>: <code>ovos-solver-aiml-plugin</code> (group <code>opm.agents.chat</code>).</p>
 </li>
 <li>
 <p><strong>Description</strong>: A rule-based chatbot answer engine for OVOS, using AIML pattern matching.</p>
 </li>
 <li>
-<p><strong>Config</strong>: <code>"enable_tx"</code> (bool, default <code>false</code>): auto-translate the utterance to English before matching AIML patterns.</p>
+<p><strong>Config keys</strong>:</p>
 </li>
 </ul>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enable_tx</code></td>
+<td><code>false</code></td>
+<td>Translate a non-English question to English, and translate the answer back.</td>
+</tr>
+<tr>
+<td><code>translate_plugin</code></td>
+<td><code>language.translation_module</code>, or <code>ovos-translate-plugin-server</code></td>
+<td>Translation plugin to use.</td>
+</tr>
+<tr>
+<td><code>save_loop_threshold</code></td>
+<td><code>4</code></td>
+<td>Number of replies between two saves of the brain file.</td>
+</tr>
+<tr>
+<td><code>bot_name</code></td>
+<td><code>A.L.I.C.E.</code></td>
+<td>Name of the bot. Other identity values use the same <code>bot_</code> prefix, for example <code>bot_master</code> and <code>bot_location</code>.</td>
+</tr>
+<tr>
+<td><code>bot_birth_year</code></td>
+<td><code>1995</code></td>
+<td>Year from which the plugin calculates the age of the bot.</td>
+</tr>
+</tbody>
+</table>
+<p>The bundled brain is English. When <code>enable_tx</code> is <code>false</code>, the brain gets the original question
+and answers in English. When a translation fails, the plugin keeps the untranslated text.</p>
+<p>To use your own AIML files, put them in <code>~/.local/share/aiml/en-us/</code>. They replace the bundled
+brain. The plugin loads the saved file <code>bot_brain.brn</code> from that folder when the file exists.
+After you add or change AIML files, stop the program and delete <code>bot_brain.brn</code>.</p>
 <hr />
 <h2 id="ovos-persona">ovos-persona<a class="headerlink" href="#ovos-persona" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1741,7 +1812,18 @@ See <a href="../agent-plugins/">Agent Plugins</a>.</p>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-persona">OpenVoiceOS/ovos-persona</a></p>
 </li>
 <li>
+<p><strong>Install</strong>: <code>pip install -U --pre ovos-persona</code>.</p>
+</li>
+<li>
+<p><strong>Entry point</strong>: <code>ovos-persona-pipeline-plugin</code> (group <code>opm.pipeline</code>).</p>
+</li>
+<li>
 <p><strong>Description</strong>: The persona pipeline (the <strong><code>PersonaService</code></strong> class) brings multi-persona management to OpenVoiceOS (OVOS), enabling interactive conversations with virtual assistants. With personas, you can customize how queries are handled by assigning specific solvers to each persona.</p>
+</li>
+<li>
+<p><strong>Config</strong>: a persona is a JSON file with a <code>name</code> and a <code>handlers</code> list. Without <code>name</code>, the
+  persona takes the file name. See <a href="../personas/">Personas &amp; PersonaService</a> and
+  <a href="../persona-pipeline/">Persona pipeline</a>.</p>
 </li>
 </ul>
 <hr />
@@ -1751,10 +1833,11 @@ See <a href="../agent-plugins/">Agent Plugins</a>.</p>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-openai-plugin">OpenVoiceOS/ovos-openai-plugin</a></p>
 </li>
 <li>
-<p><strong>Install</strong>: <code>pip install --pre ovos-openai-plugin</code>. The chat engine is only in the prerelease.</p>
+<p><strong>Install</strong>: <code>pip install -U --pre ovos-openai-plugin</code>. The chat engine, the translator, the
+  language detector and the RAG memory are only in the prerelease.</p>
 </li>
 <li>
-<p><strong>Description</strong>: An OpenAI-compatible engine family (chat, dialog-rewriting, and summarization) usable with any OpenAI-compatible endpoint. See <a href="../openai-plugin/">OpenAI Plugin</a> for the full entry-point table, config keys, and examples.</p>
+<p><strong>Description</strong>: A plugin family for any OpenAI-compatible endpoint: chat, dialog rewriting, summarization, translation and language detection. It also has a RAG memory that searches a vector store of <a href="../persona-server/"><code>ovos-persona-server</code></a>. See <a href="../openai-plugin/">OpenAI Plugin</a> for the full entry-point table, config keys, and examples.</p>
 </li>
 </ul>
 <hr />
@@ -1764,12 +1847,60 @@ See <a href="../agent-plugins/">Agent Plugins</a>.</p>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-messagebus-chat-plugin">OpenVoiceOS/ovos-messagebus-chat-plugin</a></p>
 </li>
 <li>
+<p><strong>Install</strong>: <code>pip install -U --pre ovos-messagebus-chat-plugin</code>.</p>
+</li>
+<li>
 <p><strong>Entry point</strong>: <code>ovos-messagebus</code> → <code>OVOSMessagebusChatAgent</code> (group <code>opm.agents.chat</code>).</p>
 </li>
 <li>
 <p><strong>Description</strong>: A <code>ChatEngine</code> that proxies each turn through a connected OVOS messagebus pipeline, letting a persona answer via the full skills/intent stack rather than an LLM.</p>
 </li>
+<li>
+<p><strong>Config keys</strong>:</p>
+</li>
 </ul>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>autoconnect</code></td>
+<td><code>false</code></td>
+<td>Set it to <code>true</code> in a persona file. Without it, the engine has no messagebus connection and each turn raises <code>RuntimeError</code>.</td>
+</tr>
+<tr>
+<td><code>host</code></td>
+<td><code>127.0.0.1</code></td>
+<td>Messagebus host.</td>
+</tr>
+<tr>
+<td><code>port</code></td>
+<td><code>8181</code></td>
+<td>Messagebus port.</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td><code>30</code></td>
+<td>Seconds to wait for a reply. A <code>speak</code> message in that time adds another wait of the same length.</td>
+</tr>
+<tr>
+<td><code>source_name</code></td>
+<td><code>messagebus_chat_agent</code></td>
+<td>Value of <code>context.source</code> on each utterance that the engine sends.</td>
+</tr>
+<tr>
+<td><code>max_sessions</code></td>
+<td><code>256</code></td>
+<td>Number of chat sessions that the engine keeps.</td>
+</tr>
+</tbody>
+</table>
+<p>For a persona example, see <a href="../personas/#ovos-core-as-a-chat-engine">ovos-core as a Chat Engine</a>.</p>
 <hr />
 <h2 id="ovos-wikipedia-plugin">ovos-wikipedia-plugin<a class="headerlink" href="#ovos-wikipedia-plugin" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1777,10 +1908,19 @@ See <a href="../agent-plugins/">Agent Plugins</a>.</p>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-wikipedia-plugin">OpenVoiceOS/ovos-wikipedia-plugin</a></p>
 </li>
 <li>
+<p><strong>Entry points</strong>: <code>ovos-wikipedia-plugin</code> (group <code>opm.agents.retrieval</code>) and
+  <code>ovos-wikipedia-tools</code> (group <code>opm.agents.toolbox</code>).</p>
+</li>
+<li>
 <p><strong>Description</strong>: Answers factual questions by querying Wikipedia.</p>
 </li>
 <li>
-<p><strong>Config</strong>: <code>"extractive_qa"</code>: module name of the <code>ExtractiveQAEngine</code> plugin used to pull the exact answering passage out of a Wikipedia summary.</p>
+<p><strong>Config</strong>: all keys are optional and have no default.</p>
+<ul>
+<li><code>"extractive_qa"</code>: module name of the <code>ExtractiveQAEngine</code> plugin used to pull the exact answering passage out of a Wikipedia summary.</li>
+<li><code>"reranker"</code>: module name of a reranker plugin that scores the pages again.</li>
+<li><code>"keyword_extractor"</code>: module name of a keyword extractor. When a search finds no page, the engine searches again with the longest keyword.</li>
+</ul>
 </li>
 </ul>
 <hr />
@@ -1788,6 +1928,10 @@ See <a href="../agent-plugins/">Agent Plugins</a>.</p>
 <ul>
 <li>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-chromadb-embeddings-plugin">OpenVoiceOS/ovos-chromadb-embeddings-plugin</a></p>
+</li>
+<li>
+<p><strong>Install</strong>: <code>pip install -U --pre ovos-chromadb-embeddings-plugin</code>. The stable release does not
+  read the config keys below.</p>
 </li>
 <li>
 <p><strong>Description</strong>: The <code>ChromaEmbeddingsDB</code> plugin integrates with the <a href="https://www.trychroma.com/">ChromaDB</a> database to store, retrieve, and query embeddings. This plugin extends the abstract <code>EmbeddingsDB</code> class, using ChromaDB's capabilities.</p>
@@ -1823,6 +1967,11 @@ See <a href="../agent-plugins/">Agent Plugins</a>.</p>
 <td><code>8000</code></td>
 <td>Port for the remote HTTP client.</td>
 </tr>
+<tr>
+<td><code>default_collection_name</code></td>
+<td><code>embeddings</code></td>
+<td>Collection that the plugin creates at start and uses when a call names none.</td>
+</tr>
 </tbody>
 </table>
 <p>Per-collection metadata defaults <code>hnsw:space</code> to <code>cosine</code> when not specified.</p>
@@ -1833,6 +1982,10 @@ See <a href="../agent-plugins/">Agent Plugins</a>.</p>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-wolfram-alpha-plugin">OpenVoiceOS/ovos-wolfram-alpha-plugin</a></p>
 </li>
 <li>
+<p><strong>Entry points</strong>: <code>ovos-wolfram-alpha-plugin</code> (group <code>opm.agents.retrieval</code>) and
+  <code>ovos-wolfram-alpha-tools</code> (group <code>opm.agents.toolbox</code>).</p>
+</li>
+<li>
 <p><strong>Description</strong>: Answers computational and factual questions via the Wolfram Alpha API.</p>
 </li>
 <li>
@@ -1840,12 +1993,46 @@ See <a href="../agent-plugins/">Agent Plugins</a>.</p>
   built-in key, and without one it logs an error and returns no answer. This solver is a
   call to a third-party cloud service. It has no offline mode.</p>
 </li>
+<li>
+<p><strong>Other config keys</strong> of the retrieval engine:</p>
+</li>
 </ul>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enable_tx</code></td>
+<td><code>true</code></td>
+<td>Wolfram Alpha is English only. The engine translates a non-English question and its answer.</td>
+</tr>
+<tr>
+<td><code>translate_plugin</code></td>
+<td><code>language.translation_module</code>, or <code>ovos-translate-plugin-server</code></td>
+<td>Translation plugin to use.</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td><code>system_unit</code> of <code>mycroft.conf</code>, or <code>metric</code></td>
+<td>Unit system of the answer.</td>
+</tr>
+</tbody>
+</table>
+<p>A non-English question gets no answer when translation is off or fails.</p>
 <hr />
 <h2 id="ovos-ddg-plugin">ovos-ddg-plugin<a class="headerlink" href="#ovos-ddg-plugin" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-ddg-plugin">OpenVoiceOS/ovos-ddg-plugin</a></p>
+</li>
+<li>
+<p><strong>Entry points</strong>: <code>ovos-ddg-plugin</code> (group <code>opm.agents.retrieval</code>) and <code>ovos-ddg-tools</code>
+  (group <code>opm.agents.toolbox</code>).</p>
 </li>
 <li>
 <p><strong>Description</strong>: Answers questions using DuckDuckGo instant-answer results.</p>
@@ -1861,11 +2048,19 @@ See <a href="../agent-plugins/">Agent Plugins</a>.</p>
 </ul>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>Install the plugin from the prerelease channel: <code>pip install --pre ovos-wordnet-plugin</code>.
+<p>Install the plugin from the prerelease channel: <code>pip install -U --pre ovos-wordnet-plugin</code>.
 The stable release registers the toolbox as <code>ovos-wordnet-tool</code>.</p>
 </div>
 <ul>
-<li><strong>Description</strong>: Answers word-knowledge questions from the local WordNet corpus. Registers a <code>RetrievalEngine</code> (<code>opm.agents.retrieval</code>, entry point <code>ovos-wordnet-plugin</code>) that matches locale intent patterns such as "what are the antonyms of dog?" and falls back to multi-sense definition passages for bare word lookups, plus the <code>ovos-wordnet-tools</code> toolbox (<code>define_word</code>, <code>word_relations</code>) documented on <a href="../tool-plugins/#available-toolboxes">Tool Plugins</a>.</li>
+<li>
+<p><strong>Description</strong>: Answers word-knowledge questions from the local WordNet corpus. Registers a <code>RetrievalEngine</code> (<code>opm.agents.retrieval</code>, entry point <code>ovos-wordnet-plugin</code>) that matches locale intent patterns such as "what are the antonyms of dog?" and falls back to multi-sense definition passages for bare word lookups, plus the <code>ovos-wordnet-tools</code> toolbox (<code>define_word</code>, <code>word_relations</code>) documented on <a href="../tool-plugins/#available-toolboxes">Tool Plugins</a>.</p>
+</li>
+<li>
+<p><strong>Config</strong>: <code>"translate_plugin"</code> (default <code>language.translation_module</code>, or
+  <code>ovos-translate-plugin-server</code>). The engine uses it to translate an English definition when the
+  language has none. If the translation fails, the definition stays in English. The first lookup
+  in a language downloads its lexicon, so it needs network access.</p>
+</li>
 </ul>
 <hr />
 <h2 id="ovos-solver-yesno-plugin">ovos-solver-YesNo-plugin<a class="headerlink" href="#ovos-solver-yesno-plugin" title="Permanent link">&para;</a></h2>
@@ -1882,13 +2077,23 @@ The stable release registers the toolbox as <code>ovos-wordnet-tool</code>.</p>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Deprecated</p>
-<p>Use <a href="https://github.com/OpenVoiceOS/ovos-YesNo-plugin">ovos-YesNo-plugin</a> instead. See <a href="../deprecated-repos/">Deprecated Repos</a>.</p>
+<p>Use <a href="https://github.com/OpenVoiceOS/ovos-YesNo-plugin">ovos-YesNo-plugin</a> instead:
+<code>pip install -U --pre ovos-yes-no-plugin</code>, entry point <code>ovos-yes-no-plugin</code>
+(group <code>opm.agents.yesno</code>). The stable release requires <code>ovos-plugin-manager</code> below 3.0.
+See <a href="../deprecated-repos/">Deprecated Repos</a>.</p>
 </div>
 <hr />
 <h2 id="ovos-solver-failure-plugin">ovos-solver-failure-plugin<a class="headerlink" href="#ovos-solver-failure-plugin" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-solver-failure-plugin">OpenVoiceOS/ovos-solver-failure-plugin</a></p>
+</li>
+<li>
+<p><strong>Install</strong>: <code>pip install -U --pre ovos-solver-failure-plugin</code>. The stable release has no
+  <code>opm.agents.chat</code> engine.</p>
+</li>
+<li>
+<p><strong>Entry point</strong>: <code>ovos-solver-failure-plugin</code> (group <code>opm.agents.chat</code>).</p>
 </li>
 <li>
 <p><strong>Description</strong>: Extreme fallback, just complains it does not have a brain</p>
@@ -1917,11 +2122,18 @@ The stable release registers the toolbox as <code>ovos-wordnet-tool</code>.</p>
 <p><strong>Install</strong>: see <a href="../persona-server/">Persona server</a>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>Install the server from the prerelease channel: <code>pip install --pre ovos-persona-server</code>.</p>
+<p>Install the server from the prerelease channel: <code>pip install -U --pre ovos-persona-server</code>.</p>
 </div>
 </li>
 <li>
-<p><strong>Description</strong>: Standalone server that exposes an OVOS persona over an HTTP API (e.g. <code>ovos-persona-server --persona rivescript_bot.json</code>).</p>
+<p><strong>Description</strong>: Standalone server that exposes an OVOS persona over an HTTP API.</p>
+</li>
+<li>
+<p><strong>Example</strong>: install the <a href="#ovos-solver-plugin-rivescript">RiveScript plugin</a>. Save this
+  persona as <code>rivescript_bot.json</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;rivescript-bot&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-solver-rivescript-plugin&quot;</span><span class="p">]}</span>
+</span></code></pre></div>
+<p>Then run <code>ovos-persona-server --persona rivescript_bot.json</code>.</p>
 </li>
 </ul>
 <hr />
@@ -1931,20 +2143,28 @@ The stable release registers the toolbox as <code>ovos-wordnet-tool</code>.</p>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos-solver-plugin-rivescript">OpenVoiceOS/ovos-solver-plugin-rivescript</a></p>
 </li>
 <li>
-<p><strong>Install</strong>: <code>pip install --pre ovos-solver-rivescript-plugin</code>. The package and handler name put the words in a different order from the repo name.</p>
+<p><strong>Install</strong>: <code>pip install -U --pre ovos-solver-rivescript-plugin</code>. The package and handler name put the words in a different order from the repo name. The stable release has no <code>opm.agents.chat</code> engine.</p>
+</li>
+<li>
+<p><strong>Entry point</strong>: <code>ovos-solver-rivescript-plugin</code> (group <code>opm.agents.chat</code>).</p>
 </li>
 <li>
 <p><strong>Description</strong>: A rule-based chatbot answer engine for OVOS, using RiveScript pattern matching.</p>
 </li>
 <li>
-<p><strong>Config</strong>: <code>"lang"</code>: language code used to pick the bundled RiveScript brain (defaults to <code>en-us</code>).</p>
+<p><strong>Config</strong>: <code>"lang"</code>: language code of the RiveScript brain (defaults to <code>en-us</code>). The package
+  has only an <code>en-us</code> brain. A folder <code>~/.local/share/rivescript/&lt;lang&gt;/</code> holds your own brain
+  for that language and replaces the bundled one. For another language without such a folder, the
+  plugin uses <code>en-us</code>.</p>
+<p>The chat engine does not translate. The keys <code>name</code>, <code>master</code>, <code>age</code> and <code>birth_year</code> set the
+identity of the bot.</p>
 </li>
 </ul>
 <hr />
-<p>The standalone <code>opm.agents.toolbox</code> and <code>opm.agents.chat</code> plugin registries, including the
-full list of available ToolBoxes and chat engines, are on
+<p>More <code>opm.agents.toolbox</code> ToolBoxes and <code>opm.agents.chat</code> engines are on
 <a href="../tool-plugins/#available-toolboxes">Tool Plugins: Available ToolBoxes</a> and
-<a href="../tool-plugins/#available-chat-engines">Tool Plugins: Available Chat Engines</a>.</p>
+<a href="../tool-plugins/#available-chat-engines">Tool Plugins: Available Chat Engines</a>.
+The AIML, RiveScript and failure plugins on this page register under <code>opm.agents.chat</code>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../agent-plugins/">Agent Plugins</a>
 <strong>Related:</strong> <a href="../building-agent-plugins/">Building Agent Plugins</a> · <a href="../personas/">Personas &amp; PersonaService</a> · <a href="../tool-plugins/">Agent Tool Plugins</a></p>

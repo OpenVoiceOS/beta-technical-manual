@@ -1560,12 +1560,22 @@
 
 
 <h1 id="building-agent-plugins">Building Agent Plugins<a class="headerlink" href="#building-agent-plugins" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The choice of an agent engine base class, the method contracts, the rules for all engines, and ToolBox.
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agents.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agent_tools.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/agents.py, OpenVoiceOS/ovos-persona:ovos_persona/solvers.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-common-query-pipeline-plugin:ovos_commonqa/opm.py, OpenVoiceOS/ovos-wikipedia-plugin:ovos_wikipedia/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: agent-plugin-walkthroughs.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>To write your own agent engine plugin, you choose a base class to
-subclass, what each method contract expects, how to register the entry point, and how
-to test the result. If you only want to <em>use</em> existing plugins, read
-<a href="../agent-plugins/">Agent Engine Types</a> and <a href="../personas/">Agents &amp; Personas</a> instead.</p>
+<p>This page helps you to choose a base class for your own agent engine plugin, and states
+what each method contract expects.
+<a href="../agent-plugin-walkthroughs/">Agent Plugin Walkthroughs and Migration</a> shows how to
+register the entry point and how to test the result. If you only want to <em>use</em> existing
+plugins, read <a href="../agent-plugins/">Agent Engine Types</a> and
+<a href="../personas/">Agents &amp; Personas</a> instead.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
@@ -1577,9 +1587,10 @@ stable release of a package, and that release can lack this content.</p>
 </div>
 <p>Every agent engine is a normal Python class that subclasses one abstract base from
 <code>ovos_plugin_manager.templates.agents</code> (or <code>ovos_plugin_manager.templates.agent_tools</code> for
-toolboxes) and registers under one <code>opm.agents.*</code> entry-point group. OVOS discovers it
-through the entry point. There is no registration API to call and no framework to inherit
-beyond the one base class.</p>
+toolboxes) in <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>. It
+registers under one <code>opm.agents.*</code> entry-point group. OVOS discovers it through the entry
+point. There is no registration API to call and no framework to inherit beyond the one base
+class.</p>
 <div class="admonition note">
 <p class="admonition-title">Legacy solvers</p>
 <p>The legacy <code>QuestionSolver</code> family (<code>opm.solver.*</code>) is deprecated. See the
@@ -1698,7 +1709,7 @@ retrieval at all.</p>
     W --&gt;|owns a local index it builds itself| Own{What shape is the data?}
     Own --&gt;|free-text documents| DIE["DocumentIndexerEngine: ingest_corpus(List[str])"]
     Own --&gt;|question/answer pairs| QAIE["QAIndexerEngine: ingest_corpus(Dict[question, answer])"]</code></pre>
-<p><em>Diagram:</em> The decision starts by asking whether the plugin brings its own knowledge, and ends at one of three engine choices, branching on whether the data lives externally, is free-text documents, or is question/answer pairs.</p>
+<p><em>Diagram:</em> The decision starts by asking whether the plugin brings its own knowledge, and ends at one of four engine choices. The branch for a plugin that transforms text you hand it ends at <code>ExtractiveQAEngine</code>. The branch for a plugin with its own knowledge splits on whether the data lives externally, is free-text documents, or is question/answer pairs.</p>
 <p><strong><code>RetrievalEngine</code></strong> is the parent contract: one method,
 <code>query(query, lang, k) -&gt; List[Tuple[str, float]]</code>, which returns up to <code>k</code>
 <code>(content, score)</code> pairs. Subclass it directly when the knowledge lives somewhere the
@@ -1719,8 +1730,9 @@ question-to-question is much more accurate than matching a question against raw 
 and returns the span inside it that answers the question.</p>
 <p>It is the <em>last</em> step of a pipeline whose earlier steps (often a <code>RetrievalEngine</code>) already
 found the evidence. <a href="https://github.com/OpenVoiceOS/ovos-wikipedia-plugin">ovos-wikipedia-plugin</a>
-shows the combination: retrieval fetches a Wikipedia summary, then an extractive QA engine
-pulls out the one sentence worth speaking aloud.</p>
+shows the combination. The plugin is a <code>RetrievalEngine</code>. When its config sets
+<code>extractive_qa</code>, it runs that <code>ExtractiveQAEngine</code> on each Wikipedia summary to extract the
+passage that answers the question. Without the key, it returns the page summary.</p>
 <p>A worked example. You want your assistant to answer questions from a folder of markdown
 notes:</p>
 <ol>
@@ -1729,23 +1741,39 @@ notes:</p>
 <li><code>ReRankerEngine</code> (optional): if several chunks disagree, score them against the
    question and keep the winner.</li>
 </ol>
-<p>Each stage is a separate, swappable plugin. Resist the urge to build one plugin that does
-all three: personas compose engines by config, and a monolith cannot be recombined.</p>
+<p>Each stage is a separate, swappable plugin, but no persona setting chains them. The
+<code>handlers</code> list of a persona is a fallback chain: the first handler that returns an answer
+wins. The list accepts chat engines, retrieval engines, and legacy question and chat
+solvers. The name of an <code>ExtractiveQAEngine</code> or a <code>ReRankerEngine</code> there raises
+<code>ImportError</code>.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-persona">ovos-persona</a> does not call <code>ingest_corpus</code>.
+A <code>DocumentIndexerEngine</code> that a persona runs must load its documents itself, for example
+from a path in its config. To chain the stages, make one engine load the next ones by config
+key. ovos-wikipedia-plugin does this with its <code>extractive_qa</code> and <code>reranker</code> keys.</p>
 <h3 id="reranker-vs-optionmatcher">ReRanker vs OptionMatcher<a class="headerlink" href="#reranker-vs-optionmatcher" title="Permanent link">&para;</a></h3>
 <p>Both take a string plus a list of strings. They solve different problems:</p>
 <ul>
 <li><code>ReRankerEngine.rerank(query, options)</code> asks "<strong>which candidate best answers this
   query?</strong>". This is semantic relevance. It scores every option and returns the full sorted
-  list. Use it to pick between parallel answers (the Common Query pipeline does exactly
-  this).</li>
+  list. Use it to pick between parallel answers. The <a href="../cq-pipeline/">Common Query pipeline</a>
+  ranks answers in this way, but it loads a legacy <code>opm.solver.multiple_choice</code> plugin, not
+  a <code>ReRankerEngine</code> (see <a href="../agent-plugins/#reranker-opmagentsreranker">ReRanker</a>).</li>
 <li><code>OptionMatcherEngine.match_option(utterance, options)</code> asks "<strong>which of the options I
   offered did the user just pick?</strong>". This is reference resolution, not relevance. The utterance
   may be an ordinal ("the second one"), a synonym, or a paraphrase, and <code>None</code> is a valid
   result when the user said something unrelated. <code>OVOSSkill.ask_selection</code> uses this
-  engine.</li>
+  engine (see <a href="../prompts/">Asking the user</a>).</li>
 </ul>
 <p>If your model scores semantic similarity, it is a reranker. If your logic understands
 "the last one", it is an option matcher.</p>
+<p><code>ask_selection</code> creates the option matcher with no arguments, so the constructor must work
+without a config. Before each <code>match_option</code> call, it writes its <code>min_conf</code> argument
+(default <code>0.65</code>) into <code>self.config["min_conf"]</code>. The <code>ask_selection_plugin</code> key selects the
+plugin, in the skill's <code>settings.json</code> or under <code>skills</code> in <code>mycroft.conf</code>. <code>ask_yesno</code> also
+creates its <code>YesNoEngine</code> with no arguments, and the <code>ask_yesno_plugin</code> key selects it. When
+a plugin does not load, the skill logs an error. It then uses <code>FuzzyOptionMatcherPlugin</code> or
+<code>HeuristicYesNoEngine</code> instead. See
+<a href="../agent-plugins/#option-matcher-opmagentsoption_matcher">Option Matcher</a>.</p>
 <h3 id="chat-engines-and-their-satellites">Chat engines and their satellites<a class="headerlink" href="#chat-engines-and-their-satellites" title="Permanent link">&para;</a></h3>
 <p><code>ChatEngine</code> is the right base whenever the output is a free-form assistant reply. The
 one abstract method is <code>continue_chat(messages, session_id, lang, units, tools)</code>, which
@@ -1770,11 +1798,14 @@ one <code>AgentMessage</code> with <code>role=MessageRole.ASSISTANT</code>. Thre
 dicts, whatever mix of <code>ToolBox</code> objects and raw dicts the caller passed.</p>
 <p><code>MultimodalChatEngine</code> is the same contract over <code>MultimodalAgentMessage</code>, which adds
 base64-encoded <code>image_content</code>, <code>audio_content</code>, and <code>file_content</code> lists. It is a
-separate class on purpose: a persona can check <code>isinstance</code> and know whether media
+separate class on purpose: the calling code can check <code>isinstance</code> and know whether media
 survives or gets dropped. If your backend is text-only but you still want media in, do
 not fake multimodality. Pair a plain <code>ChatEngine</code> with a <code>MultimodalAdapter</code>, whose
 single method <code>convert(MultimodalAgentMessage) -&gt; AgentMessage</code> renders the media as text
 (image captioning, audio transcription, file summarization).</p>
+<p>ovos-persona does not load <code>MultimodalAdapter</code> plugins. The code that calls the chat engine
+must load the adapter class with <code>load_multimodal_adapter_plugin</code> and create it. Then it
+calls <code>convert()</code> and passes the result to the chat engine.</p>
 <p><code>AgentContextManager</code> is the memory contract: <code>get_history(session_id)</code>,
 <code>update_history(new_messages, session_id)</code>, and
 <code>build_conversation_context(utterance, session_id)</code>. The last one is where the
@@ -1786,8 +1817,8 @@ a user message with the current utterance.</p>
 <h3 id="classifiers-yesno-nli-coreference">Classifiers: YesNo, NLI, Coreference<a class="headerlink" href="#classifiers-yesno-nli-coreference" title="Permanent link">&para;</a></h3>
 <p><code>YesNoEngine.yes_or_no(question, response, lang)</code> returns <code>True</code>, <code>False</code>, or <code>None</code>
 (neutral/invalid). It gets the <em>question</em> as well as the response because polarity
-depends on it: "not at all" confirms "are you sure you want to cancel?" differently than
-"do you want more?".</p>
+can depend on it: "not at all" gives permission after "do you mind if I continue?", but it
+means no after "do you want more?".</p>
 <p><code>NaturalLanguageInferenceEngine.predict_entailment(premise, hypothesis, lang)</code> returns a
 bool: does the premise support the hypothesis? Use it as a guardrail, for example to
 check that a generated answer is actually supported by the retrieved evidence before
@@ -1798,20 +1829,29 @@ entry point). You implement only two methods: <code>contains_corefs(text, lang)<
 check that gates the expensive call, and <code>solve_corefs(text, lang)</code>, the actual
 resolution ("It was running" → "The dog was running"). Do not reimplement the state
 handling.</p>
+<p><code>resolve</code> applies and learns context only with <code>use_memory=True</code> (the default is <code>False</code>).
+The <code>context_ttl</code> config key (default <code>120</code> seconds) sets how long an entry stays. If your
+class defines <code>__init__</code>, call <code>super().__init__(config)</code> in it.</p>
 <h3 id="summarizers">Summarizers<a class="headerlink" href="#summarizers" title="Permanent link">&para;</a></h3>
 <p><code>SummarizerEngine.summarize(document, lang)</code> condenses one plain text.
 <code>ChatSummarizerEngine.summarize(messages, lang)</code> condenses a <code>List[AgentMessage]</code>. It
 knows who said what, so it can produce "the user asked for X and the assistant suggested
-Y". Memory plugins use chat summarizers to compress old history. Document summarizers
-serve skills that read long content aloud. Pick by input type, not by output style.</p>
+Y". A memory plugin can use a chat summarizer to compress old history, but it must load the
+summarizer itself with <code>load_chat_summarizer_plugin</code>. A skill that reads long content aloud
+can use a document summarizer. Pick by input type, not by output style.</p>
 <h3 id="toolbox">ToolBox<a class="headerlink" href="#toolbox" title="Permanent link">&para;</a></h3>
-<p><code>ToolBox</code> (in <code>ovos_plugin_manager.templates.agent_tools</code>) is the only base class that is
-not an engine: it <em>provides</em> functions for chat engines to call. You implement one
-method, <code>discover_tools() -&gt; List[AgentTool]</code>, where each <code>AgentTool</code> bundles a name, a
-description, a Pydantic <code>ToolArguments</code> schema, a Pydantic <code>ToolOutput</code> schema, and the
-callable itself. The base class handles everything else: input/output validation
-(<code>call_tool</code>), messagebus discovery and remote calls, and export to the OpenAI tool spec
-(<code>openai_tools</code>). See <a href="../tool-plugins/">Agent Tool Plugins</a> for the full walkthrough and
+<p><code>ToolBox</code> (in <code>ovos_plugin_manager.templates.agent_tools</code>) is not an engine: it <em>provides</em>
+functions for chat engines to call. You implement <code>discover_tools() -&gt; List[AgentTool]</code> and
+a constructor <code>__init__(self, config=None, bus=None)</code>. The constructor calls
+<code>super().__init__(toolbox_id="&lt;entry-point name&gt;", config=config, bus=bus)</code>. The loaders
+call <code>cls(config=..., bus=...)</code> and pass no <code>toolbox_id</code>, so a class without this
+constructor does not load.</p>
+<p>Each <code>AgentTool</code> bundles a name, a description, a Pydantic <code>ToolArguments</code> schema, a
+Pydantic <code>ToolOutput</code> schema, and the callable itself. The base class handles everything
+else: input/output validation (<code>call_tool</code>), messagebus discovery and remote calls, and
+export to the OpenAI tool spec (<code>openai_tools</code>). See
+<a href="../ai-agent-tool-plugin/">Write a Tool Plugin</a> for a walkthrough,
+<a href="../tool-plugins/">Agent Tool Plugins</a> for the class contract, and
 <a href="../ai-agent-persona-tools/">Use persona tools over MCP and UTCP</a> for how toolboxes map to MCP.</p>
 <hr />
 <h2 id="rules-that-apply-to-every-engine">Rules that apply to every engine<a class="headerlink" href="#rules-that-apply-to-every-engine" title="Permanent link">&para;</a></h2>
@@ -1819,13 +1859,20 @@ callable itself. The base class handles everything else: input/output validation
 <li><strong>Constructor</strong>: <code>__init__(self, config: Optional[dict] = None)</code>. Store nothing but
   config at construction time. Load heavy models lazily on first use if startup cost
   matters.</li>
-<li><strong>Language</strong>: every public method takes an optional BCP-47 <code>lang</code>. When it is <code>None</code>,
-  fall back to <code>self.lang</code>, which reads <code>config["lang"]</code> and then the active OVOS
-  session. <strong>Engines do not auto-translate.</strong> The legacy solver family translates inputs
-  behind your back. Agent engines must either support the language or fail honestly.</li>
-<li><strong>No bus access</strong>: engines are plain classes with no messagebus connection (only
-  <code>ToolBox</code> binds to the bus, and only when asked). Keep them importable and testable
-  without a running OVOS stack.</li>
+<li><strong>Language</strong>: the text methods of the <code>AbstractAgentEngine</code> subclasses take a BCP-47
+  <code>lang</code>. When an optional <code>lang</code> is <code>None</code>, fall back to <code>self.lang</code>, which reads
+  <code>config["lang"]</code> and then the active OVOS session. <code>ingest_corpus</code> takes no <code>lang</code>.
+  <code>contains_corefs</code> and <code>solve_corefs</code> always receive one.</li>
+<li><strong>Classes outside that base</strong>: <code>AgentContextManager</code> and <code>MultimodalAdapter</code> do not
+  subclass <code>AbstractAgentEngine</code>. They have no <code>self.lang</code>, and their methods take no
+  <code>lang</code>. <code>MultimodalAdapter</code> also has no constructor, so define
+  <code>__init__(self, config=None)</code> in your class.</li>
+<li><strong>Engines do not auto-translate.</strong> A legacy solver can translate its input and output
+  when its constructor passes <code>enable_tx=True</code> (the default is <code>False</code>). An agent engine has
+  no such option. It must support the language or fail.</li>
+<li><strong>No bus access</strong>: the engine base classes give no messagebus connection (only <code>ToolBox</code>
+  binds to the bus, and only when the caller passes one). Keep your engine importable and
+  testable without a running OVOS stack.</li>
 <li><strong>Return contracts are exact</strong>: a <code>RetrievalEngine</code> returns <code>(content, score)</code> tuples,
   not bare strings. A <code>ChatEngine</code> returns an <code>AgentMessage</code>, not a string. An
   <code>OptionMatcherEngine</code> returns <code>None</code> for no-match rather than guessing. Downstream

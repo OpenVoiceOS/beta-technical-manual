@@ -1423,6 +1423,14 @@
 
 
 <h1 id="customizing-language-resources">Customizing Language Resources<a class="headerlink" href="#customizing-language-resources" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: skill locale resource overrides, resolution precedence, language fallback, file formats, sound overrides, parser libraries
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/intents.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/language.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/resources.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/expansion.py, TigreGotico/linguatag:linguatag/_matching.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-utils:ovos_utils/file_utils.py, OpenVoiceOS/ovos-number-parser:ovos_number_parser/__init__.py, OpenVoiceOS/ovos-date-parser:ovos_date_parser/__init__.py, OpenVoiceOS/ovos-lang-parser:ovos_lang_parser/__init__.py, TigreGotico/numtag:docs/adding-a-language.md, TigreGotico/chronologia:docs/adding-a-language.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: resource-files.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Every skill ships small text files that say what phrases to listen for and what to say
@@ -1436,7 +1444,8 @@ picture, or the <a href="../glossary/">Glossary</a> for terms.</p>
 <p>OpenVoiceOS lets you override or extend a skill's <strong>locale resources</strong>, the plain-text files
 that tell the assistant what to listen for and what to say, without touching the skill's
 source code. This is how you localize responses, fix intent matching for your accent, reword
-a reply, or add a language a skill doesn't ship.</p>
+a reply, or add a language a skill doesn't ship. To share a translation with all users, send it
+through OVOS Localize: see <a href="../ovos-localize-tutorial/">the OVOS Localize tutorial</a>.</p>
 <p><strong>New here?</strong> A skill ships small text files grouped by language. You can drop your own copy
 of any one of those files into a user folder, and OVOS loads yours instead of the skill's.
 You only override the files you care about. Everything else falls back to the skill.</p>
@@ -1446,7 +1455,7 @@ You only override the files you care about. Everything else falls back to the sk
 </details>
 <hr />
 <h2 id="resource-roles">Resource Roles<a class="headerlink" href="#resource-roles" title="Permanent link">&para;</a></h2>
-<p>Per OVOS-INTENT-2, every resource is identified by a <strong>(role, base name)</strong> pair, where the role is the file <strong>extension</strong>. There are five roles:</p>
+<p>Per OVOS-INTENT-2, every resource is identified by a <strong>(role, base name)</strong> pair, where the role is the file <strong>extension</strong>. There are seven roles:</p>
 <table>
 <thead>
 <tr>
@@ -1485,7 +1494,19 @@ You only override the files you care about. Everything else falls back to the sk
 <td>Blacklist</td>
 <td><code>.blacklist</code></td>
 <td>no (slot-free)</td>
-<td>Words that suppress an intent.</td>
+<td>Phrases that suppress an intent, or values that must not fill a slot.</td>
+</tr>
+<tr>
+<td>Required keywords</td>
+<td><code>.required</code></td>
+<td>no (slot-free)</td>
+<td>Keywords of which at least one must occur for the paired intent to match.</td>
+</tr>
+<tr>
+<td>Prompt</td>
+<td><code>.prompt</code></td>
+<td>no (whole file)</td>
+<td>A language-model prompt with <code>{{name}}</code> substitution. It is not a template file.</td>
 </tr>
 </tbody>
 </table>
@@ -1517,15 +1538,25 @@ resolves it in this order (<strong>first match wins</strong>):</p>
 <ol>
 <li><strong>User overrides</strong>: <code>&lt;xdg_data&gt;/resources/&lt;skill_id&gt;/</code> (see <a href="#where-the-user-override-folder-lives">Where the user override folder lives</a>)</li>
 <li><strong>Skill resources</strong>: the skill's own bundled <code>locale/&lt;lang&gt;/</code></li>
-<li><strong>Core resources</strong>: fallback files shipped by the framework (e.g. <code>ovos-workshop</code>)</li>
+<li><strong>Core resources</strong>: fallback files shipped by the framework (for example <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a>). <code>speak_dialog</code> does not read this tier. It renders <code>.dialog</code> files from the user folders and the skill folders only.</li>
 </ol>
 <p>Overrides apply at <strong>whole-file granularity</strong>: an override file replaces the corresponding
 lower-precedence file entirely. You do <strong>not</strong> merge line-by-line. A user <code>.dialog</code> file
-replaces only the skill's dialog of the same name. Each override applies only to the language
-of the folder that holds it.</p>
-<p>The user-override tier honors <code>.dialog</code> files,
-the same as <code>.intent</code>, <code>.voc</code>, <code>.entity</code>, <code>.rx</code> (regex), and the other resource roles. The
-override only takes effect if the user directory already exists when the skill loads.</p>
+replaces only the skill's dialog of the same name.</p>
+<p>An override folder also serves close regional variants. A folder <code>en-US</code> applies to <code>en-GB</code>
+when you have no <code>en-GB</code> override folder. It then takes precedence over the skill's own <code>en-GB</code>
+file. To keep a variant unchanged, put its own copy of the file in the folder for that variant.</p>
+<p>The user-override tier applies to <code>.dialog</code>, <code>.intent</code>, <code>.voc</code>, <code>.entity</code>, <code>.blacklist</code>,
+<code>.required</code> and <code>.rx</code> (regex) files. <code>.entity</code> files have one limit, described in
+<a href="#how-to-override">How to Override</a>. The override only takes effect if the user directory
+already exists when the skill loads.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The override behavior on this page needs <code>ovos-workshop</code> 9.10.6a1 or later
+(<code>pip install -U --pre ovos-workshop</code>). The stable <code>ovos-workshop</code> 8.0.0 searches the whole
+<code>&lt;skill_id&gt;</code> override folder for a file name, in every language. Its <code>speak_dialog</code> does not
+read <code>.dialog</code> files from that folder.</p>
+</div>
 <h3 id="where-the-user-override-folder-lives">Where the user override folder lives<a class="headerlink" href="#where-the-user-override-folder-lives" title="Permanent link">&para;</a></h3>
 <p>The user override base is <code>&lt;xdg_data&gt;/resources/&lt;skill_id&gt;/</code>, where <code>&lt;xdg_data&gt;</code> is the XDG
 data path, by default <code>~/.local/share/mycroft</code>. Overrides are per language. For each resource
@@ -1533,7 +1564,7 @@ type, the loader takes the first language folder that matches in each of these r
 order (<strong>first match wins</strong>):</p>
 <ol>
 <li><code>&lt;skill_id&gt;/locale/&lt;lang&gt;/</code> (the OVOS-INTENT-2 §2.1 layout)</li>
-<li><code>&lt;skill_id&gt;/&lt;subdir&gt;/&lt;lang&gt;/</code>, where <code>&lt;subdir&gt;</code> is the legacy folder of the resource type (<code>vocab</code>, <code>dialog</code>, <code>regex</code> or <code>gui</code>)</li>
+<li><code>&lt;skill_id&gt;/&lt;subdir&gt;/&lt;lang&gt;/</code>, where <code>&lt;subdir&gt;</code> is the legacy folder of the resource type (<code>vocab</code>, <code>dialog</code> or <code>regex</code>)</li>
 <li><code>&lt;skill_id&gt;/&lt;lang&gt;/</code></li>
 </ol>
 <p>A typical override file path is:</p>
@@ -1543,24 +1574,50 @@ order (<strong>first match wins</strong>):</p>
 <ol>
 <li><strong>Find the skill ID</strong>, e.g. <code>ovos-skill-weather.openvoiceos</code>.</li>
 <li><strong>Create the folder</strong>: <code>~/.local/share/mycroft/resources/&lt;skill_id&gt;/locale/&lt;lang&gt;/</code>. The loader also reads <code>~/.local/share/mycroft/resources/&lt;skill_id&gt;/&lt;lang&gt;/</code>, at a lower precedence.</li>
-<li><strong>Copy and edit</strong>: copy the <code>.dialog</code>, <code>.intent</code>, <code>.voc</code>, <code>.entity</code>, or <code>.blacklist</code> file you want to change from the skill's source into that folder and edit it.</li>
+<li><strong>Copy and edit</strong>: copy the <code>.dialog</code>, <code>.intent</code>, <code>.voc</code>, <code>.entity</code>, <code>.blacklist</code>, or <code>.required</code> file you want to change from the skill's source into that folder and edit it.</li>
 <li><strong>Restart</strong> <code>ovos-core</code> to pick up the change.</li>
 </ol>
+<div class="admonition warning">
+<p class="admonition-title">Entity files</p>
+<p>A user copy of a <code>.entity</code> file that the skill ships has no effect by default. OVOS registers
+the <code>.entity</code> files from the skill's own language folder. OVOS registers your copy when the
+skill calls <code>register_entity_file()</code> for that file, or when the skill ships no folder that
+matches the language.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">A language that you add</p>
+<p>Make sure that the language is the <code>lang</code> of your <code>mycroft.conf</code>, or is in <code>secondary_langs</code>.
+A skill registers intents and vocabulary only for these languages.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;secondary_langs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;eu-ES&quot;</span><span class="p">]</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="p">}</span>
+</span></code></pre></div>
+</div>
 <div class="admonition tip">
 <p class="admonition-title">Partial overrides</p>
-<p>Only place the specific files you want to change. The loader falls back to the skill (and then core) resources for everything you didn't override.</p>
+<p>Only place the specific files you want to change. The loader uses the skill's own files for everything you didn't override.</p>
 </div>
 <h3 id="language-fallback">Language fallback<a class="headerlink" href="#language-fallback" title="Permanent link">&para;</a></h3>
-<p>If the requested language has no directory, the loader prefers an exact match but <strong>may</strong> fall
-back to the nearest available language. OVOS resolves this through <code>ovos-spec-tools</code>' language-matching helpers (<code>lang_matches</code>/<code>lang_distance</code>, built on <code>langcodes</code>) and
-treats a distance of <code>10</code> or less as a usable regional match (the bound is inclusive —
-<code>10</code> is exactly the distance of a language against its macrolanguage tag), e.g. <code>en-au</code>
-resolving to <code>en-us</code>.
+<p>The loader prefers an exact language directory. If there is none, it <strong>may</strong> fall back to the
+nearest available language. OVOS resolves this through the language-matching
+helpers of <a href="https://github.com/OpenVoiceOS/ovos-spec-tools"><code>ovos-spec-tools</code></a>
+(<code>lang_matches</code>/<code>lang_distance</code>, which come from
+<a href="https://github.com/TigreGotico/linguatag"><code>linguatag</code></a>) and treats a distance of <code>10</code> or less
+as a usable regional match (the bound is inclusive), e.g. <code>en-au</code> resolving to <code>en-us</code>.
 Per the spec this fallback is an implementation choice, not a guarantee. Ship the exact
 language directory you need.</p>
+<p>The selection applies to the whole folder, not to each file. If the language is <code>en-AU</code> and
+the skill has <code>locale/en-AU/</code>, the loader does not use a skill file that exists only in
+<code>locale/en-US/</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>linguatag</code> distance rule needs the alpha <code>ovos-workshop</code> (<code>pip install -U --pre ovos-workshop</code>). The stable
+<code>ovos-workshop</code> 8.0.0 measures the distance with <code>langcodes</code> and accepts only a distance
+below <code>10</code>.</p>
+</div>
 <hr />
 <h2 id="file-format-basics">File Format Basics<a class="headerlink" href="#file-format-basics" title="Permanent link">&para;</a></h2>
-<p>All five roles are line-oriented UTF-8 text (OVOS-INTENT-2 §3):</p>
+<p>Six roles (all except <code>.prompt</code>) are line-oriented UTF-8 text (OVOS-INTENT-2 §3):</p>
 <ul>
 <li>one template per line;</li>
 <li>blank lines and lines beginning with <code>#</code> (comments) are skipped;</li>
@@ -1568,41 +1625,65 @@ language directory you need.</p>
 </ul>
 <p>Slot-bearing files (<code>.intent</code>, <code>.dialog</code>) use the OVOS-INTENT-1 sentence-template grammar:
 expansion <code>(a|b)</code>, optional <code>[x]</code>, and named slots <code>{name}</code>. Slot-free files (<code>.entity</code>,
-<code>.voc</code>, <code>.blacklist</code>) use expansion only, with no <code>{slots}</code>.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a># turn_on.intent  (slot-bearing)
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>turn on (the|) {device}
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>(switch|power) on {device}
+<code>.voc</code>, <code>.blacklist</code>, <code>.required</code>) use expansion only, with no <code>{slots}</code>.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a># turn_on.intent  (slot-bearing)
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>turn on (the|) {device}
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>(switch|power) on {device}
 </span></code></pre></div>
-<p>Two slots must never sit next to each other with nothing between them: <code>{r} {g} {b}</code> raises
-<code>MalformedTemplate</code> at registration because there is no way to tell where one slot's match
-ends and the next begins. Put a literal word between them instead, for example
-<code>{r} and {g} and {b}</code>.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a># thing.voc  (slot-free)
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>light
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>lamp
+<p>In an <code>.intent</code> file, two slots must not be next to each other with nothing between them.
+There is no way to tell where the first value ends. OVOS skips such a line (for example
+<code>{r} {g} {b}</code>) and logs <code>Skipping malformed template line</code>. If no line is left for a language,
+the intent is not registered for that language. Put a literal word between the slots, for
+example <code>{r} and {g} and {b}</code>. A <code>.dialog</code> file may have adjacent slots.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The check of <code>.intent</code> lines and the <code>.blacklist</code> and <code>.required</code> files need the alpha
+<code>ovos-workshop</code> (<code>pip install -U --pre ovos-workshop</code>). The stable <code>ovos-workshop</code> 8.0.0 sends
+the lines of an <code>.intent</code> file to the intent engine without this check, and it does not read
+<code>.blacklist</code> or <code>.required</code> files.</p>
+</div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a># thing.voc  (slot-free)
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>light
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>lamp
 </span></code></pre></div>
 <hr />
 <h2 id="system-wide-resource-overrides">System-wide Resource Overrides<a class="headerlink" href="#system-wide-resource-overrides" title="Permanent link">&para;</a></h2>
-<p>Some core, non-skill resources (sounds, common error/boot dialogs) are resolved by the
-framework outside the per-skill scheme above. Custom <code>.wav</code> sounds and core <code>.dialog</code> files
-placed in the framework's resource locations let you change the assistant's "personality".
-These paths are framework-defined. Only the <code>locale/&lt;lang&gt;/</code> layout beneath a resource root
-is normative.</p>
+<p>Sounds are not skill resources. Set them in the <code>sounds</code> section of <code>mycroft.conf</code>, with the
+full path of your file:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;sounds&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nt">&quot;start_listening&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/home/ovos/sounds/listen.wav&quot;</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>A replacement file in a resource folder such as <code>~/.mycroft/snd/</code> does not replace a sound that
+<a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a> ships, because <code>ovos-audio</code> uses its
+own file first for a <code>snd/...</code> value. See <a href="../audio-service/#audio-feedback-cues-earcons">Audio Service</a>
+for the keys.</p>
+<p>The dialogs that <code>ovos-workshop</code> ships (for example <code>skill_error.dialog</code>) are overridden per
+skill, in <code>&lt;xdg_data&gt;/resources/&lt;skill_id&gt;/locale/&lt;lang&gt;/</code>.</p>
 <hr />
 <h2 id="customizing-number-date-and-language-name-parsers">Customizing Number, Date, and Language-Name Parsers<a class="headerlink" href="#customizing-number-date-and-language-name-parsers" title="Permanent link">&para;</a></h2>
 <p>The technical parsers for numbers, dates, and spoken language names are separate libraries, not skill resources:</p>
 <ul>
-<li><strong>Language names</strong>: <code>ovos-lang-parser</code> maps BCP-47 codes to spoken names.</li>
-<li><strong>Numbers</strong>: <a href="https://github.com/OpenVoiceOS/ovos-number-parser"><code>ovos-number-parser</code></a> (e.g. if "22<sup>nd</sup>" doesn't parse in your language).</li>
-<li><strong>Dates</strong>: <a href="https://github.com/OpenVoiceOS/ovos-date-parser"><code>ovos-date-parser</code></a>.</li>
+<li><strong>Numbers</strong>: <a href="https://github.com/TigreGotico/numtag"><code>numtag</code></a>, for example if "22<sup>nd</sup>" is not read in your language. See <a href="https://github.com/TigreGotico/numtag/blob/dev/docs/adding-a-language.md">adding a language to numtag</a>.</li>
+<li><strong>Dates</strong>: <a href="https://github.com/TigreGotico/chronologia"><code>chronologia</code></a>. See <a href="https://github.com/TigreGotico/chronologia/blob/dev/docs/adding-a-language.md">adding a language to chronologia</a>.</li>
+<li><strong>Language names</strong>: <a href="https://github.com/OpenVoiceOS/ovos-lang-parser"><code>ovos-lang-parser</code></a> maps spoken names to BCP-47 codes and codes to names. See <a href="../lang-parser/">Language Parser</a>.</li>
 </ul>
 <p>These are rule-driven per language. Contribute fixes upstream to the respective repository so
-every install benefits. Local edits to an installed package do not persist across upgrades.
-On the <code>dev</code> branches, <code>extract_number</code> reads through <code>numtag</code>, and <code>extract_datetime</code> reads
-through <code>chronologia</code> for each language in <code>CHRONOLOGIA_LOCALES</code>. To add or correct how such a
-language is read, change that library. Spoken output can come from the same two libraries or
-from a writer module in the parser repository, for example <code>numbers_nl.py</code> or <code>dates_he.py</code>.
-See <a href="../lang-support/#adding-a-new-language">Adding a New Language</a> for the full path from a
+every install benefits. Local edits to an installed package do not persist across upgrades.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><a href="../number-parser/"><code>ovos-number-parser</code></a> reads numbers through <code>numtag</code> for each language
+that <code>numtag</code> reads. <a href="../date-parser/"><code>ovos-date-parser</code></a> reads dates through <code>chronologia</code>
+for each language in <code>CHRONOLOGIA_LOCALES</code>. The stable releases of the two parsers do not
+use these libraries. Install with <code>pip install -U --pre ovos-number-parser ovos-date-parser</code>.</p>
+<p>In these alpha releases, spoken output can come from <code>numtag</code>, from <code>chronologia</code>, or from a
+writer module in a parser repository, for example <code>numbers_nl.py</code> or <code>dates_he.py</code>. For a
+language with no module and no <code>numtag</code> writer, <code>pronounce_number</code> and <code>pronounce_ordinal</code>
+fall back to <code>unicode-rbnf</code>.</p>
+</div>
+<p>See <a href="../lang-support/#adding-a-new-language">Adding a New Language</a> for the full path from a
 missing language to a released one.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../bidirectional-translation/">Bidirectional Translation</a>

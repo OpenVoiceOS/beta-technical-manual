@@ -1687,7 +1687,7 @@
 <h1 id="reusable-workflow-reference-quality-workflows">Reusable Workflow Reference: Quality Workflows<a class="headerlink" href="#reusable-workflow-reference-quality-workflows" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: index of the reusable quality workflows
-source: OpenVoiceOS/gh-automations:.github/workflows/coverage.yml, OpenVoiceOS/gh-automations:.github/workflows/lint.yml
+source: OpenVoiceOS/gh-automations:.github/workflows/coverage.yml, OpenVoiceOS/gh-automations:.github/workflows/lint.yml, OpenVoiceOS/gh-automations:.github/workflows/changed-files.yml, OpenVoiceOS/gh-automations:.github/workflows/redistribution-guard.yml, OpenVoiceOS/gh-automations:.github/workflows/markdown-check.yml, OpenVoiceOS/gh-automations:docs/maintenance.md
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-quality-workflows.md
 see: gh-automations-overview.md
@@ -1695,9 +1695,9 @@ see: gh-automations-overview.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>This index points to the shared workflows for code quality and housekeeping: coverage reporting, dependency security scanning, lint, type-checking, docs presence, and Matrix chat notifications, plus the shared PR-comment pattern and Python scripts. For version-bump and release workflows, see <a href="../gh-automations-release-workflows/">Release Workflows</a>. For the checks that run on a pull request (build tests, plugin detection, skill checks), see <a href="../gh-automations-pr-workflows/">PR Workflows</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
+<p>This index points to the shared workflows for code quality and housekeeping. They cover coverage reports, dependency security scans, license redistribution checks, lint, type checks, docs presence, Markdown content checks, and Matrix chat notifications. The index also points to the shared PR-comment pattern and Python scripts. For version-bump and release workflows, see <a href="../gh-automations-release-workflows/">Release Workflows</a>. For the checks that run on a pull request (build tests, plugin detection, skill checks), see <a href="../gh-automations-pr-workflows/">PR Workflows</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
 </div>
-<p>All reusable workflows are in <code>.github/workflows/</code> and are called via:</p>
+<p>All reusable workflows are in <code>.github/workflows/</code> of <a href="https://github.com/OpenVoiceOS/gh-automations">OpenVoiceOS/gh-automations</a> and are called via:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/&lt;name&gt;.yml@dev</span>
 </span></code></pre></div>
 <blockquote>
@@ -1707,10 +1707,11 @@ see: gh-automations-overview.md
 <a href="../gh-automations-workflows/">Workflow Reference index</a>. The quality and
 housekeeping ones are specified in detail on three topic pages:</p>
 <ul>
-<li><a href="../gh-automations-coverage-security/">Coverage and Security Workflows</a>: <code>coverage.yml</code>, <code>pip-audit.yml</code>, <code>downstream-check.yml</code>, and the deprecated <code>coverage-pages.yml</code>.</li>
-<li><a href="../gh-automations-lint-docs/">Lint and Docs Workflows</a>: <code>lint.yml</code>, <code>type-check.yml</code>, <code>docs-check.yml</code>, <code>notify-matrix.yml</code>.</li>
+<li><a href="../gh-automations-coverage-security/">Coverage and Security Workflows</a>: <code>coverage.yml</code>, <code>pip-audit.yml</code>, <code>downstream-check.yml</code>, <code>redistribution-guard.yml</code>, and the deprecated <code>coverage-pages.yml</code>.</li>
+<li><a href="../gh-automations-lint-docs/">Lint and Docs Workflows</a>: <code>lint.yml</code>, <code>type-check.yml</code>, <code>docs-check.yml</code>, <code>markdown-check.yml</code>, <code>notify-matrix.yml</code>.</li>
 <li><a href="../gh-automations-pr-comment-scripts/">PR Comment Pattern and Scripts</a>: the shared OVOS PR Checks comment mechanism and the Python scripts the workflows check out at run time.</li>
 </ul>
+<p><code>coverage.yml</code> calls the helper workflow <code>changed-files.yml</code>. On a pull request that changes only documentation, <code>coverage.yml</code> skips its coverage job. See <a href="https://github.com/OpenVoiceOS/gh-automations/blob/dev/docs/maintenance.md#documentation-only-pull-requests">Documentation-only pull requests</a>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../gh-automations-coverage-security/">gh-automations Coverage and Security Workflows</a>
 <strong>Related:</strong> <a href="../gh-automations-overview/">gh-automations Overview</a> · <a href="../gh-automations-pr-comment-scripts/">PR Comment Pattern and Scripts</a> · <a href="../gh-automations-workflows/">Workflow Reference</a> · <a href="../gh-automations-pr-workflows/">PR Check Workflows</a> · <a href="../gh-automations-release-workflows/">Release Workflows</a></p>

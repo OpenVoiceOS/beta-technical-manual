@@ -1563,18 +1563,33 @@
 
 
 <h1 id="command-line-tools">Command-line Tools<a class="headerlink" href="#command-line-tools" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The console commands of the OVOS packages and companion tools: what each does, which package ships it, and which take --help.
+source: OpenVoiceOS/ovos-config:ovos_config/__main__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-utils:ovos_utils/log_parser.py, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py, OscillateLabsLLC/ovos-skill-config-tool:ovos_skill_config/main.py, OpenVoiceOS/ovoscope:ovoscope/cli.py, OpenVoiceOS/ovos-core:ovos_core/__main__.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-messagebus:pyproject.toml, OpenVoiceOS/ovos-dinkum-listener:pyproject.toml, OpenVoiceOS/ovos-audio:pyproject.toml, OpenVoiceOS/ovos-gui:pyproject.toml, OpenVoiceOS/ovos-PHAL:pyproject.toml, OpenVoiceOS/ovos-media:ovos_media/__main__.py, OpenVoiceOS/ovos-ocp-audio-plugin:pyproject.toml
+generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: config.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Installing OVOS also installs a handful of <strong>terminal commands</strong>: small programs you run from
 a shell to configure the assistant, poke a running system ("say this", "listen now"), read the
-logs, or launch the individual services by hand. Below is a catalog of the ones the core
-OVOS packages provide, what each does, and which package ships it. (These are the <em>core</em> CLIs.
-The <a href="../install-raspovos/">RaspOVOS image</a> adds its own extra convenience commands on top.) See
+logs, or launch the individual services by hand. Below is a catalog of the ones from the core
+OVOS packages and some companion tools: what each does, and which package ships it.
+The <a href="../install-raspovos/">RaspOVOS image</a> adds its own extra convenience commands on top. See
 the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
-<p>Each command below is a console-script entry point declared by a core OVOS package, so it lands on
-your <code>PATH</code> when that package is installed. Most take <code>--help</code>, which is the authoritative,
-version-correct list of options.</p>
+<p>Each command below is a console-script entry point, so it is on your <code>PATH</code> when its package is
+installed. <code>ovos-busmon</code>, <code>ovoscope</code> and the community package <code>ovos-skill-config-tool</code> are not
+part of a standard OVOS install. Install each one separately.</p>
+<p><code>ovos-config</code>, <code>ovos-logs</code> and <code>ovoscope</code> take <code>--help</code>, which gives the list of options for your
+version. The service commands and web UIs ignore arguments, so <code>--help</code> starts the program.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In the prerelease channel, <code>ovos-core</code> and the four <code>ovos-bus-client</code> commands also take
+<code>--help</code> (<code>pip install -U --pre ovos-core ovos-bus-client</code>).</p>
+</div>
 <hr />
 <h2 id="configuration-ovos-config">Configuration: <code>ovos-config</code><a class="headerlink" href="#configuration-ovos-config" title="Permanent link">&para;</a></h2>
 <p>Shipped by <strong><a href="../config/"><code>ovos-config</code></a></strong>. Inspect and edit the layered
@@ -1593,22 +1608,27 @@ version-correct list of options.</p>
 </tr>
 <tr>
 <td><code>ovos-config get -k &lt;key&gt;</code></td>
-<td>Read the value(s) at a key or key path (e.g. <code>-k /tts/module</code>). A loose key name lists every match.</td>
+<td>Read the value(s) at a key or key path (e.g. <code>-k /tts/module</code>). A loose key name lists every match. Each part of a path matches as a substring, so <code>/tts/module</code> also matches <code>tts.fallback_module</code>.</td>
 </tr>
 <tr>
 <td><code>ovos-config set -k &lt;key&gt; -v &lt;value&gt;</code></td>
-<td>Write a value. Omit <code>-v</code> to be prompted (useful when the key is ambiguous). See <a href="../config/#config-layer-stack">Configuration</a> for the file it writes.</td>
+<td>Change a key that exists in the merged configuration, and write it to the user file. <code>set</code> cannot add a key. When more than one key matches, the command asks which one to change, also with <code>-v</code>. Omit <code>-v</code> to be prompted for the value. See <a href="../config/#config-layer-stack">Configuration</a> for the file it writes.</td>
 </tr>
 <tr>
 <td><code>ovos-config autoconfigure -l &lt;lang&gt;</code></td>
-<td>Pick sensible default STT/TTS plugins for a language. <code>--lang</code>/<code>-l</code> is required. Select <code>--online</code>/<code>-on</code>, <code>--offline</code>/<code>-off</code>, or <code>--hybrid</code>/<code>-hy</code> (offline TTS + online STT: the default when none is given). Optionally add <code>--male</code>/<code>-m</code> or <code>--female</code>/<code>-f</code> for the TTS voice (TTS is left unconfigured if neither is passed), <code>--platform</code>/<code>-p</code> to optimize for a device (<code>rpi3</code>/<code>rpi4</code>/<code>rpi5</code>/<code>linux</code>/<code>mac</code>/<code>termux</code>), or <code>--gpu</code>/<code>-g</code> for GPU plugin variants (offline only, not on Raspberry Pi).</td>
+<td>Write default settings for a language to your user configuration. <code>--lang</code>/<code>-l</code> is required. <strong>The command replaces the <code>tts</code> and <code>stt</code> sections of the user file, also without <code>--male</code> or <code>--female</code>.</strong> It sets <code>lang</code> and merges the settings for that language, for example units, date and time formats and hotwords. <code>--platform</code>/<code>-p</code> also merges the settings for a device (<code>rpi3</code>/<code>rpi4</code>/<code>rpi5</code>/<code>linux</code>/<code>mac</code>). Select <code>--online</code>/<code>-on</code>, <code>--offline</code>/<code>-off</code>, or <code>--hybrid</code>/<code>-hy</code> (offline TTS + online STT: the default when none is given). Add <code>--male</code>/<code>-m</code> or <code>--female</code>/<code>-f</code> to select the TTS voice. <code>--gpu</code>/<code>-g</code> selects GPU plugin variants (offline only, not on Raspberry Pi). Back up the user file first if you changed it by hand.</td>
 </tr>
 <tr>
 <td><code>ovos-config telemetry --enable</code> / <code>--disable</code></td>
-<td>Opt in or out of anonymous intent telemetry.</td>
+<td>Opt in or out of intent telemetry. When it is on, <code>ovos-core</code> sends the text of each request that a pipeline matches to each address in <code>open_data.intent_urls</code>. It also sends the intent name, the language and the match data. See <a href="../privacy-security/">Privacy &amp; Security</a>.</td>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>--platform termux</code> is in the <code>ovos-config</code> prerelease (<code>pip install -U --pre ovos-config</code>). A
+stable <code>ovos-config</code> rejects that value.</p>
+</div>
 <p><code>ovos-config autoconfigure --help</code> is the recommended first stop after an install to set
 language-appropriate defaults. See the full generated
 <a href="#command-help-output-generated"><code>ovos-config --help</code> output</a> below.</p>
@@ -1638,14 +1658,23 @@ OVOS over the <a href="../bus-service/">messagebus</a>. They help with testing, 
 </tr>
 <tr>
 <td><code>ovos-simple-cli</code></td>
-<td>Open an interactive terminal chat with the assistant.</td>
+<td>Type requests to the assistant from the terminal. Each line is sent as an utterance. The command does not print the replies. The assistant speaks them, and <a href="../troubleshooting-bus/"><code>ovos-busmon</code></a> shows them. Type <code>:exit</code> to quit.</td>
 </tr>
 </tbody>
 </table>
+<p><code>ovos-speak</code>, <code>ovos-say-to</code> and <code>ovos-simple-cli</code> accept a language tag as an optional last
+argument, for example <code>ovos-say-to "que horas são" pt-PT</code>. Without it, they use <code>lang</code> from the
+configuration.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>--help</code> option of the four <code>ovos-bus-client</code> commands is in the prerelease
+(<code>pip install -U --pre ovos-bus-client</code>). A stable install reads <code>--help</code> as the phrase or the
+language, and <code>ovos-listen --help</code> starts the microphone.</p>
+</div>
 <hr />
 <h2 id="reading-the-logs-ovos-logs">Reading the logs: <code>ovos-logs</code><a class="headerlink" href="#reading-the-logs-ovos-logs" title="Permanent link">&para;</a></h2>
 <p>Shipped by <strong><a href="../core-libraries/#ovos-utils"><code>ovos-utils</code></a></strong>. A helper for slicing and filtering the OVOS
-<a href="../core-libraries/#ovos-utils">log files</a> without wrestling with <code>grep</code>/<code>tail</code>.</p>
+<a href="../troubleshooting/#where-the-logs-live">log files</a> without wrestling with <code>grep</code>/<code>tail</code>.</p>
 <table>
 <thead>
 <tr>
@@ -1660,7 +1689,7 @@ OVOS over the <a href="../bus-service/">messagebus</a>. They help with testing, 
 </tr>
 <tr>
 <td><code>ovos-logs list</code></td>
-<td>List messages filtered by level (<code>--error</code>, <code>--warning</code>, <code>--exception</code>, <code>--debug</code>) and time.</td>
+<td>List messages filtered by level (<code>--error</code>, <code>--warning</code>, <code>--exception</code>, <code>--debug</code>). The command accepts <code>--start</code> and <code>--until</code>, but they do not filter the list. Use <code>ovos-logs slice</code> to select by time.</td>
 </tr>
 <tr>
 <td><code>ovos-logs show -l &lt;log&gt;</code></td>
@@ -1668,7 +1697,7 @@ OVOS over the <a href="../bus-service/">messagebus</a>. They help with testing, 
 </tr>
 <tr>
 <td><code>ovos-logs reduce</code></td>
-<td>Truncate the logs to a given <code>--size</code> or <code>--date</code> to reclaim space.</td>
+<td>Reduce the logs to a given <code>--size</code> (bytes), or remove the entries before a <code>--date</code>, to reclaim space. <strong>With neither option it empties all the log files.</strong> Use <code>-l &lt;log&gt;</code> to limit it to the logs that you name.</td>
 </tr>
 </tbody>
 </table>
@@ -1708,7 +1737,7 @@ for editing installed skills' settings without hand-editing <code>settings.json<
 <tbody>
 <tr>
 <td><code>ovos-skill-config-tool</code></td>
-<td>Start the web UI (default <code>http://0.0.0.0:8000</code>).</td>
+<td>Start the web UI. By default it listens on all network interfaces (<code>0.0.0.0:8000</code>) with the login <code>ovos</code> / <code>ovos</code>. Set <code>OVOS_CONFIG_USERNAME</code> and <code>OVOS_CONFIG_PASSWORD</code> to change the login. Set <code>CONFIG_HOST=127.0.0.1</code> to accept only local connections.</td>
 </tr>
 </tbody>
 </table>
@@ -1716,7 +1745,7 @@ for editing installed skills' settings without hand-editing <code>settings.json<
 for installation and credential configuration.</p>
 <hr />
 <h2 id="testing-skills-offline-ovoscope">Testing skills offline: <code>ovoscope</code><a class="headerlink" href="#testing-skills-offline-ovoscope" title="Permanent link">&para;</a></h2>
-<p>Shipped by <strong><a href="https://github.com/TigreGotico/ovoscope"><code>ovoscope</code></a></strong>. Runs an in-process, mocked
+<p>Shipped by <strong><a href="https://github.com/OpenVoiceOS/ovoscope"><code>ovoscope</code></a></strong>. Runs an in-process, mocked
 assistant that loads real skills and the real intent-matching engines without audio hardware, so a
 bug can be captured once and replayed instead of re-triggered on real hardware.</p>
 <table>
@@ -1728,7 +1757,7 @@ bug can be captured once and replayed instead of re-triggered on real hardware.<
 </thead>
 <tbody>
 <tr>
-<td><code>ovoscope record</code></td>
+<td><code>ovoscope record --utterance &lt;text&gt; --output &lt;file&gt;</code></td>
 <td>Capture a fixture, optionally <code>--live</code> from a running OVOS instance.</td>
 </tr>
 <tr>
@@ -1741,13 +1770,24 @@ bug can be captured once and replayed instead of re-triggered on real hardware.<
 </tr>
 </tbody>
 </table>
+<p><code>ovoscope</code> also has <code>validate</code>, <code>coverage</code> and <code>bus-coverage</code>. The
+<a href="https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/cli.md">CLI reference</a> describes the
+subcommands.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>golden</code>, <code>generate</code> and <code>known-misroutes</code> subcommands are in the <code>ovoscope</code> prerelease
+(<code>pip install -U --pre ovoscope</code>). A stable <code>ovoscope</code> does not have them.</p>
+</div>
 <p>See the <a href="../ovoscope-overview/">ovoscope guide</a> for the full workflow, including <code>End2EndTest</code> for
 writing an assertion once a fixture is captured.</p>
 <hr />
 <div class="admonition note">
 <p class="admonition-title">HiveMind CLI tools</p>
-<p>HiveMind ships its own CLI tools (<code>hivemind-core</code>, <code>hivemind-client</code>), covered in
-<a href="../hivemind-agents/">HiveMind Agents</a>.</p>
+<p>HiveMind has its own CLI tools: <code>hivemind-core</code> (package
+<a href="https://github.com/JarbasHiveMind/HiveMind-core"><code>hivemind-core</code></a>) and <code>hivemind-client</code>
+(package <a href="https://github.com/JarbasHiveMind/hivemind-websocket-client"><code>hivemind-bus-client</code></a>).
+See <a href="../hivemind-agents/">HiveMind Agents</a> and the
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a>.</p>
 </div>
 <hr />
 <h2 id="running-the-services-by-hand">Running the services by hand<a class="headerlink" href="#running-the-services-by-hand" title="Permanent link">&para;</a></h2>
@@ -1768,56 +1808,86 @@ service from an editable checkout of its own repo while fixing a bug in it, see
 <tr>
 <td><code>ovos-core</code></td>
 <td>The skills service (<a href="../core/">ovos-core</a>)</td>
-<td><code>ovos-core</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a></td>
 </tr>
 <tr>
 <td><code>ovos-messagebus</code></td>
 <td>The <a href="../bus-service/">messagebus</a> server</td>
-<td><code>ovos-messagebus</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-messagebus"><code>ovos-messagebus</code></a></td>
 </tr>
 <tr>
 <td><code>ovos-dinkum-listener</code></td>
 <td>The <a href="../speech-service/">speech/listener service</a></td>
-<td><code>ovos-dinkum-listener</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a></td>
 </tr>
 <tr>
 <td><code>ovos-audio</code></td>
 <td>The <a href="../audio-service/">audio service</a>: TTS and sound playback (and the legacy media audioservice)</td>
-<td><code>ovos-audio</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a></td>
+</tr>
+<tr>
+<td><code>ovos_PHAL</code></td>
+<td>The <a href="../phal/">PHAL service</a>: hardware plugins</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-PHAL"><code>ovos-PHAL</code></a></td>
+</tr>
+<tr>
+<td><code>ovos_PHAL_admin</code></td>
+<td>The <a href="../phal/">PHAL</a> service for plugins that need root</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-PHAL"><code>ovos-PHAL</code></a></td>
 </tr>
 <tr>
 <td><code>ovos-gui-service</code></td>
 <td>The <a href="../gui-service/">GUI service</a></td>
-<td><code>ovos-gui</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a></td>
 </tr>
 <tr>
 <td><code>ovos-gui-debug-tui</code></td>
 <td>A terminal viewer for GUI state, for debugging</td>
-<td><code>ovos-gui</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a></td>
 </tr>
 <tr>
 <td><code>ovos-intent-service</code></td>
 <td>The <a href="../intent-service/">intent service</a>, run standalone</td>
-<td><code>ovos-core</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a></td>
 </tr>
 <tr>
 <td><code>ovos-skill-installer</code></td>
 <td>The <a href="../skill-installer/">skill installer</a>, run standalone</td>
-<td><code>ovos-core</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a></td>
 </tr>
 <tr>
 <td><code>ovos-ocp-standalone</code></td>
 <td>The <a href="../ocp-audio-plugin/#standalone-mode">OCP media player</a>, run standalone</td>
-<td><code>ovos-plugin-common-play</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin"><code>ovos-plugin-common-play</code></a></td>
 </tr>
 </tbody>
 </table>
+<p>The commands <code>ovos-intent-service</code> and <code>ovos-skill-installer</code>, and the options below, need <code>ovos-core</code>
+2.1.0 or higher. The stable <a href="../release-channels/">constraints file</a> installs <code>ovos-core</code> 1.3, which
+does not have them.</p>
+<p><code>ovos-core</code> starts its own intent service and skill installer. Before you run
+<code>ovos-intent-service</code> or <code>ovos-skill-installer</code> as a separate process, start the skills service
+with <code>python -m ovos_core --disable-intent-service</code> or <code>python -m ovos_core --disable-installer</code>.
+<code>python -m ovos_core</code> also accepts <code>--disable-file-watcher</code>, <code>--disable-skill-api</code> and
+<code>--disable-event-scheduler</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>ovos-core</code> command reads these options in the prerelease (<code>pip install -U --pre ovos-core</code>).
+A stable <code>ovos-core</code> command ignores them and starts every part.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-media</code> starts the <a href="../ovos-media/">ovos-media</a> playback service (opt-in). The package
+<a href="https://github.com/OpenVoiceOS/ovos-media"><code>ovos-media</code></a> publishes prerelease versions only
+(<code>pip install -U --pre ovos-media</code>) and is not part of a standard OVOS install. The command
+takes <code>--help</code>.</p>
+</div>
 <hr />
 <h2 id="related-pages">Related Pages<a class="headerlink" href="#related-pages" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../config/">ovos-config</a>: the configuration system the <code>ovos-config</code> CLI edits.</li>
 <li><a href="../core-libraries/#ovos-bus-client">ovos-bus-client Overview</a>: the library behind the <code>ovos-*</code> bus commands.</li>
-<li><a href="../core-libraries/#ovos-utils">Logging</a>: log locations and levels that <code>ovos-logs</code> reads.</li>
+<li><a href="../troubleshooting/#where-the-logs-live">Where the logs live</a>: the log files that <code>ovos-logs</code> reads.</li>
 <li><a href="../docs-viewer/">ovos-docs-viewer</a>: the in-terminal documentation browser.</li>
 <li><a href="../raspovos-commands-reference/#helpful-commands">RaspOVOS helper commands</a>: extra CLIs added by the RaspOVOS image.</li>
 </ul>
@@ -1972,11 +2042,16 @@ service from an editable checkout of its own repo while fixing a bug in it, see
 <!-- END GENERATED -->
 
 <div class="admonition note">
-<p class="admonition-title">About the <code>ovos-config autoconfigure</code> telemetry text</p>
-<p>The generated help output above is the tool's own text, reproduced verbatim. The
-opendata dashboard domain it mentions does not resolve; the telemetry upload
-endpoints themselves are whatever <code>open_data.intent_urls</code> is set to
-(see <a href="../privacy-security/">Privacy &amp; Security</a>).</p>
+<p class="admonition-title">What <code>ovos-config telemetry</code> writes</p>
+<p><code>--enable</code> adds one address to <code>open_data.intent_urls</code> in the user configuration. <code>--disable</code>
+removes that address. A stable <code>ovos-config</code> uses <code>https://metrics.tigregotico.pt/intents</code>.
+See <a href="../privacy-security/">Privacy &amp; Security</a>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>ovos-config</code> prerelease uses <code>https://metrics.openvoiceos.pt/intents</code>. It also removes
+<code>https://metrics.tigregotico.pt/intents</code>, a dead endpoint, from the list. A prerelease
+<code>ovos-core</code> also sends the pipeline and the core version.</p>
 </div>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-config">OpenVoiceOS/ovos-config</a>, <a href="https://github.com/OpenVoiceOS/ovos-bus-client">OpenVoiceOS/ovos-bus-client</a>, and <a href="https://github.com/OpenVoiceOS/ovos-utils">OpenVoiceOS/ovos-utils</a>.</em></p>

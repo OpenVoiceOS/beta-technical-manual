@@ -1628,15 +1628,23 @@
 
 
 <h1 id="tts-server-deployment">TTS Server Deployment<a class="headerlink" href="#tts-server-deployment" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the ovos-tts-plugin-server client plugin and its config keys, the --mcp flag of ovos-tts-server, and Docker deployment of ovos-tts-server
+source: OpenVoiceOS/ovos-tts-server-plugin:ovos_tts_plugin_server/__init__.py, OpenVoiceOS/ovos-tts-server:ovos_tts_server/__main__.py, OpenVoiceOS/ovos-tts-server:ovos_tts_server/mcp_server.py, OpenVoiceOS/ovos-tts-server:pyproject.toml, OpenVoiceOS/ovos-tts-server:docker-compose.yml, OpenVoiceOS/ovos-tts-server:Dockerfile, OpenVoiceOS/ovos-tts-server:config/mycroft.conf, OpenVoiceOS/ovos-audio:ovos_audio/service.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: tts-server.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Point a live OVOS instance at your <a href="../tts-server/">TTS Server</a> through the companion client plugin, and run the server itself in Docker. For the server's own usage, CLI options, and HTTP API, see <a href="../tts-server/">TTS Server</a>.</p>
 </div>
 <h2 id="companion-plugin">Companion Plugin<a class="headerlink" href="#companion-plugin" title="Permanent link">&para;</a></h2>
 <p>Point your OVOS instance at this TTS server with the companion client plugin
-(repo <code>ovos-tts-server-plugin</code>, class <code>OVOSServerTTS</code>, entry point and PyPI package
+(repo <a href="https://github.com/OpenVoiceOS/ovos-tts-server-plugin"><code>ovos-tts-server-plugin</code></a>, class <code>OVOSServerTTS</code>, entry point and PyPI package
 <code>ovos-tts-plugin-server</code>):</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-tts-plugin-server
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-tts-plugin-server
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Key name: <code>host</code>, not <code>urls</code></p>
@@ -1646,7 +1654,7 @@
 plugin does not error. It silently ignores the value and falls back to the
 public servers described below.</p>
 </div>
-<p><strong>Configuration</strong> <code>mycroft.conf</code>:</p>
+<p><strong>Configuration</strong> <a href="../config/"><code>mycroft.conf</code></a>:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;tts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-tts-plugin-server&quot;</span><span class="p">,</span>
@@ -1660,57 +1668,7 @@ public servers described below.</p>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w"> </span><span class="p">}</span><span class="w"> </span>
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="p">}</span>
 </span></code></pre></div>
-<p><strong>Restart and verify</strong></p>
-<p>After editing the config, restart the client so it picks up the change, then confirm it
-is actually talking to your server:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># raspOVOS</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ovos-restart
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># any other systemd-managed install</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
-</span></code></pre></div>
-<p>Ask the assistant to say something and check the voice/audio logs, or watch live traffic
-with <a href="../bus-service/"><code>ovos-busmon</code></a>, to confirm the configured <code>host</code> server is the one
-receiving the request, not a public fallback.</p>
-<div class="admonition warning">
-<p class="admonition-title">No <code>host</code> configured → public servers, not local failure</p>
-<p>If you omit <code>host</code>, the plugin does <strong>not</strong> fail. It silently falls back to a built-in
-list of <strong>public</strong> OVOS TTS servers run by community members, shuffled and tried in order.
-That's fine for a quick test, but every sentence your assistant speaks is sent to a
-third-party server by default until you set <code>host</code> yourself. Always set <code>host</code> explicitly
-(as in the localhost example above) for any real deployment.</p>
-</div>
-<div class="admonition warning">
-<p class="admonition-title">Community servers are best-effort demos</p>
-<p>The public OVOS servers exist for easy onboarding and demos only. They are best-effort,
-not optimized, carry no uptime guarantees, and may vanish at any time. OVOS will be slow
-and unreliable if you rely on them.</p>
-<p>A public server processes your audio or text on hardware that you do not control. Do not
-send it data that a third party must not receive.</p>
-<p>The official recommendation is to <a href="../public-server-stack/">self-host</a> — or skip servers
-entirely: fully <a href="../privacy-security/#a-fully-offline-stack">offline plugins</a> exist for
-everything.</p>
-</div>
-<p>See <a href="../tts-plugins/">TTS plugins</a> for fully offline voices if you'd rather not depend on any server.</p>
-<h2 id="mcp">MCP<a class="headerlink" href="#mcp" title="Permanent link">&para;</a></h2>
-<p>Like the STT, translate and persona servers, <code>ovos-tts-server</code> mounts its MCP endpoint only
-when started with the <code>--mcp</code> flag (installing the <code>mcp</code> extra alone is not enough):</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-tts-server[mcp]&#39;</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>ovos-tts-server<span class="w"> </span>--engine<span class="w"> </span><span class="o">{</span>YOUR_TTS_PLUGIN<span class="o">}</span><span class="w"> </span>--mcp
-</span></code></pre></div>
-<p>The endpoint lands at <code>/mcp</code>, on the same host and port as the HTTP API. Installing the extra
-without the flag does nothing observable at startup — the server starts and the HTTP API works
-normally — but <code>/mcp</code> returns <code>404</code>, which looks like a routing problem rather than a missing
-flag. If MCP tool calls 404, check that <code>--mcp</code> was actually passed.</p>
-<div class="admonition note">
-<p class="admonition-title">The <code>mcp</code> extra installs <code>fastmcp</code>, not the <code>mcp</code> SDK</p>
-<p>The extra is called <code>mcp</code>, but it resolves the third-party <code>fastmcp&gt;=4.1.1</code> package, not
-the official <code>mcp</code> SDK. MCP SDK 2.0 has no <code>mcp.server.fastmcp.FastMCP</code>, so a server that
-imports that symbol fails to start on the 2.x SDK. This server <em>serves</em> MCP with <code>fastmcp</code>.
-A client consuming a different MCP server (like <code>ovos-mcp-toolbox</code>, see
-<a href="../tool-plugins/">Agent Tool Plugins</a>) uses the official <code>mcp</code> SDK instead.</p>
-</div>
-<p>Config keys:</p>
+<p>Config keys of <code>ovos-tts-plugin-server</code>, under <code>tts.ovos-tts-plugin-server</code>:</p>
 <table>
 <thead>
 <tr>
@@ -1747,19 +1705,102 @@ A client consuming a different MCP server (like <code>ovos-mcp-toolbox</code>, s
 </tr>
 </tbody>
 </table>
+<p>If you set <code>host</code>, the plugin uses only those servers. If all servers fail, synthesis fails.
+<code>ovos-audio</code> then uses the plugin that <code>tts.fallback_module</code> names. That key is empty by default,
+so the assistant says nothing. To keep a voice when your server is down, set <code>fallback_module</code> to
+an offline <a href="../tts-plugins/">TTS plugin</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>v2</code> set to <code>true</code>, the prerelease plugin also tries the legacy <code>/synthesize/{utterance}</code>
+path on a server when the <code>/v2/synthesize</code> request fails. Then it tries the next server. The
+stable release does not try the legacy path.</p>
+</div>
+<p><strong>Restart and verify</strong></p>
+<p>After editing the config, restart the client so it picks up the change, then confirm it
+is actually talking to your server:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># raspOVOS</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ovos-restart
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># ovos-installer, virtualenv method on Linux</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1"># ovos-installer, virtualenv method with Raspberry Pi tuning (system units)</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class="w"> </span>ovos.service
+</span></code></pre></div>
+<p>Ask the assistant to say a sentence that it did not say before. A sentence that is in the TTS
+cache makes no request. Then look at the access log of your <code>ovos-tts-server</code> (the server
+terminal, or <code>docker logs &lt;container&gt;</code>). The log has one line for each request.</p>
+<p>The plugin sends a direct HTTP request and puts nothing on the messagebus, so a bus monitor does
+not show it. To see the URL on the client, set <code>"log_level": "DEBUG"</code> in <code>mycroft.conf</code>. Then look
+for <code>Chosen TTS server</code> in the <code>ovos-audio</code> log.</p>
+<div class="admonition warning">
+<p class="admonition-title">No <code>host</code> configured → public servers, not local failure</p>
+<p>If you omit <code>host</code>, the plugin does <strong>not</strong> fail. It silently falls back to a built-in
+list of <strong>public</strong> OVOS TTS servers run by community members, shuffled and tried in order.
+That's fine for a quick test, but every sentence your assistant speaks is sent to a
+third-party server by default until you set <code>host</code> yourself. Always set <code>host</code> explicitly
+(as in the localhost example above) for any real deployment. See
+<a href="../privacy-security/">Privacy &amp; Security</a>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Community servers are best-effort demos</p>
+<p>The public OVOS servers exist for easy onboarding and demos only. They are best-effort,
+not optimized, carry no uptime guarantees, and may vanish at any time. OVOS will be slow
+and unreliable if you rely on them.</p>
+<p>A public server processes your audio or text on hardware that you do not control. Do not
+send it data that a third party must not receive.</p>
+<p>The official recommendation is to <a href="../public-server-stack/">self-host</a> — or skip servers
+entirely: fully <a href="../privacy-security/#a-fully-offline-stack">offline plugins</a> exist for
+everything.</p>
+</div>
+<p>See <a href="../tts-plugins/">TTS plugins</a> for fully offline voices if you'd rather not depend on any server.</p>
+<h2 id="mcp">MCP<a class="headerlink" href="#mcp" title="Permanent link">&para;</a></h2>
+<p>Like the <a href="../stt-server/">STT</a>, <a href="../translate-server/">translate</a> and
+<a href="../persona-server/">persona</a> servers, <code>ovos-tts-server</code> mounts its MCP endpoint only
+when started with the <code>--mcp</code> flag (installing the <code>mcp</code> extra alone is not enough):</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-tts-server[mcp]&#39;</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>ovos-tts-server<span class="w"> </span>--engine<span class="w"> </span><span class="o">{</span>YOUR_TTS_PLUGIN<span class="o">}</span><span class="w"> </span>--mcp
+</span></code></pre></div>
+<p>The endpoint lands at <code>/mcp</code>, on the same host and port as the HTTP API. Installing the extra
+without the flag does nothing observable at startup — the server starts and the HTTP API works
+normally — but <code>/mcp</code> returns <code>404</code>, which looks like a routing problem rather than a missing
+flag. If MCP tool calls return <code>404</code>, check that you passed <code>--mcp</code> and that the <code>mcp</code> extra is
+installed. With <code>--mcp</code> and no extra, the server starts and logs <code>MCP support not available</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>mcp</code> extra of the prerelease requires <code>fastmcp&gt;=4.1.1</code>. <code>fastmcp</code> installs the official
+<code>mcp</code> SDK 2.x as a dependency. MCP SDK 2.0 has no <code>mcp.server.fastmcp.FastMCP</code>, so a server
+that imports that symbol fails to start on the 2.x SDK. This server <em>serves</em> MCP with the
+<code>fastmcp</code> package. The stable release requires the <code>mcp</code> SDK 1.x and not <code>fastmcp</code>.</p>
+</div>
+<p>A client of a different MCP server (such as <code>ovos-mcp-toolbox</code>, see
+<a href="../tool-plugins/">Agent Tool Plugins</a>) uses the official <code>mcp</code> SDK directly.</p>
 <h2 id="docker-deployment">Docker Deployment<a class="headerlink" href="#docker-deployment" title="Permanent link">&para;</a></h2>
-<p>The <code>ovos-tts-server</code> repository ships its own <code>Dockerfile</code> and <code>docker-compose.yml</code> (image <code>ghcr.io/openvoiceos/ovos-tts-server:dev</code>, host port 8080 to container port 9666). A minimal <code>Dockerfile</code> follows.</p>
+<p>The <a href="https://github.com/OpenVoiceOS/ovos-tts-server"><code>ovos-tts-server</code></a> repository ships its own <code>Dockerfile</code> and <code>docker-compose.yml</code> (image <code>ghcr.io/openvoiceos/ovos-tts-server:dev</code>, host port 8080 to container port 9666). A minimal <code>Dockerfile</code> follows.</p>
+<div class="admonition warning">
+<p class="admonition-title">The compose file of the repository is a proxy, not a local voice</p>
+<p><code>docker-compose.yml</code> starts the server with <code>--engine ovos-tts-plugin-server</code>, and its
+<code>config/mycroft.conf</code> sets no <code>host</code>. The container thus sends each sentence that it has to
+synthesize to the public OVOS TTS servers. To use your own server, set <code>host</code> under
+<code>tts.ovos-tts-plugin-server</code> in <code>./config/mycroft.conf</code>. The commented <code>TTS_HOST</code> line in the
+compose file has no effect, because no code reads that variable. To synthesize in the
+container, add an engine plugin to the <code>Dockerfile</code> and change <code>--engine</code> in
+<code>docker-compose.yml</code>, or use the minimal <code>Dockerfile</code> below.</p>
+</div>
 <div class="admonition tip">
 <p class="admonition-title">Some TTS plugins ship their own Docker image</p>
-<p>A few TTS plugin repositories (for example the eSpeak NG, S.A.M., and Mimic engines)
+<p>A few TTS plugin repositories (for example the
+<a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-espeakNG">eSpeak NG</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-SAM">S.A.M.</a>, and
+<a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-mimic">Mimic</a> engines)
 ship their own <code>Dockerfile</code> and <code>docker-compose.yml</code>. These build a container that serves
 that engine behind <code>ovos-tts-server</code>. Check a plugin's own repository for a Dockerfile
 before you write one.</p>
 </div>
 <p><strong>Create a Dockerfile</strong></p>
 <div class="language-dockerfile highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">FROM</span><span class="w"> </span><span class="s">python:3.11-slim</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">RUN</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-tts-server
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">RUN</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="o">{</span>YOUR_TTS_PLUGIN<span class="o">}</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">RUN</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-tts-server
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">RUN</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="o">{</span>YOUR_TTS_PLUGIN<span class="o">}</span>
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="k">ENTRYPOINT</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-tts-server&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;--engine&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;{YOUR_TTS_PLUGIN}&quot;</span><span class="p">]</span>
 </span></code></pre></div>
 <p><strong>Build &amp; Run</strong></p>

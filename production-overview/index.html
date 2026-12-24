@@ -1009,6 +1009,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#run-and-secure-a-deployment" class="md-nav__link">
+    <span class="md-ellipsis">
+      Run and secure a deployment
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-upgrade-trio" class="md-nav__link">
     <span class="md-ellipsis">
       The upgrade trio
@@ -1030,6 +1039,15 @@
   <a href="#home-assistant" class="md-nav__link">
     <span class="md-ellipsis">
       Home Assistant
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#music-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      Music Assistant
     </span>
   </a>
   
@@ -1468,6 +1486,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#run-and-secure-a-deployment" class="md-nav__link">
+    <span class="md-ellipsis">
+      Run and secure a deployment
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-upgrade-trio" class="md-nav__link">
     <span class="md-ellipsis">
       The upgrade trio
@@ -1494,6 +1521,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#music-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      Music Assistant
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1515,7 +1551,7 @@
 <h1 id="production-overview">Production Overview<a class="headerlink" href="#production-overview" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: reading order of the Production tab
-source: none. This navigation page links other manual pages and states no code fact of its own.
+source: OpenVoiceOS/ovos-stt-http-server:ovos_stt_http_server/__init__.py, OpenVoiceOS/ovos-tts-server:ovos_tts_server/__init__.py, OpenVoiceOS/ovos-translate-server:ovos_translate_server/__init__.py, JarbasHiveMind/HiveMind-core:hivemind_core/protocol.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: production-operations.md
@@ -1528,31 +1564,68 @@ see: production-operations.md
 <p>This tab is for anyone running OVOS beyond a single test device: fleets, servers, and long-lived deployments.</p>
 <h2 id="start-here">Start here<a class="headerlink" href="#start-here" title="Permanent link">&para;</a></h2>
 <ol>
-<li><a href="../production-operations/">Production Operations</a>: decide whether you need a single hardened device or a fleet of them, and how the two setups differ.</li>
+<li><a href="../production-operations/">Production Operations</a>: run OVOS under systemd, check that it is ready, find the logs, and set one configuration for many devices.</li>
 <li><a href="../privacy-security/">Privacy &amp; Security</a>: what data OVOS handles and how to lock a deployment down.</li>
 <li><a href="../stt-server/">Self-hosting Servers</a>: run your own STT, TTS, or translation backend instead of a third party's.</li>
-<li><a href="../hivemind-agents/">Remote Agents with HiveMind</a>: connect and manage devices remotely.</li>
+<li><a href="../hivemind-agents/">Remote Agents with HiveMind</a>: connect satellites and remote clients to OVOS through <a href="https://github.com/JarbasHiveMind/hivemind-core">hivemind-core</a>, over an authenticated, encrypted link. See the <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind docs</a> for HiveMind itself.</li>
 </ol>
+<h2 id="run-and-secure-a-deployment">Run and secure a deployment<a class="headerlink" href="#run-and-secure-a-deployment" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../production-hardening/">Production Hardening</a>: the port, default bind and authentication of the main network services.</li>
+<li><a href="../satellites/">Satellites</a>: one server and several small devices that listen and speak.</li>
+<li><a href="../docker-deployment/">Running OVOS in Containers</a>: one container image for each service.</li>
+<li><a href="../observability/">Observability</a>: the bus monitor, logs and alerts.</li>
+</ul>
 <h2 id="the-upgrade-trio">The upgrade trio<a class="headerlink" href="#the-upgrade-trio" title="Permanent link">&para;</a></h2>
 <p>Keeping a production deployment current means reading these together:</p>
 <ul>
-<li><a href="../updating-from-older-ovos/">Updating from Older OVOS</a>: a hub with four audience pages.
+<li><a href="../updating-from-older-ovos/">Updating from Older OVOS</a>: what changed between versions, with four audience pages.
   Deployers go straight to <a href="../updating-deployers/">For Device &amp; Fleet Operators</a>. The others:
   <a href="../updating-skills/">Skill Maintainers</a>, <a href="../updating-plugins/">Plugin Maintainers</a>,
   <a href="../updating-remote-clients/">Remote Bus Clients</a>.</li>
-<li><a href="../server-compat-layers/">Server Compatibility Layers</a>: keeping self-hosted servers working across versions.</li>
+<li><a href="../staged-upgrades/">Staged Upgrades and Rollback</a>: upgrade one device or a fleet, and roll back.</li>
+<li><a href="../backup-restore/">Backup and Restore</a>: save the configuration, data and state files before you upgrade.</li>
 </ul>
 <h2 id="self-hosting-servers">Self-hosting Servers<a class="headerlink" href="#self-hosting-servers" title="Permanent link">&para;</a></h2>
-<p>Run your own STT, TTS, or translation backend instead of depending on a third party. Each protocol has its own page; Server Compatibility Layers covers keeping them working as OVOS versions change.</p>
+<p>Run your own STT, TTS, or translation backend instead of depending on a third party. Each server has its own page.</p>
 <ul>
-<li><a href="../stt-server/">STT Server</a>, <a href="../tts-server/">TTS Server</a>, <a href="../translate-server/">Translate Server</a>.</li>
+<li><a href="../stt-server/">STT Server</a> (<a href="https://github.com/OpenVoiceOS/ovos-stt-http-server">ovos-stt-http-server</a>)</li>
+<li><a href="../tts-server/">TTS Server</a> (<a href="https://github.com/OpenVoiceOS/ovos-tts-server">ovos-tts-server</a>)</li>
+<li><a href="../translate-server/">Translate Server</a> (<a href="https://github.com/OpenVoiceOS/ovos-translate-server">ovos-translate-server</a>)</li>
+<li><a href="../server-compat-layers/">Server Compatibility Layers</a>: the vendor APIs that each server accepts.
+  A client written for OpenAI, Google, DeepL, ElevenLabs or another service can use your own server.</li>
+<li><a href="../public-server-stack/">Public Server Stack</a>: how the community speech and translation servers are built.</li>
+<li><a href="../tts-server-deployment/">TTS Server Deployment</a>: the client plugin and the Docker setup for a TTS server.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The vendor APIs of the STT and translation servers are in prereleases only. Install them with
+<code>pip install -U --pre ovos-stt-http-server</code> and <code>pip install -U --pre ovos-translate-server</code>.
+The stable TTS server has its vendor APIs.</p>
+</div>
 <h2 id="home-assistant">Home Assistant<a class="headerlink" href="#home-assistant" title="Permanent link">&para;</a></h2>
-<p>Connecting OVOS to an existing Home Assistant install, either as a client or by exposing OVOS engines as Wyoming-protocol services HA can call.</p>
+<p>You can join OVOS and Home Assistant in three ways:</p>
 <ul>
-<li><a href="../home-assistant/">Overview</a>: connecting OVOS to a Home Assistant install.</li>
-<li><a href="../wyoming-bridges/">Wyoming Bridges</a>: using OVOS engines as Wyoming-protocol services for HA.</li>
+<li>A skill on OVOS controls your Home Assistant devices.</li>
+<li>Wyoming-protocol bridges let Home Assistant use OVOS engines.</li>
+<li>Community add-ons run OVOS inside Home Assistant OS.</li>
 </ul>
+<p>Read these pages:</p>
+<ul>
+<li><a href="../home-assistant/">Overview</a>: the three ways to join the two systems.</li>
+<li><a href="../wyoming-bridges/">Wyoming Bridges</a>: using OVOS engines as Wyoming-protocol services for HA.</li>
+<li><a href="../wyoming-wakeword-bridge/">Wyoming Wake-word Bridge</a>: use an OVOS wake-word plugin from Home Assistant.</li>
+</ul>
+<h2 id="music-assistant">Music Assistant<a class="headerlink" href="#music-assistant" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../music-assistant/">Music Assistant</a>: search and play media on a Music Assistant server by voice, or stream from it to an OVOS device.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The packages that search and play media on a Music Assistant server are in prereleases only.
+Install them with <code>pip install -U --pre ovos-media-provider-mass ovos-media-plugin-mass</code> on an
+OVOS stack from the alpha channel.</p>
+</div>
 <p>New to OVOS and just want it working on one device? That's the Get Started tab. Building the agent that runs on your fleet? That's the Agents tab.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../production-operations/">Production Operations</a>

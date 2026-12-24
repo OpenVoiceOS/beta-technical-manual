@@ -1666,7 +1666,8 @@ below, then read the criteria under <a href="#why-its-not-the-version-number">Wh
 <div class="admonition info">
 <p class="admonition-title">How maturity is judged</p>
 <p>A component's rating comes from the <strong>health of its source repository</strong>, not its version
-number. OVOS packages are versioned continuously from conventional commits. A <code>0.x</code>
+number. OVOS packages are versioned continuously. When a merge makes a version, the title of
+its pull request, written as a conventional commit, selects the version step. A <code>0.x</code>
 version says little about how well-proven the code is. A foundational library can sit at
 <code>0.8</code> with hundreds of releases, while a brand-new experiment can ship a <code>1.0</code>. Instead, the
 rating weighs signals that track maturity: how long the repository has existed,
@@ -1682,9 +1683,15 @@ something whose code is perfectly stable. Always read the page's own recommendat
 the badge.</p>
 </div>
 <h2 id="why-its-not-the-version-number">Why it's not the version number<a class="headerlink" href="#why-its-not-the-version-number" title="Permanent link">&para;</a></h2>
-<p>A version like <code>1.2.0</code> is set by the release pipeline from commit conventions. A single <code>feat:</code>
-commit can move a <code>0.x</code> library to the next minor, and a <code>chore!:</code> moves it to a new major. That
-makes versions a precise record of <em>what changed</em>, but a poor proxy for <em>how much you can rely on
+<p>A version like <code>1.2.0</code> is set by the release pipeline in
+<a href="https://github.com/OpenVoiceOS/gh-automations">gh-automations</a>. The pipeline reads the labels of
+a merged pull request. A labeler workflow in the repository sets these labels from the pull
+request title, written as a conventional commit. A merge that changes only documentation makes no
+version. For other merges, a <code>feat:</code> title moves a <code>0.x</code> library to the next minor. A <code>feat!:</code> or
+<code>fix!:</code> title moves it to a new major. A <code>chore!:</code> title does not move it to a new major. It
+raises the alpha number, or starts the next build when the version is a stable one. See the
+<a href="../gh-automations-release/#version-bump-rules">version bump rules</a>. That makes
+versions a record of <em>what changed</em>, but a poor proxy for <em>how much you can rely on
 it</em>. Repository health is a better signal: age, sustained maintenance, an engaged issue tracker,
 and in-repo docs and tests. It answers the only question a maturity badge should answer: <strong>if I depend on
 this, will it still be here and still work in a year?</strong></p>
@@ -1692,12 +1699,13 @@ this, will it still be here and still work in a year?</strong></p>
 a guarantee.</p>
 <div class="admonition note">
 <p class="admonition-title">A release channel is not a maturity guarantee</p>
-<p>A <a href="../release-channels/">release channel</a> (stable/testing/alpha) only bounds the version
-range of <code>ovos-core</code> itself. It says nothing about the maturity of the individual
-plugins it happens to pull in. A stable-channel install can still resolve to a
-<strong>Beta</strong>-rated (or even Alpha-rated) plugin as a dependency. Check each plugin's own
-maturity badge in the manual before relying on it. Do not assume "stable
-channel" means "every component is production-grade."</p>
+<p>A <a href="../release-channels/">release channel</a> (stable/testing/alpha) is a constraints file in
+<a href="https://github.com/OpenVoiceOS/OpenVoiceOS">OpenVoiceOS/OpenVoiceOS</a>. It bounds the versions of
+the packages that the file lists. The list contains <code>ovos-core</code>, its libraries, and many
+plugins and skills. The file does not rate these packages. A stable-channel install can
+contain a <strong>Beta</strong>-rated (or even Alpha-rated) plugin. Check the maturity badge of each
+plugin in this manual before you rely on it. Do not assume that "stable channel" means
+"every component is production-grade."</p>
 </div>
 <hr />
 <p><strong>Read next:</strong> <a href="../plugin-manager/">Plugin Manager</a> · <a href="../concepts-overview/">Concepts Overview</a>

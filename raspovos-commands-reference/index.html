@@ -1526,39 +1526,63 @@
 
 
 <h1 id="raspovos-commands-reference">RaspOVOS Commands Reference<a class="headerlink" href="#raspovos-commands-reference" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The helper commands, web editors and console scripts that the raspOVOS image provides.
+source: OpenVoiceOS/raspOVOS:overlays/base_ovos/home/ovos/.bash_aliases, OpenVoiceOS/raspOVOS:overlays/base_ovos/usr/local/bin/ovos-help, OpenVoiceOS/raspOVOS:overlays/base_ovos/usr/local/bin/ovos-update, OpenVoiceOS/raspOVOS:overlays/base_ovos/usr/local/bin/ovos-support, OpenVoiceOS/raspOVOS:overlays/base_ovos/usr/local/bin/ovos-reset-brain, OpenVoiceOS/raspOVOS:overlays/base/usr/local/bin/ovos-audio-diagnostics, OpenVoiceOS/raspOVOS:overlays/base_ovos/home/ovos/.config/systemd/user/ovos-yaml-editor.service, OpenVoiceOS/raspOVOS:overlays/base_ovos/home/ovos/.config/systemd/user/ovos-skill-settings-ui.service, OpenVoiceOS/raspOVOS:build_raspOVOS_base_lite.sh, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-docs-viewer:ovos_docs_viewer/ovos_docs.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: cli-tools.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>When you log in to a raspOVOS device, it prints a welcome banner listing its built-in helper commands. The banner mixes two kinds of command. Most are <strong>raspOVOS-specific shell helpers</strong>, aliases and small scripts baked into the image. Others are standard OVOS console scripts that any install provides, and those are documented in <a href="../cli-tools/">CLI Tools</a>. The tables below give the full reference list. Run <code>ovos-help</code> on the device at any time to reprint the banner, which lists most of these commands. See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
+<p>When you log in to a raspOVOS device, it prints a welcome banner listing its built-in helper commands. The banner mixes two kinds of command. Most are <strong>raspOVOS-specific shell helpers</strong>, aliases and small scripts baked into the image. Others are console scripts from OVOS and community packages, which you can also install on other systems. <a href="../cli-tools/">CLI Tools</a> documents the scripts of the core packages. The lists below give the full reference. Run <code>ovos-help</code> on the device at any time to reprint the banner, which lists most of these commands. See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
 <hr />
 <h2 id="helpful-commands">Helpful Commands<a class="headerlink" href="#helpful-commands" title="Permanent link">&para;</a></h2>
 <p><strong>Web interfaces:</strong></p>
 <ul>
-<li><code>ovos-yaml-editor</code>: web editor for OVOS configuration (port 9210).</li>
-<li><code>ovos-skill-config-tool</code>: web editor for individual skill settings (port 8000).</li>
+<li><code>ovos-yaml-editor</code>: web editor for <a href="../config/">OVOS configuration</a>, at <code>http://&lt;device-ip&gt;:9210</code>.</li>
+<li><code>ovos-skill-config-tool</code>: web editor for individual skill settings, at <code>http://&lt;device-ip&gt;:8000</code>. See <a href="../skill-settings/#web-based-settings-ui-community">Skill settings web UI</a>.</li>
 </ul>
+<p><code>ovos-skill-config-tool</code> starts at boot as the user service <code>ovos-skill-settings-ui.service</code>. <code>ovos-yaml-editor</code> starts at boot as <code>ovos-yaml-editor.service</code>, but some published images, for example the <code>offline</code> images, do not start it. If port 9210 does not answer, see <a href="../personalize/">Make It Yours</a>. Open the address in a browser. Log in with the user <code>ovos</code> and the password <code>ovos</code>.</p>
+<div class="admonition danger">
+<p class="admonition-title">Default password on your network</p>
+<p>Both editors accept connections from your whole network. On a network that you do not trust, change the password. Set <code>EDITOR_PASSWORD</code> in <code>~/.config/systemd/user/ovos-yaml-editor.service</code>. Set <code>OVOS_CONFIG_PASSWORD</code> in <code>~/.config/systemd/user/ovos-skill-settings-ui.service</code>. Then run <code>systemctl --user daemon-reload</code> and <code>ovos-restart</code>.</p>
+</div>
 <p><strong>Talking to OVOS:</strong></p>
 <ul>
-<li><code>ovos-config</code>: manage your local OVOS configuration files.</li>
+<li><code>ovos-config</code>: manage your local OVOS <a href="../config/">configuration</a> files.</li>
 <li><code>ovos-listen</code>: activate the microphone to listen for a command.</li>
-<li><code>ovos-speak &lt;phrase&gt;</code>: have OVOS speak a phrase to the user.</li>
-<li><code>ovos-say-to &lt;phrase&gt;</code>: send an utterance to OVOS as if you had spoken it.</li>
+<li><code>ovos-speak "&lt;phrase&gt;" [lang]</code>: have OVOS speak a phrase to the user. Put quotes around the phrase.</li>
+<li><code>ovos-say-to "&lt;phrase&gt;" [lang]</code>: send an utterance to OVOS as if you had spoken it. Put quotes around the phrase.</li>
 <li><code>ovos-simple-cli</code>: chat with your device from the terminal.</li>
-<li><code>ovos-docs-viewer</code>: open the documentation viewer (also <code>ovos-manual</code>, <code>ovos-skills-info</code>).</li>
+<li><code>ovos-docs-viewer &lt;set&gt;</code>: read documentation in the terminal. The <code>&lt;set&gt;</code> argument is mandatory, for example <code>ovos-docs-viewer raspOVOS</code>. <code>ovos-docs-viewer --help</code> lists the sets. See <a href="../docs-viewer/">Docs Viewer</a>.</li>
+<li><code>ovos-manual</code>: run <code>ovos-docs-viewer technical</code>. It opens the older <a href="https://github.com/OpenVoiceOS/ovos-technical-manual">ovos-technical-manual</a>, not this manual.</li>
+<li><code>ovos-skills-info</code>: run <code>ovos-docs-viewer skills</code>.</li>
 </ul>
 <p><strong>Managing packages:</strong></p>
 <ul>
-<li><code>ovos-install</code>: install OVOS packages with the correct version constraints.</li>
-<li><code>ovos-update</code>: routine, in-place update of all OVOS and skill packages, scoped to the release
-  channel recorded in <code>/opt/ovos/tag</code>. It does not change the base image. Moving to a new
-  raspOVOS release (a major image update) instead means reflashing a new image and restoring
-  your <code>.config/mycroft</code> and <code>.local/share/mycroft</code> from a backup — see the repo's
-  <a href="https://github.com/OpenVoiceOS/raspOVOS/blob/dev/docs/how-to/update.md">update how-to</a> for the
-  backup/restore commands.</li>
-<li><code>ovos-force-reinstall</code>: force a full reinstall of all OVOS packages (last-resort repair).</li>
+<li><code>ovos-install</code>: install OVOS packages with the version constraints of the <code>alpha</code> channel (<code>constraints-alpha.txt</code>).</li>
+<li><code>ovos-update</code>: routine, in-place update of the installed packages whose name contains <code>ovos-</code>.
+  A package with a different name, such as some skills, is not updated. The command uses the
+  release channel recorded in <code>/opt/ovos/tag</code>, or the channel that you give as the first
+  argument. Run <code>ovos-restart</code> afterwards to load the updated code. It does not change the base
+  image. Moving to a new raspOVOS release (a major image update) instead means reflashing a new
+  image and restoring your <code>.config/mycroft</code> and <code>.local/share/mycroft</code> from a backup — see the
+  repo's <a href="https://github.com/OpenVoiceOS/raspOVOS/blob/dev/docs/how-to/update.md">update how-to</a>
+  for the backup/restore commands.</li>
+<li><code>ovos-force-reinstall</code>: last-resort repair. It reinstalls a fixed list of OVOS base packages
+  and skill extras, with their dependencies. A package outside that set is not reinstalled. It
+  uses <code>constraints-testing.txt</code>, not the channel in <code>/opt/ovos/tag</code>, so package versions can
+  change. Run <code>ovos-update</code> afterwards to apply your channel to the <code>ovos-</code> packages.</li>
 <li><code>ovos-freeze</code>: export installed OVOS packages to <code>requirements.txt</code>.</li>
 <li><code>ovos-outdated</code>: list outdated OVOS/skill packages.</li>
-<li><code>ovos-reset-brain</code>: reset the "OVOS brain" to a blank state by uninstalling all skills.</li>
+<li><code>ovos-reset-brain</code>: reset the "OVOS brain" to a blank state. After you confirm, it uninstalls
+  every package whose name contains <code>skill</code>. This includes all such skills and also the
+  <code>ovos-skill-config-tool</code> web editor. Configuration files and pipeline plugins stay. To get the
+  web editor back, run <code>ovos-install ovos-skill-config-tool</code>, then
+  <code>systemctl --user restart ovos-skill-settings-ui</code>.</li>
 </ul>
 <p><strong>Inspecting plugins:</strong></p>
 <ul>
@@ -1572,26 +1596,33 @@
 <p><strong>Logs and status:</strong></p>
 <ul>
 <li><code>ologs</code>: follow the logs in real time — <strong>except <code>bus.log</code></strong>, which the alias excludes
-  (<code>tail -f ~/.local/state/mycroft/!(bus.log)</code>). For messagebus traffic, tail that file directly:
-  <code>tail -f ~/.local/state/mycroft/bus.log</code>.</li>
+  (<code>tail -f ~/.local/state/mycroft/!(bus.log)</code>). The message bus on raspOVOS is a Rust build that
+  writes no <code>bus.log</code> file. For its service output, run <code>journalctl --user -u ovos-messagebus -f</code>.</li>
 <li><code>ovos-logs [COMMAND] --help</code>: a small tool to help navigate the logs.</li>
-<li><code>ovos-status</code>: list OVOS-related systemd services.</li>
-<li><code>ovos-restart</code>: restart all OVOS-related systemd services.</li>
+<li><code>ovos-status</code>: list the OVOS user services (<code>systemctl --user</code>). It does not show system services.</li>
+<li><code>ovos-restart</code>: restart the OVOS user services (<code>systemctl --user restart ovos</code>). It does not
+  restart system services. For the root PHAL service, run <code>sudo systemctl restart ovos-admin-phal</code>.</li>
 <li><code>ovos-server-status</code>: check the live status of the public OVOS servers.</li>
 </ul>
 <p><strong>Misc:</strong></p>
 <ul>
 <li><code>ovos-commands</code>: usage examples for the installed skills.</li>
-<li><code>ovos-support</code>: compile logs into a support package to share when asking for help.</li>
+<li><code>ovos-support</code>: collect logs, configuration, skill settings and package versions into
+  <code>troubleshooting_package.tar.gz</code>, and upload that file to <a href="https://temp.sh">temp.sh</a>.</li>
 <li><code>ovos-help</code>: reprint the welcome banner.</li>
 <li><code>ovos-logo</code>: print the raspOVOS logo.</li>
 </ul>
+<div class="admonition danger">
+<p class="admonition-title"><code>ovos-support</code> uploads to a public service</p>
+<p>The script asks which categories to include. It does not ask again before the upload, and it does not remove secrets. Anyone who has the URL can read the file. Answer <code>no</code> for each category that you do not want to publish. The script does not empty the <code>troubleshooting_package</code> folder of an earlier run, so delete that folder first. See the raspOVOS <a href="https://github.com/OpenVoiceOS/raspOVOS/blob/dev/docs/how-to/support-bundle.md">support bundle how-to</a> and <a href="https://github.com/OpenVoiceOS/raspOVOS/issues/131">raspOVOS#131</a>.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">Audio HAT setup on raspOVOS uses <code>ovos-i2csound</code></p>
-<p>On raspOVOS, an i2c sound HAT (such as a Respeaker or the Mark 2's SJ201) is detected and
+<p>On raspOVOS, an <a href="../i2c-sound/">i2c sound HAT</a> (such as a Respeaker) is detected and
 configured at boot by the <strong><code>i2csound.service</code></strong> unit (script <code>/usr/libexec/ovos-i2csound</code>) shipped in the image, which writes the
-detected board to <code>/etc/OpenVoiceOS/i2c_platform</code>. This is specific to the raspOVOS image.
-The <a href="../ovos-installer/">ovos-installer</a> does <strong>not</strong> use it (see
+detected board to <code>/etc/OpenVoiceOS/i2c_platform</code>. The image does not include the files that the
+script needs to set up the Mark 2's SJ201 board (<code>xvf3510-flash</code>, <code>tas5806-init</code>, the SJ201 overlays).
+The <a href="../ovos-installer/">ovos-installer</a> does <strong>not</strong> use <code>ovos-i2csound</code> (see
 <a href="../mark2/">Mark 2 Hardware</a> for the installer's kernel-driver approach).</p>
 </div>
 <hr />
@@ -1600,9 +1631,16 @@ The <a href="../ovos-installer/">ovos-installer</a> does <strong>not</strong> us
 <li>Use the <code>ologs</code> command to monitor logs live on your screen.</li>
 <li>If you're unsure whether the system has finished booting, check logs using this command.</li>
 </ul>
+<p><strong>Source:</strong> <a href="https://github.com/OpenVoiceOS/raspOVOS">raspOVOS</a> (aliases and helper scripts),
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client">ovos-bus-client</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-config">ovos-config</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-utils">ovos-utils</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-docs-viewer">ovos-docs-viewer</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-yaml-editor">ovos-yaml-editor</a>,
+<a href="https://github.com/OscillateLabsLLC/ovos-skill-config-tool">ovos-skill-config-tool</a>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../skill-examples/">What can I say?</a> · <a href="../showcase/">Fun stuff to try</a>
-<strong>Related:</strong> <a href="../install-raspovos/">RaspOVOS</a> · <a href="../raspovos-troubleshooting/">RaspOVOS Troubleshooting</a> · <a href="../cli-tools/">Command-line Tools</a></p>
+<strong>Related:</strong> <a href="../install-raspovos/">RaspOVOS</a> · <a href="../raspovos-troubleshooting/">RaspOVOS Troubleshooting</a> · <a href="../cli-tools/">Command-line Tools</a> · <a href="../config/">Configuration</a> · <a href="../skill-settings/#web-based-settings-ui-community">Skill settings web UI</a> · <a href="../i2c-sound/">I2C sound</a></p>
 
 
 

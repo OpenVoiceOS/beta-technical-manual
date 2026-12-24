@@ -1007,9 +1007,27 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#ovos-microphone-plugin-alsa" class="md-nav__link">
+    <span class="md-ellipsis">
+      ovos-microphone-plugin-alsa
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ovos-microphone-plugin-sounddevice" class="md-nav__link">
     <span class="md-ellipsis">
       ovos-microphone-plugin-sounddevice
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ovos-microphone-plugin-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      ovos-microphone-plugin-files
     </span>
   </a>
   
@@ -1689,9 +1707,27 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#ovos-microphone-plugin-alsa" class="md-nav__link">
+    <span class="md-ellipsis">
+      ovos-microphone-plugin-alsa
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ovos-microphone-plugin-sounddevice" class="md-nav__link">
     <span class="md-ellipsis">
       ovos-microphone-plugin-sounddevice
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ovos-microphone-plugin-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      ovos-microphone-plugin-files
     </span>
   </a>
   
@@ -1721,23 +1757,57 @@
 
 
 <h1 id="microphone-plugins-in-ovos">Microphone Plugins in OVOS<a class="headerlink" href="#microphone-plugins-in-ovos" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the microphone plugins, and how to install, select and configure one
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/microphone.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-utils:ovos_utils/file_utils.py, OpenVoiceOS/ovos-microphone-plugin-alsa:ovos_microphone_plugin_alsa/__init__.py, OpenVoiceOS/ovos-microphone-plugin-pyaudio:ovos_microphone_plugin_pyaudio/__init__.py, OpenVoiceOS/ovos-microphone-plugin-sounddevice:ovos_microphone_plugin_sounddevice/__init__.py, OpenVoiceOS/ovos-microphone-plugin-files:ovos_microphone_plugin_files/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: mic-plugin-development.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A microphone plugin is the part that listens. It grabs the sound coming in from your device's microphone and hands it to the rest of the assistant so it can hear you. Different devices and setups need different ways of capturing that sound, so these plugins let you switch the "ears" without changing anything else. Think of it like choosing which microphone to plug into a recorder. See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
 <p>Microphone plugins in Open Voice OS (OVOS) are responsible for capturing audio input and feeding the raw PCM stream to the listener. They let you swap audio backends and platforms without touching the rest of the voice stack.</p>
+<p>The <a href="../speech-service/">listener</a> (<a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener">ovos-dinkum-listener</a>) loads the microphone plugin through <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>. To test the hardware, see <a href="../troubleshooting/#prove-the-microphone-and-speaker-work">Prove the microphone and speaker work</a>.</p>
 <blockquote>
 <p>The audio-capture mechanism is <strong>deployer-defined</strong> and sits outside the formal audio-input service contract. The listener consumes whatever a microphone plugin produces. See the <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/audio-in.md">OVOS-AUDIO-IN-1</a> specification for how captured audio enters the utterance lifecycle.</p>
 </blockquote>
 <h2 id="usage-guide">Usage Guide<a class="headerlink" href="#usage-guide" title="Permanent link">&para;</a></h2>
 <p>To use a microphone plugin in OVOS:</p>
 <ul>
+<li>On Debian and Ubuntu, install the system packages for the plugin first. The ALSA and PyAudio dependencies build from source, so they need a C compiler and the Python headers.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Plugin</th>
+<th>System packages</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ovos-microphone-plugin-alsa</code></td>
+<td><code>build-essential python3-dev libasound2-dev</code></td>
+</tr>
+<tr>
+<td><code>ovos-microphone-plugin-pyaudio</code></td>
+<td><code>build-essential python3-dev portaudio19-dev</code></td>
+</tr>
+<tr>
+<td><code>ovos-microphone-plugin-sounddevice</code></td>
+<td><code>libportaudio2</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
 <li>Install the desired plugin with <code>pip</code>:</li>
 </ul>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-microphone-plugin-&lt;name&gt;
 </span></code></pre></div>
 <ul>
-<li>Update your <code>mycroft.conf</code> (or <code>mycroft.conf</code>) to specify the plugin:</li>
+<li>Edit your user configuration file, <code>~/.config/mycroft/mycroft.conf</code>, to select the plugin:</li>
 </ul>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>{
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a> &quot;listener&quot;: {
@@ -1750,6 +1820,12 @@
 <ul>
 <li>Restart OVOS to apply the new microphone plugin configuration.</li>
 </ul>
+<p>The default plugin is <code>ovos-microphone-plugin-alsa</code>. If OVOS cannot import or create it, OVOS tries <code>ovos-microphone-plugin-sounddevice</code>, when that plugin is installed. The <code>fallback_module</code> key in the settings block of a plugin names the next plugin. A fallback occurs, for example, when the block has an unknown key. The listener log then contains <code>Attempting to load fallback plugin instead</code>. A device that does not open does not cause a fallback.</p>
+<p>The default configuration also names <code>ovos-microphone-plugin-pyaudio</code> as the fallback of <code>ovos-microphone-plugin-sounddevice</code>. The stable release of <code>ovos-plugin-manager</code> uses this fallback only when <code>listener.microphone</code> has an <code>ovos-microphone-plugin-pyaudio</code> block. An empty block, <code>{}</code>, is sufficient.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-plugin-manager</code> uses the <code>ovos-microphone-plugin-pyaudio</code> fallback without that block.</p>
+</div>
 <h2 id="supported-microphone-plugins">Supported Microphone Plugins<a class="headerlink" href="#supported-microphone-plugins" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1782,12 +1858,16 @@
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-microphone-plugin-files">ovos-microphone-plugin-files</a></td>
 <td>Uses audio files as input instead of a live microphone. Ideal for testing and debugging.</td>
-<td>Linux, macOS, Windows</td>
+<td>Linux</td>
 <td>Stable</td>
 </tr>
 </tbody>
 </table>
 <p>Maturity rates the health of the source repository (age, commit activity, open issues and pull requests, in-repo docs and tests), not the version number. See the <a href="../maturity/">Maturity Scale</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-microphone-plugin-pyaudio</code> has no stable release. Install it with <code>pip install -U --pre ovos-microphone-plugin-pyaudio</code>.</p>
+</div>
 <div class="admonition tip">
 <p class="admonition-title">Writing your own microphone plugin</p>
 <p>Building a plugin for a new audio backend instead of using one from the table? The
@@ -1799,15 +1879,88 @@
 need to override something — for example pinning a specific input device on
 <code>ovos-microphone-plugin-sounddevice</code> — the plugin's settings go in a nested block keyed by
 the plugin name (omit the block entirely when you have nothing to override):</p>
-<h3 id="ovos-microphone-plugin-sounddevice">ovos-microphone-plugin-sounddevice<a class="headerlink" href="#ovos-microphone-plugin-sounddevice" title="Permanent link">&para;</a></h3>
+<h3 id="ovos-microphone-plugin-alsa">ovos-microphone-plugin-alsa<a class="headerlink" href="#ovos-microphone-plugin-alsa" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>device</code></td>
+<td><code>"default"</code></td>
+<td>ALSA PCM name. <code>arecord -L</code> lists the names.</td>
+</tr>
+<tr>
+<td><code>multiplier</code></td>
+<td><code>1.0</code></td>
+<td>Gain that the plugin applies to the audio.</td>
+</tr>
+<tr>
+<td><code>period_size</code></td>
+<td><code>1024</code></td>
+<td>Frames in each ALSA period.</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td><code>5.0</code></td>
+<td>Seconds to wait for an audio chunk.</td>
+</tr>
+<tr>
+<td><code>audio_retries</code></td>
+<td><code>0</code></td>
+<td>Number of retries when the device does not open or a read fails.</td>
+</tr>
+<tr>
+<td><code>audio_retry_delay</code></td>
+<td><code>0.0</code></td>
+<td>Seconds to wait after a failure.</td>
+</tr>
+</tbody>
+</table>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;microphone&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-microphone-plugin-sounddevice&quot;</span><span class="p">,</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">&quot;ovos-microphone-plugin-sounddevice&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;device&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;hw:1,0&quot;</span><span class="p">}</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-microphone-plugin-alsa&quot;</span><span class="p">,</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">&quot;ovos-microphone-plugin-alsa&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;device&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;plughw:1,0&quot;</span><span class="p">}</span>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="p">}</span>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="p">}</span>
+</span></code></pre></div>
+<h3 id="ovos-microphone-plugin-sounddevice">ovos-microphone-plugin-sounddevice<a class="headerlink" href="#ovos-microphone-plugin-sounddevice" title="Permanent link">&para;</a></h3>
+<p><code>device</code> is a regular expression that the plugin compares with the device names. The stable release matches the expression from the start of the name, so start it with <code>.*</code> to match text inside the name. The stable release does not accept a plain name that contains special characters such as <code>(</code> and <code>)</code>. Use a part of the name without them, as in the example. When no name matches, the plugin uses the default device.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">&quot;microphone&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-microphone-plugin-sounddevice&quot;</span><span class="p">,</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="nt">&quot;ovos-microphone-plugin-sounddevice&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;device&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;.*hw:1,0&quot;</span><span class="p">}</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="p">}</span>
+</span></code></pre></div>
+<h3 id="ovos-microphone-plugin-files">ovos-microphone-plugin-files<a class="headerlink" href="#ovos-microphone-plugin-files" title="Permanent link">&para;</a></h3>
+<p>The plugin watches a folder and sends the audio of each file in it to the listener. The default folder is <code>~/file_microphone</code>. The plugin works on Linux only. It reads a file after a file-closed event, which only Linux reports.</p>
+<ul>
+<li>Create the folder before the listener starts. The plugin does not create it.</li>
+<li>Copy or write a WAV file into the folder. Do not move a file into it. The plugin reads a file only after a program writes to it and closes it.</li>
+<li>The plugin <strong>deletes</strong> each file after it reads it. Set <code>autodelete</code> to <code>false</code> to keep the files.</li>
+<li>Use 16 kHz, 16-bit, mono WAV files. The plugin does not resample.</li>
+<li>To use a different folder, set <code>files_folder</code> to an absolute path. The plugin does not expand <code>~</code> in this value.</li>
+</ul>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">&quot;microphone&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">      </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-microphone-plugin-files&quot;</span><span class="p">,</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="nt">&quot;ovos-microphone-plugin-files&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">        </span><span class="nt">&quot;files_folder&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/home/ovos/file_microphone&quot;</span><span class="p">,</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">        </span><span class="nt">&quot;autodelete&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <p><strong>Read next:</strong> <a href="../vad-plugins/">VAD Plugins</a>

@@ -1891,11 +1891,19 @@
 
 
 <h1 id="ovos-release-flow">OVOS Release Flow<a class="headerlink" href="#ovos-release-flow" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The alpha and stable release flow of an OVOS repository, with the version block, the bump rules and the release channels.
+source: OpenVoiceOS/gh-automations:.github/workflows/publish-alpha.yml, OpenVoiceOS/gh-automations:.github/workflows/publish-stable.yml, OpenVoiceOS/gh-automations:scripts/update_version.py, OpenVoiceOS/gh-automations:scripts/_version_utils.py, OpenVoiceOS/gh-automations:scripts/remove_alpha.py, OpenVoiceOS/gh-automations:scripts/unreleased_prs.py, OpenVoiceOS/gh-automations:scripts/docs_only.py, OpenVoiceOS/gh-automations:scripts/check_release.py, OpenVoiceOS/OpenVoiceOS:.github/workflows/alpha_constraints.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gh-automations-release-workflows.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Software is published in versions, and OVOS offers each new version on three "channels" you can think of like ripeness: alpha is freshly cut and experimental, testing is partly proven, and stable is ready for everyday use. The sections below explain how a code change travels from a developer's keyboard to a published release. It is mainly for contributors and maintainers. See <a href="../release-channels/">Release Channels</a> and the <a href="../glossary/">Glossary</a>.</p>
 </div>
-<p>All OVOS packages follow a rolling release model with three channels: <strong>alpha</strong>, <strong>testing</strong>, and <strong>stable</strong>. This document describes the full lifecycle from code change to published package, and separately covers the versioning strategy for gh-automations itself.</p>
+<p>All OVOS packages follow a rolling release model with three channels: <strong>alpha</strong>, <strong>testing</strong>, and <strong>stable</strong>. This document describes the full lifecycle from code change to published package. The workflows come from <a href="https://github.com/OpenVoiceOS/gh-automations">gh-automations</a>, and each repository calls them at <code>@dev</code> (see <a href="../gh-automations-overview/">gh-automations Overview</a>).</p>
 <hr />
 <h2 id="branches-per-repo">Branches (per-repo)<a class="headerlink" href="#branches-per-repo" title="Permanent link">&para;</a></h2>
 <p>Every OVOS package repo uses the following branch structure:</p>
@@ -1909,11 +1917,11 @@
 <tbody>
 <tr>
 <td><code>dev</code></td>
-<td>Active development. Receives PRs. Publishes alpha releases automatically on merge.</td>
+<td>Active development. Receives PRs. Publishes an alpha on a merge, unless the workflow <a href="#alpha-release-on-pr-merge-to-dev">skips the PR</a>, for example a documentation-only PR or a PR from some maintenance bots.</td>
 </tr>
 <tr>
 <td><code>release-X.Y.ZaN</code></td>
-<td>Short-lived. Auto-created on each PR merge to <code>dev</code>. Used to propose a stable release. Deleted by the <code>cleanup</code> job once the release tag is created on merge to <code>master</code>.</td>
+<td>Short-lived. The alpha flow creates it to propose a stable release. The <code>cleanup</code> job of the stable flow looks for <code>release-X.Y.Z</code> (no <code>aN</code>), so it does not delete this branch. After the merge, delete the branch by hand, or turn on automatic deletion of head branches in the repository settings.</td>
 </tr>
 <tr>
 <td><code>master</code></td>
@@ -1924,7 +1932,7 @@
 <hr />
 <h2 id="versioning-per-repo">Versioning (per-repo)<a class="headerlink" href="#versioning-per-repo" title="Permanent link">&para;</a></h2>
 <p>Versions follow <code>MAJOR.MINOR.BUILD[aN]</code> where the alpha suffix (<code>a1</code>, <code>a2</code>, …) is dropped on stable release.</p>
-<p>The <code>version.py</code> file in each package is the authoritative source. The block between the marker comments is the only part that automation reads and rewrites:</p>
+<p>The <code>version.py</code> file in each package is the authoritative source. Automation rewrites only the block between the marker comments. Before an alpha bump, <code>update_version.py</code> also runs the file. It stops when <code>__version__</code> differs from the block. Start each marker at the first column, use one marker pair only, and set <code>__version__</code> after the end marker:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># START_VERSION_BLOCK</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">VERSION_MAJOR</span> <span class="o">=</span> <span class="mi">1</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">VERSION_MINOR</span> <span class="o">=</span> <span class="mi">2</span>
@@ -1937,7 +1945,8 @@
 </span></code></pre></div>
 <p><code>read_version()</code> in <code>scripts/_version_utils.py</code> parses this block. <code>update_version()</code> in <code>scripts/update_version.py</code> rewrites it via <code>write_version_block()</code>. <code>update_alpha()</code> in <code>scripts/remove_alpha.py</code> sets <code>VERSION_ALPHA = 0</code> to declare stable. <code>get_version()</code> in <code>scripts/get_version.py</code> reads and formats the string.</p>
 <h3 id="version-bump-rules">Version bump rules<a class="headerlink" href="#version-bump-rules" title="Permanent link">&para;</a></h3>
-<p><code>publish-alpha.yml</code>'s <code>bump_version</code> job reads the <strong>PR labels</strong> of the merged PR (it does not parse the PR title). The label-to-bump mapping is:</p>
+<p><code>publish-alpha.yml</code>'s <code>bump_version</code> job reads the <strong>PR labels</strong> of the merged PR (it does not parse the PR title). A <code>workflow_dispatch</code> run has no merged PR. It reads the labels of all PRs merged to <code>dev</code> since the last alpha bump commit, and the highest bump applies. It searches only the newest 100 commits of the branch.</p>
+<p>The job compares each word of each label name, and the match is case-sensitive. For example, the label <code>breaking change</code> raises the major version. The label-to-bump mapping is:</p>
 <table>
 <thead>
 <tr>
@@ -1966,17 +1975,18 @@
 </table>
 <p>Priority is major &gt; minor &gt; build &gt; alpha. If the current version is already stable (alpha = 0), an unlabelled bump first increments <code>BUILD</code>: <code>1.2.3</code> → <code>1.2.4a1</code>.</p>
 <blockquote>
-<p>Labels are typically applied automatically from conventional-commit PR titles by a <em>separate</em> labeller workflow in your repo (e.g. one using <code>bcoe/conventional-release-labels</code>). That labeller is <strong>not</strong> part of gh-automations — <code>publish-alpha.yml</code> only consumes whatever labels are present at merge time. The <a href="../gh-automations-release-workflows/#release-previewyml"><code>release-preview.yml</code></a> workflow, by contrast, falls back to parsing the PR title prefix when no label is set.</p>
+<p>Labels are typically applied automatically from conventional-commit PR titles by a <em>separate</em> labeller workflow in your repo (e.g. one using <code>bcoe/conventional-release-labels</code>). That labeller is <strong>not</strong> part of gh-automations — <code>publish-alpha.yml</code> only consumes whatever labels are present at merge time. The <a href="../gh-automations-release-workflows/#release-previewyml"><code>release-preview.yml</code></a> workflow, by contrast, falls back to parsing the PR title prefix when no label gives a bump.</p>
+<p>Thus the preview and the release can differ. A <code>feat:</code> PR with no label shows a minor bump in the preview, but <code>publish-alpha.yml</code> applies the alpha-only bump. The preview also accepts the label <code>bugfix</code>, which <code>publish-alpha.yml</code> ignores.</p>
 </blockquote>
 <hr />
 <h2 id="alpha-release-on-pr-merge-to-dev">Alpha Release (on PR merge to <code>dev</code>)<a class="headerlink" href="#alpha-release-on-pr-merge-to-dev" title="Permanent link">&para;</a></h2>
-<p>Your repo's workflow calls <code>publish-alpha.yml@dev</code>. <strong>The version bump, changelog, pre-release tag, release PR, PyPI publish, and Matrix notify are all jobs inside <code>publish-alpha.yml</code> itself</strong>, each gated by an input. Your wrapper file is just the trigger plus the <code>uses:</code> call.</p>
+<p>Your repo's workflow calls <code>publish-alpha.yml@dev</code>. <strong>The version bump, changelog, pre-release tag, release PR, PyPI publish, and Matrix notify are all jobs inside <code>publish-alpha.yml</code> itself</strong>, and inputs turn the optional jobs on or off. Your wrapper file is just the trigger plus the <code>uses:</code> call.</p>
 <p>Worked example: a repo currently at version <code>1.2.3</code> merges a PR to <code>dev</code> labeled <code>feature</code>.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>PR merged → dev   (repo currently at version 1.2.3, PR labeled &quot;feature&quot;)
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    │
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    ▼
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>your-repo workflow  (e.g. release.yml)
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    │   trigger: pull_request types:[closed] branches:[dev]
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    │   trigger: pull_request_target types:[closed] branches:[dev]
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    │   also:    workflow_dispatch
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    │
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    └─► publish_alpha job
@@ -1984,36 +1994,48 @@
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>            uses: publish-alpha.yml@dev   (gh-automations)
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>            secrets: inherit               (PYPI_TOKEN, MATRIX_TOKEN, GITHUB_TOKEN)
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>                │
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>                ├─ [bump_version job]   (the gate — all others need: bump_version)
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>                │   Checkout repo + gh-automations scripts (@dev)
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>                │   if: PR merged (skipping allcontributors/pre-commit-ci bots
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>                │       when skip_bot_prs) OR workflow_dispatch
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>                │   Determine bump part from PR labels → &quot;feature&quot; label found
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>                │   update_version.py minor --version-file ...  →  1.3.0a1
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>                │   git push to `branch` (default dev), up to 6 attempts
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>                │
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>                ├─ [update_changelog job]   if: update_changelog
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>                │   github-changelog-generator → commit &amp; push
-</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>                │
-</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>                ├─ [tag_prerelease job]   if: publish_prerelease
-</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>                │   ncipollo/release-action → GitHub pre-release tag 1.3.0a1
-</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>                │
-</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>                ├─ [propose_release job]   if: propose_release  (default true)
-</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>                │   git checkout -B release-1.3.0a1  (force-create, idempotent)
-</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>                │   git push; gh pr create → PR to `base_branch` (default master)
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>                ├─ [changed_files job]   if: PR merged
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>                │   finds a merge that changes only documentation
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>                │
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>                ├─ [bump_version job]   (the gate — all later jobs need: bump_version)
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>                │   Checkout repo + gh-automations scripts (@dev)
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>                │   if: PR merged, not documentation only (skipping
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>                │       allcontributors/pre-commit-ci bots when skip_bot_prs)
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>                │       OR workflow_dispatch
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>                │   Determine bump part from PR labels → &quot;feature&quot; label found
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>                │   update_version.py minor --version-file ...  →  1.3.0a1
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>                │   git push to `branch` (default dev), up to 6 attempts
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>                │
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>                ├─ [update_changelog job]   if: update_changelog
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>                │   github-changelog-generator → commit &amp; push
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>                │
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>                ├─ [tag_prerelease job]   if: publish_prerelease
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>                │   ncipollo/release-action → GitHub pre-release tag 1.3.0a1
 </span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>                │
-</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>                ├─ [publish_pypi job]   if: publish_pypi
-</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a>                │   uv build
-</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>                │   pypa/gh-action-pypi-publish@release/v1 → PyPI as 1.3.0a1 (uses PYPI_TOKEN)
+</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>                ├─ [propose_release job]   if: propose_release  (default true)
+</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a>                │   git checkout -B release-1.3.0a1  (force-create, idempotent)
+</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>                │   git push; gh pr create → PR to `base_branch` (default master)
 </span><span id="__span-1-34"><a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a>                │
-</span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a>                └─ [notify job]   if: notify_matrix &amp;&amp; PR merged
-</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a>                    sends the notification itself with a raw curl to the Matrix API
-</span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>                    (notify-matrix.yml exposes the same logic standalone; the two are
-</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a>                    not wired together) (uses MATRIX_TOKEN)
+</span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a>                ├─ [publish_pypi job]   if: publish_pypi
+</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a>                │   uv build
+</span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>                │   pypa/gh-action-pypi-publish@release/v1 → PyPI as 1.3.0a1 (uses PYPI_TOKEN)
+</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a>                │
+</span><span id="__span-1-39"><a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a>                └─ [notify job]   if: notify_matrix &amp;&amp; PR merged
+</span><span id="__span-1-40"><a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a>                    sends the notification itself with a raw curl to the Matrix API
+</span><span id="__span-1-41"><a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a>                    (notify-matrix.yml exposes the same logic standalone; the two are
+</span><span id="__span-1-42"><a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a>                    not wired together) (uses MATRIX_TOKEN)
 </span></code></pre></div>
 <blockquote>
 <p>Note: <code>publish_pypi</code> and <code>notify_matrix</code> both default to <strong><code>false</code></strong>, so a bare call only bumps the version and opens the release PR. Set them explicitly (and provide <code>PYPI_TOKEN</code>/<code>MATRIX_TOKEN</code> via <code>secrets: inherit</code>) to publish and notify.</p>
 </blockquote>
+<p>Use <code>pull_request_target</code>, not <code>pull_request</code>, in your wrapper. With <code>pull_request</code>, a PR from a fork gets a read-only token and no secrets. Its merge then cannot push the version bump or publish. <code>publish-alpha.yml</code> checks out <code>branch</code> and the commits that it writes, never the head of the PR.</p>
+<p>A merge that changes only documentation publishes nothing: no version bump, upload, release PR or notification. Documentation means these files:</p>
+<ul>
+<li>A <code>README</code> or <code>*.md</code> file in the root, but not a changelog or a licence text.</li>
+<li>A Markdown, reStructuredText or image file under <code>docs/</code>.</li>
+</ul>
+<p>A <code>workflow_dispatch</code> run always publishes. See the <a href="https://github.com/OpenVoiceOS/gh-automations/blob/dev/docs/maintenance.md#documentation-only-merges">documentation-only merge rules</a>.</p>
+<p>When the <code>propose_release</code> job opens a release PR, it first closes the open <code>release-*</code> PRs of other versions against the same base. It also deletes their branches. When the base branch already has all the commits, the job opens no PR.</p>
 <hr />
 <h2 id="stable-release-on-pr-merge-to-master">Stable Release (on PR merge to <code>master</code>)<a class="headerlink" href="#stable-release-on-pr-merge-to-master" title="Permanent link">&para;</a></h2>
 <p>A maintainer merges the <code>release-X.Y.ZaN</code> PR that the alpha flow opens. This step is manual: automation opens the PR, but does not merge it. The PR body asks for a human review, but GitHub does not require one.</p>
@@ -2045,18 +2067,22 @@ to <code>master</code>.</p>
 </span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>                │   pypa/gh-action-pypi-publish@release/v1 → PyPI as 1.3.0 (uses PYPI_TOKEN)
 </span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>                │
 </span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>                ├─ [cleanup job]   if: tag_release succeeded
-</span><span id="__span-2-26"><a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>                │   deletes the short-lived release-X.Y.ZaN branch
-</span><span id="__span-2-27"><a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>                │
-</span><span id="__span-2-28"><a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>                ├─ [sync_dev job]   if: sync_dev
-</span><span id="__span-2-29"><a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>                │   ad-m/github-push-action → push master → dev
-</span><span id="__span-2-30"><a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>                │
-</span><span id="__span-2-31"><a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>                └─ [notify job]   if: notify_matrix
-</span><span id="__span-2-32"><a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>                    sends the notification itself with a raw curl to the Matrix API
-</span><span id="__span-2-33"><a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a>                    (notify-matrix.yml exposes the same logic standalone; the two are
-</span><span id="__span-2-34"><a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a>                    not wired together)
+</span><span id="__span-2-26"><a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>                │   looks for release-X.Y.Z (release-1.3.0), so
+</span><span id="__span-2-27"><a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>                │   release-1.3.0a1 stays
+</span><span id="__span-2-28"><a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>                │
+</span><span id="__span-2-29"><a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>                ├─ [sync_dev job]   if: sync_dev
+</span><span id="__span-2-30"><a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>                │   ad-m/github-push-action → push master → dev
+</span><span id="__span-2-31"><a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>                │
+</span><span id="__span-2-32"><a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>                └─ [notify job]   if: notify_matrix
+</span><span id="__span-2-33"><a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a>                    sends the notification itself with a raw curl to the Matrix API
+</span><span id="__span-2-34"><a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a>                    (notify-matrix.yml exposes the same logic standalone; the two are
+</span><span id="__span-2-35"><a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a>                    not wired together)
 </span></code></pre></div>
+<blockquote>
+<p>Note: <code>publish_pypi</code>, <code>sync_dev</code> and <code>notify_matrix</code> default to <strong><code>false</code></strong>. Always set <code>version_file</code> (e.g. <code>version_file: 'my_package/version.py'</code>), because <code>publish-stable.yml</code> does not find the file by itself and a call without it fails. With only <code>version_file</code> set, the call removes the alpha suffix, creates the GitHub release and runs the branch cleanup job.</p>
+</blockquote>
 <h3 id="why-the-bot-guard-is-critical">Why the bot guard is critical<a class="headerlink" href="#why-the-bot-guard-is-critical" title="Permanent link">&para;</a></h3>
-<p><code>git-auto-commit-action</code> pushes the version commit (removing alpha) directly to the stable branch. Without the <code>if: github.actor != 'github-actions[bot]'</code> guard, that push would re-trigger the <code>push: master</code> event. That would start another run, and another tag attempt, which fails because the tag already exists, or loops forever.</p>
+<p><code>git-auto-commit-action</code> pushes the version commit (removing alpha) directly to the stable branch. The push uses the default <code>GITHUB_TOKEN</code>, and GitHub does not start a workflow run for a push with that token. The <code>if: github.actor != 'github-actions[bot]'</code> guard is a second protection. It stops a run that the bot starts, so the version commit cannot cause a second tag attempt or a loop.</p>
 <p>The guard exists at both layers for belt-and-suspenders protection:</p>
 <ul>
 <li>Inside <code>publish-stable.yml</code>, on the <code>bump_version</code> job (<code>if: github.actor != 'github-actions[bot]'</code>).</li>
@@ -2064,7 +2090,8 @@ to <code>master</code>.</p>
 </ul>
 <hr />
 <h2 id="release-channels">Release Channels<a class="headerlink" href="#release-channels" title="Permanent link">&para;</a></h2>
-<p>After a stable release is published to PyPI, the constraints files in <a href="https://github.com/OpenVoiceOS/OpenVoiceOS">OpenVoiceOS/OpenVoiceOS</a> are updated. The old name of this repository is <code>ovos-releases</code>, and some workflows use that name.</p>
+<p>The publish workflows do not update the constraints files. The files are in <a href="https://github.com/OpenVoiceOS/OpenVoiceOS">OpenVoiceOS/OpenVoiceOS</a>, and the workflows of that repository update them. The old name of this repository is <code>ovos-releases</code>, and some workflows use that name.</p>
+<p><code>constraints-alpha.txt</code> updates every 6 hours and on a manual run. <code>constraints-testing.txt</code> and <code>constraints-stable.txt</code> update only on a manual run.</p>
 <table>
 <thead>
 <tr>
@@ -2087,21 +2114,21 @@ to <code>master</code>.</p>
 </tr>
 </tbody>
 </table>
-<p>The bounds tighten by channel. <code>constraints-alpha.txt</code> uses pure <code>&gt;=</code> (e.g. <code>ovos-audio&gt;=2.1.1a1</code>) to always pull the newest pre-release. <code>constraints-testing.txt</code> caps at the next major (e.g. <code>ovos-audio&gt;=1.1.0,&lt;2.0.0</code>). <code>constraints-stable.txt</code> caps at the next minor (e.g. <code>ovos-audio&gt;=0.4.0,&lt;0.5.0</code>). Users get the latest compatible version within their chosen channel. <code>downstream-check.yml</code> reads <code>constraints-alpha.txt</code> (default branch <code>main</code>) to compute reverse dependencies. The channel-compatibility check in <code>release-preview.yml</code> reads all three.</p>
+<p>The bounds tighten by channel. <code>constraints-alpha.txt</code> sets only <code>&gt;=</code> floors, with no upper cap. To get the newest pre-releases, install with <code>--pre</code>. <code>constraints-testing.txt</code> caps most packages at the next major (e.g. <code>ovos-audio&gt;=1.1.0,&lt;2.0.0</code>). <code>constraints-stable.txt</code> caps at the next minor (e.g. <code>ovos-audio&gt;=0.4.0,&lt;0.5.0</code>). Users get the latest compatible version within their chosen channel. <code>downstream-check.yml</code> reads <code>constraints-alpha.txt</code> (default branch <code>main</code>) to compute reverse dependencies. The channel-compatibility check in <code>release-preview.yml</code> reads all three.</p>
 <hr />
 <h2 id="manual-reruns">Manual Reruns<a class="headerlink" href="#manual-reruns" title="Permanent link">&para;</a></h2>
-<p>Both <code>publish-alpha.yml</code> and <code>publish-stable.yml</code> support <code>workflow_dispatch</code>, so the wrapper workflows in your repo can be triggered manually from the GitHub Actions UI. This is useful when:</p>
+<p>Both <code>publish-alpha.yml</code> and <code>publish-stable.yml</code> can run from a <code>workflow_dispatch</code> event. Add that trigger to the wrapper workflows in your repo, and you can start them from the GitHub Actions UI. This is useful when:</p>
 <ul>
-<li>A workflow failed due to a transient error (e.g. PyPI outage).</li>
-<li>A version bump was needed but the PR was merged without the right labels (dispatch forces an alpha bump).</li>
+<li>A workflow failed due to a transient error (e.g. PyPI outage). A dispatch of the alpha flow makes another alpha version. It does not upload the failed version again.</li>
+<li>A merge did not produce an alpha, for example because its run failed. The <a href="#version-bump-rules">version bump rules</a> tell which labels the dispatch run reads. A PR that already has its alpha is not read again.</li>
 <li>Testing the release pipeline on a new repo.</li>
 </ul>
-<p>For this to work, your wrapper's job condition must allow dispatch. <code>bump_version</code> runs on either a merged PR or a manual dispatch:</p>
+<p>For the alpha flow, the job condition of your wrapper must allow dispatch. <code>bump_version</code> runs on a manual dispatch. It also runs on a merged PR, unless the workflow skips that PR, for example because the PR changes only documentation or comes from a skipped bot. Use this condition:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">github.event.pull_request.merged == true || github.event_name == &#39;workflow_dispatch&#39;</span>
 </span></code></pre></div>
 <hr />
 <p><strong>Read next:</strong> <a href="../reference-overview/">Reference Overview</a>
-<strong>Related:</strong> <a href="../gh-automations-overview/">gh-automations Overview</a> · <a href="../gh-automations-workflows/">Workflow Reference</a> · <a href="../contributing/">Contributing</a></p>
+<strong>Related:</strong> <a href="../gh-automations-overview/">gh-automations Overview</a> · <a href="../gh-automations-workflows/">Workflow Reference</a> · <a href="../gh-automations-release-workflows/">Release Workflows</a> · <a href="../release-rollback/">Rolling Back an OVOS Upgrade</a> · <a href="../version-compat-guide/">Version-Compatible Skills and Plugins</a> · <a href="../contributing/">Contributing</a></p>
 
 
 

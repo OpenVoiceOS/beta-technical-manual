@@ -1499,6 +1499,14 @@
 
 
 <h1 id="agentic-loop-architectures">Agentic Loop Architectures<a class="headerlink" href="#agentic-loop-architectures" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The eight agentic loop plugins of ovos-agentic-loop, their config keys, the built-in toolboxes, and SKILL.md and AGENTS.md support.
+source: OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/base.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/react.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/native_toolcall.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/plan_execute.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/reflexion.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/self_ask.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/critic.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/chain_of_thought.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/tree_of_thoughts.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/skills/toolbox.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/skills/loader.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/context/agents_md.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/tools/filesystem.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/tools/shell.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/tools/math.py, OpenVoiceOS/ovos-agentic-loop:pyproject.toml, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/chat.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agent_tools.py, OpenVoiceOS/ovos-tool-adapters:pyproject.toml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: tool-plugins.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Normally an AI answers in one shot. An "agentic loop" lets it work more like a person solving a problem: think a little, take an action (such as looking something up), see the result, then think again, repeating until it has a good answer. OVOS ships several ready-made styles of that step-by-step reasoning, each suited to different kinds of tasks. The "tools" it can reach for are described in <a href="../tool-plugins/">Tool Plugins</a>. See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
@@ -1514,7 +1522,7 @@ first-class pipeline stage. When the active persona (selected by
 response, exactly the slot the agentic brains below fill. For the
 full set see the <strong><a href="../architecture-specs/">spec index</a></strong>.</p>
 </details>
-<p><a href="https://github.com/OpenVoiceOS/ovos-agentic-loop">ovos-agentic-loop</a> implements eight agentic reasoning patterns as standard OPM <code>ChatEngine</code> plugins. Each pattern wires a configurable inner LLM brain with one or more <code>ToolBox</code> plugins to produce multi-step reasoning over OVOS personas.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-agentic-loop">ovos-agentic-loop</a> implements eight agentic reasoning patterns as standard OPM <code>ChatEngine</code> plugins. Each pattern wraps a configurable inner LLM, the brain, in a reasoning procedure for OVOS personas. The ReAct, native tool-call, plan-and-execute, reflexion, self-ask and critic loops can call tools from <code>ToolBox</code> plugins. The chain-of-thought and tree-of-thoughts loops use no tools.</p>
 <p>The default pattern, <code>ovos-react-loop</code>, alternates thinking and acting until it has an answer
 or hits <code>max_iterations</code>:</p>
 <pre class="mermaid"><code>stateDiagram-v2
@@ -1531,8 +1539,10 @@ or hits <code>max_iterations</code>:</p>
 <li>Just need the model to use a tool and answer? Start with <strong><code>ovos-react-loop</code></strong>. It's the
   general-purpose default, and every other loop is a variation for a specific need.</li>
 <li>Your model's API supports native <code>tool_calls</code> (most modern hosted LLMs)? Use
-  <strong><code>ovos-native-toolcall-loop</code></strong> instead. It does the same job with less prompt overhead,
-  and it falls back to the ReAct text loop automatically if the model doesn't support it.</li>
+  <strong><code>ovos-native-toolcall-loop</code></strong> instead. It does the same job with less prompt overhead.
+  It falls back to the ReAct text loop only when the brain plugin does not declare native
+  tool support. <a href="../openai-plugin/"><code>ovos-chat-openai-plugin</code></a> always declares it. With that
+  brain, use <code>ovos-react-loop</code> for a model that cannot call tools.</li>
 <li>Multi-step task where doing the steps in the wrong order matters (e.g. booking a trip)?
   Use <strong><code>ovos-plan-execute-loop</code></strong> to plan up front, then execute.</li>
 <li>The model's first attempt is often wrong and could improve on a second pass? Use
@@ -1549,15 +1559,18 @@ or hits <code>max_iterations</code>:</p>
 </div>
 <hr />
 <h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-agentic-loop
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-agentic-loop
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># Optional: web search support</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-agentic-loop[web]&#39;</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># The brain that the configuration example uses</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-openai-plugin
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># Optional: web search support</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-agentic-loop[web]&#39;</span>
 </span></code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p><code>ovos-native-toolcall-loop</code> is in the prerelease channel only. Install the package with
-<code>--pre</code> to get it.</p>
+<p>Install the package with <code>--pre</code>. The stable release does not load the brain from the
+configuration, and it does not have <code>ovos-native-toolcall-loop</code>.</p>
 </div>
 <hr />
 <h2 id="loop-architectures">Loop Architectures<a class="headerlink" href="#loop-architectures" title="Permanent link">&para;</a></h2>
@@ -1618,21 +1631,26 @@ or hits <code>max_iterations</code>:</p>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
 <p>Loop engines share a config envelope, but the step budget is per loop: <code>max_iterations</code> is
 read by the ReAct, Reflexion, and NativeToolCall loops (NativeToolCall inherits it from
-ReAct). Each of the others has its own budget key, listed with that loop below.</p>
+ReAct). The plan-and-execute, critic, self-ask and tree-of-thoughts loops have their own
+budget keys, listed below. The chain-of-thought loop makes one model call and has no budget.
+It takes an optional <code>system_prompt</code> key, which it puts before its step-by-step instruction.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;MyAgent&quot;</span><span class="p">,</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-react-loop&quot;</span><span class="p">],</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="nt">&quot;ovos-react-loop&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nt">&quot;brain&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">,</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">      </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:11434/v1&quot;</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span><span class="nt">&quot;toolboxes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-math-tools&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-web-search-tools&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-clock-tools&quot;</span><span class="p">],</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="nt">&quot;max_iterations&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="p">}</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">      </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:11434/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;qwen2.5:7b&quot;</span><span class="p">,</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">      </span><span class="nt">&quot;allow_system_prompts&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span><span class="nt">&quot;toolboxes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-math-tools&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-web-search-tools&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-clock-tools&quot;</span><span class="p">],</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">    </span><span class="nt">&quot;max_iterations&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="p">}</span>
 </span></code></pre></div>
-<p><code>api_url</code> is the <code>/v1</code> base of the endpoint; the plugin appends <code>/chat/completions</code> itself, so do not include that suffix.</p>
+<p><code>api_url</code> is the <code>/v1</code> base of the endpoint; the plugin appends <code>/chat/completions</code> itself, so do not include that suffix. Set <code>model</code> to a model that your server serves. Without it, the plugin asks for <code>gpt-4o-mini</code>.</p>
+<p>Set <code>allow_system_prompts</code> to <code>true</code>. Most loops send their instructions as system messages, and the ReAct loop sends its tool list this way. <a href="../openai-plugin/"><code>ovos-chat-openai-plugin</code></a> removes system messages unless this key is <code>true</code>. The model then does not see the tool list.</p>
 <table>
 <thead>
 <tr>
@@ -1651,7 +1669,7 @@ ReAct). Each of the others has its own budget key, listed with that loop below.<
 </tr>
 <tr>
 <td><code>max_iterations</code></td>
-<td>Maximum reasoning steps before forced conclusion. <strong>ReAct, Reflexion, and NativeToolCall</strong> (inherited from ReAct); the other loops ignore it and read their own budget key</td>
+<td>Maximum reasoning steps before forced conclusion. <strong>ReAct, Reflexion, and NativeToolCall</strong> (inherited from ReAct); the other loops ignore it</td>
 </tr>
 </tbody>
 </table>
@@ -1719,6 +1737,12 @@ the engine config (each defaults if unset):</p>
 </tr>
 </tbody>
 </table>
+<p><code>ovos-self-ask-loop</code> and <code>ovos-critic-loop</code> send a tool one plain string, as <code>query</code>, <code>q</code> or
+<code>text</code>. Give them a tool that accepts this argument, such as <code>web_search</code>.
+<code>get_current_datetime</code> takes no argument, so it also runs. The math, filesystem, shell and
+<code>SKILL.md</code> tools need other arguments and do not work with these two loops.
+<code>ovos-self-ask-loop</code> can send a follow-up question to the first tool of the first toolbox, so
+put the search toolbox first in <code>toolboxes</code>.</p>
 <hr />
 <h2 id="built-in-toolboxes">Built-in Toolboxes<a class="headerlink" href="#built-in-toolboxes" title="Permanent link">&para;</a></h2>
 <table>
@@ -1764,13 +1788,16 @@ the engine config (each defaults if unset):</p>
 </table>
 <hr />
 <h2 id="skillmd-integration">SKILL.md Integration<a class="headerlink" href="#skillmd-integration" title="Permanent link">&para;</a></h2>
-<p>Any package shipping a <code>SKILL.md</code> file is automatically discovered and exposed as an agent tool. The <code>name</code> frontmatter field, lowercased with each non-alphanumeric character replaced by <code>_</code>, becomes the tool name (<code>my-skill</code> becomes <code>my_skill</code>). A <code>SKILL.md</code> without a <code>description</code> field is skipped. The body becomes the system prompt for a sub-LLM call:</p>
+<p>The <code>ovos-skill-md-toolbox</code> toolbox finds the <code>SKILL.md</code> files that installed packages ship, and makes one agent tool from each file. The <code>name</code> frontmatter field becomes the tool name: it is lowercased, each run of characters other than a-z and 0-9 becomes one <code>_</code>, and <code>_</code> at the ends is removed (<code>my-skill</code> becomes <code>my_skill</code>). The toolbox skips a file without a <code>name</code> or a <code>description</code> field. Write each frontmatter value on one line. The body becomes the system prompt for a sub-LLM call:</p>
 <div class="language-markdown highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>---
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>name: my-skill
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="gu">description: Does something useful.</span>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="gu">---</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>You are a helpful assistant specialised in...
 </span></code></pre></div>
+<p>A package can also declare its file in the <code>opm.agents.skill_md</code> entry point group. The <code>extra_skill_md_paths</code> key of the toolbox adds more files.</p>
+<p>Add <code>ovos-skill-md-toolbox</code> to <code>toolboxes</code> to load these tools. They can run with <code>ovos-react-loop</code> and <code>ovos-native-toolcall-loop</code>, which give their brain to the toolbox. With the other loops loaded from a persona file, a <code>SKILL.md</code> tool does not run. The body is a system message, so set <code>allow_system_prompts</code> to <code>true</code>.</p>
+<p>The toolbox adds no tool to the tool list at load time. With <code>ovos-react-loop</code> and <code>ovos-native-toolcall-loop</code>, the model does not see the <code>SKILL.md</code> tools until the loop searches this toolbox for a tool name. With these two loops, a persona file that lists only <code>ovos-skill-md-toolbox</code> therefore gives the model no tool.</p>
 <hr />
 <h2 id="agentsmd-context-management">AGENTS.md Context Management<a class="headerlink" href="#agentsmd-context-management" title="Permanent link">&para;</a></h2>
 <p><code>AgentsMDContextManager</code> assembles system prompts from <code>AGENTS.md</code> files at runtime:</p>
@@ -1782,16 +1809,34 @@ the engine config (each defaults if unset):</p>
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p">})</span>
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">messages</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">build_conversation_context</span><span class="p">(</span><span class="n">utterance</span><span class="p">,</span> <span class="n">session_id</span><span class="o">=</span><span class="s2">&quot;s1&quot;</span><span class="p">)</span>
 </span></code></pre></div>
-<p>It also registers as an OPM plugin, entry point <code>ovos-agents-md-context-plugin</code> under the <code>opm.agents.memory</code> group, so it can be wired declaratively from persona JSON, the same way loops and toolboxes are.</p>
+<p>It also registers as an OPM plugin, entry point <code>ovos-agents-md-context-plugin</code> in the <code>opm.agents.memory</code> group. To use it in a <a href="../personas/">persona</a>, name it in the <code>memory_module</code> key at the top level of the persona file. Put its settings at the top level too:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ProjectAgent&quot;</span><span class="p">,</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-react-loop&quot;</span><span class="p">],</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nt">&quot;memory_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-agents-md-context-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="nt">&quot;ovos-agents-md-context-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nt">&quot;include_sections&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;Rules&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;Style&quot;</span><span class="p">]</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="nt">&quot;ovos-react-loop&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="nt">&quot;brain&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">    </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">      </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:11434/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;qwen2.5:7b&quot;</span><span class="p">,</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">      </span><span class="nt">&quot;allow_system_prompts&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The <code>AGENTS.md</code> prompt is a system message, so <code>ovos-chat-openai-plugin</code> needs <code>allow_system_prompts: true</code>. See <a href="../persona-memory/">Persona Memory</a>.</p>
 <hr />
 <h2 id="security-notes">Security Notes<a class="headerlink" href="#security-notes" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>ShellToolBox</code>: <code>allow_shell</code> defaults to <code>false</code>. Only enable with fully-trusted LLMs. Commands are passed directly to <code>/bin/sh</code>.</li>
-<li><code>FileSystemToolBox</code>: set <code>root_path</code> to restrict file access to a subtree.</li>
-<li><code>MathToolBox</code>: uses <code>ast.parse</code> with an allowlist. <code>eval()</code> is never called.</li>
+<li><code>FileSystemToolBox</code>: set <code>root_path</code> to the directory that the agent works in. This is not a sandbox. If you do not trust the model, isolate the process with a separate user or a container.</li>
+<li><code>MathToolBox</code>: <code>evaluate_expression</code> parses its input with <code>ast.parse</code> and an allowlist. The toolbox is not a sandbox. Load it only when you trust the model and its input.</li>
 </ul>
 <h3 id="toolbox-security-keys">Toolbox security keys<a class="headerlink" href="#toolbox-security-keys" title="Permanent link">&para;</a></h3>
-<p>These keys go in the per-toolbox config block:</p>
+<p>The settings of a toolbox go inside the section of the loop, beside <code>toolboxes</code>, under the entry point name of the toolbox. The loop ignores a section at the top level of the persona file.</p>
 <table>
 <thead>
 <tr>
@@ -1806,7 +1851,7 @@ the engine config (each defaults if unset):</p>
 <td><code>FileSystemToolBox</code></td>
 <td><code>root_path</code></td>
 <td><code>"."</code></td>
-<td>Sandbox root; every path is resolved relative to it and must stay inside</td>
+<td>Base directory of the file tools. It is not a security boundary</td>
 </tr>
 <tr>
 <td><code>FileSystemToolBox</code></td>
@@ -1824,7 +1869,7 @@ the engine config (each defaults if unset):</p>
 <td><code>ShellToolBox</code></td>
 <td><code>allowed_commands</code></td>
 <td><code>[]</code></td>
-<td>When non-empty, only these first-words are permitted</td>
+<td>When non-empty, the command string must start with one of these entries. It is a filter against mistakes, not a security boundary</td>
 </tr>
 <tr>
 <td><code>ShellToolBox</code></td>
@@ -1834,9 +1879,28 @@ the engine config (each defaults if unset):</p>
 </tr>
 </tbody>
 </table>
+<p>A persona with read-only file tools:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;FileReader&quot;</span><span class="p">,</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-react-loop&quot;</span><span class="p">],</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="nt">&quot;ovos-react-loop&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="nt">&quot;brain&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">      </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:11434/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;qwen2.5:7b&quot;</span><span class="p">,</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">      </span><span class="nt">&quot;allow_system_prompts&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">    </span><span class="nt">&quot;toolboxes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-filesystem-tools&quot;</span><span class="p">],</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">    </span><span class="nt">&quot;ovos-filesystem-tools&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">      </span><span class="nt">&quot;root_path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/srv/agent&quot;</span><span class="p">,</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">      </span><span class="nt">&quot;allow_write&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="p">}</span>
+</span></code></pre></div>
 <hr />
 <h2 id="external-tool-servers">External Tool Servers<a class="headerlink" href="#external-tool-servers" title="Permanent link">&para;</a></h2>
-<p>Use <code>ovos-tool-adapters</code> to wire any MCP or UTCP server into the loop as a <code>ToolBox</code>. See <a href="../ai-agent-persona-uses-tools/">Give a persona MCP and UTCP tools</a>.</p>
+<p>Use <a href="https://github.com/OpenVoiceOS/ovos-tool-adapters"><code>ovos-tool-adapters</code></a> to connect an MCP server (<code>ovos-mcp-toolbox</code>) or a UTCP manual (<code>ovos-utcp-toolbox</code>) to the loop as a <code>ToolBox</code>. Install it with <code>pip install -U --pre 'ovos-tool-adapters[mcp,utcp]'</code>. See <a href="../ai-agent-persona-uses-tools/">Give a persona MCP and UTCP tools</a>.</p>
 <hr />
 <hr />
 <p><strong>Read next:</strong> <a href="../tool-plugins/">Agent Tool Plugins</a>

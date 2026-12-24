@@ -754,6 +754,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#enable-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      Enable it
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#test-it-without-ovos" class="md-nav__link">
     <span class="md-ellipsis">
       Test it without OVOS
@@ -1443,6 +1452,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#enable-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      Enable it
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#test-it-without-ovos" class="md-nav__link">
     <span class="md-ellipsis">
       Test it without OVOS
@@ -1488,16 +1506,24 @@
 
 
 <h1 id="writing-a-pipeline-plugin">Writing a Pipeline Plugin<a class="headerlink" href="#writing-a-pipeline-plugin" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: writing a pipeline plugin: the base classes, IntentHandlerMatch, packaging, pipeline IDs and unit tests
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/pipeline.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/pipeline.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/dispatcher.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py, OpenVoiceOS/architecture:pipeline-1.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: pipelines-overview.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A pipeline plugin is a checkpoint you write yourself: a small class with one job, deciding whether it understands an utterance and, if so, handing back a match. The guide below walks through building one, from the base classes to packaging and testing it without a running OVOS instance. For the built-in stages and how to order them, see <a href="../pipelines-overview/">Pipelines Overview</a>.</p>
 </div>
-<p>A pipeline plugin implements one <code>match(utterances, lang, message)</code> call. (The shipped base classes pass the full utterance <code>Message</code> as the third argument; the <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">PIPELINE-1 spec</a> prescribes the extracted <code>session</code> carrier there instead — a known divergence, so read the session from <code>message.context["session"]</code> for now.) Pick your base class by shape:</p>
+<p>A pipeline plugin implements one <code>match(utterances, lang, message)</code> call. (The shipped base classes pass the full utterance <code>Message</code> as the third argument; the <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">PIPELINE-1 spec</a> prescribes the extracted <code>session</code> carrier there instead — a known divergence. Get the session with <code>SessionManager.get(message)</code>, from <code>ovos_bus_client.session</code>.) Pick your base class by shape:</p>
 <ul>
-<li><strong><code>PipelinePlugin</code></strong>: a single-tier plugin. It exposes one bare pipeline ID and implements <code>match()</code> directly. Use this for stages like converse or stop-exact.</li>
+<li><strong><code>PipelinePlugin</code></strong>: a single-tier plugin. It exposes one bare pipeline ID and implements <code>match()</code> directly. Use this for stages like converse or common query.</li>
 <li><strong><code>ConfidenceMatcherPipeline</code></strong>: a <code>PipelinePlugin</code> subclass for plugins with high/medium/low tiers, like Adapt and Padatious. OVOS derives the <code>-high</code>/<code>-medium</code>/<code>-low</code> pipeline IDs from your single registered plugin at runtime. See <a href="../pipelines-overview/#pipeline-ids-vs-plugins">Pipeline IDs vs. plugins</a> on the overview page.</li>
 </ul>
-<p>Both classes come from <code>ovos_plugin_manager.templates.pipeline</code>. Register your plugin under the <code>opm.pipeline</code> entry-point group. Add an optional matching <code>opm.pipeline.config</code> group for config metadata. This is the same pattern used by <a href="../building-agent-plugins/">transformer and agent plugins</a>.</p>
+<p>Both classes come from <code>ovos_plugin_manager.templates.pipeline</code> in <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>. <a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a> loads and calls the plugins: see <a href="../intent-service/">Intent Service</a>. Register your plugin under the <code>opm.pipeline</code> entry-point group. Add an optional matching <code>opm.pipeline.config</code> group for config metadata. This is the same pattern used by <a href="../building-agent-plugins/">transformer and agent plugins</a>.</p>
 <hr />
 <h2 id="the-confidencematcherpipeline-contract">The <code>ConfidenceMatcherPipeline</code> contract<a class="headerlink" href="#the-confidencematcherpipeline-contract" title="Permanent link">&para;</a></h2>
 <p>Don't override <code>match()</code> on <code>ConfidenceMatcherPipeline</code>. The base class already implements it: it tries <code>match_high</code>, then <code>match_medium</code>, then <code>match_low</code>, and returns the first non-<code>None</code> result. You implement the three tier methods instead. All three, and <code>match()</code> on a plain <code>PipelinePlugin</code>, share one signature:</p>
@@ -1505,17 +1531,27 @@
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">...</span>
 </span></code></pre></div>
 <p>Return <code>None</code> when your plugin does not want to claim the utterance. Return an <code>IntentHandlerMatch</code> when it does.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-core</code> 3.7.0a1 and later limits the time of each match call. The limit is <code>intents.&lt;plugin id&gt;.match_timeout</code>, else <code>intents.match_timeout</code>, with a default of 10 seconds. A call that takes longer counts as <code>None</code>. See <a href="../core/#intent-pipeline-limits">Intent pipeline limits</a>.</p>
+</div>
 <p><code>IntentHandlerMatch</code> fields:</p>
 <ul>
-<li><code>match_type</code>: name of the matching service.</li>
-<li><code>match_data</code>: extra data for the intent handler.</li>
-<li><code>skill_id</code> and <code>utterance</code>: route the dispatch to the right skill.</li>
-<li><code>lang</code>: the BCP-47 tag of the language that the plugin matched the utterance in (OVOS-PIPELINE-1 §4.1). The plugin sets it, and ovos-core does not fill it in. It is <code>None</code> when the plugin does not set it.</li>
-<li><code>updated_session</code>: lets a plugin mutate session state as part of matching. It must be the session the round is already running on (OVOS-PIPELINE-1 §4.2). The orchestrator compares its <code>session_id</code> against the round's, and a mismatch is logged as an error and ignored, with the round continuing on its own session. Read the session with <code>SessionManager.get(message)</code> and return that same object mutated, rather than constructing a fresh one. Even on a matching <code>session_id</code>, the <a href="../session/#deployment-owned-fields">deployment-owned fields</a> are re-imposed from the value the orchestrator held before the plugin ran, so a plugin cannot use this to relax a blacklist, redirect the transformer chain, or move <code>site_id</code>.</li>
-<li><code>suppress_activation</code>: set this for a termination or continuation of an already-active skill, such as stop. It tells the orchestrator to dispatch without sending a fresh <code>{skill_id}.activate</code>.</li>
+<li><code>match_type</code>: the message type of the dispatch that <code>ovos-core</code> sends. Use <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code> (OVOS-PIPELINE-1 §7). The skill, or the plugin itself, must have a handler for this message type.</li>
+<li><code>match_data</code>: a dictionary that <code>ovos-core</code> merges into the data of the dispatch message. Always set it. Use <code>{}</code> when you have no data: with <code>None</code>, <code>ovos-core</code> discards the match.</li>
+<li><code>skill_id</code>: the component that handles the match.</li>
+<li><code>utterance</code>: the candidate string that matched.</li>
+<li><code>lang</code>: the BCP-47 tag of the language that the plugin matched the utterance in (OVOS-PIPELINE-1 §4.1). The plugin sets it, and ovos-core does not fill it in. It is <code>None</code> when the plugin does not set it. The stable <code>ovos-plugin-manager</code> does not have this field: see the alpha warning in <a href="#packaging">Packaging</a>.</li>
+<li><code>updated_session</code>: the session changes that your plugin makes during the match (OVOS-PIPELINE-1 §4.2). Make a copy with <code>copy.deepcopy(SessionManager.get(message))</code>, change the copy, and return the copy in this field. Do not change the original session object. Keep the same <code>session_id</code>. Do not change the <a href="../session/#deployment-owned-fields">deployment-owned fields</a>: they belong to the deployment, not to a match.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-core</code> 3.2.4a1 and later ignores an <code>updated_session</code> that has a different <code>session_id</code>, and logs an error.</p>
+<p><code>ovos-core</code> 3.2.9a1 and later uses the intent name, the part of <code>match_type</code> after <code>:</code>, to control skill activation. OVOS-PIPELINE-1 §7.3 reserves the names <code>converse</code>, <code>response</code>, <code>stop</code>, <code>common_query</code> and <code>fallback</code>. For the first four names, <code>ovos-core</code> does not add the skill to <code>session.active_handlers</code> and does not send <code>{skill_id}.activate</code>. A <code>fallback</code> match activates the skill, as an ordinary intent does. Use a reserved name only for a match of that role.</p>
+<p>The stable <code>ovos-core</code> 2.1.1 activates the skill of each match that has a <code>skill_id</code>, unless the skill deactivated itself during that match round.</p>
+</div>
 <p>The constructor is <code>__init__(self, bus=None, config=None)</code>. This differs from the transformer templates: there is no <code>name</code> or <code>priority</code> argument. <code>self.bus</code> defaults to a <code>FakeBus()</code> when you pass none. A <code>FakeBus</code> needs no running message bus, so you can unit test a plugin standalone.</p>
-<p>Pipeline plugins have no numeric priority field. Their order comes entirely from the deployer's <code>intents.pipeline</code> config list. See <a href="../pipelines-overview/#pipeline-structure">Pipeline Structure</a> on the overview page. First match wins.</p>
+<p>Pipeline plugins have no numeric priority field. Their order comes from the <code>pipeline</code> list of the session. The default of that list is the deployer's <code>intents.pipeline</code> config list. See <a href="../pipelines-overview/#pipeline-structure">Pipeline Structure</a> on the overview page. First match wins.</p>
 <hr />
 <h2 id="minimal-example">Minimal example<a class="headerlink" href="#minimal-example" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span>
@@ -1533,62 +1569,88 @@
 </span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="k">for</span> <span class="n">utt</span> <span class="ow">in</span> <span class="n">utterances</span><span class="p">:</span>
 </span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>            <span class="n">skill_id</span> <span class="o">=</span> <span class="n">PHRASES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">utt</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
 </span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>            <span class="k">if</span> <span class="n">skill_id</span><span class="p">:</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>                <span class="k">return</span> <span class="n">IntentHandlerMatch</span><span class="p">(</span><span class="n">match_type</span><span class="o">=</span><span class="s2">&quot;demo:exact&quot;</span><span class="p">,</span> <span class="n">skill_id</span><span class="o">=</span><span class="n">skill_id</span><span class="p">,</span> <span class="n">utterance</span><span class="o">=</span><span class="n">utt</span><span class="p">)</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>    <span class="k">def</span> <span class="nf">match_medium</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterances</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">IntentHandlerMatch</span><span class="p">]:</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>        <span class="k">for</span> <span class="n">utt</span> <span class="ow">in</span> <span class="n">utterances</span><span class="p">:</span>
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>            <span class="k">for</span> <span class="n">keyword</span><span class="p">,</span> <span class="n">skill_id</span> <span class="ow">in</span> <span class="n">KEYWORDS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>                <span class="k">if</span> <span class="n">keyword</span> <span class="ow">in</span> <span class="n">utt</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
-</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>                    <span class="k">return</span> <span class="n">IntentHandlerMatch</span><span class="p">(</span><span class="n">match_type</span><span class="o">=</span><span class="s2">&quot;demo:keyword&quot;</span><span class="p">,</span> <span class="n">skill_id</span><span class="o">=</span><span class="n">skill_id</span><span class="p">,</span> <span class="n">utterance</span><span class="o">=</span><span class="n">utt</span><span class="p">)</span>
-</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>
-</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>    <span class="k">def</span> <span class="nf">match_low</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterances</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">IntentHandlerMatch</span><span class="p">]:</span>
-</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>                <span class="k">return</span> <span class="n">IntentHandlerMatch</span><span class="p">(</span><span class="n">match_type</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">skill_id</span><span class="si">}</span><span class="s2">:exact&quot;</span><span class="p">,</span> <span class="n">match_data</span><span class="o">=</span><span class="p">{},</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>                                          <span class="n">skill_id</span><span class="o">=</span><span class="n">skill_id</span><span class="p">,</span> <span class="n">utterance</span><span class="o">=</span><span class="n">utt</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="n">lang</span><span class="p">)</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>    <span class="k">def</span> <span class="nf">match_medium</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterances</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">IntentHandlerMatch</span><span class="p">]:</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>        <span class="k">for</span> <span class="n">utt</span> <span class="ow">in</span> <span class="n">utterances</span><span class="p">:</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>            <span class="k">for</span> <span class="n">keyword</span><span class="p">,</span> <span class="n">skill_id</span> <span class="ow">in</span> <span class="n">KEYWORDS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>                <span class="k">if</span> <span class="n">keyword</span> <span class="ow">in</span> <span class="n">utt</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>                    <span class="k">return</span> <span class="n">IntentHandlerMatch</span><span class="p">(</span><span class="n">match_type</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">skill_id</span><span class="si">}</span><span class="s2">:keyword&quot;</span><span class="p">,</span> <span class="n">match_data</span><span class="o">=</span><span class="p">{},</span>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>                                              <span class="n">skill_id</span><span class="o">=</span><span class="n">skill_id</span><span class="p">,</span> <span class="n">utterance</span><span class="o">=</span><span class="n">utt</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="n">lang</span><span class="p">)</span>
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>    <span class="k">def</span> <span class="nf">match_low</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterances</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">IntentHandlerMatch</span><span class="p">]:</span>
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>        <span class="k">return</span> <span class="kc">None</span>
 </span></code></pre></div>
+<p>In this example, the skill <code>lights.skill</code> must handle the message types <code>lights.skill:exact</code> and <code>lights.skill:keyword</code>.</p>
 <p>A single-tier <code>PipelinePlugin</code> looks the same, minus the three tiers: you implement <code>match()</code> directly instead of <code>match_high</code>/<code>match_medium</code>/<code>match_low</code>.</p>
 <hr />
 <h2 id="packaging">Packaging<a class="headerlink" href="#packaging" title="Permanent link">&para;</a></h2>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[project]</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-demo-pipeline-plugin&quot;</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0.0.1&quot;</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-plugin-manager&quot;</span><span class="p">]</span><span class="w">  </span><span class="c1"># match your installed ovos-plugin-manager version</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-plugin-manager&gt;=3.2.0a1&quot;</span><span class="p">]</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.pipeline&quot;</span><span class="k">]</span>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="n">ovos-demo-pipeline-plugin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_demo_pipeline_plugin:DemoPipeline&quot;</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>IntentHandlerMatch.lang</code> is in <code>ovos-plugin-manager</code> 3.2.0a1 and later. Install your package with <code>pip install -U --pre -e .</code>.</p>
+<p>The stable <code>ovos-core</code> 2.1.1 requires an <code>ovos-plugin-manager</code> version below 3.0.0. For a stable install, remove the version floor from <code>dependencies</code> and remove <code>lang=lang</code> from the example.</p>
+</div>
+<hr />
+<h2 id="enable-it">Enable it<a class="headerlink" href="#enable-it" title="Permanent link">&para;</a></h2>
+<p><code>ovos-core</code> loads each installed pipeline plugin, but calls it only when its pipeline ID is in the pipeline list. A <code>ConfidenceMatcherPipeline</code> has one ID for each tier: add each tier that must run. A plain <code>PipelinePlugin</code> has only the bare ID. <code>ovos-core</code> passes the <code>intents.&lt;plugin id&gt;</code> section of the configuration to the constructor as <code>config</code>.</p>
+<p>Your <code>intents.pipeline</code> list replaces the default list, so keep the other stages that you use. This example is a short list:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="s2">&quot;ovos-demo-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">      </span><span class="s2">&quot;ovos-demo-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-low&quot;</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="p">],</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">    </span><span class="nt">&quot;ovos-demo-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="p">}</span>
+</span></code></pre></div>
 <hr />
 <h2 id="test-it-without-ovos">Test it without OVOS<a class="headerlink" href="#test-it-without-ovos" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="k">def</span> <span class="nf">test_demo_pipeline_matches_exact_phrase</span><span class="p">():</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">plugin</span> <span class="o">=</span> <span class="n">DemoPipeline</span><span class="p">()</span>  <span class="c1"># no bus argument -&gt; uses a default FakeBus()</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">result</span> <span class="o">=</span> <span class="n">plugin</span><span class="o">.</span><span class="n">match_high</span><span class="p">([</span><span class="s2">&quot;turn off the lights&quot;</span><span class="p">],</span> <span class="s2">&quot;en-us&quot;</span><span class="p">,</span> <span class="n">Message</span><span class="p">(</span><span class="s2">&quot;recognizer_loop:utterance&quot;</span><span class="p">))</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="k">assert</span> <span class="n">result</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="k">assert</span> <span class="n">result</span><span class="o">.</span><span class="n">skill_id</span> <span class="o">==</span> <span class="s2">&quot;lights.skill&quot;</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="k">def</span> <span class="nf">test_demo_pipeline_falls_through_to_medium</span><span class="p">():</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="n">plugin</span> <span class="o">=</span> <span class="n">DemoPipeline</span><span class="p">()</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="n">msg</span> <span class="o">=</span> <span class="n">Message</span><span class="p">(</span><span class="s2">&quot;recognizer_loop:utterance&quot;</span><span class="p">)</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="k">assert</span> <span class="n">plugin</span><span class="o">.</span><span class="n">match_high</span><span class="p">([</span><span class="s2">&quot;check the lights&quot;</span><span class="p">],</span> <span class="s2">&quot;en-us&quot;</span><span class="p">,</span> <span class="n">msg</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="n">result</span> <span class="o">=</span> <span class="n">plugin</span><span class="o">.</span><span class="n">match</span><span class="p">([</span><span class="s2">&quot;check the lights&quot;</span><span class="p">],</span> <span class="s2">&quot;en-us&quot;</span><span class="p">,</span> <span class="n">msg</span><span class="p">)</span>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>    <span class="k">assert</span> <span class="n">result</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>    <span class="k">assert</span> <span class="n">result</span><span class="o">.</span><span class="n">match_type</span> <span class="o">==</span> <span class="s2">&quot;demo:keyword&quot;</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span> <span class="nn">ovos_demo_pipeline_plugin</span> <span class="kn">import</span> <span class="n">DemoPipeline</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="k">def</span> <span class="nf">test_demo_pipeline_matches_exact_phrase</span><span class="p">():</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">plugin</span> <span class="o">=</span> <span class="n">DemoPipeline</span><span class="p">()</span>  <span class="c1"># no bus argument -&gt; uses a default FakeBus()</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">result</span> <span class="o">=</span> <span class="n">plugin</span><span class="o">.</span><span class="n">match_high</span><span class="p">([</span><span class="s2">&quot;turn off the lights&quot;</span><span class="p">],</span> <span class="s2">&quot;en-us&quot;</span><span class="p">,</span> <span class="n">Message</span><span class="p">(</span><span class="s2">&quot;recognizer_loop:utterance&quot;</span><span class="p">))</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="k">assert</span> <span class="n">result</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="k">assert</span> <span class="n">result</span><span class="o">.</span><span class="n">skill_id</span> <span class="o">==</span> <span class="s2">&quot;lights.skill&quot;</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="k">def</span> <span class="nf">test_demo_pipeline_falls_through_to_medium</span><span class="p">():</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">plugin</span> <span class="o">=</span> <span class="n">DemoPipeline</span><span class="p">()</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="n">msg</span> <span class="o">=</span> <span class="n">Message</span><span class="p">(</span><span class="s2">&quot;recognizer_loop:utterance&quot;</span><span class="p">)</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    <span class="k">assert</span> <span class="n">plugin</span><span class="o">.</span><span class="n">match_high</span><span class="p">([</span><span class="s2">&quot;check the lights&quot;</span><span class="p">],</span> <span class="s2">&quot;en-us&quot;</span><span class="p">,</span> <span class="n">msg</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="n">result</span> <span class="o">=</span> <span class="n">plugin</span><span class="o">.</span><span class="n">match</span><span class="p">([</span><span class="s2">&quot;check the lights&quot;</span><span class="p">],</span> <span class="s2">&quot;en-us&quot;</span><span class="p">,</span> <span class="n">msg</span><span class="p">)</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    <span class="k">assert</span> <span class="n">result</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="k">assert</span> <span class="n">result</span><span class="o">.</span><span class="n">match_type</span> <span class="o">==</span> <span class="s2">&quot;lights.skill:keyword&quot;</span>
 </span></code></pre></div>
 <p>No running OVOS instance, bus, or skill is needed for either test.</p>
 <hr />
 <h2 id="verify-discovery">Verify discovery<a class="headerlink" href="#verify-discovery" title="Permanent link">&para;</a></h2>
 <p><code>ovos_plugin_manager.pipeline.find_pipeline_plugins()</code> wraps the general <code>find_plugins(PluginTypes.PIPELINE)</code> helper. Confirm your entry point resolves after installing your package:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.pipeline</span> <span class="kn">import</span> <span class="n">find_pipeline_plugins</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">assert</span> <span class="s2">&quot;ovos-demo-pipeline-plugin&quot;</span> <span class="ow">in</span> <span class="n">find_pipeline_plugins</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.pipeline</span> <span class="kn">import</span> <span class="n">find_pipeline_plugins</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">assert</span> <span class="s2">&quot;ovos-demo-pipeline-plugin&quot;</span> <span class="ow">in</span> <span class="n">find_pipeline_plugins</span><span class="p">()</span>
 </span></code></pre></div>
 <hr />
 <h2 id="related-pages">Related pages<a class="headerlink" href="#related-pages" title="Permanent link">&para;</a></h2>
 <p>Worked examples already in this manual:</p>
 <ul>
-<li>Tiered <code>ConfidenceMatcherPipeline</code> plugins: <a href="../adapt-pipeline/">Adapt Pipeline</a>, <a href="../padatious-pipeline/">Padatious Pipeline</a></li>
-<li>Single-tier <code>PipelinePlugin</code> plugins: <a href="../converse-pipeline/">Converse Pipeline</a>, <a href="../stop-pipeline/">Stop Pipeline</a></li>
+<li>Tiered <code>ConfidenceMatcherPipeline</code> plugins: <a href="../adapt-pipeline/">Adapt Pipeline</a>, <a href="../padatious-pipeline/">Padatious Pipeline</a>, <a href="../stop-pipeline/">Stop Pipeline</a></li>
+<li>Single-tier <code>PipelinePlugin</code> plugins: <a href="../converse-pipeline/">Converse Pipeline</a>, <a href="../cq-pipeline/">Common Query Pipeline</a></li>
 </ul>
 <hr />
 <p><strong>Read next:</strong> <a href="../building-your-pipeline/">Building Your Pipeline</a>

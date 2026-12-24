@@ -1615,7 +1615,7 @@
 <h1 id="ovos-home-assistant">OVOS &amp; Home Assistant<a class="headerlink" href="#ovos-home-assistant" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: the three ways to join OVOS and Home Assistant
-source: OscillateLabsLLC/skill-homeassistant:skill_homeassistant/__init__.py, OpenVoiceOS/wyoming-ovos-stt:README.md, OpenVoiceOS/ovos-installer:README.md, OpenVoiceOS/wyoming-ovos-tts:README.md, OpenVoiceOS/wyoming-ovos-wakeword:README.md
+source: OscillateLabsLLC/skill-homeassistant:skill_homeassistant/__init__.py, OscillateLabsLLC/skill-homeassistant:skill_homeassistant/ha_client/logic/connector.py, OpenVoiceOS/ovos-docker:compose/docker-compose.skills-extra.yml, OpenVoiceOS/wyoming-ovos-stt:README.md, OpenVoiceOS/ovos-installer:README.md, OpenVoiceOS/wyoming-ovos-tts:README.md, OpenVoiceOS/wyoming-ovos-wakeword:README.md
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/home-assistant.md
 see: wyoming-bridges.md
@@ -1624,14 +1624,18 @@ see: wyoming-bridges.md
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>OVOS and <a href="https://www.home-assistant.io/">Home Assistant</a> (HA) are two different open-source
-projects. They can work together in <strong>two separate, independent directions</strong>: OVOS can
-<em>lend its speech engines to</em> Home Assistant's own voice pipeline, or a skill on OVOS can
-<em>control devices inside</em> Home Assistant. You can use either one alone, or both at once.
-They don't depend on each other. Both directions are below, with links to the
-details.</p>
+projects. This page describes <strong>three ways</strong> to use them together. OVOS can
+<em>lend its speech engines to</em> Home Assistant's own voice pipeline. A skill on OVOS can
+<em>control devices inside</em> Home Assistant. A community package can <em>run a full OVOS inside</em>
+Home Assistant OS. The first two don't depend on each other, so you can use either one
+alone, or both at once. All three are below, with links to the details.</p>
 </div>
-<p>There is no single "OVOS + Home Assistant" switch. There are two unrelated integrations, and
-it's easy to conflate them. Pick the one, or both, that matches what you're trying to do:</p>
+<p>There is no single "OVOS + Home Assistant" switch. This page covers three different setups.
+To show an OVOS device in Home Assistant as a media player, and to use it as a Music Assistant
+player, see
+<a href="../music-assistant/#direction-2-music-assistant-streams-to-an-ovos-device">OVOS &amp; Music Assistant</a>.
+The three setups on this page are different, and it's easy to conflate them. Pick the ones that
+match what you're trying to do:</p>
 <table>
 <thead>
 <tr>
@@ -1666,10 +1670,20 @@ it's easy to conflate them. Pick the one, or both, that matches what you're tryi
 <h2 id="direction-1-home-assistant-uses-ovoss-speech-engines">Direction 1: Home Assistant uses OVOS's speech engines<a class="headerlink" href="#direction-1-home-assistant-uses-ovoss-speech-engines" title="Permanent link">&para;</a></h2>
 <p>Home Assistant's own voice assistant feature (Assist) can use external speech components over
 the <a href="https://github.com/rhasspy/wyoming">Wyoming protocol</a>, the same protocol Rhasspy and other
-open voice tools speak. OVOS ships three small bridge packages
-(<code>wyoming-ovos-stt</code>, <code>wyoming-ovos-tts</code>, <code>wyoming-ovos-wakeword</code>) that each expose one installed
-OVOS plugin as a Wyoming server. This lets Home Assistant point Assist at, say, an OVOS STT
-plugin without knowing anything about the OVOS plugin system underneath.</p>
+open voice tools speak. OVOS ships three small bridge packages that expose OVOS plugins as
+Wyoming servers:
+<a href="https://github.com/OpenVoiceOS/wyoming-ovos-stt"><code>wyoming-ovos-stt</code></a>,
+<a href="https://github.com/OpenVoiceOS/wyoming-ovos-tts"><code>wyoming-ovos-tts</code></a>, and
+<a href="https://github.com/OpenVoiceOS/wyoming-ovos-wakeword"><code>wyoming-ovos-wakeword</code></a>.
+The STT and TTS bridges each expose one installed plugin. The wake-word bridge exposes the
+wake words of the <code>hotwords</code> section in <code>mycroft.conf</code>. This lets Home Assistant point Assist
+at, say, an OVOS STT plugin without knowing anything about the OVOS plugin system underneath.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease of the wake-word bridge (<code>pip install -U --pre wyoming-ovos-wakeword</code>) exposes
+only the wake words that have an installed plugin, or an installed fallback plugin. It does
+not expose a wake word that has <code>"active": false</code>.</p>
+</div>
 <p>This is useful if you already have OVOS plugins configured and tuned, such as a particular STT
 model or TTS voice, and want Home Assistant's own Assist pipeline to use them. It saves you
 from running a second, separately configured set of speech engines just for HA.</p>
@@ -1688,12 +1702,13 @@ system owns the conversation first, then follow only that direction's pages.</p>
 <hr />
 <h2 id="direction-2-ovos-controls-home-assistant-devices">Direction 2: OVOS controls Home Assistant devices<a class="headerlink" href="#direction-2-ovos-controls-home-assistant-devices" title="Permanent link">&para;</a></h2>
 <p>To have your OVOS assistant turn on lights, adjust a thermostat, or run a scene, you install a
-skill that talks to your existing Home Assistant instance over its REST/WebSocket API.</p>
+skill that talks to your existing Home Assistant instance over its REST API.</p>
 <div class="admonition note">
 <p class="admonition-title">The old PHAL plugin is gone</p>
 <p>An earlier integration, <code>ovos-PHAL-plugin-homeassistant</code>, has been removed. The current,
-maintained path is the <code>skill-homeassistant</code> skill (maintained by OscillateLabs) listed
-below — see <a href="../deprecated-repos/">Deprecated &amp; Removed Repositories</a> for the retirement
+maintained path is the
+<a href="https://github.com/OscillateLabsLLC/skill-homeassistant"><code>skill-homeassistant</code></a> skill
+(maintained by OscillateLabs) listed below — see <a href="../deprecated-repos/">Deprecated &amp; Removed Repositories</a> for the retirement
 note.</p>
 </div>
 <h3 id="setting-it-up">Setting it up<a class="headerlink" href="#setting-it-up" title="Permanent link">&para;</a></h3>
@@ -1701,13 +1716,15 @@ note.</p>
 <ol>
 <li><strong>The URL</strong> of your Home Assistant instance (e.g. <code>http://homeassistant.local:8123</code>).</li>
 <li><strong>A long-lived access token.</strong> Generate one from your Home Assistant user profile page
-   (<em>Settings → your profile → Long-Lived Access Tokens → Create Token</em>) and keep it secret. It
-   grants the same access as your account.</li>
+   (select your user name in the sidebar, then <em>Security → Long-lived access tokens → Create
+   token</em>) and keep it secret. It grants the same access as your account.</li>
 </ol>
 <p>With those two in hand, either:</p>
 <ul>
 <li>
-<p>Tick the <code>homeassistant</code> feature in the <a href="../ovos-installer-scenarios/#feature-selection">ovos-installer</a>,
+<p>Tick the <code>homeassistant</code> feature in the
+  <a href="../ovos-installer-scenarios/#feature-selection">feature selection</a> of
+  <a href="https://github.com/OpenVoiceOS/ovos-installer">ovos-installer</a>,
   offered for the <code>ovos</code>/<code>listener</code> profiles on the <code>virtualenv</code> or <code>containers</code> install
   method. The installer prompts you for the URL and token during setup, or</p>
 <div class="admonition note">
@@ -1720,31 +1737,51 @@ with the command below instead.</p>
 </li>
 <li>
 <p>Install the skill yourself afterwards. On RaspOVOS, use <code>ovos-install</code>, which installs with
-  the correct version constraints:
-  <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ovos-install<span class="w"> </span>skill-homeassistant
+  the correct version constraints:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ovos-install<span class="w"> </span>skill-homeassistant
 </span></code></pre></div>
-  On any other setup, use <code>pip install</code> instead:
-  <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>skill-homeassistant
+<p>On any other <code>virtualenv</code> setup, run <code>pip install</code> in the Python environment that runs OVOS:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>skill-homeassistant
 </span></code></pre></div>
-  Then configure it with your instance's URL and token (see the skill's own repository for the
-  configuration key names), and restart OVOS to load it. Skill settings live in
-  <code>~/.config/mycroft/skills/&lt;skill_id&gt;/settings.json</code>, which
-  <a href="../skill-settings/">Skill Settings</a> covers in full.</p>
+<p>On a container setup, don't use <code>pip</code>. Start the <code>ovos_skill_homeassistant</code> service from
+<code>compose/docker-compose.skills-extra.yml</code> of
+<a href="https://github.com/OpenVoiceOS/ovos-docker">ovos-docker</a>.</p>
+<p>Then write the URL and token to the skill's settings file,
+<code>~/.config/mycroft/skills/skill-homeassistant.oscillatelabsllc/settings.json</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://homeassistant.local:8123&quot;</span><span class="p">,</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">&quot;api_key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&lt;your long-lived access token&gt;&quot;</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">}</span>
+</span></code></pre></div>
+<p><code>host</code> must include <code>http://</code> or <code>https://</code>. Keep the <code>.oscillatelabsllc</code> suffix in the
+folder name. On a container setup, the file is in the <code>skills</code> folder of
+<code>OVOS_CONFIG_FOLDER</code>. With <code>ovos-installer</code>, that is
+<code>~/ovos/config/skills/skill-homeassistant.oscillatelabsllc/</code>. Restart OVOS to load the
+skill. The <a href="https://github.com/OscillateLabsLLC/skill-homeassistant">skill README</a> lists
+optional settings, and <a href="../skill-settings/">Skill Settings</a> explains settings files.</p>
 </li>
 </ul>
 <h3 id="example-utterances">Example utterances<a class="headerlink" href="#example-utterances" title="Permanent link">&para;</a></h3>
-<p>Actual phrasing and which devices respond depend entirely on how your own devices, areas, and
-scenes are named inside Home Assistant:</p>
+<p>Which devices respond depends on how your own devices, areas, and scenes are named inside Home
+Assistant. With its default settings, the skill finds only the entities that are exposed to
+Assist in Home Assistant (<code>assist_only</code> in the skill settings):</p>
 <ul>
 <li>"Turn on the living room lights."</li>
 <li>"Turn off the kitchen lights."</li>
 <li>"Tell home assistant to set the thermostat to 20 degrees."</li>
 <li>"Tell home assistant to activate the movie night scene."</li>
 </ul>
-<p>Thermostats and scenes have no dedicated intent in the skill: the "tell home assistant to
-…" phrasing forwards the rest of the sentence to Home Assistant's own Assist conversation
-API, which handles anything HA itself can parse. Lights, switches, and sensors get
-dedicated intents with barer phrasing.</p>
+<p>The skill's "turn on …" and "turn off …" intents match a device by its name in Home
+Assistant. "Turn on …" also activates scenes and runs scripts, for example "turn on movie
+night". Lights also have intents for brightness and color, and sensors have an intent that
+reads their state. The skill has no intent that sets a thermostat temperature. For that and
+other commands, the "tell home assistant to …" phrasing forwards the rest of the sentence to
+Home Assistant's own Assist conversation API.</p>
+<p>The skill sends the forwarded command with the language set to <code>en</code>, also when OVOS uses a
+different language. Use this phrasing for English commands. The skill says a short
+acknowledgement and does not read Home Assistant's answer aloud.</p>
+<p>The skill reads the device list from Home Assistant when it loads and when its settings
+change. After you add or rename a device in Home Assistant, say "rebuild device list".</p>
 <p>See <a href="../skill-examples/#smart-home">What can I say? — Smart Home</a> for the skill's catalog entry.</p>
 <hr />
 <h2 id="direction-3-full-ovos-inside-home-assistant-os">Direction 3: Full OVOS inside Home Assistant OS<a class="headerlink" href="#direction-3-full-ovos-inside-home-assistant-os" title="Permanent link">&para;</a></h2>
@@ -1784,7 +1821,7 @@ to load. HACS selects the newest version by default and offers it as an update.<
 <hr />
 <hr />
 <p><strong>Read next:</strong> <a href="../wyoming-bridges/">Wyoming Bridges</a>
-<strong>Related:</strong> <a href="../hivemind-agents/">HiveMind</a> · <a href="../stt-server/">STT Server</a> · <a href="../tts-server/">TTS Server</a> · <a href="../production-operations/">Production Operations</a></p>
+<strong>Related:</strong> <a href="../hivemind-agents/">HiveMind</a> · <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind docs</a> · <a href="../music-assistant/">Music Assistant</a> · <a href="../wyoming-wakeword-bridge/">Wyoming Wake-word Bridge</a> · <a href="../stt-server/">STT Server</a> · <a href="../tts-server/">TTS Server</a> · <a href="../production-operations/">Production Operations</a></p>
 
 
 

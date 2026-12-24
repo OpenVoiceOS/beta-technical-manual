@@ -1459,26 +1459,40 @@
 
 
 <h1 id="plugins-index">Plugins Index<a class="headerlink" href="#plugins-index" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: map of the plugin types, their entry-point groups and their catalog pages
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-media-classifier:ovos_media_classifier/plugins.py, OpenVoiceOS/ovos-gui:ovos_gui/service.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: choosing-plugins.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>OpenVoiceOS is built from interchangeable building blocks called <em>plugins</em>: small add-ons that each handle one job, like turning speech into text or text into speech. This works much like browser extensions. You can mix and match the pieces you want and swap them out later. Below is a map of every plugin <strong>type</strong>, each linking to its catalog of available plugins. See the <a href="../glossary/">Glossary</a> for related terms, or the <a href="../plugin-manager/">Plugin Manager</a> for how they are discovered and loaded.</p>
+<p>OpenVoiceOS is built from interchangeable building blocks called <em>plugins</em>: small add-ons that each handle one job, like turning speech into text or text into speech. This works much like browser extensions. You can mix and match the pieces you want and swap them out later. Below is a map of every plugin <strong>type</strong>, with links to the catalogs of available plugins. See the <a href="../glossary/">Glossary</a> for related terms, or the <a href="../plugin-manager/">Plugin Manager</a> for how they are discovered and loaded.</p>
 </div>
-<p>Every plugin registers under an <strong>entry-point group</strong> (the <code>opm.*</code> name below) so the
-<a href="../plugin-manager/">Plugin Manager</a> can find it. Pick a type to see the available plugins,
-their config, and install commands.</p>
+<p>Every plugin registers under an <strong>entry-point group</strong> so the
+<a href="../plugin-manager/">Plugin Manager</a> can find it. The group is an <code>opm.*</code> name for every type
+except the legacy audio backend. Some plugins still register under an
+<a href="../plugin-types-reference/#deprecated-types">older group name</a>, and the Plugin Manager searches
+those too. <code>ovos.plugin.VAD</code> is the exception: the stable <code>ovos-plugin-manager</code> does not search
+it. Pick a type to see the available plugins, their config, and install commands.</p>
 <div class="admonition tip">
 <p class="admonition-title">Too many choices? Start with <strong><a href="../choosing-plugins/">Choosing Plugins</a></strong></p>
-<p>A side-by-side comparison of every plugin type: the recommended default, each option's
-maturity, offline/cloud, and licence, plus a copy-paste fully-offline stack and
-scenario-based picks. The index below is the <em>map of types</em>. That page helps you <em>pick one</em>.</p>
+<p>Side-by-side comparisons for the main plugin types: the recommended default, and each
+option's maturity and offline/cloud use. The page also has a copy-paste fully-offline stack
+and scenario-based picks. The wake word, STT, TTS, translation, stream extractor, media
+playback and agent catalog pages have a license column. The index below is the <em>map of
+types</em>. That page helps you <em>pick one</em>.</p>
 </div>
 <h2 id="which-plugin-type-do-i-need">Which plugin type do I need?<a class="headerlink" href="#which-plugin-type-do-i-need" title="Permanent link">&para;</a></h2>
 <ul>
-<li>I want to hear the assistant on speakers or a headset → <a href="../mic-plugins/">Microphone</a> is the
-  input side; for the output voice see <a href="../tts-plugins/">TTS</a>.</li>
+<li>I want to speak to the assistant through a headset or a USB microphone → <a href="../mic-plugins/">Microphone</a>.</li>
+<li>I want the assistant to play on the right speakers → this is an audio system setting, not a
+  plugin type. See <a href="../troubleshooting-audio/#c-audio-plays-on-the-wrong-output-or-not-at-all">audio output troubleshooting</a>.</li>
 <li>I want it to stop listening to background noise → <a href="../vad-plugins/">VAD</a>.</li>
 <li>I want to change the activation phrase or engine → <a href="../wake-word-plugins/">Wake word</a>.</li>
-<li>I want fewer false wake-ups → <a href="../ww-verifier/">Wake-word Verifiers</a>.</li>
+<li>I want fewer false wake-ups → <a href="../ww-verifier/">Wake-word Verifiers</a> (alpha releases only).</li>
 <li>I want more accurate transcription → <a href="../stt-plugins/">STT</a>.</li>
 <li>I want a different voice → <a href="../tts-plugins/">TTS</a>.</li>
 <li>I want mouth/viseme animation on a Mark 1-style face → <a href="../g2p-plugins/">G2P</a>.</li>
@@ -1488,30 +1502,34 @@ scenario-based picks. The index below is the <em>map of types</em>. That page he
   Transformers</a>.</li>
 <li>I want to change how utterances get routed to skills → <a href="../pipelines-overview/">Pipeline matchers</a>.</li>
 <li>I want to hook into the text/metadata/dialog/TTS stages → <a href="../transformer-plugins/">Transformers</a>.</li>
-<li>I want "play X" to find YouTube, a podcast, or a playlist → <a href="../ocp-plugins/">OCP Stream
+<li>I want "play X" to search a media catalog (YouTube, radio, music services, local files) →
+  <a href="../ocp-pipeline/#mediaprovider-plugins">Media Providers</a> (alpha releases only).</li>
+<li>I want a URL (YouTube, RSS, a playlist file) to become a playable stream → <a href="../ocp-plugins/">OCP Stream
   Extractors</a>.</li>
 <li>I want media requests recognized by intent (artist, title, station) → <a href="../media-plugins/#ovos-media-classifier">OCP Media
-  Classifiers</a>.</li>
+  Classifiers</a> (alpha releases only).</li>
 <li>I want the actual audio/video to play → <a href="../media-plugins/">Media Playback</a>.</li>
 <li>I want a custom GUI render backend → <a href="../gui-adapters/">GUI Adapters</a> (alpha releases only).</li>
-<li>I want an LLM answering when no skill matches → <a href="../agent-plugins/">Agent Engines</a> and
-  <a href="../personas/">Personas</a>.</li>
-<li>I want the assistant to remember earlier turns → <a href="../persona-memory/">Persona Memory</a>.</li>
+<li>I want an LLM answering when no skill matches → <a href="../agent-plugins/">Agent Engines</a> (alpha
+  releases only) and <a href="../personas/">Personas</a>. Then add <code>ovos-persona-pipeline-plugin-low</code>
+  to <code>intents.pipeline</code> and set <code>handle_fallback</code> to <code>true</code>, see <a href="../persona-pipeline/">Persona Pipeline</a>.
+  The default pipeline has no persona stage.</li>
+<li>I want the assistant to remember earlier turns → <a href="../persona-memory/">Persona Memory</a> (alpha
+  releases only).</li>
 <li>I want an agent to call external functions (weather, search, …) → <a href="../tool-plugins/">Agent
-  Tools</a>.</li>
+  Tools</a> (alpha releases only).</li>
 <li>I want hardware or platform integration (LEDs, buttons, displays) → <a href="../phal/">PHAL</a>; to write one, see <a href="../phal-authoring/">Writing PHAL Plugins</a>.</li>
 </ul>
 <h2 id="speech-audio">Speech &amp; Audio<a class="headerlink" href="#speech-audio" title="Permanent link">&para;</a></h2>
-<p>About 48 plugins in the catalog, across microphone, VAD, wake word, wake-word verification, STT,
+<p>The catalog pages list the plugins for microphone, VAD, wake word, wake-word verification, STT,
 TTS, and G2P.</p>
 <div class="admonition tip">
 <p class="admonition-title">Recommended offline defaults</p>
 <p>For a fully offline, on-device speech stack: TTS → <a href="../tts-plugins/">phoonnx</a> · STT →
 <a href="../stt-plugins/">onnx-asr</a> · VAD → <a href="../vad-plugins/">silero</a> · Wake word →
 <a href="../wake-word-plugins/">precise-onnx</a> (or <a href="../wake-word-plugins/">openWakeWord</a> as a
-strong alternative). Each linked page explains the reasoning and lists the cloud
-alternatives that are a fair choice when local compute or coverage needs push you
-that way.</p>
+strong alternative). The linked pages compare the options. The STT and TTS pages also list
+cloud plugins, for when local compute or language coverage is not enough.</p>
 </div>
 <table>
 <thead>
@@ -1540,7 +1558,7 @@ that way.</p>
 <tr>
 <td><a href="../ww-verifier/">Wake-word Verifiers</a></td>
 <td><code>opm.wake_word.verifier</code></td>
-<td>Second-stage check to reject false wake-word triggers</td>
+<td>Second-stage check to reject false wake-word triggers. The stable listener does not load them. <strong>(alpha releases only)</strong></td>
 </tr>
 <tr>
 <td><a href="../stt-plugins/">STT</a> (Speech-to-Text)</td>
@@ -1560,7 +1578,8 @@ that way.</p>
 </tbody>
 </table>
 <h2 id="language">Language<a class="headerlink" href="#language" title="Permanent link">&para;</a></h2>
-<p>About 11 plugins, from 6 repositories, in the catalog for translation and language detection.</p>
+<p>The <a href="../translation-plugins/">translation catalog</a> lists the plugins for translation and language
+detection.</p>
 <table>
 <thead>
 <tr>
@@ -1583,9 +1602,14 @@ that way.</p>
 </tbody>
 </table>
 <h2 id="intent-dialog-pipeline">Intent &amp; Dialog Pipeline<a class="headerlink" href="#intent-dialog-pipeline" title="Permanent link">&para;</a></h2>
-<p>About 15 pipeline matchers in the catalog, across the built-in stop/converse/OCP/padatious/adapt/
-fallback tiers, <code>ovos-common-query-pipeline-plugin</code>, <code>ovos-m2v-pipeline</code>, and the alternative
-matchers (Padacioso, Nebulento, Palavreado, Hierarchical KNN, Markov, HiveMind).</p>
+<p>About 15 pipeline matchers in the catalog, across the stop/converse/OCP/padatious/adapt/
+fallback tiers of the default pipeline,
+<a href="https://github.com/OpenVoiceOS/ovos-common-query-pipeline-plugin"><code>ovos-common-query-pipeline-plugin</code></a>,
+<a href="https://github.com/OpenVoiceOS/ovos-m2v-pipeline"><code>ovos-m2v-pipeline</code></a>, the
+<a href="../persona-pipeline/">persona pipeline</a>, and the alternative matchers (Padacioso, Nebulento,
+Palavreado, Hierarchical KNN, Markov, <a href="../hivemind-agents/#as-an-intent-pipeline-stage">HiveMind</a>).
+For HiveMind itself, see the
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a>.</p>
 <table>
 <thead>
 <tr>
@@ -1603,13 +1627,19 @@ matchers (Padacioso, Nebulento, Palavreado, Hierarchical KNN, Markov, HiveMind).
 <tr>
 <td><a href="../transformer-plugins/">Transformers</a></td>
 <td><code>opm.transformer.*</code></td>
-<td>Hook into the text, audio, metadata, intent, typed-slots, dialog and TTS stages</td>
+<td>Hook into the text, audio, metadata, intent, dialog and TTS stages. The typed-slots stage is in the alpha releases only</td>
 </tr>
 </tbody>
 </table>
 <h2 id="media-gui">Media &amp; GUI<a class="headerlink" href="#media-gui" title="Permanent link">&para;</a></h2>
-<p>About 17 plugins in the catalog, across OCP stream extractors and media playback backends.
-The GUI adapter type is in the alpha releases, and no OVOS adapter is on PyPI. Media Classifiers ship — see the row below.</p>
+<p>About 17 plugins in the catalog, across OCP stream extractors and media playback backends.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The media provider type, the media classifier, the GUI adapter type and the <code>ovos-media</code>
+service, which loads the <code>opm.media.audio</code> / <code>.video</code> / <code>.web</code> players, are in the alpha
+releases. A stable install has none of them. It plays media through the legacy audio backend.
+The two GUI adapters of the OpenVoiceOS project are not on PyPI.</p>
+</div>
 <table>
 <thead>
 <tr>
@@ -1627,7 +1657,12 @@ The GUI adapter type is in the alpha releases, and no OVOS adapter is on PyPI. M
 <tr>
 <td><a href="../media-plugins/#ovos-media-classifier">OCP Media Classifiers</a></td>
 <td><code>opm.media.classifier</code></td>
-<td>Recognize media intent + entities (artist, title, station, …) in an utterance. Deployed as a hard dependency of <code>ovos-ocp-pipeline-plugin</code>. See the <a href="../media-plugins/#ovos-media-classifier">Media Playback</a> page.</td>
+<td>Recognize media intent + entities (artist, title, station, …) in an utterance. The alpha releases of <a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin"><code>ovos-ocp-pipeline-plugin</code></a> depend on it. See the <a href="../media-plugins/#ovos-media-classifier">Media Playback</a> page. <strong>(alpha releases only)</strong></td>
+</tr>
+<tr>
+<td><a href="../ocp-pipeline/#mediaprovider-plugins">Media Providers</a></td>
+<td><code>opm.media.provider</code></td>
+<td>Search a media catalog for "play X". The <a href="../ocp-pipeline/">OCP pipeline</a> loads them. They <a href="../ovos-media/#mediaprovider-plugins-replace-ocp-skills">replace OCP search skills</a>. <strong>(alpha releases only)</strong></td>
 </tr>
 <tr>
 <td><a href="../media-plugins/">Media Playback</a></td>
@@ -1636,29 +1671,30 @@ The GUI adapter type is in the alpha releases, and no OVOS adapter is on PyPI. M
 </tr>
 <tr>
 <td><a href="../ocp-audio-plugin/">OCP Audio Plugin</a></td>
-<td>legacy audio backend</td>
-<td>The default playback engine inside ovos-audio</td>
-</tr>
-<tr>
-<td><a href="../ocp-plugins/">Stream Extractors</a></td>
-<td><code>opm.ocp.extractor</code></td>
-<td>Resolve a stream URL before playback (YouTube, RSS, ...)</td>
+<td><code>mycroft.plugin.audioservice</code> (legacy, no <code>opm.*</code> name)</td>
+<td>The default playback engine inside <a href="https://github.com/OpenVoiceOS/ovos-audio">ovos-audio</a></td>
 </tr>
 <tr>
 <td><a href="../gui-service/">GUI Extensions</a></td>
 <td><code>opm.gui</code></td>
-<td>Legacy GUI service extensions. See <a href="../gui-status/">GUI status</a> for the state of the GUI stack, <a href="../gui-protocol/">the GUI protocol</a>, <a href="../ovos-shell/">ovos-shell</a>, <a href="../qt5-gui/">Qt5 GUI</a>, and <a href="../homescreen/">homescreens</a></td>
+<td>Legacy GUI service extensions. The stable <a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a> loads them. <code>ovos-gui</code> 1.6.0a1 and later load only <a href="../gui-adapters/">GUI adapters</a>. See <a href="../gui-status/">GUI status</a> for the state of the GUI stack, <a href="../gui-protocol/">the GUI protocol</a>, <a href="../ovos-shell/">ovos-shell</a>, <a href="../qt5-gui/">Qt5 GUI</a>, and <a href="../homescreen/">homescreens</a></td>
 </tr>
 <tr>
 <td><a href="../gui-adapters/">GUI Adapters</a></td>
 <td><code>opm.gui_adapter</code> <strong>(alpha releases only)</strong></td>
-<td>Render backends for the GUI. No OVOS adapter is on PyPI. See the <a href="../gui-adapters/">GUI Adapters</a> page.</td>
+<td>Render backends for the GUI. The two adapters of the OpenVoiceOS project are not on PyPI. The third-party <a href="https://pypi.org/project/ovos-gui-plugin-visage/"><code>ovos-gui-plugin-visage</code></a> is. See the <a href="../gui-adapters/">GUI Adapters</a> page.</td>
 </tr>
 </tbody>
 </table>
 <h2 id="ai-agents-personas">AI Agents &amp; Personas<a class="headerlink" href="#ai-agents-personas" title="Permanent link">&para;</a></h2>
 <p>About 34 plugins in the catalog, across agent engines, persona-memory backends, agent tools, and
 bundled personas.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Of the <code>opm.agents.*</code> groups, the stable <code>ovos-plugin-manager</code> has only memory and the
+multimodal adapter. Agent engines and agent tools need the alpha releases. Persona memory
+plugins need them too: the stable <code>ovos-persona</code> loads no memory plugin.</p>
+</div>
 <table>
 <thead>
 <tr>
@@ -1703,7 +1739,7 @@ bundled personas.</p>
 <tbody>
 <tr>
 <td><a href="../phal/">PHAL</a> (Platform/Hardware Abstraction Layer)</td>
-<td><code>opm.phal</code></td>
+<td><code>opm.phal</code> / <code>opm.phal.admin</code></td>
 <td>Hardware and platform integrations</td>
 </tr>
 </tbody>
@@ -1713,18 +1749,37 @@ bundled personas.</p>
 page here. See <a href="../plugin-types-reference/#plugin-types">Plugin Types Reference</a> for their
 entry-point group and template base class:</p>
 <ul>
-<li><strong>Voice Clone</strong> (<code>opm.vc</code>): clones a voice for TTS synthesis</li>
+<li><strong>Voice Clone</strong> (<code>opm.vc</code>): converts speech audio to the voice of a reference speaker (alpha
+  releases only)</li>
 <li><strong>Audio→IPA</strong> (<code>opm.audio2ipa</code>): transcribes audio directly to phonemes (IPA)</li>
 <li><strong>Embeddings</strong> (<code>opm.embeddings</code>, plus <code>opm.embeddings.text</code> / <code>.voice</code> / <code>.image</code> / <code>.face</code>):
   generic and modality-specific embedding backends</li>
 <li><strong>Knowledge Triples</strong> (<code>opm.triples</code>): extracts subject-predicate-object triples from text</li>
+<li><strong>Text analysis</strong> (<code>opm.keywords</code>, <code>opm.segmentation</code>, <code>opm.tokenization</code>, <code>opm.postag</code>):
+  keyword extraction, utterance segmentation, tokenization and part-of-speech tagging</li>
+<li><strong>Control panel page</strong> (<code>opm.control_panel.page</code>): adds a page to the control panel (alpha
+  releases only)</li>
+<li><strong>Skill</strong> (<code>opm.skill</code>): a voice application, see <a href="../skills-overview/">Skills Overview</a></li>
+<li><strong>Solvers</strong> (<code>opm.solver.*</code>, <code>opm.coreference</code>): deprecated types. Do not use them in a new plugin</li>
 </ul>
 <p>For the full machine-readable list of plugin types and template base classes, see the
-<strong><a href="../plugin-types-reference/#plugin-types">Plugin Types Reference</a></strong> table. To create your own
-plugin, each catalog page above includes a template and entry-point example.</p>
+<strong><a href="../plugin-types-reference/#plugin-types">Plugin Types Reference</a></strong> table.</p>
+<p>To create your own plugin, see the development page for its type:
+<a href="../mic-plugin-development/">Microphone</a>, <a href="../wake-word-plugin-development/">Wake word</a>,
+<a href="../stt-plugin-development/">STT</a>, <a href="../tts-plugin-development/">TTS</a>,
+<a href="../transformer-plugin-development/">Transformers</a>,
+<a href="../pipeline-plugin-authoring/">Pipeline matchers</a>, <a href="../ocp-plugin-development/">OCP extractors</a>,
+<a href="../media-plugin-development/">Media playback</a>, <a href="../building-agent-plugins/">Agent engines</a> or
+<a href="../phal-authoring/">PHAL</a>. These pages hold their own example:
+<a href="../vad-plugins/#creating-your-own-vad-plugin">VAD</a>, <a href="../ww-verifier/">Wake-word Verifiers</a>,
+<a href="../g2p-plugins/#creating-your-own-plugin">G2P</a>,
+<a href="../translation-plugins/#creating-your-own-plugin">Translation</a>,
+<a href="../utterance-transformers/#writing-your-own-utterance-transformer">Utterance Transformers</a>,
+<a href="../gui-adapters/#writing-a-custom-adapter">GUI Adapters</a> and <a href="../tool-plugins/">Agent Tools</a>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../choosing-plugins/">Choosing Plugins</a>
 <strong>Related:</strong> <a href="../plugin-arena/">Plugin Arena</a> · <a href="../plugin-manager/">Plugin Manager</a> · <a href="../maturity/">Maturity Scale</a> · <a href="../glossary/">Glossary</a></p>
+<p><strong>Source:</strong> <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a> · <a href="https://github.com/OpenVoiceOS/ovos-media">ovos-media</a></p>
 
 
 

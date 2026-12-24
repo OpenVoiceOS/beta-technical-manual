@@ -1548,7 +1548,7 @@
 <h1 id="cool-things-you-can-do">Cool Things You Can Do<a class="headerlink" href="#cool-things-you-can-do" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: fun things to try: jokes, parrot, personas, voices
-source: OpenVoiceOS/ovos-skill-icanhazdadjokes:__init__.py, OpenVoiceOS/ovos-skill-parrot:__init__.py, TigreGotico/phoonnx:phoonnx/opm.py, OpenVoiceOS/ovos-tts-plugin-edge-tts:ovos_tts_plugin_edge_tts/__init__.py
+source: OpenVoiceOS/ovos-skill-icanhazdadjokes:__init__.py, OpenVoiceOS/ovos-skill-parrot:__init__.py, TigreGotico/phoonnx:phoonnx/opm.py, OpenVoiceOS/ovos-tts-plugin-edge-tts:ovos_tts_plugin_edge_tts/__init__.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: skill-examples.md
@@ -1558,15 +1558,22 @@ see: skill-examples.md
 <p class="admonition-title">In a nutshell</p>
 <p>OVOS is a voice-first assistant. You can point it at other people's brains, other people's
 voices, and your own code. Here is a tour of fun, slightly silly things you can build or
-turn on. Each one is a real skill or feature that already ships with OVOS, with a link
-to go deeper. You need no hardware skills to start. The last example combines several pieces
-for a Halloween-prop style build.</p>
+turn on. Each one is a real OVOS skill or feature, with a link to go deeper. Some are
+installed by default, and some you add yourself. You need no hardware skills to start. The
+last example combines several pieces for a Halloween-prop style build.</p>
 </div>
 <hr />
 <h2 id="make-it-tell-jokes">Make it tell jokes<a class="headerlink" href="#make-it-tell-jokes" title="Permanent link">&para;</a></h2>
-<p>The <a href="../skill-examples-fun/#dad-jokes">Dad Jokes skill</a> (<code>ovos-skill-icanhazdadjokes</code>) answers "tell me
-a joke", "do you know any Chuck Norris jokes?", or "tell me a joke about dentists" with a fresh
-pun every time. Install it with <code>pip install ovos-skill-icanhazdadjokes</code>, then:</p>
+<p>The <a href="../skill-examples-fun/#dad-jokes">Dad Jokes skill</a>
+(<a href="https://github.com/OpenVoiceOS/ovos-skill-icanhazdadjokes"><code>ovos-skill-icanhazdadjokes</code></a>) answers
+"tell me a joke" or "do you know any Chuck Norris jokes?". It has a few categories, such as dad,
+Chuck Norris and programmer jokes.</p>
+<p>For another topic, such as "tell me a joke about dentists",
+it says that it cannot find a joke.</p>
+<p>A RaspOVOS image includes the skill, and <code>ovos-installer</code> adds it with the <code>extra-skills</code> feature.
+To add it yourself, first activate the Python environment that OVOS runs in. On <code>ovos-installer</code>
+and RaspOVOS systems, run <code>source ~/.venvs/ovos/bin/activate</code>. Then run
+<code>pip install ovos-skill-icanhazdadjokes</code> and restart OVOS:</p>
 <div class="admonition tip">
 <p class="admonition-title">How to restart your assistant</p>
 <p>OVOS is not one program — it's several separate services (the listener, ovos-core,
@@ -1620,10 +1627,16 @@ no <code>ovos.service</code>. Restart <code>hivemind-satellite.service</code> in
 </ul>
 </div>
 <h2 id="turn-it-into-a-parrot">Turn it into a parrot<a class="headerlink" href="#turn-it-into-a-parrot" title="Permanent link">&para;</a></h2>
-<p>The <a href="../skill-examples-fun/#parrot">Parrot skill</a> (<code>ovos-skill-parrot</code>) makes OVOS repeat whatever you
-say back to you. "Repeat Once upon a midnight dreary…" or "say Goodnight, Gracie" gets echoed
-verbatim. Install it with one command (<code>pip install ovos-skill-parrot</code>). It's a fun way to show
-that speech really is captured and understood, not faked.</p>
+<p>The <a href="../skill-examples-fun/#parrot">Parrot skill</a>
+(<a href="https://github.com/OpenVoiceOS/ovos-skill-parrot"><code>ovos-skill-parrot</code></a>) makes OVOS repeat whatever
+you say back to you. "Repeat Once upon a midnight dreary…" or "say Goodnight, Gracie" gets echoed
+verbatim. It's a fun way to show that speech really is captured and understood, not faked.</p>
+<p>Say "start parroting" to make OVOS repeat each thing that you say after the wake word. Say "stop
+parroting" to end it. The echo also stops after 300 seconds without an utterance, which is the
+default of <code>skills.converse.timeout</code>.</p>
+<p>The default virtualenv method of <code>ovos-installer</code> and the RaspOVOS image include the skill. If your
+system does not have it, run <code>pip install ovos-skill-parrot</code> in the environment that OVOS runs in,
+then restart OVOS.</p>
 <h2 id="give-it-a-personality-in-three-steps">Give it a personality in three steps<a class="headerlink" href="#give-it-a-personality-in-three-steps" title="Permanent link">&para;</a></h2>
 <p>Beyond built-in skills, OVOS can hand off anything it doesn't understand to a large language model,
 answering ChatGPT-style. The <a href="../personas/">Personas page</a> has the full three-step recipe:</p>
@@ -1643,8 +1656,23 @@ also expose several distinct voices through their own <code>voice</code> config 
 picks a specific model and speaker with <code>"voice": "OpenVoiceOS/matxa-cat-multiaccent-wavenext"</code>
 plus a <code>speaker_id</code> (the model holds four Catalan dialects with two speakers each), and
 <a href="../tts-plugins-reference/#ovos-tts-plugin-edge-tts"><code>ovos-tts-plugin-edge-tts</code></a> offers dozens of
-cloud voices across many languages and accents. Set the plugin (and, where supported, its <code>voice</code>)
-under the <code>tts</code> section of <code>mycroft.conf</code> and restart to hear the change:</p>
+cloud voices across many languages and accents. The source code is in the
+<a href="https://github.com/TigreGotico/phoonnx">phoonnx</a> and
+<a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-edge-tts">edge-tts plugin</a> repositories.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>matxa-cat-multiaccent-wavenext</code> voice and the <code>speaker_id</code> key need a prerelease of
+<code>phoonnx</code>. The voice also needs the <code>espeak</code> extra, because it uses the eSpeak phonemizer.
+Install both in the environment that OVOS runs in:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;phoonnx[espeak]&quot;</span>
+</span></code></pre></div>
+<p>The prerelease of <code>ovos-tts-plugin-edge-tts</code> uses your <code>voice</code> only when it is a voice for the
+language of the request. Otherwise it speaks with the first voice of that language. For
+example, on an <code>en-US</code> assistant, <code>en-GB-SoniaNeural</code> gives <code>en-US-AriaNeural</code>. To use a
+British voice, set the assistant language (<code>lang</code>) to <code>en-GB</code>.</p>
+</div>
+<p>Set the plugin (and, where supported, its <code>voice</code>) under the <code>tts</code> section of <code>mycroft.conf</code> and
+restart to hear the change:</p>
 <div class="admonition tip">
 <p class="admonition-title">How to restart your assistant</p>
 <p>OVOS is not one program — it's several separate services (the listener, ovos-core,
@@ -1656,7 +1684,7 @@ restart them depends on how OVOS was installed:</p>
     (<a href="https://github.com/OpenVoiceOS/ovos-installer">GitHub</a>) with the <code>virtualenv</code> method, or a
     <a href="../install-raspovos/">RaspOVOS image</a> (<a href="https://github.com/OpenVoiceOS/raspOVOS">GitHub</a>)):
     restart the whole stack with one command —
-    <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
 </span></code></pre></div>
     An <code>ovos-installer</code> install with Raspberry Pi tuning puts the units in system scope. There,
     use <code>sudo systemctl restart ovos.service</code>. In each single-service command below, also replace
@@ -1682,11 +1710,11 @@ no <code>ovos.service</code>. Restart <code>hivemind-satellite.service</code> in
 <li><strong><a href="../docker-deployment/">Docker/container install</a></strong>
     (<a href="https://github.com/OpenVoiceOS/ovos-docker"><code>ovos-docker</code></a>): restart a container by name
     (<code>docker ps</code> lists the names), for example
-    <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>docker<span class="w"> </span>restart<span class="w"> </span>ovos_listener
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>docker<span class="w"> </span>restart<span class="w"> </span>ovos_listener
 </span></code></pre></div>
     With Podman, use <code>podman ps</code> and <code>podman restart</code>. With Compose, give the project name (<code>-p</code>)
     and the compose files (<code>-f</code>) that started the stack:
-    <div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-p<span class="w"> </span>&lt;project&gt;<span class="w"> </span>-f<span class="w"> </span>&lt;compose-file&gt;<span class="w"> </span>restart<span class="w"> </span>&lt;service-name&gt;
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-p<span class="w"> </span>&lt;project&gt;<span class="w"> </span>-f<span class="w"> </span>&lt;compose-file&gt;<span class="w"> </span>restart<span class="w"> </span>&lt;service-name&gt;
 </span></code></pre></div>
     Omit the service name to restart every service in those files. <code>ovos-installer</code> uses the
     project name <code>ovos</code> (<code>hivemind</code> for a satellite). It puts the compose files in
@@ -1710,10 +1738,11 @@ engines that support it, not the primary way to change a voice's character.</p>
 skeleton that reacts to trick-or-treaters, is really just three ordinary OVOS pieces stacked
 together:</p>
 <ol>
-<li><strong>A scheduled greeting.</strong> Use <code>self.schedule_event(...)</code> (see
-   <a href="../recipe-reminder-persistence/">Scheduled events with restart persistence</a>
-   for the pattern) to have the prop speak on its own every so often, unprompted. For example,
-   "Who dares approach?" every few minutes while it's active.</li>
+<li><strong>A scheduled greeting.</strong> Use
+   <code>self.schedule_repeating_event(handler, None, 180, name="spooky-greeting")</code> to make the prop
+   speak on its own every three minutes, unprompted. For example, the handler says "Who dares
+   approach?". Call <code>self.cancel_scheduled_event("spooky-greeting")</code> to stop it. See
+   <a href="../ovos-skill/#scheduling-events">Scheduling Events</a>.</li>
 <li><strong>A spooky voice.</strong> Pick an eerie-sounding <a href="../tts-plugins/">TTS voice</a> so the scheduled lines
    and any replies sound in character.</li>
 <li><strong>A parrot-style reply for trick-or-treaters.</strong> Reuse the same idea as the
@@ -1722,20 +1751,38 @@ together:</p>
    <a href="../recipe-multi-turn-conversation/"><code>converse</code></a>
    to hold a short back-and-forth instead of a single line.</li>
 </ol>
-<p>Nothing here needs custom hardware. A speaker and a device running OVOS is enough to try the
-pattern indoors before building it into a prop. See <a href="../hardware-integrators/">Hardware Integrators</a>
-if you want to build a standalone battery/speaker enclosure for it.</p>
+<p>Nothing here needs custom hardware. A device that runs OVOS, with a microphone and a speaker, is
+enough to try the pattern indoors before building it into a prop.</p>
+<p>By default, a trick-or-treater
+must say the wake word first, unless your skill asks a question with
+<a href="../recipe-multi-turn-conversation/"><code>get_response</code></a>. The experimental
+<a href="../speech-service/#listening-state-machine"><code>listener.continuous_listen</code></a> setting removes the wake
+word. See <a href="../hardware-integrators/">Hardware Integrators</a> for the boards that OVOS runs on and for
+how to drive your own LEDs and buttons.</p>
 <div class="admonition note">
 <p class="admonition-title">This one's for people who write skills</p>
-<p>The Halloween-prop recipe above uses skill code (<code>self.schedule_event</code>, <code>converse</code>) rather
+<p>The Halloween-prop recipe above uses skill code (<code>self.schedule_repeating_event</code>, <code>converse</code>) rather
 than voice/config alone. If you haven't written a skill yet, <a href="../first-skill/">Your First Skill</a>
 is a gentler starting point.</p>
 </div>
 <h2 id="play-your-own-music-or-control-your-smart-home">Play your own music, or control your smart home<a class="headerlink" href="#play-your-own-music-or-control-your-smart-home" title="Permanent link">&para;</a></h2>
 <p>OVOS plays internet radio (<a href="../skill-examples-media/#pyradios">PyRadios</a>,
-<a href="../skill-examples-media/#somafm">SomaFM</a>) and local audio files out of the box. It has no bundled
-Spotify or other streaming-service player. See <a href="../media-plugins/">Media Plugins</a> for what can be
-added.</p>
+<a href="../skill-examples-media/#somafm">SomaFM</a>) and local audio files through
+<a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugins</a>.</p>
+<p>A default <code>ovos-installer</code> install
+includes none of these plugins. With the virtualenv method it includes the Spotify playback plugin,
+which needs a Spotify Premium account and its own setup, but no plugin that searches Spotify or
+another streaming service. Install the providers that you want, as
+<a href="../skill-examples-media/">Music &amp; Radio</a> shows. See <a href="../media-plugins/">Media Plugins</a> for the
+playback backends that you can add.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The OCP pipeline loads MediaProvider plugins from version 1.3.0a1 of
+<code>ovos-ocp-pipeline-plugin</code>. The stable release does not load them. The provider packages have
+only prereleases. For example, for SomaFM:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-ocp-pipeline-plugin&gt;=1.3.0a1&quot;</span><span class="w"> </span>ovos-media-provider-somafm
+</span></code></pre></div>
+</div>
 <p>Turning lights and other smart-home devices on and off by voice is also not built in. It needs a
 separate skill that talks to Home Assistant. See <a href="../home-assistant/">OVOS &amp; Home Assistant</a> for
 the setup and example commands.</p>

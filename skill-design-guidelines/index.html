@@ -1738,6 +1738,14 @@
 
 
 <h1 id="voice-user-interface-design-guidelines">Voice User Interface Design Guidelines<a class="headerlink" href="#voice-user-interface-design-guidelines" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: Voice interaction design for skills: intents, statements and questions, confirmations, conversations, context and error handling.
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-skill-alerts:__init__.py, OpenVoiceOS/ovos-skill-alerts:locale/en-US/dialog/confirm_timer_started.dialog, OpenVoiceOS/ovos-skill-wikipedia:ovos_skill_wikipedia/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-best-practices.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Designing for voice is different from designing a screen: people speak to your skill in many different ways, and you can't show them buttons or menus to guide them. The methods below plan, sketch, and test a skill idea before you start coding, so the finished result feels natural to talk to instead of something you have to learn. Think of it as drawing a conversation on paper first. New terms are explained in the <a href="../glossary/">Glossary</a>.</p>
@@ -1765,12 +1773,14 @@ information, they might say:</p>
 </blockquote>
 <p>Even though these are three different expressions, for most of us they probably have roughly the same meaning. In each
 case we would assume the user expects OVOS to respond with today's weather for their current location.</p>
-<p>It is up us as Skill creators to teach OVOS the variety of ways that a user might express the same intent. This is a key
+<p>It is up to us as Skill creators to teach OVOS the variety of ways that a user might express the same intent. This is a key
 part of the design process. It is the key difference between a Skill that kind of works if you know what to say, and a
 Skill that feels intuitive and natural to talk to.</p>
 <p>This is handled by a pipeline plugin whose job it is to learn from your Skill what intents it can handle, and extract
-from the user's speech and key information that might be useful for your Skill. In this case it might include the
+from the user's speech any key information that might be useful for your Skill. In this case it might include the
 specified date and location.</p>
+<p>To write intents, see <a href="../intents/">Intent Design</a>. For the plugins that match them, see
+<a href="../pipelines-overview/">OVOS Intent Pipeline</a>.</p>
 <h3 id="statements-and-questions">Statements and Questions<a class="headerlink" href="#statements-and-questions" title="Permanent link">&para;</a></h3>
 <p>A <strong>Question</strong> asks the user for a response, while a <strong>Statement</strong> provides information to the user that does not need a
 follow-up response. For example a weather forecast like this would be considered a statement:</p>
@@ -1782,7 +1792,7 @@ follow-up response. For example a weather forecast like this would be considered
 Try to imagine what the user is trying to accomplish, if a simple statement gets the job done there is no reason to keep
 the conversation rolling, and in fact a follow-up might annoy the user with unnecessary interaction.</p>
 <h4 id="questions">Questions<a class="headerlink" href="#questions" title="Permanent link">&para;</a></h4>
-<p>It may be tempting to always give users specific instructions like traditional automated phones systems <span class="arithmatex">\(Interactive
+<p>It may be tempting to always give users specific instructions like traditional automated phone systems <span class="arithmatex">\(Interactive
 Voice Response\)</span>. Many phone systems are notorious for being too verbose and difficult to follow.</p>
 <p>With OVOS we're trying to break that mold and make the interaction natural. If you follow the phone system method you
 may be giving the user the exact phrasing to say, but you're also taking up valuable time and training them to think the
@@ -1843,7 +1853,7 @@ Skill, they will likely say a number in their first interaction.</p>
 <p>Determining whether to respond to the user with a statement or a question can be a bit tricky. When the user is
 somewhat vague it is tempting to assume the user's intent to speed along the interaction. Sometimes this is the
 right approach and sometimes it is not. If you are very confident in the user's input then it is alright to assume, and
-respond with a statement. For example in the Wikipedia Skill the Wikipedia API is used to confidently select the best response.</p>
+respond with a statement. For example, the <a href="https://github.com/OpenVoiceOS/ovos-skill-wikipedia">Wikipedia skill</a> searches Wikipedia and speaks the top result.</p>
 <p><strong>Wikipedia Skill</strong></p>
 <table>
 <thead>
@@ -1859,12 +1869,12 @@ respond with a statement. For example in the Wikipedia Skill the Wikipedia API i
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Mycroft</strong></td>
-<td style="text-align: left;"><em>Abraham Lincoln was an American statesman and lawyer who served as the 16<sup>th</sup> president of the UnitedStates from 1861 to 1865. Lincoln led the nation through its greatest moral, constitutional, and political crisis in the American Civil War</em>.</td>
+<td style="text-align: left;"><em>Abraham Lincoln was an American statesman and lawyer who served as the 16<sup>th</sup> president of the United States from 1861 to 1865. Lincoln led the nation through its greatest moral, constitutional, and political crisis in the American Civil War</em>.</td>
 </tr>
 </tbody>
 </table>
 <p>In contrast, let's look at an example of where a follow-up question is a better approach. You're working on a skill that
-gives important information about birds, such as wingspan, laden and unladen airspeed, etc..</p>
+gives important information about birds, such as wingspan, laden and unladen airspeed, etc.</p>
 <p><strong>Avoid</strong></p>
 <table>
 <thead>
@@ -1923,8 +1933,9 @@ confirmations we call them Implicit and Explicit.</p>
 <h4 id="implicit-confirmation">Implicit Confirmation<a class="headerlink" href="#implicit-confirmation" title="Permanent link">&para;</a></h4>
 <p>This type of confirmation is also a statement. The idea is to parrot the information back to the user to confirm that it
 was correct, but not require additional input from the user. The implicit confirmation can be used in a majority of
-situations. For example Mycroft's Timer Skill uses implicit confirmation when creating new timers.</p>
-<p><strong>Timer Skill</strong></p>
+situations. For example, the <a href="https://github.com/OpenVoiceOS/ovos-skill-alerts">Alerts skill</a> uses implicit
+confirmation when it creates a timer. See <a href="../skill-examples-alerts-time/">Alerts &amp; Time Skills</a>.</p>
+<p><strong>Alerts Skill (timer)</strong></p>
 <table>
 <thead>
 <tr>
@@ -1939,7 +1950,7 @@ situations. For example Mycroft's Timer Skill uses implicit confirmation when cr
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Mycroft</strong></td>
-<td style="text-align: left;"><em>Alright, I'm starting a 5 minute timer</em></td>
+<td style="text-align: left;"><code>Timer for five minutes, starting now.</code></td>
 </tr>
 </tbody>
 </table>
@@ -1986,6 +1997,7 @@ situations. For example Mycroft's Timer Skill uses implicit confirmation when cr
 confirmation when needed as it can be tedious for the user to always confirm their input. This strategy is best when
 there are multiple steps, and it would be difficult to fix a misstep without starting over, or when deleting or
 modifying an existing multistep input.</p>
+<p>In a skill, use <a href="../prompts/#3-yesno-questions-with-ask_yesno"><code>ask_yesno()</code></a> for an explicit confirmation.</p>
 <p><strong>Avoid</strong></p>
 <table>
 <thead>
@@ -2062,10 +2074,6 @@ explicit confirmation.</p>
 <tr>
 <td style="text-align: left;"><strong>User</strong></td>
 <td style="text-align: left;"><em>Yes</em></td>
-</tr>
-<tr>
-<td style="text-align: left;"><strong>Mycroft</strong></td>
-<td style="text-align: left;"><em>Alright, I've created a meeting for Tomorrow</em></td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Mycroft</strong></td>
@@ -2170,6 +2178,10 @@ For example, many personal navigation devices <span class="arithmatex">\(GPS uni
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Navigation Device</strong></td>
+<td style="text-align: left;"><em>What is the state</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>User</strong></td>
 <td style="text-align: left;"><em>Oregon</em></td>
 </tr>
 </tbody>
@@ -2179,7 +2191,10 @@ With OVOS you do not need to separate the address into multiple inputs.
 It's also easy to think like a traditional GUI and translate what are typically separate fields into questions for the user,
 but that will only slow down the interaction. </p>
 <p>The best solution is to allow the user to input information both ways, all at once, or in pieces. 
-For example the Alarm skill allows the user to set a complicated alarm all in one go, or in steps.</p>
+For example, an alarm skill can let the user set a recurring alarm all in one go, or in steps.
+The two dialogs below are a design sketch.
+The <a href="https://github.com/OpenVoiceOS/ovos-skill-alerts">Alerts skill</a> handles alarms.
+For an alarm without media, its follow-up question asks only for a missing time, not for a day.</p>
 <p><strong>In Steps:</strong></p>
 <table>
 <thead>
@@ -2270,6 +2285,8 @@ For example the Alarm skill allows the user to set a complicated alarm all in on
 </tr>
 </tbody>
 </table>
+<p>To keep a detail for a follow-up question, see <a href="../context/#follow-up-questions">Context</a>.
+To handle follow-up utterances in an active skill, see <a href="../converse/">Converse</a>.</p>
 <h2 id="error-handling">Error Handling<a class="headerlink" href="#error-handling" title="Permanent link">&para;</a></h2>
 <p>Inevitably, the user will say something that your skill can't handle. It's best not to think of these as errors on the part of the user, remember there aren't really errors in conversations. Conversations are naturally cooperative with both parties seeking to continue to a successful outcome. Keeping that in mind you should do your best to avoid Error Handling that is a dead-end.</p>
 <p><strong>Avoid</strong></p>
@@ -2315,6 +2332,8 @@ For example the Alarm skill allows the user to set a complicated alarm all in on
 </tbody>
 </table>
 <p>In the first example OVOS does not give the user any options to finish the job they set out to do. Try to avoid situations where the user has to start the conversation over.</p>
+<p>To ask for a missing detail, use <a href="../prompts/#2-request-extra-information-with-get_response"><code>get_response()</code></a>.
+To handle utterances that no intent matches, see <a href="../fallbacks/">Fallback Skill</a>.</p>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>.</em></p>
 <hr />

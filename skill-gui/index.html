@@ -1870,6 +1870,14 @@
 
 
 <h1 id="gui-skills-guiinterface">GUI Skills (GUIInterface)<a class="headerlink" href="#gui-skills-guiinterface" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: how a skill uses self.gui, its SYSTEM_* helpers and custom pages, and what the standalone ovos-gui-api-client interface changes.
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/gui.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-utils:ovos_utils/gui.py, OpenVoiceOS/ovos-gui:ovos_gui/namespace.py, OpenVoiceOS/ovos-gui:ovos_gui/page_dispatch.py, OpenVoiceOS/ovos-gui-api-client:ovos_gui_api_client/__init__.py, OpenVoiceOS/architecture:gui-1.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gui-status.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>When an OVOS device has a screen, a skill can show things on it: text, images, a page of results. A skill author uses a small Python toolkit to push data to the screen and ask for a page to be displayed. It is a developer topic. For the GUI rework, see <a href="../gui-adapters/">GUI Adapters</a>. Voice should stay the main way you interact, while the screen is a bonus. See the <a href="../glossary/">Glossary</a> for terms.</p>
@@ -1881,7 +1889,7 @@ contains the replacement. Voice is the primary interface.</p>
 </div>
 <details class="info">
 <summary>📐 Formal specification</summary>
-<p>The <strong>forward</strong> model a skill targets is <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1 — GUI Display Subsystem</a></strong> (a formal <a href="../architecture-specs/">architecture spec</a>). Under it, <code>self.gui</code> declares display intent by naming a template from the <strong>closed <code>SYSTEM_*</code> vocabulary</strong> (<code>SYSTEM_text</code>, <code>SYSTEM_image</code>, <code>SYSTEM_list</code>, <code>SYSTEM_weather</code>, <code>SYSTEM_confirm</code>, …) and pushing flat session-data. Interchangeable <strong>render backends</strong> draw it, routed by <code>session_id</code>. Two rules matter for skill authors. A skill <strong>MUST NOT</strong> invent template names or ship its own home/resting screen (the resting display is owned entirely by the backend, §6.9). Image keys carry an <code>http(s)</code> URL or <code>data:</code> URI, <strong>never a local filesystem path</strong>. The <code>show_*</code> helpers below map onto these templates, except <code>show_input_box()</code> (<a href="https://github.com/OpenVoiceOS/ovos-gui/issues/159">ovos-gui#159</a>). The custom-<code>.qml</code> path is legacy and unsupported under OVOS-GUI-1. Where this manual and the spec differ, the spec is the canonical target.</p>
+<p>The <strong>forward</strong> model a skill targets is <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1 — GUI Display Subsystem</a></strong> (a formal <a href="../architecture-specs/">architecture spec</a>). Under it, <code>self.gui</code> declares display intent by naming a template from the <strong>closed <code>SYSTEM_*</code> vocabulary</strong> (<code>SYSTEM_text</code>, <code>SYSTEM_image</code>, <code>SYSTEM_list</code>, <code>SYSTEM_weather</code>, <code>SYSTEM_confirm</code>, …) and pushing flat session-data. Interchangeable <strong>render backends</strong> draw it, routed by <code>session_id</code>. Two rules matter for skill authors. A skill <strong>MUST NOT</strong> invent template names or ship its own home/resting screen (the resting display is owned entirely by the backend, §6.9). Image keys carry an <code>http(s)</code> URL or <code>data:</code> URI, <strong>never a local filesystem path</strong>. The <code>show_*</code> helpers below map onto these templates, except <code>show_input_box()</code> (<a href="https://github.com/OpenVoiceOS/ovos-gui/issues/159">ovos-gui#159</a>) and the notification methods. The custom-<code>.qml</code> path is legacy and unsupported under OVOS-GUI-1. Where this manual and the spec differ, the spec is the canonical target.</p>
 </details>
 <p>Many OVOS devices have a screen. A skill can drive that screen the same way it
 speaks: through a small Python API. You set some values, ask for a page to be
@@ -1892,34 +1900,40 @@ shown, and any connected GUI client (Qt shell, web, terminal, ...) renders it.</
 created automatically for every <code>OVOSSkill</code>. In <code>ovos-workshop</code> the base class
 lives in <code>ovos_bus_client.apis.gui.GUIInterface</code>. The skill wrapper is
 <code>ovos_workshop.skills.ovos.SkillGUI</code>, namespaced to your <code>skill_id</code>.</p>
-<div class="admonition warning">
-<p class="admonition-title">Alpha channel only</p>
-<p>A planned breaking change rebinds <code>self.gui</code> to a
-<code>GUIInterface</code> from the standalone <strong><code>ovos-gui-api-client</code></strong> package (instead of
-<code>ovos_bus_client.apis.gui</code>) and drops the <code>ui_directories</code> constructor argument (in the
-released code, <code>ui_directories</code> is a <code>dict</code> mapping a framework name, e.g. <code>"qt5"</code>, to its local resource
-directory, which <code>GUIInterface</code> searches when resolving a relative image/page name to a
-file on disk), because skills under the <a href="../gui-service/">GUI rework</a> do not ship QML. No published <code>ovos-workshop</code> carries this change. In every published release, <code>self.gui</code> is
-the <code>ovos_bus_client.apis.gui.GUIInterface</code>-based <code>SkillGUI</code> described above. Tracked in
-<a href="https://github.com/OpenVoiceOS/ovos-workshop/pull/420">ovos-workshop#420</a>.</p>
+<p>The source is in <a href="https://github.com/OpenVoiceOS/ovos-workshop">ovos-workshop</a> (<code>SkillGUI</code>)
+and <a href="https://github.com/OpenVoiceOS/ovos-bus-client">ovos-bus-client</a> (<code>GUIInterface</code>).</p>
+<div class="admonition note">
+<p class="admonition-title"><code>self.gui</code> uses the <code>ovos-bus-client</code> interface</p>
+<p>The standalone <a href="https://github.com/OpenVoiceOS/ovos-gui-api-client"><code>ovos-gui-api-client</code></a>
+package has its own <code>GUIInterface</code>. No published <code>ovos-workshop</code> binds <code>self.gui</code> to it. In
+<code>ovos-workshop</code> 0.0.15 or later, <code>self.gui</code> is the
+<code>ovos_bus_client.apis.gui.GUIInterface</code>-based <code>SkillGUI</code> described above.</p>
+<p>That interface takes a <code>ui_directories</code> argument. It is a <code>dict</code> that maps a framework name,
+such as <code>"qt5"</code>, to a local resource directory. <code>GUIInterface</code> copies these directories to
+the GUI cache and uses them to resolve a relative image name. It does not use them to resolve a
+page name: it sends the name as given, without a <code>.qml</code> extension.</p>
 </div>
 <h2 id="quick-start">Quick start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">def</span> <span class="nf">handle_hello</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;OpenVoiceOS&quot;</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">show_text</span><span class="p">(</span><span class="s2">&quot;Hello from OVOS!&quot;</span><span class="p">)</span>
 </span></code></pre></div>
-<p><code>self.gui</code> behaves like a dictionary. Values you set are synced to the active
-page whenever it (re)renders. The keys you set are visible to the page under the
+<p><code>self.gui</code> behaves like a dictionary. When a page of the skill is shown, each changed
+value goes to the GUI at once. Before that, the values wait, and the <code>show_*</code> call sends them. The keys you set are visible to the page under the
 skill's namespace.</p>
 <div class="admonition tip">
 <p class="admonition-title">You should see</p>
-<p>On a device or emulator with a GUI client connected, triggering <code>handle_hello</code> should pop
-up a text page reading "Hello from OVOS!". If nothing appears, confirm a GUI client (e.g.
-<a href="https://github.com/OpenVoiceOS/ovos-gui">ovos-gui</a> or the browser-based
-<a href="https://github.com/OpenVoiceOS/ovos-gui-plugin-shell-companion">ovos-gui-plugin-shell-companion</a>
-— warning: archived, deprecated; superseded by
-<a href="https://github.com/OpenVoiceOS/pyhtmx-gui-client">pyhtmx-gui-client</a>)
-is connected to the same messagebus as the skill.</p>
+<p>A skill does not draw the page. Three parts must run: the skill, the
+<a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a> service on the same messagebus, and a
+screen client that connects to <code>ovos-gui</code>. The legacy screen stack is
+<a href="../ovos-shell/"><code>ovos-shell</code></a> with <a href="../qt5-gui/"><code>mycroft-gui-qt5</code></a>. With these parts,
+<code>handle_hello</code> shows a text page that reads "Hello from OVOS!". If no page shows, make sure
+that <code>ovos-gui</code> runs and that the screen client is connected to it.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-gui</code> 1.6.0a1 or later also needs a GUI adapter plugin. See
+<a href="../gui-adapters/">GUI Adapter Plugins</a>.</p>
 </div>
 <hr />
 <h2 id="standard-page-templates">Standard page templates<a class="headerlink" href="#standard-page-templates" title="Permanent link">&para;</a></h2>
@@ -1928,7 +1942,8 @@ provides ready-made <code>SYSTEM_*</code> page templates. You call a helper, it 
 needed values and shows the matching template. Each GUI client renders them
 according to its local capabilities.</p>
 <h4 id="text">Text<a class="headerlink" href="#text" title="Permanent link">&para;</a></h4>
-<p>Display simple strings of text (auto-paginated).</p>
+<p>Display simple strings of text. The legacy text page changes the font size to fit the text on the
+screen. It does not split the text into pages.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">gui</span><span class="o">.</span><span class="n">show_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">override_idle</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">override_animations</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </span></code></pre></div>
 <h4 id="static-image">Static Image<a class="headerlink" href="#static-image" title="Permanent link">&para;</a></h4>
@@ -1940,12 +1955,12 @@ according to its local capabilities.</p>
 <p><code>fill</code> accepts <code>"PreserveAspectFit"</code>, <code>"PreserveAspectCrop"</code>, or <code>"Stretch"</code>.
 <code>url</code> may be a local file path or an <code>http(s)</code> URL. Missing local files are
 logged and the call returns without showing anything.</p>
-<div class="admonition note">
-<p class="admonition-title">A local path becomes a <code>data:</code> URI</p>
-<p><code>show_image()</code> and <code>show_animated_image()</code> (<code>ovos_bus_client.apis.gui.GUIInterface</code>)
-accept a local filesystem path. Before the message goes on the bus, they encode the file
-as a base64 <code>data:</code> URI. An <code>http(s)</code> URL or a <code>data:</code> URI passes through unchanged.
-So the bus carries only the forms that the OVOS-GUI-1 spec allows.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>ovos-bus-client</code> 2.11.21a1 or later, <code>show_image()</code> and <code>show_animated_image()</code>
+encode a local file as a base64 <code>data:</code> URI before the message goes on the bus. An
+<code>http(s)</code> URL or a <code>data:</code> URI passes through unchanged, so the bus carries only the forms
+that the OVOS-GUI-1 spec allows. Earlier versions put the local file path on the bus.</p>
 </div>
 <h4 id="animated-image">Animated Image<a class="headerlink" href="#animated-image" title="Permanent link">&para;</a></h4>
 <p>Display an animated image such as a gif (same arguments as <code>show_image</code>).</p>
@@ -1966,9 +1981,15 @@ clients.</p>
 <h4 id="input-box">Input Box<a class="headerlink" href="#input-box" title="Permanent link">&para;</a></h4>
 <p>Show a fullscreen text-entry UI with confirm/cancel buttons.</p>
 <div class="admonition warning">
+<p class="admonition-title">The legacy screen stack does not draw this page</p>
+<p><code>ovos-gui</code> 1.3, <code>mycroft-gui-qt5</code> and <code>ovos-shell</code> contain no <code>SYSTEM_InputBox</code> page. Ask the
+question by voice with <code>self.get_response()</code>.</p>
+</div>
+<div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>This page does not show with <code>ovos-gui</code> 1.6.0a1 or later
-(<a href="https://github.com/OpenVoiceOS/ovos-gui/issues/159">ovos-gui#159</a>).</p>
+<p>With <code>ovos-gui</code> 1.6.0a1 or later, the base class of the GUI adapters drops this page
+(<a href="https://github.com/OpenVoiceOS/ovos-gui/issues/159">ovos-gui#159</a>). An adapter can handle
+it: see <a href="../gui-adapters/#supporting-system_input">Supporting <code>SYSTEM_input</code></a>.</p>
 </div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">gui</span><span class="o">.</span><span class="n">show_input_box</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">placeholder</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">confirm_text</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>                   <span class="n">exit_text</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">override_idle</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
@@ -1982,48 +2003,86 @@ clients.</p>
 </span></code></pre></div>
 <p><code>style</code> is one of <code>info</code>, <code>warning</code>, <code>success</code>, <code>error</code>. <code>noticetype</code> is
 <code>transient</code> (auto-timeout) or <code>sticky</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">These methods need a legacy handler</p>
+<p>The three methods emit <code>ovos.notification.api.*</code> messages. <code>ovos-gui</code> does not handle these
+topics itself. Legacy components provide notification widgets:
+<a href="https://github.com/OpenVoiceOS/ovos-gui-plugin-shell-companion"><code>ovos-gui-plugin-shell-companion</code></a>,
+an extension for <code>ovos-shell</code>, and
+<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-notification-widgets"><code>ovos-PHAL-plugin-notification-widgets</code></a>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-gui</code> 1.6.0a1 or later does not forward the <code>ovos.notification.api.*</code> topics to GUI
+adapter plugins. <code>ovos-gui</code> 1.6.0a2 or later forwards <code>ovos.notification.set</code> and
+<code>ovos.notification.clear</code>.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title"><code>override_idle</code></p>
 <p><code>override_idle=True</code> keeps your page up indefinitely. An <code>int</code> delays the
 return to the idle/home screen for that many seconds. <code>override_animations=True</code>
-disables platform transition animations for the page.</p>
+sends <code>__animations</code> in the <code>gui.page.show</code> message, but no <code>ovos-gui</code> release or GUI
+adapter acts on it.</p>
 </div>
 <p>The shipped <code>GUIInterface</code> also carries three animation helpers beyond the templates above:
 <code>show_face(awake=True, ...)</code> (the classic assistant face), <code>show_loading_animation(text, ...)</code>,
 and <code>show_status_animation(text, success, ...)</code>.</p>
 <div class="admonition warning">
-<p class="admonition-title">Pending change: a wider template surface in the standalone package</p>
+<p class="admonition-title">A wider template surface in the standalone package</p>
 <p>The templates above are what <code>ovos_bus_client.apis.gui.GUIInterface</code> ships. The
-standalone <strong><code>ovos-gui-api-client</code></strong> <code>GUIInterface</code> (the package
-<a href="https://github.com/OpenVoiceOS/ovos-workshop/pull/420">ovos-workshop#420</a> rebinds
-<code>self.gui</code> to) adds more <code>SYSTEM_*</code> helpers: <code>show_list</code>, <code>show_grid</code>, <code>show_table</code>,
-<code>show_weather</code>, <code>show_clock</code>, <code>show_timer</code>, <code>show_map</code>, <code>show_media_player</code>,
+standalone <strong><code>ovos-gui-api-client</code></strong> <code>GUIInterface</code> (from
+<a href="https://github.com/OpenVoiceOS/ovos-gui-api-client">ovos-gui-api-client</a>, which no released
+<code>ovos-workshop</code> binds to <code>self.gui</code>) adds more <code>SYSTEM_*</code> helpers: <code>show_list</code>, <code>show_grid</code>,
+<code>show_table</code>, <code>show_weather</code>, <code>show_clock</code>, <code>show_timer</code>, <code>show_map</code>, <code>show_media_player</code>,
 and the two voice-first dialogue helpers <code>show_confirm(question, ...)</code> and
-<code>show_select(items, prompt=None, ...)</code>. These are <strong>not</strong> on a released <code>ovos-workshop</code>.
-They are the template set for skills after the rebind merges.</p>
-<p>Two behavioural notes for that package:</p>
+<code>show_select(items, prompt=None, ...)</code>.</p>
+<p>Behavior notes for that package:</p>
 <ul>
-<li><strong><code>fill</code> vocabulary changes.</strong> The standalone <code>FillMode</code> enum uses <code>"fit"</code> / <code>"crop"</code> /
+<li><strong>Methods that are absent.</strong> The standalone <code>GUIInterface</code> has no <code>show_page()</code>,
+  <code>show_pages()</code>, <code>remove_page()</code>, <code>remove_pages()</code>, <code>show_input_box()</code>,
+  <code>remove_input_box()</code>, <code>show_notification()</code>, <code>show_controlled_notification()</code> or
+  <code>remove_controlled_notification()</code>. It has no <code>connected</code> property and no
+  <code>ui_directories</code> argument.</li>
+<li><strong>Renamed and added methods.</strong> <code>show_loading()</code> takes the place of
+  <code>show_loading_animation()</code>. <code>show_status()</code> takes the place of <code>show_status_animation()</code>.
+  <code>show_error()</code> is an additional helper.</li>
+<li><strong><code>fill</code> vocabulary is different.</strong> The standalone <code>FillMode</code> enum uses <code>"fit"</code> / <code>"crop"</code> /
   <code>"stretch"</code>, not the <code>"PreserveAspectFit"</code> / <code>"PreserveAspectCrop"</code> / <code>"Stretch"</code> values
-  the installed <code>ovos_bus_client</code> <code>show_image()</code> expects. The value set flips when
-  <code>self.gui</code> rebinds.</li>
-<li><strong>Dialogue helpers round-trip.</strong> These are visual accompaniments to a spoken question. The
+  of the <code>ovos_bus_client</code> <code>show_image()</code>.</li>
+<li><strong>Dialogue helpers.</strong> These are visual accompaniments to a spoken question. The
   skill must still ask and handle the voice response, and must not block on a GUI
-  event. Where the display layer supports a touch shortcut, <code>show_confirm</code> fires
-  <code>&lt;skill_id&gt;.confirm.response</code> with <code>{"confirmed": bool}</code> and <code>show_select</code> fires
-  <code>&lt;skill_id&gt;.select.response</code> with <code>{"value": ...}</code>. The interface also auto-registers an
-  inbound <code>&lt;skill_id&gt;.set</code> handler so the display layer can push value changes back into
-  the skill's session data.</li>
+  event. A display layer can offer a touch answer, but the reply shape is not fixed. The
+  package documents <code>&lt;skill_id&gt;.confirm.response</code> with <code>{"confirmed": bool}</code> and
+  <code>&lt;skill_id&gt;.select.response</code> with <code>{"value": ...}</code>. The OVOS-GUI-1 spec defines the reply
+  as a <code>gui.interaction</code> message with the event <code>confirm</code> or <code>select</code>.</li>
+<li><strong>Values from the display.</strong> The interface registers a <code>&lt;skill_id&gt;.set</code> handler, so the
+  display layer can push value changes back into the skill's session data.</li>
 </ul>
 </div>
 <hr />
 <h2 id="custom-pages">Custom pages<a class="headerlink" href="#custom-pages" title="Permanent link">&para;</a></h2>
-<p>Templates cover common cases, but you can also ship your own pages. Place a
-<code>gui/</code> folder in your skill with your UI files and request them by name:</p>
+<p>Templates cover common cases, but you can also ship your own pages. Put each page in a
+framework folder of the skill, for example <code>gui/qt5/foodplaces.qml</code>. Request it by name without
+the extension:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">def</span> <span class="nf">handle_food_places</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="p">[</span><span class="s2">&quot;foodPlaces&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">results</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">show_page</span><span class="p">(</span><span class="s2">&quot;foodplaces&quot;</span><span class="p">)</span>   <span class="c1"># resolves your gui/ resource</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">show_page</span><span class="p">(</span><span class="s2">&quot;foodplaces&quot;</span><span class="p">)</span>   <span class="c1"># gui/qt5/foodplaces.qml</span>
 </span></code></pre></div>
+<p>For pages and for the relative image names of <code>show_image()</code> and <code>show_animated_image()</code>,
+<code>ovos-workshop</code> reads only the subfolders of <code>gui/</code>, so it does not find a file directly in
+<code>gui/</code>. Put shared images in <code>gui/all/</code>. The icon of <code>register_homescreen_app()</code> is an
+exception: its path is relative to <code>gui/</code>.</p>
+<p>When the skill has a legacy <code>ui/</code>
+folder, <code>ovos-workshop</code> reads that folder as <code>qt5</code> and ignores <code>gui/</code>. <code>ovos-gui</code> 1.3 resolves
+the name to <code>foodplaces.qml</code> for <code>qt5</code> and <code>qt6</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-gui</code> 1.6.0a1 or later does not resolve skill page files. It gives the page name to the
+<code>on_legacy_page</code> hook of each GUI adapter that has one. An adapter without the hook shows
+nothing for the page.
+<a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin"><code>ovos-legacy-mycroft-gui-plugin</code></a>
+does not have the hook.</p>
+</div>
 <p>For the Qt/QML client, custom pages are <code>.qml</code> files. See
 <a href="../qt5-gui/">Mycroft-GUI QT5</a> for the QML component reference, theming, event
 handling, and resting faces. Other clients resolve the same logical page name to
@@ -2033,9 +2092,28 @@ their own format.</p>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>               <span class="n">override_animations</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">remove_others</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">gui</span><span class="o">.</span><span class="n">remove_page</span><span class="p">(</span><span class="n">page</span><span class="p">)</span>
 </span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">gui</span><span class="o">.</span><span class="n">remove_pages</span><span class="p">(</span><span class="n">page_names</span><span class="p">)</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">gui</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>     <span class="c1"># reset values + pages (does NOT close the screen)</span>
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">gui</span><span class="o">.</span><span class="n">release</span><span class="p">()</span>   <span class="c1"># tell the platform the skill is done with the screen</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">gui</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>     <span class="c1"># reset values + pages; ovos-gui removes the skill from the display stack</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">gui</span><span class="o">.</span><span class="n">release</span><span class="p">()</span>   <span class="c1"># clear() and also send mycroft.gui.screen.close</span>
 </span></code></pre></div>
+<p>Other members:</p>
+<ul>
+<li><code>gui.connected</code>: <code>True</code> when a GUI application runs on a device with a screen, or when
+  <code>ovos-gui</code> reports a connected client.</li>
+<li><code>gui.send_event(event_name, params=None)</code>: send an event to the page.</li>
+<li><code>gui.set_on_gui_changed(callback)</code>: run <code>callback</code> when the GUI changes a value.</li>
+<li><code>gui.remove_input_box()</code>: remove the input box page. When the skill has no other page, it
+  calls <code>release()</code>.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-gui</code> 1.6.0a1 or later has no handler for <code>gui.page.delete</code>, <code>gui.page.delete.all</code> or
+<code>gui.event.send</code>. Thus <code>remove_page()</code>, <code>remove_pages()</code>, <code>remove_all_pages()</code> and
+<code>send_event()</code> have no effect on the screen, and <code>remove_input_box()</code> has an effect only when
+it calls <code>release()</code>. To remove the content of a skill, use <code>gui.clear()</code> or <code>gui.release()</code>.</p>
+</div>
+<p>With <code>"gui": {"disable_gui": true}</code> in <a href="../config/"><code>mycroft.conf</code></a>, the page methods, value
+updates and <code>send_event()</code> send nothing. The notification methods and <code>release()</code> still send
+their messages.</p>
 <hr />
 <h2 id="usage-in-skills">Usage in Skills<a class="headerlink" href="#usage-in-skills" title="Permanent link">&para;</a></h2>
 <p><code>self.gui</code> provides a <code>GUIInterface</code> under the <code>self.skill_id</code> namespace, so two
@@ -2051,8 +2129,12 @@ skills setting <code>self.gui["name"]</code> never collide.</p>
 </span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="k">def</span> <span class="nf">handle_foo_event</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;string&quot;</span><span class="p">])</span>
 </span></code></pre></div>
-<p>For OCP media players and idle/home screens see the
-<a href="../gui-service/">GUI Service Reference</a>.</p>
+<p><code>register_handler</code> adds the prefix <code>&lt;skill_id&gt;.</code> to the name, so this handler listens on
+<code>&lt;skill_id&gt;.skill.foo.event</code>. A page of the skill that calls
+<code>triggerGuiEvent("skill.foo.event", {...})</code> reaches it.</p>
+<p>For idle and home screens see <a href="../homescreen/">Home Screen</a>. For media playback see
+<a href="../ovos-media/">ovos-media</a>. Under OVOS-GUI-1, the media subsystem drives the
+<code>SYSTEM_media_player</code> template, and an ordinary skill must not send it.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../skill-runtime-requirements/">Runtime Requirements in OVOS</a>
 <strong>Related:</strong> <a href="../resource-files/">Resource Files</a> · <a href="../gui-status/">Screens on OVOS</a> · <a href="../gui-service/">GUI Service (ovos-gui)</a> · <a href="../gui-adapters/">GUI Adapter Plugins</a></p>

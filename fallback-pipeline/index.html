@@ -1654,13 +1654,21 @@
 
 
 <h1 id="fallback-pipeline">Fallback Pipeline<a class="headerlink" href="#fallback-pipeline" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The fallback pipeline plugin of ovos-core, with its priority stages, skill integration, configuration and bus topics.
+source: OpenVoiceOS/ovos-core:ovos_core/intent_services/fallback_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/fallback.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-workshop:ovos_workshop/permissions.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/pipeline.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-skill-fallback-unknown:ovos_skill_fallback_unknown/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: fallbacks.md
+-->
+
 <div class="admonition success">
 <p class="admonition-title">Maturity — Mature ⬤⬤⬤⬤⬤</p>
 <p>Long-lived, battle-tested, and actively maintained. Depend on it freely. Rated by <a href="../maturity/">repository health</a>, not version.</p>
 </div>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>When you say something and none of your assistant's regular skills know how to respond, the fallback pipeline is the safety net. It tries one last set of "catch-all" skills so the assistant still says something instead of going silent. Think of it as the help desk that gets your question only after everyone else has passed on it. It asks these backup skills in a set order until one of them handles the request. See the <a href="../converse-pipeline/">Converse Pipeline</a> for what runs before this, or the <a href="../glossary/">Glossary</a> for terms.</p>
+<p>When you say something and none of your assistant's regular skills know how to respond, the fallback pipeline is the safety net. It tries one last set of "catch-all" skills so the assistant still says something instead of going silent. Think of it as the help desk that gets your question only after everyone else has passed on it. It asks these backup skills which of them can answer, and gives the request to the willing skill that comes first in priority order. See the <a href="../converse-pipeline/">Converse Pipeline</a> for what runs before this, or the <a href="../glossary/">Glossary</a> for terms.</p>
 </div>
 <p>This is a flow stage: part of every standard pipeline rather than a matcher you choose between.</p>
 <p>The sections below are for people who deploy or customize OVOS.</p>
@@ -1720,51 +1728,62 @@
 <hr />
 <h2 id="how-it-works">How It Works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart TD
-    U["Utterance&lt;br/&gt;(all matchers failed)"] --&gt; H["-high&lt;br/&gt;(0 &lt; p ≤ 5)"]
-    H -- no willing skill --&gt; M["-medium&lt;br/&gt;(5 &lt; p ≤ 90)"]
+    U["Utterance&lt;br/&gt;(earlier stages did not match)"] --&gt; H["-high&lt;br/&gt;(0 &lt; p ≤ 5)"]
+    H -- no willing skill --&gt; S["other medium-confidence&lt;br/&gt;stages"]
+    S -- no match --&gt; M["-medium&lt;br/&gt;(5 &lt; p ≤ 90)"]
     M -- no willing skill --&gt; L["-low&lt;br/&gt;(90 &lt; p ≤ 101)"]
     H -- willing skill --&gt; D["ovos.skills.fallback.&lt;br/&gt;{skill_id}.request"]
     M -- willing skill --&gt; D
     L -- willing skill --&gt; D
     L -- no willing skill --&gt; N["ovos.intent.&lt;br/&gt;unmatched"]</code></pre>
-<p><em>Diagram: an utterance that failed all other matchers is tried against high, then medium, then low priority fallback skills, dispatching to the first willing skill, or ending as ovos.intent.unmatched if none accept it.</em></p>
+<p><em>Diagram: the high-priority fallback skills get an utterance that earlier stages did not match. The other medium-confidence stages follow (the medium-confidence OCP stage runs earlier), then the medium and low priority fallback skills. The utterance goes to the first willing skill, or ends as ovos.intent.unmatched.</em></p>
 <ol>
 <li>
-<p>A fallback stage is hit in the pipeline (after all other matchers fail)</p>
+<p>The pipeline reaches a fallback stage. Only the stages before it in <a href="../session/"><code>session.pipeline</code></a> failed to match. In the <a href="../pipelines-overview/">default pipeline</a>, <code>-high</code> runs after the medium-confidence OCP stage and before the other medium-confidence stages, and <code>-medium</code> and <code>-low</code> are the last two stages</p>
 </li>
 <li>
 <p><code>FallbackService.match_high/medium/low()</code> filters registered fallbacks to the stage's priority range</p>
 </li>
 <li>
-<p>It pings candidates via <code>ovos.skills.fallback.ping</code> (carrying the priority <code>range</code>) and collects <code>ovos.skills.fallback.pong</code> acknowledgements (<code>skill_id</code>, <code>can_handle</code>) within ~0.5s. The service drops a pong whose <code>context.utterance_id</code> or session id differs from the round it waits on, so a stale or concurrent round cannot answer it.</p>
+<p>It pings candidates via <code>ovos.skills.fallback.ping</code> (carrying the priority <code>range</code>) and collects <code>ovos.skills.fallback.pong</code> acknowledgements (<code>skill_id</code>, <code>can_handle</code>). By default it waits at most 0.5 seconds</p>
 </li>
 <li>
 <p>Candidates are sorted by priority ascending; the winning match dispatches to that skill via <code>ovos.skills.fallback.{skill_id}.request</code></p>
 </li>
 <li>
-<p>First skill that handles the utterance wins — it is consumed</p>
+<p>The winner is the first skill in priority order that answered <code>can_handle: true</code> and that the fallback mode allows. The pipeline does not select a skill that is listed in <a href="../session/"><code>session.blacklisted_skills</code></a>. No other fallback skill gets the utterance, also when the handler of the winner returns <code>False</code></p>
 </li>
 <li>
 <p>If no fallback skill accepts the utterance, no fallback response is generated</p>
 </li>
 </ol>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The service drops a pong whose <code>context.utterance_id</code> or session id differs from the round that it waits on. A stale or concurrent round cannot answer it. A stable <code>ovos-core</code> does not do this check.</p>
+<p>When no stage claims the utterance, the orchestrator emits <code>ovos.intent.unmatched</code>. A stable <code>ovos-core</code> emits <code>complete_intent_failure</code> instead.</p>
+</div>
 <hr />
 <h2 id="skill-integration">Skill Integration<a class="headerlink" href="#skill-integration" title="Permanent link">&para;</a></h2>
 <p>Skills integrate as fallbacks by:</p>
 <ul>
 <li>
-<p>Inheriting from <code>FallbackSkill</code> and decorating one handler with <code>@fallback_handler(priority=...)</code> (lower number = higher priority; default <code>50</code>). A skill has one fallback handler. When a skill decorates more than one, the handler with the lowest priority value is registered, and the others are refused with an error log</p>
+<p>Inheriting from <code>FallbackSkill</code> and decorating one handler with <code>@fallback_handler(priority=...)</code> (lower number = higher priority; default <code>50</code>)</p>
 </li>
 <li>
-<p>Implementing <code>can_answer(self, message)</code> to declare upfront whether the skill is willing to try (utterances are in <code>message.data["utterances"]</code>) — this is mandatory, the method is abstract and a skill without it does not load</p>
+<p>Implementing <code>can_answer(self, message)</code> to declare upfront whether the skill is willing to try (utterances are in <code>message.data["utterances"]</code>)</p>
 </li>
 <li>
-<p>On startup <code>ovos-workshop</code> registers the skill's lowest handler priority with the service via <code>ovos.skills.fallback.register</code></p>
+<p>On startup <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> registers the skill's lowest handler priority with the service via <code>ovos.skills.fallback.register</code></p>
 </li>
 <li>
-<p>Returning <code>True</code> from a handler when it consumes the utterance, <code>False</code> to pass to the next fallback</p>
+<p>Returning <code>True</code> from a handler when it handled the utterance, <code>False</code> when it did not. The pipeline selects the skill from the <code>can_answer()</code> replies before it calls a handler. A <code>False</code> result does not send the utterance to the next fallback skill. To let another skill take the utterance, return <code>False</code> from <code>can_answer()</code></p>
 </li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A skill has one fallback handler. When a skill decorates more than one, the handler with the lowest priority value is registered, and the others are refused with an error log. <code>can_answer</code> is abstract, and a skill without it does not load.</p>
+<p>A stable <code>ovos-workshop</code> accepts more than one handler and calls them in priority order until one returns <code>True</code>. It loads a skill without <code>can_answer</code>, but that skill never accepts an utterance.</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.fallback</span> <span class="kn">import</span> <span class="n">FallbackSkill</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">fallback_handler</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
@@ -1793,6 +1812,8 @@
 </span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="p">}</span>
 </span></code></pre></div>
+<p>The fallback plugin reads its configuration from <code>intents.ovos-fallback-pipeline-plugin</code>. When that block is absent or empty, it reads <code>skills.fallbacks</code>, as in the example above. The two blocks are not merged. When <code>intents.ovos-fallback-pipeline-plugin</code> holds any key, the plugin ignores <code>skills.fallbacks</code>, so put all the keys in one block.</p>
+<p><code>FallbackSkill</code> also reads <code>skills.fallbacks.fallback_priorities</code>, and it registers with the overridden priority. So that key also has an effect from <code>skills.fallbacks</code>. An entry for the same skill in the plugin block replaces it. The <a href="../config-reference/">Configuration Reference</a> lists the shipped defaults.</p>
 <table>
 <thead>
 <tr>
@@ -1819,7 +1840,31 @@
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Two more keys set how long a stage waits for <code>ovos.skills.fallback.pong</code> replies. A stable <code>ovos-core</code> always waits at most 0.5 seconds.</p>
+<table>
+<thead>
+<tr>
+<th>Config Key</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>poll_timeout</code></td>
+<td>Maximum time in seconds that each stage waits. Default <code>0.5</code></td>
+</tr>
+<tr>
+<td><code>stage_poll_timeouts</code></td>
+<td>Object with the keys <code>high</code>, <code>medium</code> and <code>low</code>. A value replaces <code>poll_timeout</code> for that stage</td>
+</tr>
+</tbody>
+</table>
+<p>The wait ends early when all the candidate skills of the stage have replied. A skill that replies after the limit is skipped. Raise the limit for a stage whose skills need more time in <code>can_answer()</code>, for example skills that call a language model. The plugin ignores a value that is not a positive number and logs a warning. Keep the limit below the <code>match_timeout</code> of the orchestrator, 10 seconds by default.</p>
+</div>
 <h3 id="fallbackmode">FallbackMode<a class="headerlink" href="#fallbackmode" title="Permanent link">&para;</a></h3>
+<p><a href="../permissions/#fallbackmode">Permissions</a> describes the <code>FallbackMode</code> enum.</p>
 <table>
 <thead>
 <tr>
@@ -1872,8 +1917,20 @@
 <td><code>ovos.skills.fallback.{skill_id}.request</code></td>
 <td>Skill-side: <code>_handle_fallback_request</code> runs the fallback handler of the winning skill</td>
 </tr>
+<tr>
+<td><code>ovos.skills.fallback.{skill_id}.start</code></td>
+<td>Skill-side: <code>_handle_fallback_request</code> emits it before the handler runs</td>
+</tr>
+<tr>
+<td><code>ovos.skills.fallback.{skill_id}.response</code></td>
+<td>Skill-side: <code>_handle_fallback_request</code> emits it after the handler, with <code>result</code> and <code>fallback_handler</code></td>
+</tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The service subscribes to <code>.start</code> and <code>.response</code> for each registered skill, and it reports the start and the end of the handler. When the handler raises an exception, <code>.response</code> also carries <code>error</code>. The service then plays the error sound and reports a handler error.</p>
+</div>
 <h3 id="which-skill-a-registration-acts-on">Which skill a registration acts on<a class="headerlink" href="#which-skill-a-registration-acts-on" title="Permanent link">&para;</a></h3>
 <p>Both <code>ovos.skills.fallback.register</code> and <code>ovos.skills.fallback.deregister</code> act on
 the <code>skill_id</code> in the message payload. That field names the <strong>target</strong>: the skill
@@ -1888,6 +1945,11 @@ all, such as a provisioning tool, registers on a skill's behalf.</p>
 <p>Removing another skill's fallback handler is a form of remote uninstall, so a
 deployment may block cross-skill messages as hardening. The shape of that policy
 is left to the deployment.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The session in <code>context.session.session_id</code> sets the scope of a registration. A registration or deregistration from the <code>default</code> session applies to the default scope, which all sessions see. A registration from another session applies only to that session, which sees the default registrations with its own entries on top.</p>
+<p>A stable <code>ovos-core</code> keeps one registry for all sessions.</p>
+</div>
 <hr />
 <h2 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1895,7 +1957,7 @@ is left to the deployment.</p>
 <p>The pipeline itself <strong>does not define or enforce a default fallback response</strong>.</p>
 </li>
 <li>
-<p>The separate <code>ovos-skill-fallback-unknown</code> skill implements the default "I don't understand" reply.</p>
+<p>The separate <a href="https://github.com/OpenVoiceOS/ovos-skill-fallback-unknown"><code>ovos-skill-fallback-unknown</code></a> skill implements the default "I don't understand" reply.</p>
 </li>
 <li>
 <p>This design lets developers create custom fallback strategies or add fallback chatbot skills without changing the core pipeline.</p>
@@ -1916,7 +1978,7 @@ is left to the deployment.</p>
 </li>
 </ul>
 <hr />
-<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-core">OpenVoiceOS/ovos-core</a>.</em></p>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-core">OpenVoiceOS/ovos-core</a> (pipeline plugin), <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a> (<code>FallbackSkill</code>), <a href="https://github.com/OpenVoiceOS/ovos-skill-fallback-unknown">OpenVoiceOS/ovos-skill-fallback-unknown</a> (default reply).</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../adapt-pipeline/">Adapt Pipeline</a>
 <strong>Related:</strong> <a href="../fallbacks/">Fallback Skill</a> · <a href="../ocp-pipeline/">OCP Pipeline</a> · <a href="../converse-pipeline/">Converse Pipeline</a></p>

@@ -1036,9 +1036,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#entities-with-unknown-tokens" class="md-nav__link">
+  <a href="#rejecting-a-wrong-match" class="md-nav__link">
     <span class="md-ellipsis">
-      Entities with unknown tokens
+      Rejecting a wrong match
     </span>
   </a>
   
@@ -1826,9 +1826,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#entities-with-unknown-tokens" class="md-nav__link">
+  <a href="#rejecting-a-wrong-match" class="md-nav__link">
     <span class="md-ellipsis">
-      Entities with unknown tokens
+      Rejecting a wrong match
     </span>
   </a>
   
@@ -1918,6 +1918,14 @@
 
 
 <h1 id="padatious-intents-example-based-intents">Padatious Intents (Example-Based Intents)<a class="headerlink" href="#padatious-intents-example-based-intents" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: .intent templates, .entity hints, typed slots, required slots, and .required and .blacklist files.
+source: OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/opm.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/padaos.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/intent_container.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/pos_intent.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/expansion.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-typed-slots-transformer:ovos_typed_slots_transformer/__init__.py, TigreGotico/numtag:numtag/tagger.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: padatious-pipeline.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Example-based intents (also called Padatious or template intents) match a whole phrase
@@ -1925,8 +1933,9 @@ against a set of sample sentences you provide in <code>.intent</code> files. The
 accurate than keyword intents, and entities inside <code>{curly braces}</code> are extracted for you
 automatically. The trade-off is that you must cover the breadth of ways a user might
 phrase a request. See <a href="../intents/">Intent Design</a> for how the two intent styles compare,
-and <a href="../padatious-pipeline/">Padatious Pipeline</a> for how the plugin matches these intents
-at runtime. New terms are explained in the <a href="../glossary/">Glossary</a>.</p>
+and <a href="../padatious-pipeline/">Padatious Pipeline</a> for how the
+<a href="https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin"><code>ovos-padatious-pipeline-plugin</code></a>
+plugin matches these intents at runtime. New terms are explained in the <a href="../glossary/">Glossary</a>.</p>
 </div>
 <p>Example-based parsers have several key benefits over other intent parsing technologies.</p>
 <ul>
@@ -1944,16 +1953,17 @@ at runtime. New terms are explained in the <a href="../glossary/">Glossary</a>.<
 </li>
 </ul>
 <blockquote>
-<p>NOTE: Padatious does not handle numbers well. Internally it sees all digits as "#". If you need to match digits, use <a href="../intents-adapt/">Adapt (keyword intents)</a> instead.</p>
+<p>NOTE: Padatious replaces each digit with <code>#</code> when it trains. A literal number in a template also matches another number of the same length, so do not write digits in templates. A <code>{slot}</code> captures the digits as text. See <a href="#number-matching">Number matching</a>.</p>
 </blockquote>
 <h2 id="creating-intents">Creating Intents<a class="headerlink" href="#creating-intents" title="Permanent link">&para;</a></h2>
 <p>Most example-based pipeline plugins use a series of example sentences to train a machine
 learning model to identify an intent. Regex can also run behind the scenes, for example to
 extract entities.</p>
 <p>The examples are stored in a skill's <code>locale/&lt;lang&gt;/</code> directory, in files ending in <code>.intent</code>.
+<a href="../resource-files/">Resource files</a> lists the locale file types.
 For example, if you were to create a <em>tomato</em> skill to respond to questions about a <em>tomato</em>,
 you would create the file</p>
-<p><code>locale/en-us/what.is.a.tomato.intent</code></p>
+<p><code>locale/en-us/what_is_a_tomato.intent</code></p>
 <p>This file would contain examples of questions asking what a <em>tomato</em> is.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>what would you say a tomato is
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>what is a tomato
@@ -1970,8 +1980,8 @@ extract specific data from an utterance. This might be a date, location, categor
 other <code>entity</code>.</p>
 <h3 id="defining-entities">Defining entities<a class="headerlink" href="#defining-entities" title="Permanent link">&para;</a></h3>
 <p>Let's now find out OVOS's opinion on different types of tomatoes. To do this we will create a
-new intent file: <code>locale/en-us/do.you.like.intent</code></p>
-<p>with examples of questions about mycroft's opinion about tomatoes:</p>
+new intent file: <code>locale/en-us/do_you_like.intent</code></p>
+<p>with examples of questions about that opinion:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>are you fond of tomatoes
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>do you like tomatoes
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>what are your thoughts on tomatoes
@@ -1981,9 +1991,11 @@ new intent file: <code>locale/en-us/do.you.like.intent</code></p>
 </span></code></pre></div>
 <p>Note the <code>{type}</code> in the above examples. These are wild cards where matching content is
 forwarded to the skill's intent handler.</p>
-<blockquote>
-<p><strong>WARNING</strong>: a slot name uses lowercase ASCII letters, digits and underscores. It does not begin with a digit, so <code>{room1}</code> is a valid name. Padatious supports a digit in a slot name only in part. The neural matcher binds <code>{room1}</code>. The exact-match tier and the context slot fill do not recognize a digit in a slot name. Use <code>{room_one}</code> to get all three.</p>
-</blockquote>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A slot name uses lowercase ASCII letters, digits and underscores. It does not begin with a digit, so <code>{room1}</code> is a valid name. Padatious supports a digit in a slot name only in part. The neural matcher binds <code>{room1}</code>. The exact-match tier and the context slot fill do not recognize a digit in a slot name. Use <code>{room_one}</code> to get all three.</p>
+<p>On a stable install, the neural matcher splits a slot name at each digit and each underscore, and there is no context slot fill. There, use only lowercase letters in a slot name.</p>
+</div>
 <h3 id="specific-entities">Specific Entities<a class="headerlink" href="#specific-entities" title="Permanent link">&para;</a></h3>
 <p>In the above example, <code>{type}</code> matches anything. This makes the intent flexible, but it will
 also match if we say something like "Do you like eating tomatoes?" It would think the type of
@@ -2001,17 +2013,24 @@ things the <code>{type}</code> of tomato should be. We do this by defining the t
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>unripe
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>pale
 </span></code></pre></div>
-<p>Every <code>.entity</code> file shipped under the skill's locale resources auto-registers when the
-skill's resources load for a language (opt out with
-<code>"skills": {"auto_register_entity_files": false}</code>). An explicit call is only needed for
-entity files outside the locale resources, and still works:</p>
+<p><code>self.register_entity_file()</code> registers the file with the intent engine:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">class</span> <span class="nc">TomatoSkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">register_entity_file</span><span class="p">(</span><span class="s1">&#39;type.entity&#39;</span><span class="p">)</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="k">class</span> <span class="nc">TomatoSkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">register_entity_file</span><span class="p">(</span><span class="s1">&#39;type.entity&#39;</span><span class="p">)</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Every <code>.entity</code> file in the skill's locale resources registers when the skill's resources
+load for a language. The explicit call is then necessary only for an entity file outside
+the locale resources, or when <code>"skills": {"auto_register_entity_files": false}</code> is set.
+A second registration of the same file has no effect.</p>
+<p>The score floor for a value outside an <code>.entity</code> file is also prerelease-only. A stable
+install has neither feature. There, <code>ovos-workshop</code> adds a hash to the entity name and
+Padatious does not find the entity for the slot, so an <code>.entity</code> file does not change the
+score.</p>
+</div>
 <p>Now, we can say things like "do you like greenish tomatoes?" and it will tag type as
 <code>"greenish"</code>. If we say "do you like eating tomatoes?" instead, <code>"eating"</code> is not in our
 <code>type.entity</code> file, so the match scores lower, not zero. See the warning below for what
@@ -2029,76 +2048,138 @@ these" — write them as inline alternation instead of a slot: <code>(red | gree
 rather than <code>{type}</code>. Reserve <code>{slot}</code> for values you intend to <em>read</em> out of
 <code>message.data</code> in the handler; if the handler never consumes the captured value, it
 should probably not be a slot at all.</p>
-<p>An inline alternation group over 64 branches is dropped from padaos entirely for that
-line: the engine logs a warning naming the intent and branch count, and that line falls
-back to neural-only matching. Past 64 options, use a slot with an <code>.entity</code> file instead.</p>
+<p>The pipeline expands each alternation into separate sample sentences before it trains.
+Each branch adds a sample, and several groups on one line multiply them. For a large set
+of values, use a slot with an <code>.entity</code> file.</p>
 </div>
 <div class="admonition note">
-<p class="admonition-title">Out-of-list matches land in the medium stage</p>
+<p class="admonition-title">Out-of-list matches can land in the medium stage</p>
 <p>In <code>ovos-padatious-pipeline-plugin</code>, an out-of-list value is floored at
 <code>ENTITY_HINT_FLOOR = 0.8</code> rather than collapsing the candidate. A listed value scores
 exactly <code>1.0</code> through a deterministic exact-match fast path, the same as if
 no entity were attached at all. That floor lands in the plugin's <strong>medium</strong>-confidence band
 (<code>conf_med = 0.8</code>, <code>conf_high = 0.95</code> by default), below <code>conf_high</code>. The floor applies to
 the per-slot entity contribution, not the final confidence, so the exact final score
-varies with the rest of the match, but in practice an out-of-list value drags the match
-below <code>conf_high</code>. The stock <code>mycroft.conf</code> pipeline includes
-<code>ovos-padatious-pipeline-plugin-medium</code> so these
-matches still fire. On a deployment that trims the pipeline to the high stage only,
-out-of-list slot values silently produce no match at all.</p>
+varies with the rest of the match, but an out-of-list value lowers the score and can put
+the match below <code>conf_high</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The default <code>mycroft.conf</code> pipeline of a prerelease <code>ovos-config</code> includes
+<code>ovos-padatious-pipeline-plugin-medium</code>, so a match that
+scores above <code>conf_med</code> can still fire. The default
+pipeline of a stable install has only the high Padatious stage.</p>
+<p>On a prerelease deployment that trims the pipeline to the high stage only, an
+out-of-list match that scores below <code>conf_high</code> produces no Padatious match.</p>
+</div>
+<p>On a stable install, the <code>.entity</code> file does not change the score, so an out-of-list value
+can match in the high stage.</p>
 </div>
 <h3 id="number-matching">Number matching<a class="headerlink" href="#number-matching" title="Permanent link">&para;</a></h3>
-<p>The portable way to match a number is a plain <code>{slot}</code>, parsed in the handler with
-<a href="https://github.com/OpenVoiceOS/ovos-number-parser"><code>ovos-number-parser</code></a>'s <code>extract_number()</code> —
-it handles both digit and spelled-out forms, since which one you get depends on the ASR:</p>
+<p>Use a plain <code>{slot}</code> and read the number in the handler with
+<a href="https://github.com/TigreGotico/numtag"><code>numtag</code></a>. It reads digits and number words. Which form
+you get depends on the Speech-to-Text (STT) engine. Add <code>numtag</code> to the dependencies of your
+skill:</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>PyPI has only prereleases of <code>numtag</code>. Install it with <code>pip install -U --pre numtag</code>.</p>
+</div>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Count to {number}.
 </span></code></pre></div>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_number_parser</span> <span class="kn">import</span> <span class="n">extract_number</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">def</span> <span class="nf">handle_count_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">number</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;number&quot;</span><span class="p">)</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="k">try</span><span class="p">:</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>        <span class="n">n</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">number</span><span class="p">)</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>        <span class="n">n</span> <span class="o">=</span> <span class="n">extract_number</span><span class="p">(</span><span class="n">number</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">lang</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">fractions</span> <span class="kn">import</span> <span class="n">Fraction</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span> <span class="nn">numtag</span> <span class="kn">import</span> <span class="n">tag_numbers</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">def</span> <span class="nf">handle_count_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">mentions</span> <span class="o">=</span> <span class="n">tag_numbers</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;number&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">lang</span><span class="p">)</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">mentions</span><span class="p">:</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>        <span class="k">return</span>  <span class="c1"># no number in the slot</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">n</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">Fraction</span><span class="p">(</span><span class="n">mentions</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">))</span>
 </span></code></pre></div>
-<p><code>extract_number("five", lang="en-us")</code> returns <code>5</code>, same as <code>extract_number("3", lang="en-us")</code>
-returns <code>3</code> — both <code>"count to five"</code> and <code>"count to 3"</code> reach the handler as the matched
-<code>{number}</code> slot text, and the fallback resolves either. No <code>.entity</code> file is needed for a
-free-form numeric slot like this.</p>
+<p>A slot with <code>five</code> and a slot with <code>5</code> both give <code>n == 5</code>. A free-form numeric slot needs no
+<code>.entity</code> file. A <a href="#typed-slots">typed slot</a> <code>{number:number}</code> gives the value through
+<code>self.typed_slot</code>.</p>
 <blockquote>
-<p><strong>Engine-specific, deprecated:</strong> an inline <code>#</code> digit token (matching only bare digit runs) and
-the <code>:0</code> unknown-token below are <strong>Padatious extensions</strong>, not part of the
+<p><strong>Engine-specific, deprecated:</strong> an inline <code>#</code> digit token (each <code>#</code> matches one digit, but
+Padatious removes a <code>#</code> at the end of a line) is a
+<strong>Padatious extension</strong>. It is not part of the
 <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md">OVOS-INTENT-1</a> Sentence
-Template Grammar, so they're not portable to other pipeline plugins. In
-<code>ovos-padatious-pipeline-plugin</code>, an unescaped inline <code>#</code> in a template line logs a
-one-time deprecation warning, and <code>#</code> still matches digits. Prefer the <code>{slot}</code> pattern above
-for new skills. A non-normative spec note covers this:
-<a href="https://github.com/OpenVoiceOS/architecture/pull/166">OpenVoiceOS/architecture#166</a>.</p>
+Template Grammar, so other pipeline plugins do not have it. Use the <code>{slot}</code> pattern in new skills.
+A non-normative note in
+<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md">OVOS-INTENT-3 §5.1</a>
+covers this.</p>
+<p>The <code>:0</code> unknown word is also a Padatious extension. It stands for one word only in the
+exact-match tier. The neural matcher reads it as the characters <code>:</code> and <code>0</code>.</p>
 </blockquote>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-padatious-pipeline-plugin</code> logs a deprecation warning for an unescaped
+inline <code>#</code> in a template line. <code>#</code> still matches digits. A stable install logs no warning.</p>
+</div>
 <h3 id="typed-slots">Typed slots<a class="headerlink" href="#typed-slots" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Typed slots are prerelease-only. A stable install has no type prefix and no
+<code>self.typed_slot</code>. There, write a plain <code>{name}</code> and parse the text in the handler.</p>
+<p>The <a href="https://github.com/OpenVoiceOS/ovos-typed-slots-transformer"><code>ovos-typed-slots-transformer</code></a>
+plugin computes the values in <code>ovos-core</code>, before the first matcher (see
+<a href="../transformer-plugins/#7-typed-slots-transformers">Typed-slots transformers</a>). The default
+<code>mycroft.conf</code> enables it, but it is not a core dependency of <code>ovos-core</code>. Install it with the
+<code>ovos-core[plugins]</code> extra, or by itself:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-typed-slots-transformer
+</span></code></pre></div>
+<p>Without it, <code>typed_slot</code> returns <code>None</code>. The plugin computes a type only when a registered
+intent declares that type, unless its <code>all_types</code> setting is <code>true</code>.</p>
+</div>
 <p>A slot can carry a <strong>type prefix</strong>, <code>{type:name}</code> instead of the plain
 <code>{name}</code> from the examples above. The prefix asks the pipeline to compute
 a normalized value for the slot ahead of matching, in addition to the
 surface text <code>{name}</code> always returns:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Remind me to {task} at {date:when}.
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>Set the lights to {color:shade}.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>Remind me to {task} at {date:when}.
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>Set the lights to {color:shade}.
 </span></code></pre></div>
-<p>Four types are recognized: <code>number</code>, <code>duration</code>, <code>date</code>, and <code>color</code>.
-Each normalizes to a fixed shape: <code>number</code> and <code>duration</code> to a plain
-number (<code>duration</code> in seconds), <code>date</code> to an RFC 3339 timestamp resolved
-in the session's timezone, and <code>color</code> to <code>{"hex": "#rrggbb", "name":
-...}</code>. A prefix outside this list, or on a loader that does not support
-typed slots at all, degrades silently to the plain <code>{name}</code> form — a
-typed placeholder never breaks a template that reads it as untyped, and
-<code>message.data["when"]</code> always holds the surface text either way.</p>
+<p>Seven types are registered: <code>number</code>, <code>duration</code>, <code>date</code>, <code>color</code>,
+<code>language</code>, <code>location</code>, and <code>timezone</code>. The
+<code>ovos-typed-slots-transformer</code> plugin computes five of them:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Normalized value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>number</code></td>
+<td>a number</td>
+</tr>
+<tr>
+<td><code>duration</code></td>
+<td>a number of seconds</td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>an RFC 3339 timestamp in the session's timezone</td>
+</tr>
+<tr>
+<td><code>color</code></td>
+<td><code>{"hex": "#rrggbb", "name": ...}</code></td>
+</tr>
+<tr>
+<td><code>language</code></td>
+<td><code>{"code": ..., "name": ...}</code></td>
+</tr>
+</tbody>
+</table>
+<p>The plugin does not compute <code>location</code> or <code>timezone</code>, so <code>typed_slot</code>
+returns <code>None</code> for them. A prefix outside the seven types degrades to the
+plain <code>{name}</code> form and logs a warning. <code>message.data["when"]</code> always
+holds the surface text.</p>
 <p>Read the normalized value from the handler with <code>self.typed_slot</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">def</span> <span class="nf">handle_reminder_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">when</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">typed_slot</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="s2">&quot;when&quot;</span><span class="p">)</span>   <span class="c1"># a date, already resolved</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="n">task</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;task&quot;</span><span class="p">]</span>               <span class="c1"># the surface text, as always</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="k">if</span> <span class="n">when</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>        <span class="c1"># the utterance had no date the parser could resolve</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>        <span class="o">...</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">def</span> <span class="nf">handle_reminder_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    <span class="n">when</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">typed_slot</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="s2">&quot;when&quot;</span><span class="p">)</span>   <span class="c1"># a date, already resolved</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="n">task</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;task&quot;</span><span class="p">]</span>               <span class="c1"># the surface text, as always</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="k">if</span> <span class="n">when</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>        <span class="c1"># the utterance had no date the parser could resolve</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>        <span class="o">...</span>
 </span></code></pre></div>
 <p><code>typed_slot(message, name)</code> looks up the slot's declared type from the
 intent's own registration and returns the matching entry's normalized
@@ -2108,54 +2189,59 @@ just the ones a slot captured, useful for a handler that wants to scan
 the whole utterance rather than a single named slot. Both read from
 <code>message.data["typed_slots"]</code>, the map the pipeline attaches ahead of
 matching; a handler never has to reach into that map directly.</p>
-<p>A typed slot does not make the slot required. An utterance that matches
-the template without producing a <code>{date:when}</code> still fires the handler,
-with <code>typed_slot</code> returning <code>None</code> for <code>when</code>. To reject a match that
-does not bind a slot, declare the slot as required.</p>
+<p>A typed slot does not make the slot required. When the typed-slot map
+lists no date for the utterance, the template match stays as it is. The
+handler still fires, and <code>typed_slot</code> returns <code>None</code> for <code>when</code>. To reject
+a match that does not bind a slot, declare the slot as required.</p>
+<p>A typed slot also limits the match. When the map lists values of the
+declared type for the utterance, Padatious rejects a match if the slot
+text overlaps none of them. It can also move the slot to the span that
+the parser found.</p>
 <h3 id="required-slots">Required slots<a class="headerlink" href="#required-slots" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Required slots are prerelease-only. A stable install has no <code>required_slots</code> keyword.
+There, check <code>message.data</code> in the handler.</p>
+</div>
 <p><code>@intent_handler</code>, <code>register_intent</code> and <code>register_intent_file</code> take a
 <code>required_slots</code> keyword. It lists bare slot names, with no braces and
 no type prefix. <code>required_slots</code> applies only to a <code>.intent</code> template.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;set.reminder.intent&quot;</span><span class="p">,</span> <span class="n">required_slots</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;when&quot;</span><span class="p">,</span> <span class="s2">&quot;task&quot;</span><span class="p">])</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="k">def</span> <span class="nf">handle_reminder_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="n">when</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">typed_slot</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="s2">&quot;when&quot;</span><span class="p">)</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="n">task</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;task&quot;</span><span class="p">]</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="o">...</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;set_reminder.intent&quot;</span><span class="p">,</span> <span class="n">required_slots</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;when&quot;</span><span class="p">,</span> <span class="s2">&quot;task&quot;</span><span class="p">])</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="k">def</span> <span class="nf">handle_reminder_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>    <span class="n">when</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">typed_slot</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="s2">&quot;when&quot;</span><span class="p">)</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="n">task</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;task&quot;</span><span class="p">]</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="o">...</span>
 </span></code></pre></div>
 <p>A slot name must match <code>[a-z_][a-z0-9_]*</code>. A name that does not match,
-or a value that is not a list of strings, raises <code>ValueError</code> when the
-skill registers the intent.</p>
-<p><code>ovos-core</code> checks each match against the required slots of its intent.
+or a value that is not a list of strings, raises <code>ValueError</code>. The
+decorator raises it when Python defines the method. When no template of a
+language declares a required slot, the skill does not register the intent
+for that language.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> checks each match against the required
+slots of its intent.
 A match that does not have a value for each required slot is a decline:
 the pipeline continues to the next plugin, and no bus event is emitted.
 A slot that the session's intent context can fill counts as present.</p>
-<h3 id="entities-with-unknown-tokens">Entities with unknown tokens<a class="headerlink" href="#entities-with-unknown-tokens" title="Permanent link">&para;</a></h3>
+<h3 id="rejecting-a-wrong-match">Rejecting a wrong match<a class="headerlink" href="#rejecting-a-wrong-match" title="Permanent link">&para;</a></h3>
 <p>Let's say you want to create an intent to match places:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>Directions to {place}.
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>Navigate me to {place}.
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>Open maps to {place}.
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>Show me how to get to {place}.
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>How do I get to {place}?
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Directions to {place}.
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>Navigate me to {place}.
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>Open maps to {place}.
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>Show me how to get to {place}.
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>How do I get to {place}?
 </span></code></pre></div>
-<p>This alone will work, but it will still get a high confidence with a phrase like "How do I get
-to the boss in my game?" We can try creating a <code>.entity</code> file with things like:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>New York City
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>#### Georgia Street
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>San Francisco
+<p>These templates can also match a phrase like "How do I get to the boss in my game?" An <code>.entity</code>
+file with place names does not reject other values.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>To reject a wrong match, use a <a href="#blocked-phrases-the-blacklist-file"><code>.blacklist</code> file</a> or a
+<a href="#required-keywords-the-required-file"><code>.required</code> file</a>. A stable install does not load
+these files. For <code>locale/en-us/directions.intent</code>, the file
+<code>locale/en-us/directions.blacklist</code> can contain:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>boss
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>game
 </span></code></pre></div>
-<p>The problem is that anything that is not specifically a mix of New York City, San
-Francisco, or something on Georgia Street won't match. Instead, we can specify an unknown word
-with <code>:0</code>. This would be written as:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>:0 :0 City
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>#### :0 Street
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>:0 :0
-</span></code></pre></div>
-<p>This still matches quite a lot, but it matches things like "Directions to
-Baldwin City" more than "How do I get to the boss in my game?"</p>
-<p><em>NOTE: The engine does not fully count the number of <code>:0</code> words, so the above can
-match quite liberally.</em></p>
+</div>
 <h3 id="parentheses-expansion">Parentheses Expansion<a class="headerlink" href="#parentheses-expansion" title="Permanent link">&para;</a></h3>
 <p>Sometimes you might find yourself writing many variations of the same thing. For example, to
 write a skill that orders food, you might write the following intent:</p>
@@ -2186,9 +2272,15 @@ example, that same intent above could be written as:</p>
 </span></code></pre></div>
 <p>There is no performance benefit to using parentheses expansion. When used appropriately, this
 syntax can be much clearer to read. However, break more complex structures down into multiple
-lines to aid readability and reduce false utterances in the model. Overuse can even cause the
-model training to time out, making the skill unusable.</p>
+lines to aid readability and reduce false utterances in the model. Each group multiplies the
+number of samples, so heavy use makes training much slower.</p>
 <h3 id="required-keywords-the-required-file">Required keywords: the <code>.required</code> file<a class="headerlink" href="#required-keywords-the-required-file" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>.required</code>, <code>.blacklist</code> and <code>&lt;slot&gt;.blacklist</code> files are prerelease-only. A stable
+install does not load them. There, Padatious also ignores the <code>voc_blacklist=</code> argument of
+<code>@intent_handler</code>, so check the utterance in the handler.</p>
+</div>
 <p>A <code>&lt;intent&gt;.required</code> file in the same locale folder as <code>&lt;intent&gt;.intent</code>
 lists keywords, one for each line. The intent matches only when the
 utterance contains one or more of these keywords. When the utterance
@@ -2216,19 +2308,24 @@ must not bind to the slot <code>{slot}</code>. When the full slot value is in th
 list, Padatious does not fill the slot.</p>
 <p>For example, a <code>person.blacklist</code> file that contains <code>he</code> and <code>she</code> keeps
 pronouns out of <code>{person}</code>.</p>
+<p>Padatious normalizes the utterance, but it does not normalize the lines of
+these files. With <code>cast_to_ascii</code> or <code>stem</code> set to <code>true</code>, or when a line
+ends in punctuation, a line can fail to match
+(<a href="https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin/issues/220">ovos-padatious-pipeline-plugin#220</a>).</p>
 <h2 id="using-it-in-a-skill">Using it in a Skill<a class="headerlink" href="#using-it-in-a-skill" title="Permanent link">&para;</a></h2>
-<p>The <code>intent_handler()</code> decorator can create an examples-based intent handler by passing in the
+<p>The <a href="../decorators/#intent_handler"><code>intent_handler()</code> decorator</a> can create an examples-based intent handler by passing in the
 filename of the <code>.intent</code> file as a string.</p>
-<p>Older skills use the <code>@intent_file_handler</code> decorator. <code>ovos-workshop</code> does not have this
+<p>Older skills use the <code>@intent_file_handler</code> decorator.
+<a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> does not have this
 decorator, so an import of it fails. Replace each instance with <code>@intent_handler</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># before: from ovos_workshop.decorators import intent_file_handler</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="c1"># before: @intent_file_handler(&quot;what.is.a.tomato.intent&quot;)</span>
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;what.is.a.tomato.intent&quot;</span><span class="p">)</span>
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="c1"># before: @intent_file_handler(&quot;what_is_a_tomato.intent&quot;)</span>
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;what_is_a_tomato.intent&quot;</span><span class="p">)</span>
 </span></code></pre></div>
-<p>From our first example above, we created a file <code>locale/en-us/what.is.a.tomato.intent</code>. To
+<p>From our first example above, we created a file <code>locale/en-us/what_is_a_tomato.intent</code>. To
 register an intent using this file we can use the following decorator, shown on its own.
 Place it above a handler method inside your skill class:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s1">&#39;what.is.a.tomato.intent&#39;</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s1">&#39;what_is_a_tomato.intent&#39;</span><span class="p">)</span>
 </span></code></pre></div>
 <p>This <em>decorator</em> must be imported before it is used:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
@@ -2243,22 +2340,22 @@ Place it above a handler method inside your skill class:</p>
 </span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 </span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">register_entity_file</span><span class="p">(</span><span class="s1">&#39;type.entity&#39;</span><span class="p">)</span>
 </span><span id="__span-21-8"><a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a>
-</span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s1">&#39;what.is.a.tomato.intent&#39;</span><span class="p">)</span>
+</span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s1">&#39;what_is_a_tomato.intent&#39;</span><span class="p">)</span>
 </span><span id="__span-21-10"><a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a>    <span class="k">def</span> <span class="nf">handle_what_is</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-21-11"><a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;tomato.description&#39;</span><span class="p">)</span>
+</span><span id="__span-21-11"><a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;tomato_description&#39;</span><span class="p">)</span>
 </span><span id="__span-21-12"><a id="__codelineno-21-12" name="__codelineno-21-12" href="#__codelineno-21-12"></a>
-</span><span id="__span-21-13"><a id="__codelineno-21-13" name="__codelineno-21-13" href="#__codelineno-21-13"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s1">&#39;do.you.like.intent&#39;</span><span class="p">)</span>
+</span><span id="__span-21-13"><a id="__codelineno-21-13" name="__codelineno-21-13" href="#__codelineno-21-13"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s1">&#39;do_you_like.intent&#39;</span><span class="p">)</span>
 </span><span id="__span-21-14"><a id="__codelineno-21-14" name="__codelineno-21-14" href="#__codelineno-21-14"></a>    <span class="k">def</span> <span class="nf">handle_do_you_like</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-21-15"><a id="__codelineno-21-15" name="__codelineno-21-15" href="#__codelineno-21-15"></a>        <span class="n">tomato_type</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;type&#39;</span><span class="p">)</span>
 </span><span id="__span-21-16"><a id="__codelineno-21-16" name="__codelineno-21-16" href="#__codelineno-21-16"></a>        <span class="k">if</span> <span class="n">tomato_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-21-17"><a id="__codelineno-21-17" name="__codelineno-21-17" href="#__codelineno-21-17"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;like.tomato.type&#39;</span><span class="p">,</span>
+</span><span id="__span-21-17"><a id="__codelineno-21-17" name="__codelineno-21-17" href="#__codelineno-21-17"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;like_tomato_type&#39;</span><span class="p">,</span>
 </span><span id="__span-21-18"><a id="__codelineno-21-18" name="__codelineno-21-18" href="#__codelineno-21-18"></a>                              <span class="p">{</span><span class="s1">&#39;type&#39;</span><span class="p">:</span> <span class="n">tomato_type</span><span class="p">})</span>
 </span><span id="__span-21-19"><a id="__codelineno-21-19" name="__codelineno-21-19" href="#__codelineno-21-19"></a>        <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-21-20"><a id="__codelineno-21-20" name="__codelineno-21-20" href="#__codelineno-21-20"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;like.tomato.generic&#39;</span><span class="p">)</span>
+</span><span id="__span-21-20"><a id="__codelineno-21-20" name="__codelineno-21-20" href="#__codelineno-21-20"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;like_tomato_generic&#39;</span><span class="p">)</span>
 </span></code></pre></div>
 <p>See <a href="../first-skill/">Your First Skill</a> for a complete, minimal example of a template-intent skill from scratch.</p>
 <h2 id="common-problems">Common Problems<a class="headerlink" href="#common-problems" title="Permanent link">&para;</a></h2>
-<p>See <a href="../intents-adapt/#i-am-unable-to-match-against-the-utterance-string">I am unable to match against the utterance string</a> in the Adapt intents page. The same lowercase-normalization note applies to template-based intent handlers.</p>
+<p>See <a href="../intents-adapt/#i-am-unable-to-match-against-the-utterance-string">I am unable to match against the utterance string</a> in the Adapt intents page. The advice there, to convert both sides to lowercase before you compare them, also applies to template-based intent handlers.</p>
 <h3 id="my-intent-is-defined-correctly-but-never-matches">My intent is defined correctly but never matches<a class="headerlink" href="#my-intent-is-defined-correctly-but-never-matches" title="Permanent link">&para;</a></h3>
 <p>If the <code>.intent</code>/<code>.entity</code> files look right and the utterance still doesn't match anything, check
 whether the intent has actually been <strong>disabled</strong> rather than badly written. A skill can turn

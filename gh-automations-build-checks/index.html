@@ -1993,11 +1993,19 @@
 
 
 <h1 id="reusable-workflow-reference-build-checks">Reusable Workflow Reference: Build Checks<a class="headerlink" href="#reusable-workflow-reference-build-checks" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: reusable build-tests, channel-compat and python-support workflows
+source: OpenVoiceOS/gh-automations:.github/workflows/build-tests.yml, OpenVoiceOS/gh-automations:.github/workflows/channel-compat.yml, OpenVoiceOS/gh-automations:.github/workflows/python-support.yml, OpenVoiceOS/gh-automations:.github/workflows/changed-files.yml, OpenVoiceOS/gh-automations:scripts/docs_only.py, OpenVoiceOS/gh-automations:scripts/check_test_path_coverage.py, OpenVoiceOS/gh-automations:scripts/_version_utils.py
+generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gh-automations-workflows.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>These shared workflows verify a package builds, installs, and still runs where it has to: <code>build-tests.yml</code> across Python versions, <code>channel-compat.yml</code> against an OVOS distro release channel, and the deprecated <code>python-support.yml</code>. For OVOS-plugin (OPM) detection, license, and repo-health checks, see <a href="../gh-automations-plugin-repo-checks/">Plugin, License, and Repo Checks</a>. For skill and locale packaging checks, see <a href="../gh-automations-repo-skill-checks/">Skill and Locale Checks</a>. For end-to-end skill test execution, see <a href="../gh-automations-skill-test-workflows/">Skill Test Workflows</a>. Start with the <a href="../gh-automations-overview/">gh-automations overview</a> for the big picture, or the full <a href="../gh-automations-workflows/">Workflow Reference index</a>.</p>
 </div>
-<p>All reusable workflows are in <code>.github/workflows/</code> and are called via:</p>
+<p>All reusable workflows are in <code>.github/workflows/</code> of <a href="https://github.com/OpenVoiceOS/gh-automations">OpenVoiceOS/gh-automations</a> and are called via:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/&lt;name&gt;.yml@dev</span>
 </span></code></pre></div>
 <blockquote>
@@ -2147,6 +2155,14 @@
 </thead>
 <tbody>
 <tr>
+<td><code>changed_files</code></td>
+<td>Calls <code>changed-files.yml</code>. It finds a pull request that changes only documentation. For such a pull request, <code>build_tests</code> runs on the first entry of <code>python_versions</code> only.</td>
+</tr>
+<tr>
+<td><code>test_path_coverage</code></td>
+<td>Runs when <code>test_path</code> is set. Reports test files (<code>test_*.py</code>, <code>*_test.py</code>) that <code>test_path</code> does not name. It fails only with <code>test_path_strict: true</code>.</td>
+</tr>
+<tr>
 <td><code>build_tests</code></td>
 <td>Matrix job. Runs <code>uv build</code>, installs the resulting wheel (with extras if specified), optionally runs <code>pytest</code>. Saves per-version result as an artifact.</td>
 </tr>
@@ -2156,6 +2172,9 @@
 </tr>
 </tbody>
 </table>
+<p>Documentation means Markdown, reStructuredText and image files in <code>docs/</code>, and the <code>README</code>
+and <code>*.md</code> files in the repository root. A root file whose name starts with <code>CHANGELOG</code>,
+<code>LICENSE</code>, <code>LICENCE</code>, <code>COPYING</code> or <code>NOTICE</code> is not documentation.</p>
 <h3 id="typical-usage">Typical usage<a class="headerlink" href="#typical-usage" title="Permanent link">&para;</a></h3>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Run Build Tests</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">on</span><span class="p">:</span>
@@ -2170,25 +2189,24 @@
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OpenVoiceOS/gh-automations/.github/workflows/build-tests.yml@dev</span>
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">    </span><span class="nt">secrets</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inherit</span>
 </span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">    </span><span class="nt">with</span><span class="p">:</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">      </span><span class="nt">python_versions</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;[&quot;3.10&quot;,</span><span class="nv"> </span><span class="s">&quot;3.11&quot;,</span><span class="nv"> </span><span class="s">&quot;3.12&quot;]&#39;</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">      </span><span class="nt">python_versions</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;[&quot;3.11&quot;,</span><span class="nv"> </span><span class="s">&quot;3.12&quot;,</span><span class="nv"> </span><span class="s">&quot;3.13&quot;]&#39;</span>
 </span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">      </span><span class="nt">install_extras</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;test&#39;</span>
 </span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">      </span><span class="nt">test_path</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;test/&#39;</span>
 </span></code></pre></div>
 <h3 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">&para;</a></h3>
 <ul>
-<li>
-<p>OPM (plugin detection) inputs were removed from this workflow. Use <a href="../gh-automations-plugin-repo-checks/#opm-checkyml"><code>opm-check.yml</code></a> for OPM validation.</p>
-</li>
-<li>
-<p>The matrix uses <code>fail-fast: false</code> so all versions are tested even if one fails.</p>
-</li>
+<li>This workflow does no OPM (plugin) detection. Use <a href="../gh-automations-plugin-repo-checks/#opm-checkyml"><code>opm-check.yml</code></a> for that.</li>
+<li>The matrix uses <code>fail-fast: false</code> so all versions are tested even if one fails.</li>
+<li>The <code>test_timeout_minutes</code> input (number, default <code>30</code>) limits the time of each <code>build_tests</code> job.
+  The limit covers the install, the build and the tests. Raise it for a long test suite.</li>
 </ul>
 <hr />
 <h2 id="channel-compatyml"><code>channel-compat.yml</code><a class="headerlink" href="#channel-compatyml" title="Permanent link">&para;</a></h2>
-<p>Runs the repo's test suite against an OVOS distro release channel: every dependency
-is installed at the version that channel pins, and only the repo under test comes
-from the checkout. Posts a <code>📡 Channel Compat</code> section (one per channel) to the PR
-comment.</p>
+<p>Runs the repo's test suite against an OVOS distro release channel. A package that the
+channel constraints file names gets a version in the range that the file gives. Other
+packages resolve with no channel limit. The repo under test comes from the checkout.
+The workflow also installs <code>pytest</code>, <code>pytest-timeout</code> and <code>setuptools&lt;81</code>. Posts a
+<code>📡 Channel Compat</code> section (one per channel) to the PR comment.</p>
 <p><strong>Source:</strong> <code>.github/workflows/channel-compat.yml</code></p>
 <!-- BEGIN GENERATED: workflow-io:channel-compat.yml -->
 <!-- This section is auto-generated by tools/gen_reference.py from the upstream source of truth. Do not hand-edit. Re-run the script instead. -->
@@ -2285,6 +2303,12 @@ comment.</p>
 </table>
 <!-- END GENERATED -->
 
+<p>In <code>channel-compat.yml</code> and <code>python-support.yml</code>, an <code>install_extras</code> value that starts
+with <code>-</code> or <code>.</code>, or contains <code>/</code>, replaces the install target. The workflow then installs
+only what the value names. For example, <code>'-r requirements/test.txt'</code> does not install the
+repo under test. To install the package and a requirements file, give
+<code>'. -r requirements/test.txt'</code>. <code>build-tests.yml</code> installs the built wheel first and then
+applies the arguments.</p>
 <h3 id="the-one-rule">The one rule<a class="headerlink" href="#the-one-rule" title="Permanent link">&para;</a></h3>
 <p>The channel wins for every package it names, <strong>except the repo under test</strong>. The pull
 request is the thing being judged, so its version must come from the checkout. <code>pip</code>
@@ -2296,14 +2320,18 @@ constraints file before installing.</p>
 broken job. Call it with <code>soft_fail: true</code> until the baseline is understood, then turn
 it off. <code>soft_fail</code> exists because GitHub does not allow <code>continue-on-error</code> on a job
 that calls a reusable workflow.</p>
-<p>An install that cannot resolve at all is also a finding: it means the repo's own
-dependency floors have outgrown the channel. The job reports that as a warning in the
-step summary rather than a test failure.</p>
+<p>An install that cannot resolve is also a finding: it means that the repo's own dependency
+floors exceed what the channel pins. With the default <code>soft_fail: false</code>, the install step
+fails the job. With <code>soft_fail: true</code>, the job stays green, and a warning annotation and
+the step summary report the failure. On a pull request with <code>pr_comment: true</code>, the comment
+section says <code>Channel unresolvable with this checkout</code> in both cases.</p>
 <p><a href="https://github.com/OpenVoiceOS/ovos-test-harness">ovos-test-harness</a> carries the
 worked example, including checked-in per-channel known-gap files (<code>test/channel_gaps/</code>)
 that keep known failures green while new breakage stays red. Suites that keep such a
 baseline read the channel name from the <code>OVOS_CHANNEL</code> environment variable, which the
 workflow sets.</p>
+<p>See <a href="../release-channels/">Release Channels</a> for the channels and their constraints files,
+and <a href="../spec-test-harness/">ovos-test-harness</a> for the harness.</p>
 <h3 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h3>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Channel Compat</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">on</span><span class="p">:</span>
@@ -2327,9 +2355,14 @@ workflow sets.</p>
 <hr />
 <h2 id="python-supportyml-deprecated"><code>python-support.yml</code> <em>(deprecated)</em><a class="headerlink" href="#python-supportyml-deprecated" title="Permanent link">&para;</a></h2>
 <blockquote>
-<p><strong>Deprecated, use <a href="#build-testsyml"><code>build-tests.yml</code></a> instead</strong> (and <a href="../gh-automations-plugin-repo-checks/#opm-checkyml"><code>opm-check.yml</code></a> for OPM detection). Kept for backward compatibility. Scheduled for removal after 2027-01-01. New repos should not adopt it.</p>
+<p><strong>Deprecated, use <a href="#build-testsyml"><code>build-tests.yml</code></a> instead</strong> (and <a href="../gh-automations-plugin-repo-checks/#opm-checkyml"><code>opm-check.yml</code></a> for OPM detection). Kept for backward compatibility, and marked for removal in the workflow file. New repos must not use it.</p>
 </blockquote>
 <p>Runs an install matrix across Python versions and install modes (regular + editable). Optionally checks OPM detection using a legacy <code>entry_point</code> ID. Posts a <code>🐍 Python Support</code> section to the PR comment.</p>
+<p>A failed install or a failed OPM check does not fail the job. The result shows in the PR
+comment and in the job log, so do not use this workflow as a required check. On a pull
+request with <code>pr_comment: true</code>, the comment also compares the package version with the
+<code>stable</code>, <code>testing</code> and <code>alpha</code> constraints files. This report needs the package name and
+the version.</p>
 <p><strong>Source:</strong> <code>.github/workflows/python-support.yml</code></p>
 <!-- BEGIN GENERATED: workflow-io:python-support.yml -->
 <!-- This section is auto-generated by tools/gen_reference.py from the upstream source of truth. Do not hand-edit. Re-run the script instead. -->
@@ -2414,6 +2447,8 @@ workflow sets.</p>
 </table>
 <!-- END GENERATED -->
 
+<p><code>package_name</code> and <code>version_file</code> serve only the release channel report. The OPM check uses
+<code>entry_point</code> alone. Set <code>version_file</code> when <code>version.py</code> is not in the root of the repository.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../gh-automations-plugin-repo-checks/">Plugin, License, and Repo Checks</a>
 <strong>Related:</strong> <a href="../gh-automations-overview/">gh-automations Overview</a> · <a href="../gh-automations-repo-skill-checks/">Skill and Locale Checks</a> · <a href="../gh-automations-skill-test-workflows/">Skill Test Workflows</a> · <a href="../gh-automations-workflows/">Workflow Reference</a></p>

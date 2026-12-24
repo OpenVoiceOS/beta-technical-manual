@@ -1044,9 +1044,9 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#keep-initialize-lightweight" class="md-nav__link">
+  <a href="#keep-skill-startup-lightweight" class="md-nav__link">
     <span class="md-ellipsis">
-      Keep initialize() Lightweight
+      Keep skill startup lightweight
     </span>
   </a>
   
@@ -1110,9 +1110,9 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#design-for-multiple-screens" class="md-nav__link">
+  <a href="#use-the-standard-templates" class="md-nav__link">
     <span class="md-ellipsis">
-      Design for Multiple Screens
+      Use the standard templates
     </span>
   </a>
   
@@ -1733,9 +1733,9 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#keep-initialize-lightweight" class="md-nav__link">
+  <a href="#keep-skill-startup-lightweight" class="md-nav__link">
     <span class="md-ellipsis">
-      Keep initialize() Lightweight
+      Keep skill startup lightweight
     </span>
   </a>
   
@@ -1799,9 +1799,9 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#design-for-multiple-screens" class="md-nav__link">
+  <a href="#use-the-standard-templates" class="md-nav__link">
     <span class="md-ellipsis">
-      Design for Multiple Screens
+      Use the standard templates
     </span>
   </a>
   
@@ -1840,6 +1840,14 @@
 
 
 <h1 id="skill-design-best-practices">Skill Design Best Practices<a class="headerlink" href="#skill-design-best-practices" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: code practices for skills (intents, dialogs, stop, follow-up questions, converse, startup cost, errors, logging, GUI)
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/converse_service.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/gui.py, OpenVoiceOS/ovos-utils:ovos_utils/dialog.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-design-guidelines.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A "skill" is an add-on that teaches OVOS to do something, like answering a question or setting a timer. This guide collects hard-won advice on making a skill that feels natural and reliable to talk to. It is written for skill makers. See <a href="../skill-examples/">Skill Examples</a> and the <a href="../glossary/">Glossary</a>.</p>
@@ -1862,7 +1870,7 @@ developing skills that feel "native" to the OVOS ecosystem.</p>
 <p><strong>Bad:</strong> "What's the weather in London?", "What's the weather in New York?"</p>
 </li>
 <li>
-<p><strong>Good:</strong> "What's the weather in {location}" in <code>weather.intent</code>, with a <code>location.entity</code> file.</p>
+<p><strong>Good:</strong> "What's the weather in {location}" in <code>weather.intent</code>, with a <code>location.entity</code> file. Call <code>self.register_entity_file("location.entity")</code> in the skill setup code to register the file (see <a href="../intents-padatious/">Padatious Intents</a>).</p>
 </li>
 </ul>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
@@ -1872,66 +1880,82 @@ developing skills that feel "native" to the OVOS ecosystem.</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;weather.intent&quot;</span><span class="p">)</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="k">def</span> <span class="nf">handle_weather_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="n">location</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;location&quot;</span><span class="p">)</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;weather&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;location&quot;</span><span class="p">:</span> <span class="n">location</span><span class="p">})</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;weather&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;temperature&quot;</span><span class="p">:</span> <span class="mi">21</span><span class="p">,</span> <span class="s2">&quot;location&quot;</span><span class="p">:</span> <span class="n">location</span><span class="p">})</span>
 </span></code></pre></div>
 <hr />
 <h2 id="2-conversation-flow">2. Conversation Flow<a class="headerlink" href="#2-conversation-flow" title="Permanent link">&para;</a></h2>
 <h3 id="use-selfspeak_dialog">Use <code>self.speak_dialog()</code><a class="headerlink" href="#use-selfspeak_dialog" title="Permanent link">&para;</a></h3>
-<p>Never hardcode strings in your Python code. Always use <code>.dialog</code> files. This ensures your skill is easily translatable and provides variety in responses.</p>
+<p>Never hardcode strings in your Python code. Always use <a href="../resource-files/"><code>.dialog</code> files</a>. This ensures your skill is easily translatable and provides variety in responses.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># locale/en-us/weather.dialog contains one line per variant, e.g.:</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="c1">#   It&#39;s {temperature} degrees in {location}.</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;weather&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;temperature&quot;</span><span class="p">:</span> <span class="mi">21</span><span class="p">,</span> <span class="s2">&quot;location&quot;</span><span class="p">:</span> <span class="s2">&quot;Lisbon&quot;</span><span class="p">})</span>
 </span></code></pre></div>
 <h3 id="respect-the-stop-method">Respect the <code>stop()</code> Method<a class="headerlink" href="#respect-the-stop-method" title="Permanent link">&para;</a></h3>
 <p>A well-behaved skill must implement the <code>stop()</code> method to terminate any active processes (like music playback or timers) when the user says "Stop".</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">def</span> <span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">timer_thread</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">timer_thread</span><span class="o">.</span><span class="n">is_alive</span><span class="p">():</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">timer_active</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>        <span class="k">return</span> <span class="kc">True</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="k">return</span> <span class="kc">False</span>
+<p>A skill that implements <code>stop()</code> or <code>stop_session()</code> must also implement <code>can_stop()</code>. OVOS calls <code>can_stop()</code> to ask if the skill has something to stop. The base method raises <code>NotImplementedError</code> for a skill that implements <code>stop()</code> or <code>stop_session()</code>.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">def</span> <span class="nf">can_stop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">timer_thread</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">timer_thread</span><span class="o">.</span><span class="n">is_alive</span><span class="p">())</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">def</span> <span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">timer_thread</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">timer_thread</span><span class="o">.</span><span class="n">is_alive</span><span class="p">():</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">timer_active</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>        <span class="k">return</span> <span class="kc">True</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="k">return</span> <span class="kc">False</span>
 </span></code></pre></div>
 <h3 id="handle-context-correctly">Handle Context Correctly<a class="headerlink" href="#handle-context-correctly" title="Permanent link">&para;</a></h3>
-<p>If your skill asks a follow-up question (using <code>expect_response=True</code>), make sure you are prepared to handle the user's answer in a <code>converse()</code> method or a specific intent.</p>
+<p>To ask a question and use the answer in the same handler, call <code>self.get_response()</code>, <code>self.ask_yesno()</code> or <code>self.ask_selection()</code> (see <a href="../prompts/">Statements and Prompts</a>). These methods work in a plain <code>OVOSSkill</code>.</p>
 <div class="admonition warning">
-<p class="admonition-title">Requires <code>ConversationalSkill</code></p>
-<p>Plain <code>OVOSSkill</code> subclasses never have <code>converse()</code> called. OVOS silently ignores it. To
-receive follow-up utterances, subclass <code>ConversationalSkill</code> instead, and implement
-<code>can_converse()</code> so that it returns <code>True</code> for an answer the skill takes. Without
-<code>can_converse()</code>, OVOS never calls <code>converse()</code> (see
+<p class="admonition-title"><code>converse()</code> requires <code>ConversationalSkill</code></p>
+<p>OVOS never calls <code>converse()</code> on a plain <code>OVOSSkill</code> subclass. To take later utterances in
+<code>converse()</code>, subclass <code>ConversationalSkill</code> and implement <code>can_converse()</code>. Return <code>True</code>
+only for an utterance that the skill takes (see
 <a href="../skill-classes-reference/#conversationalskill">Skill Classes Reference</a> and <a href="../converse/">Converse</a>).</p>
 </div>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.converse</span> <span class="kn">import</span> <span class="n">ConversationalSkill</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">ConversationalSkill</span><span class="p">):</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="k">def</span> <span class="nf">handle_ask_name_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;ask_name&quot;</span><span class="p">,</span> <span class="n">expect_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>        <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;utterances&quot;</span><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.session</span> <span class="kn">import</span> <span class="n">SessionManager</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.converse</span> <span class="kn">import</span> <span class="n">ConversationalSkill</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">ConversationalSkill</span><span class="p">):</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">waiting_for_name</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
 </span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>        <span class="c1"># can_converse returned True, so utterances is not empty</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>        <span class="n">utterances</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;utterances&quot;</span><span class="p">]</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;hello&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="n">utterances</span><span class="p">[</span><span class="mi">0</span><span class="p">]})</span>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>        <span class="k">return</span> <span class="kc">True</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;ask_name.intent&quot;</span><span class="p">)</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="k">def</span> <span class="nf">handle_ask_name_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">waiting_for_name</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">SessionManager</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">message</span><span class="p">)</span><span class="o">.</span><span class="n">session_id</span><span class="p">)</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;ask_name&quot;</span><span class="p">,</span> <span class="n">expect_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>        <span class="c1"># claim an utterance only while our question waits for an answer</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>        <span class="k">return</span> <span class="n">SessionManager</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">message</span><span class="p">)</span><span class="o">.</span><span class="n">session_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">waiting_for_name</span>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">waiting_for_name</span><span class="o">.</span><span class="n">discard</span><span class="p">(</span><span class="n">SessionManager</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">message</span><span class="p">)</span><span class="o">.</span><span class="n">session_id</span><span class="p">)</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;hello&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;utterances&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]})</span>
+</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>        <span class="k">return</span> <span class="kc">True</span>
 </span></code></pre></div>
 <hr />
 <h2 id="3-performance-and-efficiency">3. Performance and Efficiency<a class="headerlink" href="#3-performance-and-efficiency" title="Permanent link">&para;</a></h2>
-<h3 id="keep-initialize-lightweight">Keep <code>initialize()</code> Lightweight<a class="headerlink" href="#keep-initialize-lightweight" title="Permanent link">&para;</a></h3>
-<p>Avoid doing heavy processing (like downloading large datasets) inside the <code>initialize()</code> method. This can slow down the startup of the entire OVOS system. Use background threads or lazy-loading where possible.</p>
+<h3 id="keep-skill-startup-lightweight">Keep skill startup lightweight<a class="headerlink" href="#keep-skill-startup-lightweight" title="Permanent link">&para;</a></h3>
+<p>Avoid heavy processing (like downloading large datasets) while the skill loads. By default, OVOS loads one skill at a time, so this work delays your skill and the skills after it. Use background threads or lazy-loading where possible.</p>
+<p>Put setup code in <code>__init__</code>, after the <code>super().__init__()</code> call. <code>initialize()</code> still works, but <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> marks it as legacy.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">threading</span> <span class="kn">import</span> <span class="n">Thread</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="c1"># register intents / events here, keep it fast</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_load_large_dataset</span><span class="p">,</span> <span class="n">daemon</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
 </span></code></pre></div>
 <h3 id="handle-missing-resources-at-runtime-not-load-time">Handle missing resources at runtime, not load time<a class="headerlink" href="#handle-missing-resources-at-runtime-not-load-time" title="Permanent link">&para;</a></h3>
-<p>Do not rely only on <code>RuntimeRequirements</code> to gate loading. The declaration is
-<a href="../skill-runtime-requirements/">opt-in</a>: with default configuration all skills load
-unconditionally, and it only gates loading when <code>skills.use_deferred_loading</code> is enabled.
+<p>Do not rely only on <a href="../skill-runtime-requirements/"><code>RuntimeRequirements</code></a> to gate loading.
 Declare it, but also check for the network, the GUI, or other resources inside your
-handlers and fail gracefully with a spoken error, so the skill behaves correctly whether
-or not deferred loading is on.</p>
+handlers and fail gracefully with a spoken error. Stable <code>ovos-core</code> waits to load a skill
+until the network or internet that the skill asks for is available. A connection can drop
+after the skill loads.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease <code>ovos-core</code> loads all skills at startup by default. The declaration gates
+loading only when <code>skills.use_deferred_loading</code> is <code>true</code>.</p>
+</div>
 <hr />
 <h2 id="4-error-handling">4. Error Handling<a class="headerlink" href="#4-error-handling" title="Permanent link">&para;</a></h2>
 <h3 id="be-graceful-with-failures">Be Graceful with Failures<a class="headerlink" href="#be-graceful-with-failures" title="Permanent link">&para;</a></h3>
@@ -1959,14 +1983,18 @@ or not deferred loading is on.</p>
 </span></code></pre></div>
 <hr />
 <h2 id="5-gui-and-visuals">5. GUI and Visuals<a class="headerlink" href="#5-gui-and-visuals" title="Permanent link">&para;</a></h2>
-<h3 id="design-for-multiple-screens">Design for Multiple Screens<a class="headerlink" href="#design-for-multiple-screens" title="Permanent link">&para;</a></h3>
-<p>If your skill has a GUI, test it on both horizontal and vertical screens. Use <a href="../qt5-gui/">Kirigami</a>'s responsive components to ensure it looks good on everything from a small smart speaker to a large TV.</p>
+<div class="admonition warning">
+<p class="admonition-title">The skill GUI API is legacy</p>
+<p>Voice is the primary interface. Treat a screen as a bonus. See
+<a href="../gui-status/">Screens on OVOS</a>.</p>
+</div>
+<h3 id="use-the-standard-templates">Use the standard templates<a class="headerlink" href="#use-the-standard-templates" title="Permanent link">&para;</a></h3>
+<p>Show results with the <code>show_*</code> methods of <code>self.gui</code>, for example <code>show_text()</code> or <code>show_image()</code> (see <a href="../skill-gui/">GUI Skills</a>). Do not write new QML pages. The custom <code>.qml</code> path is legacy, and the OVOS-GUI-1 specification does not support it.</p>
 <h3 id="sync-visuals-with-speech">Sync Visuals with Speech<a class="headerlink" href="#sync-visuals-with-speech" title="Permanent link">&para;</a></h3>
-<p>When using <code>self.gui.show_page()</code>, try to synchronize the visual information with the spoken response. Don't overwhelm the user with too much text on the screen while the assistant is speaking.</p>
+<p>Show the information that the spoken response gives. Don't overwhelm the user with too much text on the screen while the assistant is speaking.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">def</span> <span class="nf">handle_weather_intent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="p">[</span><span class="s2">&quot;temperature&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;21°C&quot;</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">show_page</span><span class="p">(</span><span class="s2">&quot;weather.qml&quot;</span><span class="p">,</span> <span class="n">override_idle</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;weather&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;temperature&quot;</span><span class="p">:</span> <span class="mi">21</span><span class="p">})</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">show_text</span><span class="p">(</span><span class="s2">&quot;21°C in Lisbon&quot;</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Weather&quot;</span><span class="p">,</span> <span class="n">override_idle</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s2">&quot;weather&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;temperature&quot;</span><span class="p">:</span> <span class="mi">21</span><span class="p">,</span> <span class="s2">&quot;location&quot;</span><span class="p">:</span> <span class="s2">&quot;Lisbon&quot;</span><span class="p">})</span>
 </span></code></pre></div>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>.</em></p>

@@ -1663,6 +1663,14 @@
 
 
 <h1 id="privacy-security">Privacy &amp; Security<a class="headerlink" href="#privacy-security" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: network traffic of a default install, offline setup, telemetry, local captures and logs, the bus trust boundary, the skill installer and plaintext secrets
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-installer:ansible/roles/ovos_config/templates/mycroft.conf.j2, OpenVoiceOS/ovos-installer:ansible/roles/ovos_config/tasks/install.yml, OpenVoiceOS/ovos-installer:utils/speech.sh, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-PHAL-plugin-system:ovos_PHAL_plugin_system/__init__.py, OpenVoiceOS/ovos-PHAL-plugin-ipgeo:ovos_phal_plugin_ipgeo/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: security-model.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>OVOS is designed to run locally and without a cloud account, but a <strong>default
@@ -1675,7 +1683,8 @@ the network, who you're trusting when you install a skill, and how to
 lock things down. See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
 <p>The scope is the <strong><code>ovos</code> profile installed by the <a href="../ovos-installer/"><code>ovos-installer</code></a>
-with its bundled defaults</strong>, the most common path. Anything below can be
+with its bundled defaults</strong>, the most common path. The installer's code is in the
+<a href="https://github.com/OpenVoiceOS/ovos-installer">ovos-installer</a> repository. Anything below can be
 changed by picking different plugins or a different <a href="../composable-deployments/">profile</a>,
 so where behavior depends on a choice you made, the text says so instead of
 guessing.</p>
@@ -1700,7 +1709,7 @@ to a network you don't control, or install a skill whose source you haven't vett
 </tr>
 <tr>
 <td>Text-to-speech (TTS)</td>
-<td><code>ovos-tts-plugin-server</code>, which by default talks to a <strong>public Piper server</strong> (the "Alan Pope" voice)</td>
+<td><code>ovos-tts-plugin-server</code>, which by default talks to a <strong>public TTS server</strong> run by the OVOS community. The voice depends on the language and the install method. For Portuguese (<code>pt-pt</code>), a <code>containers</code> install selects <code>ovos-tts-plugin-edge-tts</code> instead, a plugin for the online speech service of Microsoft Edge</td>
 <td><strong>No</strong>, the text you want spoken leaves the device</td>
 </tr>
 <tr>
@@ -1710,23 +1719,33 @@ to a network you don't control, or install a skill whose source you haven't vett
 </tr>
 <tr>
 <td>LLM / persona agent engines</td>
-<td>Not configured by default, but as soon as an LLM-backed agent engine or persona plugin is configured (e.g. an OpenAI-compatible <code>llm.module</code>), the user's query and/or conversation text is sent to whichever third-party cloud LLM provider that plugin points at. This includes the pre-built <code>Remote Llama</code> demo persona shipped with <a href="../openai-plugin/"><code>ovos-openai-plugin</code></a>, which is pointed at a public ollama/LLama server by default</td>
-<td>Depends on the plugin. See the <a href="../llm-transformers/">LLM transformers</a>, <a href="../personas/">personas</a> and <a href="../openai-plugin/">OpenAI plugin</a> pages for offline vs. cloud options</td>
+<td>No LLM is the default answerer. A stock install does include the persona pipeline and the <code>Remote Llama</code> demo persona of <a href="../openai-plugin/"><code>ovos-openai-plugin</code></a>. If you call that persona by name, your words go to a public server (<code>llama.smartgic.io</code>). A persona or <a href="../llm-transformers/">LLM transformer</a> that you configure sends the text to the provider that it points at</td>
+<td>Depends on the plugin. Set <code>"ignore_plugin_personas": true</code> under <code>intents.persona</code> to leave out the demo persona. See <a href="../personas/">personas</a> and <a href="../openai-plugin/">OpenAI plugin</a></td>
 </tr>
 <tr>
 <td>Wake word</td>
-<td><code>ovos-ww-plugin-precise-onnx</code>, with WakeForge and then Vosk as fallbacks, all running fully on-device</td>
+<td>The wake word plugin that the <code>hotwords</code> section of <code>mycroft.conf</code> names, with a chain of fallback plugins. All of them run fully on-device</td>
 <td><strong>Yes</strong>, once the model file is downloaded on first run</td>
 </tr>
 <tr>
 <td>Sample upload</td>
-<td>Off: <code>open_data.ww_urls</code> and <code>open_data.stt_urls</code> are empty. See <a href="#wake-word-and-stt-sample-capture">Wake-word and STT sample capture</a></td>
+<td>Off: <code>open_data.ww_urls</code> and <code>open_data.stt_urls</code> are not set. See <a href="#wake-word-and-stt-sample-capture">Wake-word and STT sample capture</a></td>
 <td><strong>Yes</strong>, nothing is sent until you add a URL</td>
 </tr>
 <tr>
 <td>Connectivity checks</td>
-<td><code>network_tests</code> polls <code>https://api.ipify.org</code>, <code>1.1.1.1</code>, <code>8.8.8.8</code>, <code>http://nmcheck.gnome.org/check_network_status.txt</code> and <code>https://checkonline.home-assistant.io/online.txt</code> to decide whether the device is online and behind a captive portal</td>
+<td><code>network_tests</code> polls <code>https://api.ipify.org</code> (<code>https://ifconfig.me/ip</code> on a Mark II or DevKit), <code>1.1.1.1</code>, <code>8.8.8.8</code>, <code>http://nmcheck.gnome.org/check_network_status.txt</code> and <code>https://checkonline.home-assistant.io/online.txt</code> to decide whether the device is online and behind a captive portal</td>
 <td><strong>No</strong>, but every URL is a config key. Point <code>network_tests</code> at your own infrastructure</td>
+</tr>
+<tr>
+<td>Internet skills</td>
+<td>The installer's default skill set on a <code>virtualenv</code> install includes weather, DuckDuckGo, Wolfram Alpha, Wikipedia, wikiHow, IP address and speed test skills. A <code>containers</code> install includes weather, DuckDuckGo and Wikipedia. A general question goes to the installed knowledge skills, which query their online services</td>
+<td><strong>No</strong>, the text of your question leaves the device. Uninstall the skills that you do not want</td>
+</tr>
+<tr>
+<td>Location lookup</td>
+<td><code>ovos-phal-plugin-ipgeo</code> gets your public IP address from the <code>network_tests.ip_url</code> service: <code>api.ipify.org</code>, or <code>ifconfig.me</code> on a Mark II or DevKit. It sends that address to <code>http://ip-api.com</code> (plain HTTP) to detect your location, when no detected location is stored</td>
+<td><strong>No</strong>. Disable it with <code>"PHAL": {"ovos-phal-plugin-ipgeo": {"enabled": false}}</code></td>
 </tr>
 <tr>
 <td>Backend / pairing</td>
@@ -1735,7 +1754,7 @@ to a network you don't control, or install a skill whose source you haven't vett
 </tr>
 <tr>
 <td>Remote config</td>
-<td>OVOS has no remote/backend config layer. Nothing on the network can push settings into your <code>mycroft.conf</code></td>
+<td>No remote service pushes settings into your <code>mycroft.conf</code></td>
 <td><strong>Yes</strong></td>
 </tr>
 <tr>
@@ -1755,15 +1774,25 @@ to a network you don't control, or install a skill whose source you haven't vett
 </tr>
 </tbody>
 </table>
+<p>On the <code>alpha</code> channel, the installer shows a
+<a href="../ovos-installer-scenarios/#speech-if-applicable">Speech screen</a> on a capable machine: 64-bit,
+with a CPU that the installer detects as capable and at least 7680 MiB of memory. Among
+Raspberry Pi boards, only the Pi 5 family qualifies. A new install preselects <code>local</code>, so speech
+recognition and synthesis run on the device. If local recognition
+fails or returns no text, that recording goes to the public servers. A part whose local model
+cannot be set up also stays on the public servers. The default <code>testing</code> channel uses the public
+servers.</p>
 <div class="admonition warning">
 <p class="admonition-title">Default STT, TTS and translation send your voice and words to a public server</p>
-<p>Out of the box, speech recognition, speech synthesis <strong>and</strong> translation /
+<p>On the default <code>testing</code> channel, speech recognition, speech synthesis <strong>and</strong> translation /
 language detection are all configured against <strong>public servers operated by
-the OVOS community</strong>, not services running on your device. If you care about
+the OVOS community</strong>, not services running on your device. The one exception is speech
+synthesis on a Portuguese <code>containers</code> install, which is configured for the online service of
+Microsoft Edge. If you care about
 audio or text never leaving the machine, switch to an offline plugin. See
 <a href="../stt-plugins/">STT plugins</a> and <a href="../tts-plugins/">TTS plugins</a> for the
-offline options (for example <code>onnx-asr</code>-based STT or <code>ovos-tts-plugin-piper</code>
-running locally), or point the server plugins at a server you run yourself
+offline options (for example <code>onnx-asr</code>-based STT or <code>ovos-tts-plugin-phoonnx</code>, from the
+<a href="https://github.com/TigreGotico/phoonnx">phoonnx</a> package, running locally), or point the server plugins at a server you run yourself
 (see <a href="../stt-server/"><code>stt-server</code></a> / <a href="../tts-server/"><code>tts-server</code></a>). The same
 applies to <code>language.translation_module</code> and <code>language.detection_module</code>:
 either self-host a <a href="../translate-server/">translate server</a> and configure the
@@ -1782,10 +1811,12 @@ entirely: fully <a href="./#a-fully-offline-stack">offline plugins</a> exist for
 everything.</p>
 </div>
 <h3 id="a-fully-offline-stack">A fully offline stack<a class="headerlink" href="#a-fully-offline-stack" title="Permanent link">&para;</a></h3>
-<p>Each row above links to its own offline alternative, but assembling all of them into one
-working config means cross-referencing four separate catalog pages. Here they are combined
+<p>The plugin catalog pages list the offline alternatives, but assembling all of them into one
+working config means cross-referencing several separate pages. Here they are combined
 into a single <code>~/.config/mycroft/mycroft.conf</code>: offline STT, TTS, VAD, wake word, and
-translation/language-detection, all running on-device:</p>
+translation/language-detection, all running on-device. It covers speech and language only.
+Skills that query online services, the location lookup and the connectivity checks still use
+the network.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>// ~/.config/mycroft/mycroft.conf: fully offline stack
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>{
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>  &quot;stt&quot;: {
@@ -1802,22 +1833,38 @@ translation/language-detection, all running on-device:</p>
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>  },
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>  &quot;hotwords&quot;: {
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    &quot;hey_mycroft&quot;: {
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>      &quot;module&quot;: &quot;ovos-ww-plugin-precise-onnx&quot;
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    }
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>  },
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>  &quot;language&quot;: {
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>    &quot;translation_module&quot;: &quot;ovos-translate-plugin-nllb&quot;,
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    &quot;detection_module&quot;: &quot;ovos-lang-detector-fasttext-plugin&quot;
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>  }
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>}
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>      &quot;module&quot;: &quot;ovos-ww-plugin-precise-onnx&quot;,
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>      &quot;model&quot;: &quot;https://github.com/OpenVoiceOS/precise-lite-models/raw/master/wakewords/en/hey_mycroft.onnx&quot;
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    }
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>  },
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>  &quot;language&quot;: {
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    &quot;translation_module&quot;: &quot;ovos-translate-plugin-nllb&quot;,
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>    &quot;detection_module&quot;: &quot;ovos-lang-detector-fasttext-plugin&quot;
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>  }
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>}
 </span></code></pre></div>
-<p>Install the five plugins first — note the one naming trap: the TTS module
+<p>Install the six plugins first — note the one naming trap: the TTS module
 <code>ovos-tts-plugin-phoonnx</code> ships in the pip package <strong><code>phoonnx</code></strong>, not under its
-module name (every other entry's pip name matches its module name):</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>phoonnx<span class="w"> </span>ovos-stt-plugin-onnx-asr<span class="w"> </span>ovos-vad-plugin-silero<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">            </span>ovos-ww-plugin-precise-onnx<span class="w"> </span>ovos-translate-plugin-nllb<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">            </span>ovos-lang-detector-fasttext-plugin
+module name (every other entry's pip name matches its module name). The STT plugin needs
+its <code>[cpu]</code> extra for the ONNX runtime, and <code>phoonnx</code> needs its <code>[espeak]</code> extra for eSpeak
+voices. The NLLB-200 model weights are
+<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC-BY-NC-4.0</a>, for non-commercial use only.</p>
+<p>On a <code>virtualenv</code> install from the <code>alpha</code> channel, install them into the OVOS environment (see
+<a href="../ovos-installer/#install-more-packages-later">Install more packages later</a>):</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>~/.venvs/ovos/bin/pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;phoonnx[espeak]&quot;</span><span class="w"> </span><span class="s2">&quot;ovos-stt-plugin-onnx-asr[cpu]&quot;</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">            </span>ovos-vad-plugin-silero<span class="w"> </span>ovos-ww-plugin-precise-onnx<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">            </span>ovos-translate-plugin-nllb<span class="w"> </span>ovos-lang-detector-fasttext-plugin<span class="w"> </span><span class="s2">&quot;numpy&lt;2&quot;</span>
 </span></code></pre></div>
+<p>Use Python 3.11 or 3.12. The fastText detector
+<a href="https://github.com/OpenVoiceOS/ovos-lang-detector-fasttext-plugin/issues/33">fails with NumPy 2</a>,
+so the command pins <code>numpy&lt;2</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>[cpu]</code> extra exists from <code>ovos-stt-plugin-onnx-asr</code> 1.0.0a1. The pip of a <code>testing</code>
+channel install holds this plugin below 1.0.0, so there the command installs a version
+that has no <code>[cpu]</code> extra. The <code>[espeak]</code> extra of <code>phoonnx</code> is also in prereleases only:
+stable <code>phoonnx</code> 1.3.3 does not have it.</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title">'Offline' means no network at inference time — first run still downloads models</p>
 <p><code>ovos-stt-plugin-onnx-asr</code>, <code>phoonnx</code>, the NLLB translation plugin, and the fastText
@@ -1826,8 +1873,16 @@ use</strong>, then cache them locally — the same first-run pattern as the wake
 Provision the device online first (trigger each plugin once), and only then take it
 fully offline; a first run on an airgapped machine fails or hangs instead of working.</p>
 </div>
-<p>LLM-backed solvers and personas are not part of this table because they're not configured
-by default at all. See <a href="../llm-transformers/">LLM transformers</a> and <a href="../personas/">personas</a>.
+<div class="admonition warning">
+<p class="admonition-title">A new run of the installer writes <code>mycroft.conf</code> again</p>
+<p>The installer builds the file from its template. Your network, privacy and security
+settings in the file are replaced, <code>allow_pip: false</code> included. Only the logging settings,
+the homescreen skill id (<code>gui.idle_display_skill</code>), and the <code>stt</code> and <code>tts</code> sections of an
+install with <code>local</code> speech, can stay. The installer keeps a backup copy next to the file.
+After each run, apply your settings again and check them.</p>
+</div>
+<p>The configuration above has no LLM or persona settings, because no LLM answers your questions
+by default. See <a href="../llm-transformers/">LLM transformers</a> and <a href="../personas/">personas</a>.
 If you do want one, it's still possible to keep the whole stack offline: point it at a
 <strong>local</strong> model (for example one served by <code>llama.cpp</code> on the same machine) instead of a
 cloud provider, so the query and conversation text never leave the device.</p>
@@ -1839,8 +1894,8 @@ table above describes the all-in-one <code>ovos</code> profile.</p>
 </div>
 <h3 id="point-a-device-at-your-own-lan-servers">Point a device at your own LAN servers<a class="headerlink" href="#point-a-device-at-your-own-lan-servers" title="Permanent link">&para;</a></h3>
 <p>If you run your own <a href="../stt-server/">STT server</a> and <a href="../tts-server/">TTS server</a> on a
-machine on your local network (say <code>192.168.1.50</code>), keep your voice and text off the public
-internet without giving up the server model. Both companion plugins go in the same
+machine on your local network (say <code>192.168.1.50</code>), keep speech and translation traffic off
+the public internet without giving up the server model. All the companion plugins go in the same
 <code>~/.config/mycroft/mycroft.conf</code>, but note the client-side config keys differ: the STT
 plugin uses <code>urls</code> (a list), the TTS plugin uses <code>host</code>.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>// ~/.config/mycroft/mycroft.conf: LAN speech backend at 192.168.1.50
@@ -1856,12 +1911,23 @@ plugin uses <code>urls</code> (a list), the TTS plugin uses <code>host</code>.</
 </span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>    &quot;ovos-tts-plugin-server&quot;: {
 </span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>      &quot;host&quot;: &quot;http://192.168.1.50:9666&quot;
 </span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    }
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>  }
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>}
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>  },
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>  &quot;language&quot;: {
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>    &quot;ovos-translate-plugin-server&quot;: {&quot;host&quot;: &quot;http://192.168.1.50:9686&quot;},
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>    &quot;ovos-lang-detector-plugin-server&quot;: {&quot;host&quot;: &quot;http://192.168.1.50:9686&quot;}
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>  }
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>}
 </span></code></pre></div>
-<p>After saving the file, restart the client (<code>ovos-restart</code> on raspOVOS, or
-<code>systemctl --user restart ovos.service</code> elsewhere) and check the voice/audio logs to
-confirm requests go to <code>192.168.1.50</code>, not a public server. See
+<p>The <code>language</code> block needs a <a href="../translate-server/">translate server</a> on the same machine, with
+a translation engine and a language detection engine. Without the block, translation and
+language detection still use the public servers.</p>
+<p>After saving the file, restart the client. On raspOVOS, use <code>ovos-restart</code>. On a Linux
+<code>virtualenv</code> install, use <code>systemctl --user restart ovos.service</code>, or
+<code>sudo systemctl restart ovos.service</code> on a Raspberry Pi with the installer's tuning. The server
+plugins log the server URL of a successful request only at <code>DEBUG</code> level. To confirm where the
+requests go, set <code>"log_level": "DEBUG"</code> in
+<code>mycroft.conf</code>, restart, speak one command and search the voice and audio logs for
+<code>192.168.1.50</code>. Then set the level back to <code>INFO</code>. See
 <a href="../satellites/#thin-clients-a-shared-speech-backend">satellites: thin clients + a shared speech backend</a>
 for the server-side Docker Compose setup.</p>
 <hr />
@@ -1878,29 +1944,45 @@ same thing:</p>
   <a href="../ovos-installer-scenarios/#anonymous-telemetry">installer page</a> for the exact list.</li>
 <li><strong>Ongoing usage telemetry</strong> (<code>share_usage_telemetry</code>) is different. Saying
   yes here adds an <code>open_data.intent_urls</code> entry to your installed
-  <code>mycroft.conf</code>, which makes the <strong>running assistant</strong> report intent-matching
-  data on an ongoing basis, not just during setup. If you want telemetry to
+  <code>mycroft.conf</code>. The <strong>running assistant</strong> then sends a report to
+  <code>https://metrics.openvoiceos.pt/intents</code> for each command that the intent pipeline
+  matches, for as long as the entry stays in the file. Each report contains <strong>the text of
+  what you said</strong>, the matched intent and its data, and the language. The collected data is
+  published on the <a href="https://metrics.openvoiceos.pt">Open Data portal</a>. If you want telemetry to
   really stop after installation, decline both prompts, or set both
   <code>share_telemetry: false</code> and <code>share_usage_telemetry: false</code> if you use a
   <a href="../ovos-installer/#non-interactive-scenario-install">scenario file</a>.</li>
 </ul>
-<p>Either way, <code>country</code> in the install-time report is derived from a public IP
-geolocation lookup performed by the installer at install time (not from any
-setting you type in), so it reflects wherever the machine's internet
-connection is at that moment.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-core</code> also sends the intent pipeline and the <code>ovos-core</code> version in each
+report. The stable release sends neither.</p>
+</div>
+<p>In the interactive installer, both screens preselect <strong>yes</strong>. Select <strong>no</strong> on each screen to
+decline. A scenario file sends nothing unless it sets a value to <code>true</code>, and the example
+scenarios in the installer repository set both to <code>true</code>. A run on an existing install does not
+show these screens and sends no install report. That run also writes <code>mycroft.conf</code> without the
+<code>open_data</code> entry.</p>
+<p>The <code>country</code> field of the install-time report does not come from any setting you type in. If
+you accept install-time telemetry, the installer finds your country with a request to
+<code>http://ip-api.com/json</code>, which sends your IP address over plain HTTP. Each install run also sends
+a request to the same address to detect your timezone, even if you decline telemetry.</p>
 <hr />
 <h2 id="wake-word-and-stt-sample-capture">Wake-word and STT sample capture<a class="headerlink" href="#wake-word-and-stt-sample-capture" title="Permanent link">&para;</a></h2>
-<p><code>ovos-dinkum-listener</code> can capture the audio samples it hears — wake-word
+<p><a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a> can capture the audio samples it hears — wake-word
 detections and transcribed utterances — to <strong>local disk</strong>, gated by the
 <code>listener.record_wake_words</code> and <code>listener.save_utterances</code> config keys (both
 off by default).</p>
-<p>The listener also has an opt-in upload (<code>ovos_dinkum_listener/opendata.py</code>). It sends each
-wake-word sample to every URL in <code>open_data.ww_urls</code>, and each utterance's audio and
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease listener has an opt-in upload (<code>ovos_dinkum_listener/opendata.py</code>). It sends
+each wake-word sample to every URL in <code>open_data.ww_urls</code>, and each utterance's audio and
 transcript to every URL in <code>open_data.stt_urls</code>, for example an
 <a href="https://github.com/OpenVoiceOS/ovos-opendata-server">ovos-opendata-server</a> instance. It
 sends <code>open_data.api_key</code> as the <code>X-API-Key</code> header when set. The upload does not depend on
 the two local-capture keys. The shipped configuration has no <code>ww_urls</code> or <code>stt_urls</code>, so
-nothing is uploaded until you add a URL.</p>
+nothing is uploaded until you add a URL. The stable listener has no upload.</p>
+</div>
 <hr />
 <h2 id="what-is-written-to-disk">What is written to disk<a class="headerlink" href="#what-is-written-to-disk" title="Permanent link">&para;</a></h2>
 <p>Separate from what goes over the network, the listener can write captured audio to
@@ -1932,13 +2014,33 @@ to <code>~/.local/share/mycroft/listener/</code>.</p>
 </tr>
 </tbody>
 </table>
-<p>There is no built-in "export all my data" or "delete all my data" command. Everything OVOS
-stores locally is plain files at the paths in this table plus the config and skill-settings
-directories, so a full export is a <code>tar</code> of those paths and a full erase is deleting them.
-You assemble that yourself: no skill, CLI verb, or bus message does it for you, and
-nothing distinguishes one household member's data from another's in these files.</p>
-<p>Because <code>record_wake_words</code> and <code>save_utterances</code> are both off by default, ordinary
-wake-word detections and spoken commands are <strong>not</strong> written to disk on a stock install.</p>
+<p>There is no "export all my data" command. To export or erase your data by hand, copy or delete
+these directories of a <code>virtualenv</code> install:</p>
+<ul>
+<li><code>~/.local/share/mycroft/</code> (listener captures, skill files)</li>
+<li><code>~/.local/state/mycroft/</code> (logs, which contain the text of your commands)</li>
+<li><code>~/.local/state/mycroft-persistent/</code> and <code>~/.local/state/mycroft-persistent-log-backups/</code>
+  (copies of the logs, on a Raspberry Pi with the installer's tuning)</li>
+<li><code>~/.config/mycroft/</code> (configuration and skill settings)</li>
+<li><code>~/.config/ovos_persona/</code> (persona files, which can contain API keys)</li>
+<li><code>~/.cache/mycroft/</code> (cache)</li>
+</ul>
+<p>The systemd journal also holds the service logs. A <code>containers</code> install keeps the
+configuration under <code>~/ovos/config/</code>, the data directory under <code>~/ovos/share/</code> and temporary
+files under <code>~/ovos/tmp/</code>. Listener captures, caches and models are in container volumes.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-system"><code>ovos-PHAL-plugin-system</code></a> answers the
+bus message <code>system.factory.reset</code>. It deletes the cache, data, log and <code>mycroft.conf</code> files
+of the account that runs the plugin, then asks for a reboot. It does not delete skill
+settings. On a <code>virtualenv</code> install, the plugin runs as root but uses your configuration and
+cache directories. It deletes your <code>mycroft.conf</code> and cache, and the data and log directories
+of root. Delete your own data and logs by hand. Nothing separates the data of one household
+member from the data of another.</p>
+<p>Because <code>record_wake_words</code> and <code>save_utterances</code> are off by default, a stock install does
+<strong>not</strong> save the <strong>audio</strong> of wake-word detections or spoken commands. It does save the
+<strong>text</strong>. At the default <code>INFO</code> level, <code>ovos-core</code> logs each utterance and <code>ovos-audio</code> logs
+each spoken reply. A <code>virtualenv</code> install writes these logs to <code>~/.local/state/mycroft/</code> and
+to the systemd journal. A <code>containers</code> install writes them to the container logs. Treat the
+logs as private data.</p>
 <p>A <strong>recording session</strong>, the dictation-style listener state a skill enters to capture a
 block of audio rather than the normal wake-word-then-command flow, is different. It
 writes the captured audio as a <code>.wav</code> plus a JSON sidecar of its metadata into
@@ -1948,22 +2050,39 @@ audit and clear it as part of your routine, and set restrictive permissions on <
 <hr />
 <h2 id="the-messagebus-is-a-trust-boundary-not-a-security-boundary">The messagebus is a trust boundary, not a security boundary<a class="headerlink" href="#the-messagebus-is-a-trust-boundary-not-a-security-boundary" title="Permanent link">&para;</a></h2>
 <p>Everything inside OVOS (skills, plugins, the voice pipeline) talks over the
-local <a href="../bus-service/">messagebus</a>. As documented there:</p>
+local <a href="../bus-service/">messagebus</a>. A <code>containers</code> install runs the Python server
+<a href="https://github.com/OpenVoiceOS/ovos-messagebus">ovos-messagebus</a>. A <code>virtualenv</code> install runs
+<a href="https://github.com/OscillateLabsLLC/ovos-rust-messagebus">ovos-rust-messagebus</a>. See
+<a href="../security-model/">the security model</a> for the full trust model.</p>
 <div class="admonition danger">
 <p class="admonition-title">The bus has no authentication and no encryption</p>
-<p>Any process that can open a WebSocket connection to the bus (default
-<code>127.0.0.1:8181</code>) has full control of the assistant. It can trigger any
-skill, read everything crossing the bus, and, through plugins that expose
-subprocess or file access, potentially run arbitrary code.</p>
-<p>This is not limited to skill-level mischief. If any
-<a href="../phal/#security-model">AdminPHAL</a> system plugin is enabled (for example
-<code>ovos-PHAL-plugin-system</code>), the same unauthenticated bus can trigger
-reboot, shutdown or factory-reset with root privilege. An exposed bus is
-a root-privileged attack surface, not just an assistant-control one.</p>
+<p>Any process that can open a WebSocket connection to the bus (port 8181) has
+full control of the assistant. It can trigger any skill, read everything
+crossing the bus, and, through plugins that expose subprocess or file
+access, potentially run arbitrary code.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease Python <code>ovos-messagebus</code> serves <code>wss://</code> when <code>websocket.ssl</code> is <code>true</code>. TLS
+encrypts the connection. It does not add authentication. The stable release has no TLS.
+The Rust server of a <code>virtualenv</code> install has no TLS and ignores this setting.</p>
+</div>
+<p>The bus binds to <code>127.0.0.1</code> in the <code>ovos-config</code> defaults and in a
+<code>virtualenv</code> install. A <code>containers</code> install binds it to <code>0.0.0.0</code>, so every
+host on your network can reach it. To restrict it, run the installer with
+<code>OVOS_INSTALLER_MESSAGEBUS_HOST=127.0.0.1</code> each time, or block port 8181
+with a firewall.</p>
+<p>This is not limited to skill behavior. The <code>ovos-installer</code> enables
+<code>ovos-PHAL-plugin-system</code> as an <a href="../phal/#security-model">AdminPHAL</a> plugin,
+which runs as root (in a privileged container on a <code>containers</code> install).
+The plugin accepts unauthenticated bus messages that reboot, shut down or
+factory-reset the system, or turn on the SSH service. On a <code>virtualenv</code>
+install, these act on your machine. An exposed bus is a root-privileged
+attack surface, not just an assistant-control one.</p>
 <p>Never bind the bus to <code>0.0.0.0</code> or port-forward it to the internet. For
 remote access (satellites, phones, other rooms) use
-<a href="../hivemind-agents/">HiveMind</a> instead, which adds authentication and
-encryption on top of the same bus protocol.</p>
+<a href="../hivemind-agents/">HiveMind</a> instead
+(<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a>),
+which adds authentication and encryption on top of the same bus protocol.</p>
 </div>
 <h2 id="skills-are-not-sandboxed">Skills are not sandboxed<a class="headerlink" href="#skills-are-not-sandboxed" title="Permanent link">&para;</a></h2>
 <p>There is no sandbox, permission model, or capability system for skills.
@@ -1974,35 +2093,45 @@ something from GitHub, because that is literally the mechanism (see
 <a href="../skill-installer/">Skill Installer</a>). Only install skills whose source you
 trust, the same way you'd vet any other code you run.</p>
 <h3 id="allow_pip-the-unauthenticated-bus-is-a-remote-code-execution-chain"><code>allow_pip</code> + the unauthenticated bus is a remote-code-execution chain<a class="headerlink" href="#allow_pip-the-unauthenticated-bus-is-a-remote-code-execution-chain" title="Permanent link">&para;</a></h3>
-<p>The <a href="../skill-installer/#configuration">Skill Installer</a> is disabled by default,
-guarded behind the <code>skills.installer.allow_pip</code> config key. If you turn it on
-<strong>and</strong> the bus is reachable by someone untrusted (bound to <code>0.0.0.0</code>, exposed
-through port-forwarding, or reachable on a shared/untrusted network), that is
-a remote-code-execution chain: anyone who can speak to the bus can emit
-<code>ovos.skills.install</code> with a URL of their choosing and have OVOS <code>pip install</code>
-and load it. Treat <code>allow_pip: true</code> as equivalent to giving bus access
-root-equivalent power over the device, and only combine it with a bus that is
-kept strictly local.</p>
+<p>The <code>skills.installer.allow_pip</code> config key guards the
+<a href="../skill-installer/#configuration">Skill Installer</a>. The <code>ovos-config</code> defaults leave it off,
+but the <code>ovos-installer</code> writes <code>allow_pip: true</code> into <code>mycroft.conf</code> on x86-64 and ARM64
+machines, for every profile except <code>server</code>. To turn it off, set <code>skills.installer.allow_pip</code>
+to <code>false</code> in <code>mycroft.conf</code> and restart OVOS. Do this again after each new run of the installer.</p>
+<p>With <code>allow_pip</code> on <strong>and</strong> a bus that someone untrusted can reach (bound to <code>0.0.0.0</code>,
+exposed through port-forwarding, or reachable on a shared/untrusted network), you have a
+remote-code-execution chain. Anyone who can speak to the bus can send <code>ovos.skills.install</code>
+with a <code>https://github.com/</code> repository URL, or <code>ovos.pip.install</code> with any package list, and
+OVOS installs it. Treat <code>allow_pip: true</code> as equivalent to giving bus access root-equivalent
+power over the device, and only combine it with a bus that is kept strictly local.</p>
 <hr />
 <h2 id="mycroftconf-can-contain-plaintext-secrets"><code>mycroft.conf</code> can contain plaintext secrets<a class="headerlink" href="#mycroftconf-can-contain-plaintext-secrets" title="Permanent link">&para;</a></h2>
-<p>Anything you configure for cloud integrations (LLM API keys (<code>llm.key</code>), a
-Home Assistant long-lived access token, custom STT/TTS server credentials,
-an <a href="https://github.com/OpenVoiceOS/ovos-opendata-server"><code>ovos-opendata-server</code></a>
-<code>open_data.api_key</code>) is stored <strong>as plaintext</strong> in your user config, typically
-<code>~/.config/mycroft/mycroft.conf</code> (see <a href="../config/#file-locations">Configuration Management</a>).
-There is no secrets manager or encryption layer.</p>
-<div class="admonition warning">
-<p class="admonition-title">Treat mycroft.conf like a credentials file</p>
+<p>Credentials for cloud integrations are stored <strong>as plaintext</strong>. There is no secrets manager or
+encryption layer. <code>mycroft.conf</code> is not the only file that holds them. Protect all of these:</p>
 <ul>
-<li>Set restrictive file permissions on it (<code>chmod 600 ~/.config/mycroft/mycroft.conf</code>)
-  if the account is shared with anyone else.</li>
-<li><strong>Don't sync it as part of your dotfiles</strong> to a public repository. A
-  GitHub search for <code>llm.key</code> or a Home Assistant token is exactly how
-  these things leak. If you version-control your dotfiles, exclude this
-  file (or template it and inject secrets from an untracked source) instead
-  of committing it directly.</li>
-<li>Anyone with read access to the device's filesystem, or with bus access to
-  request the config, can read these values.</li>
+<li><code>~/.config/mycroft/mycroft.conf</code>: an
+  <a href="https://github.com/OpenVoiceOS/ovos-opendata-server"><code>ovos-opendata-server</code></a>
+  <code>open_data.api_key</code> and the plugin credentials that you add (see
+  <a href="../config/#file-locations">Configuration Management</a>)</li>
+<li><code>~/.config/ovos_persona/*.json</code>: LLM API keys (<code>key</code>), including the
+  <code>ovos-installer-llm.json</code> file that the installer writes</li>
+<li><code>~/.config/mycroft/skills/*/settings.json</code>: skill tokens, including the Home Assistant
+  access token that the installer writes</li>
+<li>your installer scenario file, if it contains <code>llm.key</code></li>
+</ul>
+<p>A <code>containers</code> install keeps the configuration under <code>~/ovos/config/</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Treat these files like credentials files</p>
+<ul>
+<li>Keep restrictive file permissions on them (for example
+  <code>chmod 600 ~/.config/mycroft/mycroft.conf</code>) if the account is shared with anyone else.</li>
+<li><strong>Don't sync them as part of your dotfiles</strong> to a public repository. A
+  search of public repositories for API keys and tokens is exactly how
+  these things leak. If you version-control your dotfiles, exclude these
+  files (or template them and inject secrets from an untracked source) instead
+  of committing them directly.</li>
+<li>Anyone with read access to the device's filesystem can read these values. A bus client
+  that can install packages (see <code>allow_pip</code> above) can run code that reads them too.</li>
 </ul>
 </div>
 <hr />
@@ -2013,28 +2142,31 @@ There is no secrets manager or encryption layer.</p>
       <a href="../tts-plugins/">TTS plugins</a>).</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Keep the messagebus bound to <code>127.0.0.1</code>. Never expose port <code>8181</code>
       directly to the internet (<a href="../bus-service/">Bus Service</a>).</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Set <code>gui_websocket.host</code> to <code>127.0.0.1</code>. The default is <code>0.0.0.0</code> (all interfaces)
-      in the stable <code>ovos-config</code> 2.1.1, and <code>127.0.0.1</code> from 2.3.8a2. Widen it only
-      behind a VPN or an authenticating proxy. That socket carries the same
-      authority as the bus (<a href="../gui-service/">GUI Service</a>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> On a <code>containers</code> install, set the bus host to <code>127.0.0.1</code>. The installer's default for
+      containers is <code>0.0.0.0</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Set <code>gui_websocket.host</code> to <code>127.0.0.1</code> in your <code>mycroft.conf</code>. The stable <code>ovos-config</code>
+      release ships <code>0.0.0.0</code>. Widen it only behind a VPN or an authenticating proxy. That
+      socket carries the same authority as the bus (<a href="../gui-service/">GUI Service</a>).</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Point <code>network_tests</code> at your own infrastructure if the default connectivity
       probes are not acceptable.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Audit and clear <code>~/.local/share/mycroft/listener/recordings/</code> on shared
       devices. Nothing prunes it.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Leave <code>allow_pip</code> off unless you specifically need runtime skill
-      installation, and never combine it with a non-local bus
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Set <code>allow_pip</code> to <code>false</code> unless you specifically need runtime skill
+      installation (the installer turns it on), and never combine it with a non-local bus
       (<a href="../skill-installer/">Skill Installer</a>).</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Only install skills whose source you trust. There is no sandbox.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Protect <code>mycroft.conf</code>'s file permissions and keep it out of shared
-      dotfile repositories.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Protect the file permissions of <code>mycroft.conf</code>, persona files and skill settings, and
+      keep them out of shared dotfile repositories.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Decide independently on install-time telemetry and ongoing usage
       telemetry. They are separate opt-ins (<a href="../ovos-installer-scenarios/#anonymous-telemetry">installer telemetry</a>).</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> For remote/multi-room setups, use <a href="../hivemind-agents/">HiveMind</a> instead
       of exposing the bus directly.</li>
 </ul>
-<p>Found an actual vulnerability rather than a documentation gap? Use the affected
-repository's Security tab → <strong>Report a vulnerability</strong> on
-<a href="https://github.com/OpenVoiceOS">github.com/OpenVoiceOS</a> to report it privately.</p>
+<p>Found an actual vulnerability rather than a documentation gap? Do not put the details in a
+public issue. If the Security tab of the affected repository on
+<a href="https://github.com/OpenVoiceOS">github.com/OpenVoiceOS</a> has a <strong>Report a vulnerability</strong>
+button, use it to report privately. If it has no button, open an issue that only asks a
+maintainer for a private contact.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../stt-server/">STT Server</a>
 <strong>Related:</strong> <a href="../production-operations/">Production Operations</a> · <a href="../server-compat-layers/">Server Compatibility Layers</a> · <a href="../hivemind-agents/">HiveMind</a> · <a href="../bus-service/">MessageBus Service</a></p>

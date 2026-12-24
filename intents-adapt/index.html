@@ -1894,6 +1894,14 @@
 
 
 <h1 id="adapt-intents-keyword-intents">Adapt Intents (Keyword Intents)<a class="headerlink" href="#adapt-intents-keyword-intents" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: keyword intents with .voc and .rx files, IntentBuilder, intent_handler, and why an utterance does not match
+source: OpenVoiceOS/ovos-adapt-pipeline-plugin:ovos_adapt/opm.py, OpenVoiceOS/ovos-adapt-pipeline-plugin:ovos_adapt/entity_tagger.py, OpenVoiceOS/ovos-adapt-pipeline-plugin:ovos_adapt/intent.py, OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-workshop:ovos_workshop/intents.py, OpenVoiceOS/ovos-utterance-normalizer:ovos_utterance_normalizer/__init__.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: adapt-pipeline.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Keyword intents (also called Adapt intents) match an utterance by looking for required
@@ -1911,13 +1919,19 @@ contained in a user's utterance.</p>
 <h3 id="vocab-voc-files">Vocab (.voc) Files<a class="headerlink" href="#vocab-voc-files" title="Permanent link">&para;</a></h3>
 <p>Vocab files define keywords that the pipeline plugin looks for in a user's utterance to
 determine their intent.</p>
-<p>These files live in the skill's <code>locale/&lt;lang&gt;/</code> directory (e.g. <code>locale/en-us/Potato.voc</code>).
+<p>These files live in the skill's <code>locale/&lt;lang&gt;/</code> directory (e.g. <code>locale/en-us/potato.voc</code>).
 They can have one or more lines listing synonyms or terms with the same meaning in the
 context of this skill. OVOS matches <em>any</em> of these keywords with the intent.</p>
+<p>A line can use <code>(a|b)</code> for alternatives and <code>[word]</code> for an optional word. A line that starts
+with <code>#</code> is a comment. See <a href="../resource-files/">Resource Files</a> for all the resource types.</p>
+<p>Name the file in lowercase, because OVOS-INTENT-2 §2 requires lowercase base names. In
+<code>require()</code>, <code>optionally()</code> and <code>one_of()</code>, write the keyword name as the file name without
+<code>.voc</code>, in the same case. For a <code>.rx</code> file, the keyword name is the name of the regex group
+(<code>Type</code>), not the file name.</p>
 <blockquote>
 <p>Language directories are named with BCP-47 tags and compared case-insensitively, so <code>en-us</code> and <code>en-US</code> denote the same language (OVOS-INTENT-2 §2). The legacy split layout (<code>vocab/&lt;lang&gt;/</code>, <code>regex/&lt;lang&gt;/</code>, <code>dialog/&lt;lang&gt;/</code>) also loads, but a skill you write should use a single <code>locale/&lt;lang&gt;/</code> folder per language.</p>
 </blockquote>
-<p>Consider a simple <code>Potato.voc</code>. Within this file we might include:</p>
+<p>Consider a simple <code>potato.voc</code>. Within this file we might include:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>potato
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>potatoes
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>spud
@@ -1934,7 +1948,8 @@ context of this skill. OVOS matches <em>any</em> of these keywords with the inte
 <blockquote>
 <p>spud</p>
 </blockquote>
-<p>OVOS matches this to any keyword intents that use the <code>Potato</code> keyword.</p>
+<p>OVOS recognizes each of these words as the <code>potato</code> keyword. An intent that uses the keyword
+matches only when all its other required keywords are also present.</p>
 <h3 id="regular-expression-rx-files">Regular Expression (.rx) Files<a class="headerlink" href="#regular-expression-rx-files" title="Permanent link">&para;</a></h3>
 <p>Regular expressions (or regex) let us capture entities based on the structure of an utterance.</p>
 <p>We strongly recommend you avoid regex. It is hard to make portable across languages, hard to
@@ -1950,9 +1965,18 @@ See <a href="../intents-padatious/">Padatious Intents</a>.</p>
 <blockquote>
 <p>Regex (<code>.rx</code>) is <strong>not</strong> a resource role in the <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-2.md">OVOS-INTENT-2</a> specification. It is an Adapt-specific extension. Prefer <code>.entity</code> slot constraints or template intents for portability.</p>
 </blockquote>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> logs a
+deprecation warning when a skill registers a regex. The warning says that regex support is
+removed with the Adapt engine support in the next major release of <code>ovos-workshop</code>. Do not
+use <code>.rx</code> files in a new skill.</p>
+</div>
 <p>These files live in the skill's <code>locale/&lt;lang&gt;/</code> directory. They can have one or more lines
-providing different ways an entity may be referenced. OVOS executes these lines in the order
-they appear and returns the first result as an entity to the intent handler.</p>
+providing different ways an entity may be referenced. Adapt tries every line against every run
+of consecutive words in the lowercased utterance. A line must match from the first word of the
+run. The captured value is therefore lowercase. The order of the lines gives no priority. When
+more than one capture is possible, the score of the parse selects one.</p>
 <p>Let's consider a <code>type.rx</code> file to extract the type of potato we are interested in. Within this file we might include:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>.* about (?P&lt;Type&gt;.*) potatoes
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>.* (make|like) (?P&lt;Type&gt;.*) potato
@@ -1974,10 +1998,12 @@ anything.</p>
 <blockquote>
 <p>How do I make <em>mashed potato</em></p>
 </blockquote>
-<p>From these three utterances, what will the extracted <code>Type</code> be:\
-1. <code>sweet</code>\
-2. <code>deep fried</code>\
-3. <code>mashed</code></p>
+<p>From these three utterances, what will the extracted <code>Type</code> be:</p>
+<ol>
+<li><code>sweet</code></li>
+<li><code>deep fried</code></li>
+<li><code>mashed</code></li>
+</ol>
 <p>This <code>Type</code> will be available to use in your Skill's Intent Handler on the <code>message</code> object. We can access this using:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>message.data.get(&#39;Type&#39;)
 </span></code></pre></div>
@@ -1986,7 +2012,7 @@ anything.</p>
 <p>For the following example we will use the two files we outlined above:</p>
 <ul>
 <li>
-<p><code>Potato.voc</code></p>
+<p><code>potato.voc</code></p>
 </li>
 <li>
 <p><code>type.rx</code></p>
@@ -1995,13 +2021,28 @@ anything.</p>
 <p>Add these <code>.voc</code> files too:</p>
 <ul>
 <li>
-<p><code>Like.voc</code>: containing a single line "like"</p>
+<p><code>what.voc</code>: containing a single line "what"</p>
 </li>
 <li>
-<p><code>You.voc</code>: containing a single line "you"</p>
+<p><code>like.voc</code>: containing a single line "like"</p>
 </li>
 <li>
-<p><code>I.voc</code>: containing a single line "I"</p>
+<p><code>you.voc</code>: containing a single line "you"</p>
+</li>
+<li>
+<p><code>i.voc</code>: containing a single line "I"</p>
+</li>
+</ul>
+<p>The intent handlers speak these <code>.dialog</code> files, so add them too:</p>
+<ul>
+<li>
+<p><code>potato_description.dialog</code>: "A potato is a starchy root vegetable."</p>
+</li>
+<li>
+<p><code>like_potato_type.dialog</code>: "Yes, I like {type} potato."</p>
+</li>
+<li>
+<p><code>like_potato_generic.dialog</code>: "Yes, I like potatoes."</p>
 </li>
 </ul>
 <h3 id="creating-the-intent-handler">Creating the Intent Handler<a class="headerlink" href="#creating-the-intent-handler" title="Permanent link">&para;</a></h3>
@@ -2015,38 +2056,51 @@ anything.</p>
 parameters that correspond with one of our <code>.voc</code> or <code>.rx</code> files.</p>
 <p><em>Excerpt: the decorator on its own. A complete skill using it appears further below.</em></p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;IntentName&#39;</span><span class="p">)</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>                              <span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;Potato&#39;</span><span class="p">)</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>                              <span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;Like&#39;</span><span class="p">)</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>                              <span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;potato&#39;</span><span class="p">)</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>                              <span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;like&#39;</span><span class="p">)</span>
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>                              <span class="o">.</span><span class="n">optionally</span><span class="p">(</span><span class="s1">&#39;Type&#39;</span><span class="p">)</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>                              <span class="o">.</span><span class="n">one_of</span><span class="p">(</span><span class="s1">&#39;You&#39;</span><span class="p">,</span> <span class="s1">&#39;I&#39;</span><span class="p">))</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>                              <span class="o">.</span><span class="n">one_of</span><span class="p">(</span><span class="s1">&#39;you&#39;</span><span class="p">,</span> <span class="s1">&#39;i&#39;</span><span class="p">))</span>
 </span></code></pre></div>
 <p>In this example:</p>
 <ul>
 <li>
-<p>the <code>Potato</code> and <code>Like</code> keywords are required. Each must be present for the intent to match.</p>
+<p>the <code>potato</code> and <code>like</code> keywords are required. Each must be present for the intent to match.</p>
 </li>
 <li>
-<p>the <code>Type</code> entity is optional. A stronger match happens if this is found, but it is not required.</p>
+<p>the <code>Type</code> entity is optional. The intent does not need it to match.</p>
 </li>
 <li>
-<p>we require at least one of the <code>You</code> or <code>I</code> keywords.</p>
+<p>we require at least one of the <code>you</code> or <code>i</code> keywords.</p>
 </li>
 </ul>
+<p>To stop a false match, use <code>.exclude('name')</code>. The intent does not match when that keyword is
+in the utterance. For example, make a <code>hate.voc</code> file that contains "hate", and add
+<code>.exclude('hate')</code> to the builder.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Only a prerelease <code>ovos-workshop</code> applies <code>.exclude()</code> to a keyword from the skill's own
+<code>.voc</code> files. On a stable install, such an exclusion has no effect.</p>
+</div>
 <p>What are some utterances that would match this intent?</p>
 <blockquote>
-<p>Do you like potato? Do you like fried potato? Will I like mashed potato? Do you think I would like potato?</p>
+<p>Do you like potato? Do you like fried potato? Will I like mashed potato? Do you really like potato?</p>
 </blockquote>
+<p>Adapt scores how much of the utterance the matched keywords cover. A long utterance with few
+keywords, such as "Do you think I would like potato?", scores below the medium threshold
+(<code>conf_med</code>, 0.45). The default pipeline has no low-confidence Adapt stage, so this utterance
+does not match. See <a href="../adapt-pipeline/">Adapt Pipeline</a>.</p>
 <p>What are some utterances that would <em>not</em> match the intent?</p>
 <blockquote>
 <p>How do I make mashed potato?</p>
 </blockquote>
-<p><em>The required <code>Like</code> keyword is missing.</em></p>
+<p><em>The required <code>like</code> keyword is missing.</em></p>
 <blockquote>
 <p>Is it like a potato?</p>
 </blockquote>
-<p><em>Neither the <code>You</code> nor <code>I</code> keyword is found.</em></p>
+<p><em>Neither the <code>you</code> nor <code>i</code> keyword is found.</em></p>
 <h3 id="including-it-in-a-skill">Including it in a Skill<a class="headerlink" href="#including-it-in-a-skill" title="Permanent link">&para;</a></h3>
-<p>Create the Potato Skill:</p>
+<p>Put the <code>.voc</code>, <code>.rx</code> and <code>.dialog</code> files in the <code>locale/en-us/</code> folder of the skill. See
+<a href="../skill-structure/">Skill Structure</a>. Then create the Potato Skill:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.intents</span> <span class="kn">import</span> <span class="n">IntentBuilder</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
@@ -2054,22 +2108,23 @@ parameters that correspond with one of our <code>.voc</code> or <code>.rx</code>
 </span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">class</span> <span class="nc">PotatoSkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
 </span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;WhatIsPotato&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;What&#39;</span><span class="p">)</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>                    <span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;Potato&#39;</span><span class="p">))</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;WhatIsPotato&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;what&#39;</span><span class="p">)</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>                    <span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;potato&#39;</span><span class="p">))</span>
 </span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="k">def</span> <span class="nf">handle_what_is</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;potato.description&#39;</span><span class="p">)</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;potato_description&#39;</span><span class="p">)</span>
 </span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;DoYouLikePotato&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;Potato&#39;</span><span class="p">)</span>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>                    <span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;Like&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">optionally</span><span class="p">(</span><span class="s1">&#39;Type&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">one_of</span><span class="p">(</span><span class="s1">&#39;You&#39;</span><span class="p">,</span> <span class="s1">&#39;I&#39;</span><span class="p">))</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;DoYouLikePotato&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;potato&#39;</span><span class="p">)</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>                    <span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;like&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">optionally</span><span class="p">(</span><span class="s1">&#39;Type&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">one_of</span><span class="p">(</span><span class="s1">&#39;you&#39;</span><span class="p">,</span> <span class="s1">&#39;i&#39;</span><span class="p">))</span>
 </span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>    <span class="k">def</span> <span class="nf">handle_do_you_like</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>        <span class="n">potato_type</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;Type&#39;</span><span class="p">)</span>
 </span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>        <span class="k">if</span> <span class="n">potato_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;like.potato.type&#39;</span><span class="p">,</span>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;like_potato_type&#39;</span><span class="p">,</span>
 </span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>                              <span class="p">{</span><span class="s1">&#39;type&#39;</span><span class="p">:</span> <span class="n">potato_type</span><span class="p">})</span>
 </span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>        <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;like.potato.generic&#39;</span><span class="p">)</span>
+</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;like_potato_generic&#39;</span><span class="p">)</span>
 </span></code></pre></div>
-<p>See <a href="../skill-examples/">Skill Examples</a> for real, working skills that use keyword intents this way.</p>
+<p>To check which utterances match, see <a href="../testing-your-skill/">Testing Your Skill</a> and
+<a href="../debugging-intent-matching/">Debugging Intent Matching</a>.</p>
 <h2 id="common-problems">Common Problems<a class="headerlink" href="#common-problems" title="Permanent link">&para;</a></h2>
 <h3 id="more-vocab">More vocab!<a class="headerlink" href="#more-vocab" title="Permanent link">&para;</a></h3>
 <p>One of the most common mistakes when getting started with skills is that the vocab file
@@ -2079,7 +2134,7 @@ differently.</p>
 <h3 id="i-have-added-new-phrases-in-the-voc-file-but-mycroft-isnt-recognizing-them">I have added new phrases in the .voc file, but Mycroft isn't recognizing them<a class="headerlink" href="#i-have-added-new-phrases-in-the-voc-file-but-mycroft-isnt-recognizing-them" title="Permanent link">&para;</a></h3>
 <ol>
 <li>
-<p>OVOS normalizes compound words like "don't", "won't", and "shouldn't", so they become "do not", "will not", "should not". Use the normalized words in your <code>.voc</code> files. <code>ovos-utterance-normalizer</code> can also strip definite/indefinite articles via its <code>remove_articles</code> config option, but this is off by default, so "the"/"a"/"an" reach the matcher unchanged on a stock install — no need to avoid them in your <code>.voc</code> or <code>.rx</code> files.</p>
+<p>The <a href="https://github.com/OpenVoiceOS/ovos-utterance-normalizer"><code>ovos-utterance-normalizer</code></a> transformer, which the default configuration turns on, gives the matcher up to three forms of each utterance. The forms are: one with contractions expanded ("don't" becomes "do not"), the original, and a normalized one. An intent matches when one of these forms has the keywords that the intent needs. The plugin does not remove articles. "the", "a" and "an" reach the matcher, so you do not need to avoid them in your <code>.voc</code> or <code>.rx</code> files.</p>
 </li>
 <li>
 <p>A tab is not 4 spaces. Sometimes your text editor or IDE automatically replaces tabs with spaces or vice versa. This may lead to an indentation error. Make sure there are no extra tabs and that your editor doesn't replace your spaces.</p>
@@ -2089,12 +2144,14 @@ differently.</p>
 </li>
 </ol>
 <h3 id="i-am-unable-to-match-against-the-utterance-string">I am unable to match against the utterance string<a class="headerlink" href="#i-am-unable-to-match-against-the-utterance-string" title="Permanent link">&para;</a></h3>
-<p>The speech-to-text engine returns the utterance string all lowercase. Convert any string
-matching you do to lowercase as well. For example, here is a method excerpt from inside a
-skill class:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;Example&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;Example&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;Intent&#39;</span><span class="p">))</span>
+<p>The capitalization of the utterance string depends on the speech-to-text engine. Keyword
+matching ignores case, but <code>message.data.get('utterance')</code> can contain capital letters. The
+string is the form of the utterance that matched, so its contractions can be expanded. Convert
+both sides to lowercase before you compare them. For example, here is a method excerpt from
+inside a skill class:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s1">&#39;Example&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;example&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s1">&#39;intent&#39;</span><span class="p">))</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    <span class="k">def</span> <span class="nf">handle_example</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>        <span class="n">utterance</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;utterance&#39;</span><span class="p">)</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>        <span class="n">utterance</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;utterance&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
 </span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>        <span class="k">if</span> <span class="s1">&#39;Proper Noun&#39;</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">utterance</span><span class="p">:</span>
 </span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s1">&#39;Found it&#39;</span><span class="p">)</span>
 </span></code></pre></div>
@@ -2105,9 +2162,15 @@ individual intents off with <code>disable_intent()</code>, and whitelist/blackli
 off a skill or its converse participation entirely. See <a href="../layers/">Intent Layers</a> for
 per-skill intent enable/disable state and <a href="../permissions/">Permissions &amp; Activation Control</a> for
 the coarser skill-level gates.</p>
+<p>Also check the score. Adapt scores how much of the utterance the matched keywords cover, and
+the default pipeline accepts an Adapt match only at 0.45 or more (<code>conf_med</code>). A short keyword
+in a long sentence can score below this value. See <a href="../adapt-pipeline/">Adapt Pipeline</a> for the
+thresholds and <a href="../debugging-intent-matching/">Debugging Intent Matching</a> to find which stage
+took the utterance.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../intents-padatious/">Padatious Intents (Example-Based Intents)</a>
-<strong>Related:</strong> <a href="../intents/">Intent Design</a> · <a href="../layers/">Intent Layers</a> · <a href="../adapt-pipeline/">Adapt Pipeline Plugin</a> · <a href="../context/">Context</a></p>
+<strong>Related:</strong> <a href="../intents/">Intent Design</a> · <a href="../layers/">Intent Layers</a> · <a href="../adapt-pipeline/">Adapt Pipeline Plugin</a> · <a href="../context/">Context</a> · <a href="../debugging-intent-matching/">Debugging Intent Matching</a> · <a href="../testing-your-skill/">Testing Your Skill</a></p>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-adapt-pipeline-plugin">OpenVoiceOS/ovos-adapt-pipeline-plugin</a> · <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a> · <a href="https://github.com/OpenVoiceOS/ovos-utterance-normalizer">OpenVoiceOS/ovos-utterance-normalizer</a></em></p>
 
 
 

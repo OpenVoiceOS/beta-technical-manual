@@ -1814,17 +1814,26 @@
 
 
 <h1 id="skill-installer-skillsstore">Skill Installer (SkillsStore)<a class="headerlink" href="#skill-installer-skillsstore" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: Skill and Python package install and uninstall over the messagebus, with SkillsStore and ServiceInstaller.
+source: OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-core:ovos_core/__main__.py, OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-utils:ovos_utils/skill_installer.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/service.py, OpenVoiceOS/OpenVoiceOS:constraints-stable.txt, OpenVoiceOS/ovos-installer:ansible/roles/ovos_config/templates/mycroft.conf.j2, OpenVoiceOS/raspOVOS:overlays/base_ovos/etc/mycroft/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-manager.md
+-->
+
 <div class="admonition success">
 <p class="admonition-title">Maturity — Mature ⬤⬤⬤⬤⬤</p>
 <p>Long-lived and actively maintained. Depend on it freely. Rated by <a href="../maturity/">repository health</a>, not version.</p>
 </div>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>This is the built-in part of OVOS that can add or remove <a href="../skill-examples/">skills</a> (and other software packages) while the assistant is running. No terminal or restart is needed. Something asks "install this skill," and OVOS downloads and wires it in on the fly. It is switched off unless explicitly enabled, for safety. See <a href="../skill-manager/">Skill Manager</a> for how skills then get loaded, or the <a href="../glossary/">Glossary</a> for terms.</p>
+<p>This is the built-in part of OVOS that can add or remove <a href="../skill-examples/">skills</a> (and other software packages) while the assistant is running. No terminal or restart is needed. Something asks "install this skill," and OVOS downloads and wires it in on the fly. The code default is off, for safety, but some install methods <a href="#configuration">turn it on</a>. See <a href="../skill-manager/">Skill Manager</a> for how skills then get loaded, or the <a href="../glossary/">Glossary</a> for terms.</p>
 </div>
 <p><strong>Module:</strong> <code>ovos_core.skill_installer.SkillsStore</code>: <a href="https://github.com/OpenVoiceOS/ovos-core/blob/dev/ovos_core/skill_installer.py"><code>ovos_core/skill_installer.py</code></a></p>
 <p>The <code>SkillsStore</code> is a built-in subsystem of <code>ovos-core</code> that provides runtime skill and package management via the <a href="../bus-service/">messagebus</a>.</p>
-<p><strong>In plain terms:</strong> other parts of the system (or you, over the bus) can ask OVOS to <code>pip install</code> a skill or library while it is running. No shell access or restart is needed. It is opt-in and guarded behind the <code>allow_pip</code> config flag.</p>
+<p><strong>In plain terms:</strong> other parts of the system (or you, over the bus) can ask OVOS to <code>pip install</code> a skill or library while it is running. No shell access or restart is needed. The <code>allow_pip</code> config flag guards it, and the code default is <code>false</code>.</p>
+<p><code>ovos-core</code> starts the installer. To run it as a separate process, start <code>python -m ovos_core --disable-installer</code> and then start <code>ovos-skill-installer</code>. The <code>ovos-core</code> command of the stable 2.1.1 ignores this flag. Without the flag, the two processes both answer each request. See <a href="../cli-tools/">Command-line Tools</a> and <a href="../composable-deployments/">Composable Deployments</a>.</p>
 <hr />
 <details class="abstract">
 <summary>Technical Reference</summary>
@@ -1842,15 +1851,30 @@
 <hr />
 </details>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
-<p>The skill installer allows for dynamic installation and uninstallation of skills and other Python packages. It uses <code>uv pip</code> if <code>uv</code> is available on the system's <code>$PATH</code>; otherwise, it falls back to standard <code>pip</code>.</p>
+<p>The skill installer allows for dynamic installation and uninstallation of skills and other Python packages. It uses <code>uv pip</code> if <code>uv</code> is available on the system's <code>$PATH</code>; otherwise, it falls back to standard <code>pip</code>. With <code>pip</code>, the installer uses the Python interpreter of the service. With <code>uv</code>, the command names no interpreter, so <code>uv</code> selects the environment from the <code>VIRTUAL_ENV</code> variable or from a <code>.venv</code> directory. Set <code>VIRTUAL_ENV</code> for each service to the virtual environment of that service.</p>
 <p>To prevent issues with concurrent package management, a named lock (<code>ovos_pip.lock</code>) is used during all install and uninstall operations.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Parts of this page need a prerelease of <code>ovos-core</code> (<code>pip install -U --pre ovos-core</code>).
+The stable release <code>ovos-core</code> 2.1.1 differs in these points:</p>
+<ul>
+<li><code>ovos.skills.uninstall</code> replies <code>.failed</code> with the error <code>not implemented</code>.</li>
+<li>It does not read the <code>upgrade</code> key.</li>
+<li>Its <code>.failed</code> replies have no <code>detail</code> field. A <code>pip</code> or <code>uv</code> failure gets no reply.</li>
+<li>The skill URL check tests only the <code>https://github.com/</code> prefix.</li>
+<li>It does not read <code>data.service_name</code>. It acts on each <code>ovos.pip.install</code> and <code>ovos.pip.uninstall</code> request.</li>
+<li>It has fewer uninstall protection checks than this page describes.</li>
+<li><code>SkillManager</code> does not react to the <code>.complete</code> topics. Its 30-second scan finds a new skill.</li>
+</ul>
+</div>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p>The installer can be configured in <code>mycroft.conf</code>. It is <strong>disabled unless <code>allow_pip</code> is <code>true</code></strong> — every install/uninstall handler bails out with a <code>DISABLED</code> error otherwise:</p>
+<p>The installer can be configured in <code>mycroft.conf</code>. It is <strong>disabled unless <code>allow_pip</code> is <code>true</code></strong> — every install/uninstall handler bails out with a <code>DISABLED</code> error otherwise.</p>
+<p>The code default is off. <a href="https://github.com/OpenVoiceOS/ovos-installer">ovos-installer</a> (on x86_64, aarch64 and arm64, for each profile except <code>server</code>) and the <a href="https://github.com/OpenVoiceOS/raspOVOS">RaspOVOS</a> images turn the installer on. They set <code>allow_pip: true</code> and <code>allow_alphas: true</code> in <code>mycroft.conf</code>. Set <code>allow_pip</code> to <code>false</code> if you do not want installs over the bus.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;skills&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;installer&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">      </span><span class="nt">&quot;allow_pip&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">      </span><span class="nt">&quot;constraints&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt&quot;</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">      </span><span class="nt">&quot;constraints&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://raw.githubusercontent.com/OpenVoiceOS/OpenVoiceOS/refs/heads/main/constraints-testing.txt&quot;</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">      </span><span class="nt">&quot;sounds&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">        </span><span class="nt">&quot;pip_error&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;snd/error.mp3&quot;</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">        </span><span class="nt">&quot;pip_success&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;snd/acknowledge.mp3&quot;</span>
@@ -1863,13 +1887,28 @@
 default <code>false</code>: <code>upgrade</code> passes <code>--upgrade</code> so re-installing an already-installed package
 actually updates it (without it, a repeat install is a silent no-op); <code>allow_alphas</code> permits pre-release versions; <code>break_system_packages</code> passes the
 matching pip flag for externally-managed environments.</p>
-<p>The <code>constraints</code> file bounds allowed versions — its entries are compatible <strong>ranges</strong>
-(<code>&gt;=x,&lt;y</code>), not exact pins, so it constrains what may be installed rather than fixing it. The
-packages it lists are also <strong>protected</strong>: <code>ovos.pip.uninstall</code> refuses to remove a package
-named there. Six packages are always protected: <code>ovos-core</code>, <code>ovos-utils</code>,
-<code>ovos-plugin-manager</code>, <code>ovos-config</code>, <code>ovos-bus-client</code> and <code>ovos-workshop</code>. When the installer
-cannot read a complete protected list (the fetch fails, the text is not a constraints file, the
-file includes another file, or it has no requirement line), it refuses the uninstall.</p>
+<p>The <code>constraints</code> file limits the versions that the installer can select. The stable and testing
+files of <a href="https://github.com/OpenVoiceOS/OpenVoiceOS">OpenVoiceOS/OpenVoiceOS</a> give version
+<strong>ranges</strong> (<code>&gt;=x,&lt;y</code>), not exact pins. The alpha file gives lower bounds only.</p>
+<p>The packages that the file lists are also <strong>protected</strong>: <code>ovos.pip.uninstall</code> and
+<code>ovos.skills.uninstall</code> refuse to remove a package named there. The constraints files of
+OpenVoiceOS list many <code>ovos-skill-*</code> packages, so a bus request cannot remove one of them. To
+remove such a skill, run <code>uv pip uninstall ovos-skill-alerts</code> (with the name of your skill) in
+the environment of <code>ovos-core</code>. The <code>ovos-core</code> installer always protects six packages:
+<code>ovos-core</code>, <code>ovos-utils</code>, <code>ovos-plugin-manager</code>, <code>ovos-config</code>, <code>ovos-bus-client</code> and
+<code>ovos-workshop</code>. When it cannot read a complete protected list (the fetch fails, the text is not
+a constraints file, the file includes another file, or it has no requirement line), it refuses
+the uninstall.</p>
+<div class="admonition warning">
+<p class="admonition-title">Set the constraints file of your release channel</p>
+<p>Without a <code>constraints</code> key, the installer uses <code>constraints-stable.txt</code>. ovos-installer and
+the RaspOVOS images set no <code>constraints</code> key. That file holds an old snapshot of the stack,
+for example <code>ovos-core</code> below 1.4
+(<a href="https://github.com/OpenVoiceOS/OpenVoiceOS/issues/27">OpenVoiceOS issue 27</a>). On a system
+with newer packages, set <code>constraints</code> to the file of the channel that you installed from:
+<code>constraints-testing.txt</code>, or <code>constraints-alpha.txt</code> together with <code>allow_alphas: true</code>. See
+<a href="../release-channels/">Release Channels</a>.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">Uninstall protection is an accident guard, not a security control</p>
 <p>The protected list stops a request from removing OVOS's own components by name. It is not a
@@ -1897,9 +1936,10 @@ full picture before enabling this in production.</p>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  → ovos.skills.install.complete  (success)
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  → ovos.skills.install.failed    (error)
 </span></code></pre></div>
+<p>The URL check accepts a URL that starts with <code>https://github.com/</code>, names an owner and a repository, and points to a repository with <code>pyproject.toml</code>, <code>setup.cfg</code> or <code>setup.py</code> in its root. If GitHub cannot be reached, or answers with an error other than 404, such a URL passes the check.</p>
 <h3 id="skill-uninstallation">Skill uninstallation<a class="headerlink" href="#skill-uninstallation" title="Permanent link">&para;</a></h3>
-<p>Uninstall by <code>skill_id</code> (or package name). A <code>skill_id</code> like <code>skill-foo.author</code> is mapped to the package name <code>skill-foo-author</code>:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ovos.skills.uninstall      data: {&quot;skill&quot;: &quot;skill-foo.author&quot;}
+<p>Uninstall by package name. In the <code>skill</code> field, give the name of the installed Python package, for example <code>skill-foo</code>. Do not give the <code>skill_id</code>. The handler only replaces each <code>.</code> with <code>-</code>. For example, <code>ovos-skill-alerts.openvoiceos</code> becomes <code>ovos-skill-alerts-openvoiceos</code>, but the package is <code>ovos-skill-alerts</code>. The <a href="#configuration">protected list</a> also applies to this request.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ovos.skills.uninstall      data: {&quot;skill&quot;: &quot;skill-foo&quot;}
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  → ovos.skills.uninstall.complete
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  → ovos.skills.uninstall.failed
 </span></code></pre></div>
@@ -1907,25 +1947,52 @@ full picture before enabling this in production.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ovos.pip.install           data: {&quot;packages&quot;: [&quot;some-lib&gt;=1.0&quot;]}
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>ovos.pip.uninstall         data: {&quot;packages&quot;: [&quot;some-lib&quot;]}
 </span></code></pre></div>
-<p>Services other than core can run their own <code>ServiceInstaller</code> (from <code>ovos-utils</code>), which
-listens on the broadcast topics above. To install into one service rather than all of them,
-name it in the payload: a request carrying <code>data.service_name</code> is acted on only by the
-service of that name, and a request without it reaches every installer (OVOS-INSTALL-1 §2).
-That is how a package installs into the process that actually loads it.</p>
+<p><code>ovos.pip.install</code> accepts package specifiers, such as <code>some-lib&gt;=1.0</code>. <code>ovos.pip.uninstall</code> in <code>ovos-core</code> accepts bare package names only. It refuses the whole request if an entry has a version, extras, a URL, a path or an option.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The service name of the installer in <code>ovos-core</code> is <code>ovos_core</code>. To install into
+<code>ovos-core</code> only, send <code>{"packages": ["some-lib"], "service_name": "ovos_core"}</code>. The
+<code>ovos.skills.install</code> and <code>ovos.skills.uninstall</code> topics go only to <code>ovos-core</code>, and
+<code>ovos-core</code> does not read <code>service_name</code> on them.</p>
+<p>Services other than core can run their own <code>ServiceInstaller</code> (from
+<a href="https://github.com/OpenVoiceOS/ovos-utils"><code>ovos-utils</code></a>), which listens on the broadcast
+topics above. To install into one service rather than all of them, name it in the payload: a
+request carrying <code>data.service_name</code> is acted on only by the service of that name, and a
+request without it reaches every installer
+(<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/install-1.md">OVOS-INSTALL-1</a> §2).
+That is how a package installs into the service that loads it. With <code>uv</code>, the environment of
+that service selects the target (see <a href="#overview">Overview</a>).</p>
 <p>The suffixed <code>ovos.pip.install.&lt;service_name&gt;</code> / <code>ovos.pip.uninstall.&lt;service_name&gt;</code> pair
-addresses the same thing and is deprecated. Those topics work and log a deprecation
-warning. Write <code>data.service_name</code> instead: a topic carries no
-target, which is what the payload is for.</p>
-<p>Four services run their own installer: <code>ovos-audio</code>
-(service name <code>ovos_audio</code>), <code>ovos-dinkum-listener</code> (<code>ovos_dinkum_listener</code>),
-<code>ovos-gui</code> (<code>ovos_gui</code>), and <code>ovos-PHAL</code> (service name <code>ovos_PHAL</code>, or <code>ovos_PHAL_admin</code> when running as <a href="../phal/">AdminPHAL</a>).
+addresses the same thing and is deprecated. A <code>ServiceInstaller</code> accepts those topics and logs
+a deprecation warning. <code>ovos-core</code> does not listen to them. Write <code>data.service_name</code> instead:
+a topic carries no target, which is what the payload is for.</p>
+<p>Four services run their own installer. Each one needs a prerelease of its package and
+<code>ovos-utils</code> 0.15.0a1 or later, for example
+<code>pip install -U --pre ovos-audio "ovos-utils&gt;=0.15.0a1"</code>. With an older <code>ovos-utils</code>, the
+installer does not read <code>data.service_name</code> and acts on each request. The stable releases of
+the four services have no installer. The four services are:
+<a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a> (service name <code>ovos_audio</code>),
+<a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a>
+(<code>ovos_dinkum_listener</code>), <a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a>
+(<code>ovos_gui</code>), and <a href="https://github.com/OpenVoiceOS/ovos-PHAL"><code>ovos-PHAL</code></a> (service name
+<code>ovos_PHAL</code>, or <code>ovos_PHAL_admin</code> when running as <a href="../phal/">AdminPHAL</a>).
 This matters when services run in separate venvs or containers, where a broadcast install
 into core's environment would not reach the target process.</p>
+<p><code>ServiceInstaller</code> differs from <code>SkillsStore</code>. It does not read <code>upgrade</code>, and its
+<code>.failed</code> replies have no <code>detail</code> field. It protects the packages that the constraints file
+lists, but it does not add the six packages of <code>ovos-core</code>. A request without
+<code>data.service_name</code> gets one reply from each installer on the bus, and the reply data does
+not name the service. Do not treat the first reply as the result of the whole request.</p>
+</div>
 <h2 id="post-install-discovery">Post-Install Discovery<a class="headerlink" href="#post-install-discovery" title="Permanent link">&para;</a></h2>
 <p>After a successful skill installation, the installer reloads the <code>ovos_plugin_manager</code> module, so it reads the new entry points. <code>SkillManager</code> listens for <code>ovos.skills.install.complete</code> and <code>ovos.pip.install.complete</code> and loads the new skill at once. Its 30-second scan is a backstop.</p>
+<p>After an install, <code>SkillManager</code> also reloads the skills that the installer upgraded. After <code>ovos.skills.uninstall.complete</code> or <code>ovos.pip.uninstall.complete</code>, it unloads the skills that are no longer installed.</p>
 <h2 id="installerror-types">InstallError Types<a class="headerlink" href="#installerror-types" title="Permanent link">&para;</a></h2>
 <p>If a request fails, the installer replies on the <code>.failed</code> topic. The <code>error</code> field holds the
-text of an <code>InstallError</code> member, and the <code>detail</code> field holds the end of the pip or uv output:</p>
+text of an <code>InstallError</code> member. There is one exception: if <code>pip</code> or <code>uv</code> fails during
+<code>ovos.skills.uninstall</code>, <code>error</code> holds the output of the command. The replies of <code>ovos-core</code>
+also have a <code>detail</code> field. It holds the end of the <code>pip</code> or <code>uv</code> output, and it is empty when
+the command did not run.</p>
 <table>
 <thead>
 <tr>
@@ -1943,7 +2010,7 @@ text of an <code>InstallError</code> member, and the <code>detail</code> field h
 <tr>
 <td><code>PIP_ERROR</code></td>
 <td><code>error in pip subprocess</code></td>
-<td>The pip or uv process returned a non-zero exit code.</td>
+<td><code>pip</code> or <code>uv</code> failed, or the installer stopped before it ran the command. It stops when it cannot access the constraints file, or when it refuses the uninstall. The service log gives the reason.</td>
 </tr>
 <tr>
 <td><code>BAD_URL</code></td>
@@ -1959,7 +2026,7 @@ text of an <code>InstallError</code> member, and the <code>detail</code> field h
 </table>
 <hr />
 <p><strong>Read next:</strong> <a href="../speech-service/">Speech Service</a> · <a href="../concepts-overview/">Concepts Overview</a>
-<strong>Related:</strong> <a href="../skill-manager/">Skill Manager</a> · <a href="../security-model/">Security &amp; Trust Model</a> · <a href="../skills-overview/">Skills Overview</a></p>
+<strong>Related:</strong> <a href="../skill-manager/">Skill Manager</a> · <a href="../security-model/">Security &amp; Trust Model</a> · <a href="../skills-overview/">Skills Overview</a> · <a href="../bus-events/">Bus Events</a> · <a href="../release-channels/">Release Channels</a> · <a href="../cli-tools/">Command-line Tools</a></p>
 
 
 

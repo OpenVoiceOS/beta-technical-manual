@@ -1270,9 +1270,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#ocp-skills" class="md-nav__link">
+  <a href="#media-providers" class="md-nav__link">
     <span class="md-ellipsis">
-      OCP Skills
+      Media Providers
     </span>
   </a>
   
@@ -1908,9 +1908,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#ocp-skills" class="md-nav__link">
+  <a href="#media-providers" class="md-nav__link">
     <span class="md-ellipsis">
-      OCP Skills
+      Media Providers
     </span>
   </a>
   
@@ -1975,7 +1975,7 @@
 <h1 id="ovos-media-ocp-pipeline-plugin">ovos-media OCP Pipeline Plugin<a class="headerlink" href="#ovos-media-ocp-pipeline-plugin" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: the OCP pipeline plugin that ovos-media uses
-source: OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/legacy.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/common_play.py
+source: OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/context_classify.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/legacy.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/media_provider.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/ocp.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/ovos-media-pipeline.md
 see: ocp-pipeline.md
@@ -1984,49 +1984,67 @@ see: ocp-pipeline.md
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>The OCP pipeline plugin is the search/match layer of the media stack: it classifies a media
-request, asks OCP skills for matches, and hands the winner to whichever playback layer is
-running. It never plays audio itself. See <a href="../ovos-media/">ovos-media</a> for the daemon that does.</p>
+request, asks media providers and OCP skills for matches, and hands the winner to whichever
+playback layer is running. It never plays audio itself. See <a href="../ovos-media/">ovos-media</a> for the
+daemon that does.</p>
 </div>
 <h2 id="ocp-pipeline-plugin">OCP Pipeline Plugin<a class="headerlink" href="#ocp-pipeline-plugin" title="Permanent link">&para;</a></h2>
 <p><strong>Package:</strong> import name <code>ocp_pipeline</code> (PyPI distribution <code>ovos-ocp-pipeline-plugin</code>)
 <strong>Entry point group:</strong> <code>opm.pipeline</code>
 <strong>Class:</strong> <code>OCPPipelineMatcher</code> (entry point <code>ovos-ocp-pipeline-plugin</code>). The legacy bridge is <code>MycroftCPSLegacyPipeline</code> (<code>ovos-ocp-pipeline-plugin-legacy</code>)</p>
+<p><strong>Source:</strong> <a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin">OpenVoiceOS/ovos-ocp-pipeline-plugin</a>.
+The OCP skill base class is in <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>.</p>
 <p>The OCP pipeline plugin is the NLP brain of the media stack. It integrates with <code>ovos-core</code>'s
-intent pipeline, handles all media query classification, and dispatches search to OCP skills.
-It does NOT handle playback.</p>
+<a href="../pipelines-overview/">intent pipeline</a> and classifies media queries. It searches
+<a href="../ovos-media/#mediaprovider-plugins-replace-ocp-skills">MediaProvider plugins</a> and the installed
+OCP skills. It does NOT handle playback.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable release of <code>ovos-ocp-pipeline-plugin</code> does not load MediaProvider plugins and does
+not use <code>ovos-media-classifier</code>. It classifies with its own keyword files and searches OCP
+skills only. It does not send <code>ovos.common_play.list_backends</code>.</p>
+</div>
 <h3 id="what-it-does">What It Does<a class="headerlink" href="#what-it-does" title="Permanent link">&para;</a></h3>
 <pre class="mermaid"><code>sequenceDiagram
+    participant Core as ovos-core
     participant Pipeline as OCPPipelineMatcher
-    participant Skills as OCP skills
-    participant Player as active player
+    participant Sources as MediaProviders and OCP skills
+    participant Player as player
 
-    Note over Pipeline: Classify media type&lt;br/&gt;(keyword classifier)
-    Pipeline-&gt;&gt;Skills: ovos.common_play.query
-    Skills--&gt;&gt;Pipeline: ovos.common_play.query.response
-    Note over Pipeline: Sort by score,&lt;br/&gt;pick best result
-    Pipeline-&gt;&gt;Player: ovos.common_play.play (via the skill handler)</code></pre>
-<p><em>Diagram: the pipeline classifies the media type, queries OCP skills, picks the best-scoring result, and hands it to the active player.</em></p>
+    Core-&gt;&gt;Pipeline: match the utterance
+    Pipeline--&gt;&gt;Core: intent match ocp:play (query, media type)
+    Core-&gt;&gt;Pipeline: ocp:play
+    Pipeline-&gt;&gt;Sources: search() / ovos.common_play.query
+    Sources--&gt;&gt;Pipeline: results / ovos.common_play.query.response
+    Note over Pipeline: Filter the results,&lt;br/&gt;pick the highest score
+    Pipeline-&gt;&gt;Player: ovos.common_play.play</code></pre>
+<p><em>Diagram: the pipeline matches a play request. Its <code>ocp:play</code> handler then searches the media sources and sends the best result to the player.</em></p>
 <ol>
 <li>
 <p><strong>Classification</strong>: determines the media type (music, podcast, radio, video, audiobook, news, etc.)
-   using the <code>ovos-media-classifier</code> keyword backend (<code>ContextAwareClassifier</code>). <code>AhocorasickNER</code> extracts entities such as artist or show names.</p>
+   with <a href="https://github.com/OpenVoiceOS/ovos-media-classifier"><code>ovos-media-classifier</code></a>. The default
+   backend matches keywords (<code>KeywordMediaClassifier</code>). The <code>media_classifier</code> config block of the
+   plugin can select another backend. <code>AhocorasickNER</code> extracts entities such as artist or show names.</p>
 </li>
 <li>
-<p><strong>Search dispatch</strong>: calls each installed in-process <code>MediaProvider</code> plugin, and emits
-   <code>ovos.common_play.query</code> on the bus. All registered OCP skills respond with
-   <code>ovos.common_play.query.response</code>, providing <code>MediaEntry</code>/<code>Playlist</code> objects scored 0–100.</p>
+<p><strong>Intent match</strong>: returns an <code>ocp:play</code> match that carries the query and the media type. No search
+   runs during the match.</p>
 </li>
 <li>
-<p><strong>Result selection</strong>: collects responses up to a timeout, sorts by score, picks the best result.</p>
+<p><strong>Search</strong>: the <code>ocp:play</code> handler calls the installed <code>MediaProvider</code> plugins. When OCP skills
+   are registered, it also emits <code>ovos.common_play.query</code>. Skills answer with
+   <code>ovos.common_play.query.response</code>. A match from the high stage can name an OCP skill. Then the
+   handler searches skills only and does not filter the results.</p>
 </li>
 <li>
-<p><strong>Playback routing</strong>: returns the selected result as the intent match. The OCP skill
-   handler then emits <code>ovos.common_play.play</code> to the active player.</p>
+<p><strong>Selection and playback</strong>: the handler filters the results, takes the one with the highest score
+   and emits <code>ovos.common_play.play</code>. When the session has no OCP player, it sends the audio results
+   to the legacy audio service (<code>mycroft.audio.service.play</code> and <code>.queue</code>).</p>
 </li>
 </ol>
 <h3 id="per-session-player-state">Per-<a href="../session/">Session</a> Player State<a class="headerlink" href="#per-session-player-state" title="Permanent link">&para;</a></h3>
 <p>The pipeline plugin tracks one <code>OCPPlayerProxy</code> per session. This matters for <a href="../hivemind-agents/">HiveMind</a>, where each
-satellite has its own player:</p>
+satellite has its own player (see the <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a>):</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nd">@dataclass</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">class</span> <span class="nc">OCPPlayerProxy</span><span class="p">:</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span>
@@ -2051,30 +2069,25 @@ satellite has its own player:</p>
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="p">}</span>
 </span></code></pre></div>
-<h3 id="ocp-skills">OCP Skills<a class="headerlink" href="#ocp-skills" title="Permanent link">&para;</a></h3>
-<p>OCP skills inherit <code>OVOSCommonPlaybackSkill</code> and register by emitting <code>ovos.common_play.announce</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.common_play</span> <span class="kn">import</span> <span class="p">(</span><span class="n">OVOSCommonPlaybackSkill</span><span class="p">,</span> <span class="n">MediaType</span><span class="p">,</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>                                               <span class="n">ocp_search</span><span class="p">,</span> <span class="n">ocp_featured_media</span><span class="p">,</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>                                               <span class="n">MediaEntry</span><span class="p">,</span> <span class="n">Playlist</span><span class="p">)</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="k">class</span> <span class="nc">MyMusicSkill</span><span class="p">(</span><span class="n">OVOSCommonPlaybackSkill</span><span class="p">):</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="nd">@ocp_search</span><span class="p">()</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="k">def</span> <span class="nf">search_my_service</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">phrase</span><span class="p">,</span> <span class="n">media_type</span><span class="p">):</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>        <span class="c1"># Return MediaEntry or Playlist objects scored 0-100</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>        <span class="k">if</span> <span class="n">media_type</span> <span class="o">==</span> <span class="n">MediaType</span><span class="o">.</span><span class="n">MUSIC</span><span class="p">:</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>            <span class="k">yield</span> <span class="n">MediaEntry</span><span class="p">(</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>                <span class="n">title</span><span class="o">=</span><span class="s2">&quot;My Song&quot;</span><span class="p">,</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>                <span class="n">uri</span><span class="o">=</span><span class="s2">&quot;https://example.com/song.mp3&quot;</span><span class="p">,</span>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>                <span class="n">match_confidence</span><span class="o">=</span><span class="mi">85</span><span class="p">,</span>
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>                <span class="n">media_type</span><span class="o">=</span><span class="n">MediaType</span><span class="o">.</span><span class="n">MUSIC</span><span class="p">,</span>
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>            <span class="p">)</span>
-</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>
-</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>    <span class="nd">@ocp_featured_media</span><span class="p">()</span>
-</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>    <span class="k">def</span> <span class="nf">featured_media</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>        <span class="c1"># Optional: return a playlist for the OCP browse UI</span>
-</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>        <span class="k">return</span> <span class="n">Playlist</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">&quot;My Playlist&quot;</span><span class="p">,</span> <span class="n">media</span><span class="o">=</span><span class="p">[</span><span class="o">...</span><span class="p">])</span>
-</span></code></pre></div>
-<p>Skills must NOT handle playback. They must NOT have intents for play/pause/stop/next.</p>
+<h3 id="media-providers">Media Providers<a class="headerlink" href="#media-providers" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>MediaProvider</code> base class is only in the prereleases of <code>ovos-plugin-manager</code>. Install the
+prereleases: <code>pip install -U --pre ovos-plugin-manager ovos-ocp-pipeline-plugin</code>.</p>
+</div>
+<p>A media catalog is a <strong>MediaProvider</strong> plugin, not a skill. To write one:</p>
+<ol>
+<li>Subclass <code>MediaProvider</code> from <code>ovos_plugin_manager.templates.media_provider</code>.</li>
+<li>Implement <code>search(signals, lang="en-us", *, supported_playback_types=None, blocked_genres=None, region=None, session_id=None)</code>.</li>
+<li>Register the class in the <code>opm.media.provider</code> entry point group.</li>
+</ol>
+<p><code>search()</code> returns a list of <code>mediavocab.Release</code> objects. It returns an empty list when the provider
+cannot serve the query. The pipeline loads each installed, enabled provider and calls it inside the
+<code>ovos-core</code> process.</p>
+<p>See <a href="../ovos-media/#mediaprovider-plugins-replace-ocp-skills">MediaProvider plugins replace OCP skills</a>
+for the published providers. See <a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugins</a> for
+how the pipeline ranks and merges their results.</p>
+<p>Write an <a href="../ocp-skills/">OCP skill</a> (<code>OVOSCommonPlaybackSkill</code>) only for a game.</p>
 <h3 id="bus-messages">Bus Messages<a class="headerlink" href="#bus-messages" title="Permanent link">&para;</a></h3>
 <h4 id="inbound-to-pipeline-from-skills-player">Inbound (to pipeline from skills / player)<a class="headerlink" href="#inbound-to-pipeline-from-skills-player" title="Permanent link">&para;</a></h4>
 <table>
@@ -2101,6 +2114,42 @@ satellite has its own player:</p>
 <td><code>ovos.common_play.track.state</code></td>
 <td>Track state update</td>
 </tr>
+<tr>
+<td><code>ovos.common_play.search</code></td>
+<td>Search request: <code>utterance</code>, optional <code>query</code>, <code>lang</code>, <code>number</code>. The pipeline answers on <code>ovos.common_play.search.response</code> with <code>results</code>, <code>best</code>, <code>media_type_conf</code></td>
+</tr>
+<tr>
+<td><code>ovos.common_play.play_search</code></td>
+<td>Search for <code>utterance</code> and play the best result</td>
+</tr>
+<tr>
+<td><code>ovos.common_play.register_keyword</code></td>
+<td>A skill adds entity keywords: <code>skill_id</code>, <code>label</code>, <code>media_type</code>, and <code>samples</code> or <code>csv</code></td>
+</tr>
+<tr>
+<td><code>ovos.common_play.deregister_keyword</code></td>
+<td>Received, but the pipeline does not remove keywords</td>
+</tr>
+<tr>
+<td><code>ovos.common_play.skill.search_start</code> / <code>.search_end</code></td>
+<td>An OCP skill starts and ends its search</td>
+</tr>
+<tr>
+<td><code>ovos.common_play.SEI.get.response</code></td>
+<td>Stream extractors of the player, in <code>SEI</code></td>
+</tr>
+<tr>
+<td><code>ovos.common_play.list_backends.response</code></td>
+<td>Audio backends of the player</td>
+</tr>
+<tr>
+<td><code>mycroft.audio.playing_track</code>, <code>mycroft.audio.queue_end</code>, <code>mycroft.audio.service.pause</code> / <code>.resume</code> / <code>.stop</code></td>
+<td>State of the legacy audio service, when the session has no OCP player</td>
+</tr>
+<tr>
+<td><code>play:query.response</code></td>
+<td>A Mycroft CommonPlay skill answers the legacy stage</td>
+</tr>
 </tbody>
 </table>
 <h4 id="outbound-from-the-pipeline">Outbound (from the pipeline)<a class="headerlink" href="#outbound-from-the-pipeline" title="Permanent link">&para;</a></h4>
@@ -2124,10 +2173,47 @@ satellite has its own player:</p>
 <td><code>ovos.common_play.search.start</code> / <code>.end</code> / <code>.stop</code></td>
 <td>Search lifecycle</td>
 </tr>
+<tr>
+<td><code>ovos.common_play.status</code>, <code>.SEI.get</code>, <code>.list_backends</code></td>
+<td>Ask the player for its state, stream extractors and audio backends</td>
+</tr>
+<tr>
+<td><code>ovos.common_play.reset</code></td>
+<td>Sent after a search, before playback</td>
+</tr>
+<tr>
+<td><code>ovos.common_play.play</code></td>
+<td>Play the selected result</td>
+</tr>
+<tr>
+<td><code>ovos.common_play.search.populate</code></td>
+<td>The full result list</td>
+</tr>
+<tr>
+<td><code>ovos.common_play.pause</code>, <code>.resume</code>, <code>.stop</code>, <code>.next</code>, <code>.previous</code></td>
+<td>Playback control intents</td>
+</tr>
+<tr>
+<td><code>ovos.common_play.home</code></td>
+<td>The "open" intent</td>
+</tr>
+<tr>
+<td><code>ovos.common_play.&lt;skill_id&gt;.save</code>, <code>.load</code></td>
+<td>Game save and load intents</td>
+</tr>
+<tr>
+<td><code>mycroft.audio.service.*</code></td>
+<td>Playback and control when the session has no OCP player</td>
+</tr>
+<tr>
+<td><code>play:query</code>, <code>play:start</code></td>
+<td>The legacy stage searches and starts Mycroft CommonPlay skills</td>
+</tr>
 </tbody>
 </table>
-<p>The playback topics (<code>ovos.common_play.play</code>, <code>.pause</code>, <code>.resume</code>, <code>.stop</code>, <code>.next</code>,
-<code>.previous</code>) come from the OCP skill handlers in <code>ovos-workshop</code>, not from the pipeline.</p>
+<p>The pipeline emits the playback topics (<code>ovos.common_play.play</code>, <code>.pause</code>, <code>.resume</code>, <code>.stop</code>,
+<code>.next</code>, <code>.previous</code>) from its own intent handlers. When the session has no OCP player, it emits the
+<code>mycroft.audio.service.*</code> topics of the legacy audio service instead.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../ovos-media/">ovos-media</a>
 <strong>Related:</strong> <a href="../ocp-pipeline/">OCP Pipeline</a> · <a href="../ocp-skills/">OCP Skills</a> · <a href="../ovos-media-mpris/">ovos-media MPRIS Integration</a></p>

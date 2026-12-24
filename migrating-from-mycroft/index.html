@@ -1602,7 +1602,7 @@
 <h1 id="migrating-from-mycroft">Migrating from Mycroft<a class="headerlink" href="#migrating-from-mycroft" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: porting a mycroft-core skill to ovos-workshop
-source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-utils:ovos_utils/gui.py
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/fallback.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-utils:ovos_utils/gui.py, OpenVoiceOS/ovos-config:ovos_config/meta.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, TigreGotico/numtag:numtag/tagger.py, TigreGotico/chronologia:chronologia/extract/__init__.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/migrating-from-mycroft.md
 see: updating-skills.md
@@ -1613,8 +1613,8 @@ see: updating-skills.md
 <p>OVOS grew out of the original Mycroft AI project. A lot of the vocabulary is unchanged on
 purpose: "skills", "intents", "dialog files", even the wake word "Hey Mycroft". This lets
 skills and habits carry over. The underlying Python API was cleaned up along the way. Class
-names moved, one central cloud account went away entirely, and a couple of decorators
-merged into one. The diff below is for anyone arriving with
+names moved, one central cloud account went away entirely, and a deprecated decorator
+is gone. The diff below is for anyone arriving with
 <code>mycroft-core</code> knowledge (a skill, a config file, a habit) who wants to know exactly what
 changed and why. New to the words here? See the <a href="../glossary/">Glossary</a>.</p>
 </div>
@@ -1623,10 +1623,11 @@ want to know what daily use looks like on OVOS, read
 <a href="../coming-from-mycroft/">Coming from Mycroft</a> instead.</p>
 <h2 id="the-short-version">The short version<a class="headerlink" href="#the-short-version" title="Permanent link">&para;</a></h2>
 <p>OVOS is a <strong>backendless</strong>, community-maintained continuation of the ideas behind Mycroft AI.
-There is no cloud account, no pairing step, and no <code>home.mycroft.ai</code>. Everything that the
-Mycroft backend did runs locally or through swappable, self-hosted plugins. The
-skill-writing model (intent files, dialog files, <code>locale/</code> folders) is the same model you already
-know. Only a handful of import paths and class/decorator names changed.</p>
+There is no cloud account, no pairing step, and no <code>home.mycroft.ai</code>. The functions of the
+Mycroft backend are removed or run through swappable plugins. The skill-writing model (intent
+files, dialog files, <code>locale/</code> folders) is the same model you already know. Some import paths and
+class and decorator names are different. A skill that uses converse, fallback or stop also needs
+more methods.</p>
 <h2 id="before-after-writing-a-skill">Before / after: writing a skill<a class="headerlink" href="#before-after-writing-a-skill" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">mycroft-core (historical)</label><label for="__tabbed_1_2">OVOS (current)</label></div>
 <div class="tabbed-content">
@@ -1661,17 +1662,31 @@ know. Only a handful of import paths and class/decorator names changed.</p>
 <p>What changed, line by line:</p>
 <ul>
 <li><code>from mycroft import MycroftSkill</code> → <code>from ovos_workshop.skills import OVOSSkill</code>. The
-  <code>mycroft</code> package and its <code>MycroftSkill</code> class do not exist in the current OVOS stack.
-  <code>OVOSSkill</code> (in <code>ovos-workshop</code>) is the base class every skill subclasses.</li>
-<li>No <code>__init__</code> / <code>create_skill()</code> boilerplate is required. A skill is loaded from a Python
-  package that declares itself through an <code>opm.skill</code> entry point (see
-  <a href="../first-skill/">Your First Skill</a>). OVOS instantiates the class directly.</li>
-<li><code>@intent_file_handler(...)</code> → <code>@intent_handler(...)</code>. mycroft-core kept Padatious <code>.intent</code>
-  files and Adapt intents behind two separate decorators. OVOS merged them into a single
-  <code>@intent_handler</code> that accepts either an <code>.intent</code> filename or an <code>IntentBuilder</code>. See
-  <a href="../decorators/#coming-from-mycroft-core">Decorators</a> for the full note.</li>
-<li><code>self.speak_dialog(...)</code> is unchanged. Dialog files and the multilingual <code>locale/</code> layout work
-  exactly as before (see <a href="../statements/">Statements</a>).</li>
+  <code>mycroft</code> package and its <code>MycroftSkill</code> class do not exist in the OVOS stack.
+  <code>OVOSSkill</code> (in <a href="https://github.com/OpenVoiceOS/ovos-workshop">ovos-workshop</a>) is the base
+  class every skill subclasses.</li>
+<li>
+<p>No <code>create_skill()</code> function is required. A skill is loaded from a Python package that
+  declares itself through an <code>opm.skill</code> entry point (see
+  <a href="../first-skill/">Your First Skill</a>). OVOS creates the class with the <code>bus</code> and <code>skill_id</code>
+  keyword arguments. If you keep an <code>__init__</code>, it must accept these arguments and pass them on.
+  An <code>__init__(self)</code> with no other arguments stops the skill from loading.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="k">class</span> <span class="nc">HelloSkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span></code></pre></div>
+</li>
+<li>
+<p><code>@intent_file_handler(...)</code> → <code>@intent_handler(...)</code>. mycroft-core marks
+  <code>@intent_file_handler</code> as deprecated, and its <code>@intent_handler</code> also accepts an <code>.intent</code>
+  filename. <code>ovos-workshop</code> does not have <code>@intent_file_handler</code>. Use <code>@intent_handler</code> with an
+  <code>.intent</code> filename or an <code>IntentBuilder</code>. See
+  <a href="../decorators/#coming-from-mycroft-core">Decorators</a>.</p>
+</li>
+<li><code>self.speak_dialog(...)</code> is unchanged. Dialog files and the multilingual <code>locale/</code> layout keep
+  the same format (see <a href="../statements/">Statements</a>).</li>
 </ul>
 <h2 id="concept-map">Concept map<a class="headerlink" href="#concept-map" title="Permanent link">&para;</a></h2>
 <table>
@@ -1694,29 +1709,29 @@ know. Only a handful of import paths and class/decorator names changed.</p>
 <td>Handles both Padatious <code>.intent</code> files and Adapt <code>IntentBuilder</code>s.</td>
 </tr>
 <tr>
-<td><code>self.translate()</code> / <code>translate_list()</code> / <code>translate_namedvalue()</code> / <code>translate_template()</code></td>
+<td><code>self.translate()</code> / <code>translate_list()</code> / <code>translate_namedvalues()</code> / <code>translate_template()</code></td>
 <td><code>self.resources.render_dialog()</code> / <code>load_list_file()</code> / <code>load_named_value_file()</code> / <code>load_template_file()</code></td>
 <td>The old <code>translate*</code> helpers were <strong>removed</strong>. See <a href="../statements/#using-translatable-resources">Statements → Using translatable resources</a>.</td>
 </tr>
 <tr>
 <td><code>home.mycroft.ai</code> (pairing, cloud STT/TTS, remote settings)</td>
 <td><em>Nothing, removed</em></td>
-<td>OVOS is <a href="../deprecated-repos/#backend-services-removed-architecture-5"><strong>backendless</strong></a>. There is no account, no pairing, and no central server. STT/TTS/settings all run through local or self-hosted plugins instead.</td>
+<td>OVOS is <a href="../deprecated-repos/#backend-services-removed-architecture-5"><strong>backendless</strong></a>. There is no account and no pairing. Settings are local files. STT and TTS run through plugins. A plugin can use the device, your own server or a public server.</td>
 </tr>
 <tr>
 <td>Mycroft Skills Manager (<code>msm</code>, <code>ovos_skill_manager</code>)</td>
 <td>pip / <code>opm.skill</code> entry points</td>
-<td>Skills are ordinary Python packages installed with <code>pip</code>. Discovery goes through <a href="../plugin-manager/">OPM</a>, not a separate skill manager.</td>
+<td>Skills are ordinary Python packages installed with <code>pip</code>. Discovery goes through <a href="../plugin-manager/">OPM</a> (<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>), not a separate skill manager.</td>
 </tr>
 <tr>
 <td><code>settingsmeta.json</code> / <code>settingsmeta.yaml</code></td>
-<td>Still read, no backend to sync to</td>
-<td>The legacy settings-UI descriptor still works for tools that read it, but nothing uploads it anywhere. See <a href="../skill-settings-meta/">Settings Meta</a> and <a href="../skill-settings/">Skill Settings</a>.</td>
+<td>Not read by OVOS</td>
+<td>No OVOS component reads the file, and there is no backend to sync to. A community tool can use it to show a settings form. See <a href="../skill-settings-meta/">Settings Meta</a> and <a href="../skill-settings/">Skill Settings</a>.</td>
 </tr>
 <tr>
-<td><code>GUITracker</code></td>
-<td><code>can_display()</code> / <code>is_gui_installed()</code> / <code>is_gui_connected(bus)</code> in <code>ovos_utils.gui</code></td>
-<td>See <a href="../skill-dev-faq/">Developer FAQ</a>. GUI-heavy skills should also read <a href="../mark1/">Mark 1</a>: <code>self.enclosure</code> and <code>self.gui</code> are being removed from the <code>OVOSSkill</code> base class.</td>
+<td>Display and GUI checks</td>
+<td><code>can_display()</code> / <code>is_gui_installed()</code> / <code>is_gui_connected(bus)</code> in <a href="https://github.com/OpenVoiceOS/ovos-utils"><code>ovos_utils.gui</code></a></td>
+<td>See <a href="../skill-gui/">Skill GUI</a>. For the Mark 1 faceplate, use <code>self.enclosure</code> (see <a href="../mark1/">Mark 1</a>).</td>
 </tr>
 <tr>
 <td>Mycroft backend skills (<code>skill-ovos-setup</code>, <code>ovos-stt-plugin-selene</code>, …)</td>
@@ -1726,7 +1741,7 @@ know. Only a handful of import paths and class/decorator names changed.</p>
 <tr>
 <td><code>~/.config/mycroft/</code> config/settings folder</td>
 <td>Same path, kept for compatibility</td>
-<td><code>mycroft</code> is still the <strong>default</strong> base folder name for config and settings, on purpose. See <a href="../skill-settings/#storage-location">Skill Settings</a>. It can be renamed via <code>ovos.conf</code> / <code>OVOS_CONFIG_BASE_FOLDER</code> if you want a fresh <code>OpenVoiceOS</code> folder instead.</td>
+<td><code>mycroft</code> is the <strong>default</strong> base folder name for config and settings, on purpose. See <a href="../skill-settings/#storage-location">Skill Settings</a>. Set the <code>OVOS_CONFIG_BASE_FOLDER</code> environment variable to use a different folder name, such as <code>OpenVoiceOS</code>.</td>
 </tr>
 <tr>
 <td>"Hey Mycroft" wake word</td>
@@ -1737,24 +1752,123 @@ know. Only a handful of import paths and class/decorator names changed.</p>
 </table>
 <h2 id="what-you-dont-have-to-change">What you don't have to change<a class="headerlink" href="#what-you-dont-have-to-change" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Intent files, dialog files, and the <code>locale/</code> folder layout</strong> are the same format and the
-  same lookup rules. A skill's resources port over unmodified.</li>
-<li><strong><code>self.speak()</code> / <code>self.speak_dialog()</code> / <code>self.get_response()</code></strong> and the general shape of an
-  intent handler are unchanged.</li>
+<li>
+<p><strong>Intent files, dialog files, and the <code>locale/</code> folder layout</strong> keep the same format. The language
+  lookup is different. mycroft-core looks in the folder with the exact language name, and for some
+  files, such as <code>.intent</code> files, it then tries <code>en-us</code>. OVOS uses the folder of the nearest
+  matching language.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Prerelease <code>ovos-workshop</code> skips a malformed line of an <code>.intent</code> or <code>.voc</code> file and logs a
+warning. Examples are an <code>.intent</code> line that is only a slot, and a line with two slots and no
+word between them. See <a href="../resource-files/">Resource Files</a>.</p>
+</div>
+</li>
+<li>
+<p><strong><code>self.speak()</code> / <code>self.speak_dialog()</code> / <code>self.get_response()</code></strong> and the general shape of an
+  intent handler are unchanged.</p>
+</li>
 <li><strong>The wake word and general voice interaction model</strong> ("Hey Mycroft, do the thing") are
   unchanged.</li>
 </ul>
 <h2 id="what-you-must-change">What you must change<a class="headerlink" href="#what-you-must-change" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Replace <code>from mycroft import MycroftSkill</code> with <code>from ovos_workshop.skills import OVOSSkill</code>
-  (or one of its subclasses, such as <code>FallbackSkill</code> or <code>OVOSCommonPlaybackSkill</code>. See
-  <a href="../skill-classes/">Skill Classes</a>). There is no <code>CommonQuerySkill</code> base class. A plain
-  <code>OVOSSkill</code> joins CommonQuery by decorating a method with
-  <a href="../skill-classes-reference/#commonquery-common_query-on-ovosskill"><code>@common_query()</code></a>.</li>
-<li>Replace <code>@intent_file_handler</code> with <code>@intent_handler</code>.</li>
+  (or a subclass, such as <code>FallbackSkill</code>. See <a href="../skill-classes/">Skill Classes</a>).</li>
+<li>
+<p>Do not use a <code>CommonQuerySkill</code> base class. A plain <code>OVOSSkill</code> joins CommonQuery by
+  decorating a method with
+  <a href="../skill-classes-reference/#commonquery-common_query-on-ovosskill"><code>@common_query()</code></a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Prerelease <code>ovos-workshop</code> does not have the <code>CommonQuerySkill</code> class. Stable
+<code>ovos-workshop</code> 8 has it as a deprecated class.</p>
+</div>
+</li>
+<li>
+<p>Do not port a mycroft-core <code>CommonPlaySkill</code> to an OCP skill. Write a
+  <a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugin</a> instead. OCP skills are only for
+  skills that are the media themselves, such as voice games.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>MediaProvider plugins need prerelease packages. See <a href="../ocp-skills/">OCP Skills</a> for the
+versions and the install command.</p>
+</div>
+</li>
+<li>
+<p>Replace <code>@intent_file_handler</code> with <code>@intent_handler</code>.</p>
+</li>
+<li>
+<p>Change the other imports:</p>
+<table>
+<thead>
+<tr>
+<th>mycroft-core import</th>
+<th>Replacement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>from mycroft.messagebus.message import Message</code></td>
+<td><code>from ovos_bus_client.message import Message</code></td>
+</tr>
+<tr>
+<td><code>from mycroft.util.log import LOG</code></td>
+<td><code>from ovos_utils.log import LOG</code></td>
+</tr>
+<tr>
+<td><code>from adapt.intent import IntentBuilder</code></td>
+<td><code>from ovos_workshop.intents import IntentBuilder</code></td>
+</tr>
+<tr>
+<td><code>from mycroft import adds_context, removes_context</code></td>
+<td><code>from ovos_workshop.decorators import adds_context, removes_context</code></td>
+</tr>
+<tr>
+<td><code>extract_number</code> from <code>mycroft.util.parse</code></td>
+<td><code>tag_numbers</code> from <a href="https://github.com/TigreGotico/numtag">numtag</a></td>
+</tr>
+<tr>
+<td><code>extract_datetime</code>, <code>extract_duration</code> from <code>mycroft.util.parse</code></td>
+<td><code>extract_timespan</code>, <code>extract_duration</code> from <code>chronologia.extract</code> in <a href="https://github.com/TigreGotico/chronologia">chronologia</a></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>numtag</code> has only prereleases. Install it with <code>pip install -U --pre numtag</code>.</p>
+</div>
+<p>These functions are not drop-in replacements. <code>tag_numbers</code> returns a list of number mentions.
+<code>extract_timespan</code> returns a <code>(span, remainder)</code> result, where the span is a date span, not a
+<code>datetime</code>. <code>extract_duration</code> returns a <code>(duration, remainder)</code> result. Both return <code>None</code> when
+they find nothing.</p>
+</li>
+<li>
+<p>If your skill has a <code>converse()</code> method, subclass <code>ConversationalSkill</code>
+  (<code>from ovos_workshop.skills.converse import ConversationalSkill</code>). OVOS does not call
+  <code>converse()</code> on a plain <code>OVOSSkill</code>. Also define <code>can_converse(message)</code>, which returns <code>True</code>
+  when the skill takes the utterance. Replace <code>self.make_active()</code> with <code>self.activate()</code>. See
+  <a href="../converse/">Converse</a>.</p>
+</li>
+<li>
+<p>A fallback skill subclasses <code>FallbackSkill</code>
+  (<code>from ovos_workshop.skills.fallback import FallbackSkill</code>) and must define
+  <code>can_answer(message)</code>, which returns <code>True</code> when the skill can answer the utterance. Decorate
+  the handler with <code>@fallback_handler(priority=...)</code>. See <a href="../fallbacks/">Fallbacks</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Prerelease <code>ovos-workshop</code> does not load a fallback skill that has no <code>can_answer()</code>.
+Stable <code>ovos-workshop</code> 8 loads it, but the skill does not answer the fallback poll.</p>
+</div>
+</li>
+<li>
+<p>If your skill defines <code>stop()</code>, also define <code>can_stop(message)</code>. Return <code>True</code> while the skill
+  has something to stop. Without this method, the skill raises <code>NotImplementedError</code> when OVOS
+  asks if it can stop. See <a href="../skill-classes/">Skill Classes</a>.</p>
+</li>
 <li>Drop any code that depends on <code>home.mycroft.ai</code> (pairing checks, remote settings sync, cloud
-  STT/TTS calls). There is nothing to pair with. Local plugins provide the equivalent
-  functionality instead (see <a href="../stt-plugins/">STT Plugins</a>, <a href="../tts-plugins/">TTS Plugins</a>,
+  STT/TTS calls). There is nothing to pair with. STT and TTS plugins do the speech work, and
+  settings are local files (see <a href="../stt-plugins/">STT Plugins</a>, <a href="../tts-plugins/">TTS Plugins</a>,
   <a href="../skill-settings/">Skill Settings</a>).</li>
 <li>Replace <code>self.translate*()</code> calls with the corresponding <code>self.resources.*</code> loader (see the
   concept map above).</li>
@@ -1769,6 +1883,8 @@ know. Only a handful of import paths and class/decorator names changed.</p>
 <li><a href="../first-skill/">Your First Skill</a>: a from-scratch walkthrough of the skill API.</li>
 <li><a href="../decorators/">Decorators</a>: every decorator available, including the note on
   <code>@intent_file_handler</code>.</li>
+<li><a href="../updating-skills/">Updating Skills From Older OVOS</a> and
+  <a href="../updating-from-older-ovos/">Updating From Older OVOS</a>: changes between OVOS versions.</li>
 <li><a href="../glossary/">Glossary</a>: unfamiliar terms, including <a href="../glossary/"><code>home.mycroft.ai</code></a>.</li>
 </ul>
 <hr />

@@ -1182,6 +1182,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#bus-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      Bus messages
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#homescreen-idle-screen" class="md-nav__link">
     <span class="md-ellipsis">
       Homescreen (Idle Screen)
@@ -1679,6 +1688,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#bus-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      Bus messages
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#homescreen-idle-screen" class="md-nav__link">
     <span class="md-ellipsis">
       Homescreen (Idle Screen)
@@ -1775,6 +1793,14 @@
 
 
 <h1 id="ovos-shell">OVOS Shell<a class="headerlink" href="#ovos-shell" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The ovos-shell Qt5 application: layout, QML components, bus messages, OvosTheme settings, color schemes, companion plugins and build.
+source: OpenVoiceOS/ovos-shell:application/qml/main.qml, OpenVoiceOS/ovos-shell:application/qml/panel/SlidingPanel.qml, OpenVoiceOS/ovos-shell:lib/configuration.cpp, OpenVoiceOS/ovos-shell:theme/ovostheme.cpp, OpenVoiceOS/ovos-shell:CMakeLists.txt, OpenVoiceOS/mycroft-gui-qt5:import/mycroftcontroller.cpp, OpenVoiceOS/mycroft-gui-qt5:import/abstractskillview.cpp, OpenVoiceOS/ovos-gui:ovos_gui/service.py, OpenVoiceOS/ovos-gui-plugin-shell-companion:ovos_gui_plugin_shell_companion/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gui-status.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p><code>ovos-shell</code> is the old on-screen interface for OVOS. It is the full-screen app that draws the assistant's face, status, settings panel, and skill screens on devices with a display (like the Mark 2). It is the <em>legacy</em> GUI: deprecated, effectively broken, and replaced by a ground-up rework in development. Use this reference to maintain existing Mark 2 devices. See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
@@ -1788,7 +1814,7 @@ and a replacement is in development.</p>
 </div>
 <p><a href="https://github.com/OpenVoiceOS/ovos-shell">ovos-shell</a> is the <strong>legacy Qt5/<a href="../qt5-gui/">Kirigami</a>
 shell application</strong> for OVOS on embedded and desktop devices (Mark 2, Raspberry Pi with
-touchscreen, laptop). It wraps the <code>mycroft-gui-qt5</code> library (<code>Mycroft 1.0</code> <a href="../qt5-gui/">QML</a> module)
+touchscreen, laptop). It wraps the <a href="https://github.com/OpenVoiceOS/mycroft-gui-qt5"><code>mycroft-gui-qt5</code></a> library (<code>Mycroft 1.0</code> <a href="../qt5-gui/">QML</a> module)
 inside a full-screen, frameless Kirigami application window.</p>
 <p>It is distinct from the standalone <code>mycroft-gui-qt5</code> developer app. <code>ovos-shell</code> provides
 the production UI chrome (status indicator, sliding quick-settings panel, notifications,
@@ -1831,11 +1857,15 @@ but never replace voice.</p>
 <tbody>
 <tr>
 <td><code>mycroft-gui-qt5</code></td>
-<td><code>Mycroft 1.0</code> QML module: <code>SkillView</code>, <code>MycroftController</code>, system templates</td>
+<td><code>Mycroft 1.0</code> QML module: <code>SkillView</code>, <code>MycroftController</code>, base delegates and QML components</td>
+</tr>
+<tr>
+<td>extra-cmake-modules (ECM ≥ 1.6)</td>
+<td>Build system</td>
 </tr>
 <tr>
 <td>Qt5 (≥ 5.12)</td>
-<td>Core, Quick, WebView, Widgets, DBus</td>
+<td>Core, Quick, Qml, Network, WebView, Widgets, DBus</td>
 </tr>
 <tr>
 <td>KF5 Kirigami2</td>
@@ -1843,11 +1873,31 @@ but never replace voice.</p>
 </tr>
 <tr>
 <td>KF5 DBusAddons</td>
-<td>D-Bus service registration</td>
+<td>Linked by the <code>ovos-shell</code> executable, which registers no D-Bus service</td>
 </tr>
 <tr>
 <td>KF5 Config / ConfigWidgets</td>
 <td>Settings persistence</td>
+</tr>
+<tr>
+<td>KF5 I18n, GuiAddons, CoreAddons, IconThemes</td>
+<td>Required by CMake (KF5 ≥ 5.50)</td>
+</tr>
+<tr>
+<td><code>QtGraphicalEffects</code> QML module</td>
+<td>Visual effects at run time</td>
+</tr>
+<tr>
+<td><code>QtWebEngine</code> QML module</td>
+<td>OAuth window at run time</td>
+</tr>
+<tr>
+<td>Qt Virtual Keyboard QML module</td>
+<td>On-screen keyboard at run time</td>
+</tr>
+<tr>
+<td>KDE Connect QML module (<code>org.kde.kdeconnect</code>)</td>
+<td>Device pairing through KDE Connect</td>
 </tr>
 </tbody>
 </table>
@@ -1862,7 +1912,9 @@ and sends their resolved URLs.</p>
 <p>Root <code>Kirigami.AbstractApplicationWindow</code>: full screen, frameless</p>
 </li>
 <li>
-<p>Monitors <code>Mycroft.MycroftController.status</code> to restart GUI/skill service watchers</p>
+<p>Sends <code>mycroft.gui_service.is_alive</code> and <code>mycroft.skills.is_alive</code> every 30 seconds, and when
+  <code>Mycroft.MycroftController.status</code> changes. A splash screen stays up until the GUI service
+  answers that it is alive.</p>
 </li>
 <li>
 <p>Embeds <code>Mycroft.SkillView</code> for skill rendering</p>
@@ -1888,7 +1940,8 @@ and sends their resolved URLs.</p>
 <p>Displays the active namespace stack</p>
 </li>
 <li>
-<p>Loads QML pages from the resolved <code>url</code> paths <code>ovos-gui</code> sends, falling back to local resolution by <code>namespace</code>/<code>page</code> name when <code>url</code> is unresolved</p>
+<p>Loads QML pages from the resolved <code>url</code> paths <code>ovos-gui</code> sends. It does not look up a page by
+  <code>namespace</code> and <code>page</code> name, so a page whose <code>url</code> does not load is not shown.</p>
 </li>
 <li>
 <p>Manages namespace transitions and animations</p>
@@ -1897,10 +1950,20 @@ and sends their resolved URLs.</p>
 <h3 id="slidingpanel-quicksettings"><code>SlidingPanel</code> / <code>QuickSettings</code><a class="headerlink" href="#slidingpanel-quicksettings" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
-<p>Swipe-up panel with mute, volume, brightness, wireless, reboot, shutdown controls</p>
+<p>Pull-down panel: swipe down on the screen to open it, and swipe up to close it</p>
 </li>
 <li>
-<p>Uses <code>OVOSPlugin.Configuration</code> for reading current device state</p>
+<p>Brightness and volume sliders, and buttons for Homescreen, Wireless, Rotation, Mic Mute,
+  Settings, Reboot Services and Shutdown</p>
+</li>
+<li>
+<p><strong>Reboot Services</strong> sends <code>system.mycroft.service.restart</code> to restart the OVOS services. The
+  <strong>Shutdown</strong> button opens a dialog that can shut down or restart the device.</p>
+</li>
+<li>
+<p>Gets device state from the messagebus. It sends <code>mycroft.volume.get</code> when it opens, and
+  <code>mycroft.mic.get_status</code> after you press the mute button. It reads brightness from
+  <code>phal.brightness.control.get.response</code> and <code>phal.brightness.control.auto.dim.update</code>.</p>
 </li>
 </ul>
 <h3 id="statusindicator-listeneranimation"><code>StatusIndicator</code> / <code>ListenerAnimation</code><a class="headerlink" href="#statusindicator-listeneranimation" title="Permanent link">&para;</a></h3>
@@ -1913,16 +1976,106 @@ and sends their resolved URLs.</p>
 <p><code>ListenerAnimation</code> drives the listening animation, reacting to
   <code>recognizer_loop:wakeword</code> (show) and <code>mycroft.mic.listen</code> (show). The QML also
   has cases for <code>recognizer_loop:record_end</code> (hide) and <code>mycroft.speech.recognition.unknown</code>
-  (hide). <code>ovos-gui</code> forwards <code>recognizer_loop:record_end</code> unchanged, so the animation hides
-  when the microphone closes. No service emits <code>mycroft.speech.recognition.unknown</code>, so that
-  branch never fires, and an empty transcription does not hide the animation.</p>
+  (hide). The shell reads these messages directly from the core messagebus.
+  <code>ovos-dinkum-listener</code> emits <code>recognizer_loop:record_end</code>, so the animation hides when the
+  microphone closes. <code>ovos-dinkum-listener</code> does not emit
+  <code>mycroft.speech.recognition.unknown</code>.
+  <a href="https://github.com/OpenVoiceOS/mycroft-classic-listener"><code>mycroft-classic-listener</code></a> does.</p>
 </li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease <code>ovos-dinkum-listener</code> emits <code>ovos.listener.record.ended</code>.
+<a href="../bus-namespace-migration/"><code>ovos-bus-client</code></a> also sends the legacy
+<code>recognizer_loop:record_end</code>, so the animation hides when the microphone closes. The shell
+does not receive that legacy message when the listener sets <code>websocket.emit_legacy</code> or
+<code>websocket.wire_legacy_twins</code> to <code>false</code>.</p>
+</div>
+<hr />
+<h2 id="bus-messages">Bus messages<a class="headerlink" href="#bus-messages" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>The shell handles</th>
+<th>Data keys</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ovos.shell.exec.factory.reset</code></td>
+<td><code>script</code></td>
+<td>runs the reset script</td>
+</tr>
+<tr>
+<td><code>ovos.shell.oauth.start.authentication</code></td>
+<td><code>url</code>, <code>needs_credentials</code>, <code>skill_id</code>, <code>app_id</code></td>
+<td>opens the OAuth window</td>
+</tr>
+<tr>
+<td><code>ovos.shell.oauth.display.qr.code</code></td>
+<td><code>skill_id</code>, <code>app_id</code>, <code>qr</code></td>
+<td>shows a QR code</td>
+</tr>
+<tr>
+<td><code>ovos.display.screenshot.get</code></td>
+<td><code>folderpath</code></td>
+<td>saves a screenshot and sends <code>ovos.display.screenshot.get.response</code> (<code>result</code>)</td>
+</tr>
+<tr>
+<td><code>ovos.shell.get.menuLabels.status</code></td>
+<td>none</td>
+<td>sends <code>ovos.shell.get.menuLabels.status.response</code> (<code>enabled</code>)</td>
+</tr>
+<tr>
+<td><code>ovos.shell.set.menuLabels</code></td>
+<td><code>enabled</code></td>
+<td>stores the value and sends the same response</td>
+</tr>
+<tr>
+<td><code>mycroft.volume.display</code></td>
+<td><code>percent</code></td>
+<td>shows the volume on-screen display</td>
+</tr>
+<tr>
+<td><code>ovos.notification.notification_data</code></td>
+<td><code>notification</code></td>
+<td>stores the notification</td>
+</tr>
+<tr>
+<td><code>ovos.notification.show</code></td>
+<td>none</td>
+<td>shows the stored notification</td>
+</tr>
+<tr>
+<td><code>ovos.notification.controlled.type.show</code></td>
+<td><code>notification</code></td>
+<td>shows or updates a controlled notification</td>
+</tr>
+<tr>
+<td><code>ovos.notification.controlled.type.remove</code></td>
+<td>none</td>
+<td>removes the controlled notification</td>
+</tr>
+</tbody>
+</table>
+<p>The panel, the dialogs and the notification popups send these messages:</p>
+<ul>
+<li><code>mycroft.volume.get</code>, <code>mycroft.volume.set</code>, <code>mycroft.volume.mute</code>, <code>mycroft.volume.unmute</code></li>
+<li><code>mycroft.mic.mute</code>, <code>mycroft.mic.unmute</code>, <code>mycroft.mic.get_status</code></li>
+<li><code>phal.brightness.control.sync</code></li>
+<li><code>system.display.homescreen</code>, <code>mycroft.device.settings</code>, <code>ovos.phal.wifi.plugin.user.activated</code></li>
+<li><code>system.mycroft.service.restart</code>, <code>system.shutdown</code>, <code>system.reboot</code></li>
+<li><code>ovos.shell.oauth.authentication.forward</code>, <code>ovos.shell.oauth.register.credentials</code></li>
+<li><code>ovos.notification.api.pop.clear</code>, <code>ovos.notification.api.pop.clear.delete</code>, and the <code>action</code>
+  message that a notification names</li>
 </ul>
 <hr />
 <h2 id="homescreen-idle-screen">Homescreen (Idle Screen)<a class="headerlink" href="#homescreen-idle-screen" title="Permanent link">&para;</a></h2>
 <p>The shell does not draw the idle screen itself. When the namespace stack is empty it shows
-a plain background image. A skill (default <code>ovos-skill-homescreen.openvoiceos</code>) provides the
-actual homescreen, and its resting-screen page renders through
+a plain background image. A skill (default <code>ovos-skill-homescreen.openvoiceos</code>, from the
+<a href="https://github.com/OpenVoiceOS/ovos-skill-homescreen">ovos-skill-homescreen</a> repository)
+provides the actual homescreen, and its resting-screen page renders through
 <code>Mycroft.SkillView</code>. Skills register idle screens with <code>@resting_screen_handler</code>. See
 <a href="../homescreen/">Home Screen</a> for the configuration and the resting-screen API.</p>
 <div class="admonition warning">
@@ -1932,10 +2085,12 @@ actual homescreen, and its resting-screen page renders through
 moves homescreen data coordination into a <code>HomescreenManager</code> inside
 <code>ovos-legacy-mycroft-gui-plugin</code>, which subscribes to datetime, weather, wallpaper,
 notification, app, example, connectivity, and widget sources and re-emits them as
-<code>homescreen.data.*</code> / <code>homescreen.widget.*</code> bus messages for a client to render. This
-is <strong>not</strong> in any released shell and the shell itself contains no <code>homescreen/</code> QML on
-<code>master</code>. The resting-screen skill API (<code>@resting_screen_handler</code>, <code>idle_display_skill</code>)
-remains the supported mechanism on released OVOS. A Qt6 client successor is in development.</p>
+<code>homescreen.data.*</code> / <code>homescreen.widget.*</code> bus messages for a client to render.
+<code>ovos-legacy-mycroft-gui-plugin</code> has no PyPI release, so <code>pip install</code> does not get it,
+with or without <code>--pre</code>. No released shell uses it, and the shell itself contains no
+<code>homescreen/</code> QML on <code>master</code>. The resting-screen skill API (<code>@resting_screen_handler</code>,
+<code>idle_display_skill</code>) remains the supported mechanism on released OVOS. A Qt6 client
+successor is in development.</p>
 </div>
 <hr />
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
@@ -1945,9 +2100,9 @@ remains the supported mechanism on released OVOS. A Qt6 client successor is in d
 <div class="admonition tip">
 <p class="admonition-title">Start here</p>
 <p>Most users only ever touch the <code>[ColorScheme]</code> group (<code>primaryColor</code>, <code>secondaryColor</code>,
-<code>textColor</code>, and <code>themeStyle</code>) either directly in this file or through the quick-settings
-panel. The <code>[SelectedScheme]</code> keys are managed automatically and rarely need to be edited
-by hand.</p>
+<code>textColor</code>, and <code>themeStyle</code>) either directly in this file or through the theme settings of
+the companion plugin. The <code>[SelectedScheme]</code> keys are managed automatically and rarely need
+to be edited by hand.</p>
 </div>
 <div class="language-ini highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[ColorScheme]</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="na">primaryColor</span><span class="o">=</span><span class="c1">#313131</span>
@@ -1957,7 +2112,7 @@ by hand.</p>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="k">[SelectedScheme]</span>
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="na">name</span><span class="o">=</span><span class="s">default</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="na">path</span><span class="o">=</span><span class="s">/usr/share/OVOS/ColorSchemes/default.json</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="na">path</span><span class="o">=</span><span class="s">default</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -1973,7 +2128,7 @@ by hand.</p>
 <td><code>ColorScheme</code></td>
 <td><code>primaryColor</code></td>
 <td><code>#313131</code></td>
-<td>Primary UI background color (ARGB hex)</td>
+<td>Primary UI background color</td>
 </tr>
 <tr>
 <td><code>ColorScheme</code></td>
@@ -2007,10 +2162,44 @@ by hand.</p>
 </tr>
 </tbody>
 </table>
-<p>When individual colors are set via the quick-settings panel, <code>SelectedScheme</code> is set to
-<code>name=custom</code>, <code>path=custom</code>.</p>
+<p>The quick-settings panel has no color control. You select or create a scheme in the settings
+pages of
+<a href="https://github.com/OpenVoiceOS/ovos-gui-plugin-shell-companion"><code>ovos-gui-plugin-shell-companion</code></a>,
+which the <strong>Settings</strong> button opens. A selected scheme writes its name and file path to
+<code>SelectedScheme</code>. When QML code sets one color or the theme style through
+<code>OVOSPlugin.Configuration</code>, <code>SelectedScheme</code> is set to <code>name=custom</code>, <code>path=custom</code>.</p>
+<p>With <code>themeStyle=light</code>, the shell theme swaps <code>primaryColor</code> and <code>textColor</code>.
+<code>/etc/xdg/OvosTheme</code> holds system-wide values.</p>
+<p>The shell stores its own settings in <code>~/.config/OpenVoiceOS/OvosShell.conf</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rotation</code></td>
+<td><code>NORMAL</code></td>
+<td>Screen rotation: <code>NORMAL</code>, <code>CW</code>, <code>CCW</code> or <code>UD</code></td>
+</tr>
+<tr>
+<td><code>fakeBrightness</code></td>
+<td><code>1.0</code></td>
+<td>Brightness from <code>0</code> to <code>1</code>. A black overlay with the opacity <code>(1 - fakeBrightness) * 0.85</code> dims the screen</td>
+</tr>
+<tr>
+<td><code>menuLabels</code></td>
+<td><code>false</code></td>
+<td>Value that <code>ovos.shell.set.menuLabels</code> stores</td>
+</tr>
+</tbody>
+</table>
 <h3 id="color-scheme-files">Color Scheme Files<a class="headerlink" href="#color-scheme-files" title="Permanent link">&para;</a></h3>
-<p>Scheme <code>.json</code> files are loaded from (in priority order):</p>
+<p>The scheme list holds the <code>.json</code> files from all of these directories. A file in one directory
+does not replace a file with the same name in another:</p>
 <ol>
 <li>
 <p><code>/usr/local/share/OVOS/ColorSchemes/*.json</code></p>
@@ -2030,22 +2219,29 @@ by hand.</p>
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="nt">&quot;textColor&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;#FFffffff&quot;</span>
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>Colors must include an alpha prefix (e.g. <code>FF</code> for fully opaque).</p>
-<p>The <code>Configuration</code> class watches all three directories with <code>QFileSystemWatcher</code> and
-emits <code>schemeListChanged()</code> when files are added or removed.</p>
+<p>Write colors as <code>#RRGGBB</code> or <code>#AARRGGBB</code>. The alpha prefix is optional (<code>FF</code> is fully opaque).</p>
+<p><code>updateSchemeList()</code> reads the three directories and emits <code>schemeListChanged()</code>. The scheme page
+of the companion plugin calls it on the QML singleton each time the page opens, and then calls
+<code>getSchemeList()</code>. Thus the next time the page opens, it shows a scheme file that you added while
+the shell runs. The connection timer in <code>main.qml</code> also calls <code>updateSchemeList()</code> when it fires,
+and that timer runs only while the messagebus connection is not open. <code>getSchemeList()</code> itself
+calls <code>updateSchemeList()</code> on a second <code>Configuration</code> object, not on the QML singleton, so QML
+code must call <code>updateSchemeList()</code> first to get an added file into the list. The shell does not
+watch the directories for added or removed files.</p>
 <p>The <code>Configuration</code> QML singleton (<code>OVOSPlugin.Configuration</code>) is implemented in
-<code>lib/configuration.cpp</code> and exposes these read/write properties to QML.</p>
+<code>lib/configuration.cpp</code>. It exposes <code>primaryColor</code>, <code>secondaryColor</code>, <code>textColor</code> and
+<code>themeStyle</code> to QML as read/write properties.</p>
 <hr />
 <h2 id="gui-screenshots">GUI Screenshots<a class="headerlink" href="#gui-screenshots" title="Permanent link">&para;</a></h2>
 <p>Display settings panel:</p>
 <p><img alt="Animated demo of the ovos-shell display settings panel" src="https://github.com/OpenVoiceOS/ovos_assets/raw/master/Images/shell_settings.gif" /></p>
 <p>Color theme editor:</p>
 <p><img alt="Animated demo of the ovos-shell color theme editor" src="https://github.com/OpenVoiceOS/ovos_assets/raw/master/Images/shell_theme.gif" /></p>
-<p><em>(Both GIFs are hosted in the <a href="https://github.com/OpenVoiceOS/ovos_assets">OpenVoiceOS/ovos_assets</a> repo and verified reachable.)</em></p>
+<p>The GIFs are in the <a href="https://github.com/OpenVoiceOS/ovos_assets">OpenVoiceOS/ovos_assets</a> repository.</p>
 <hr />
 <h2 id="companion-plugins">Companion Plugins<a class="headerlink" href="#companion-plugins" title="Permanent link">&para;</a></h2>
 <p>To enable full functionality, configure <code>ovos-gui-plugin-shell-companion</code> in
-<code>mycroft.conf</code>. This plugin integrates with <code>ovos-gui</code> to provide:</p>
+<code>mycroft.conf</code>. This plugin integrates with <a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a> to provide:</p>
 <ul>
 <li>
 <p>Color scheme manager</p>
@@ -2060,23 +2256,33 @@ emits <code>schemeListChanged()</code> when files are added or removed.</p>
 <p>Brightness control (night mode, etc.)</p>
 </li>
 </ul>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;gui&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">&quot;extension&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-gui-plugin-shell-companion&quot;</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="p">}</span>
+<p><code>ovos-gui</code> versions below 1.6 load this plugin from the <code>gui.extension</code> key. On a device that
+runs <code>ovos-shell</code>, install a version below 1.6:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-gui&lt;1.6&quot;</span><span class="w"> </span>ovos-gui-plugin-shell-companion
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-gui</code> 1.6.0a1 and later do not load GUI extensions and do not read <code>gui.extension</code>.
+<code>ovos-gui</code> 1.3.4 and <code>ovos-gui-plugin-shell-companion</code> 1.0.6 require <code>ovos-bus-client</code>
+below 2.0. On an alpha install, the command above can downgrade <code>ovos-bus-client</code>.</p>
+</div>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;gui&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nt">&quot;extension&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-gui-plugin-shell-companion&quot;</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">}</span>
 </span></code></pre></div>
 <p><code>ovos-shell</code> is tightly coupled to <a href="../phal/">PHAL</a>. The following PHAL plugins
 should also be installed for a fully functional shell:</p>
 <ul>
 <li>
-<p><code>ovos-PHAL-plugin-network-manager</code></p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager"><code>ovos-PHAL-plugin-network-manager</code></a></p>
 </li>
 <li>
-<p><code>ovos-PHAL-plugin-alsa</code></p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-alsa"><code>ovos-PHAL-plugin-alsa</code></a></p>
 </li>
 <li>
-<p><code>ovos-PHAL-plugin-system</code></p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-system"><code>ovos-PHAL-plugin-system</code></a></p>
 </li>
 </ul>
 <div class="admonition note">
@@ -2088,22 +2294,23 @@ recommendation for new setups.</p>
 </div>
 <hr />
 <h2 id="building">Building<a class="headerlink" href="#building" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>mkdir<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>build
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>cmake<span class="w"> </span>..<span class="w"> </span>-DCMAKE_INSTALL_PREFIX<span class="o">=</span>/usr
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>make<span class="w"> </span>-j<span class="k">$(</span>nproc<span class="k">)</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>sudo<span class="w"> </span>make<span class="w"> </span>install
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>mkdir<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>build
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>cmake<span class="w"> </span>..<span class="w"> </span>-DCMAKE_INSTALL_PREFIX<span class="o">=</span>/usr
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>make<span class="w"> </span>-j<span class="k">$(</span>nproc<span class="k">)</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>sudo<span class="w"> </span>make<span class="w"> </span>install
 </span></code></pre></div>
-<p>The <code>Mycroft 1.0</code> QML module (from <code>mycroft-gui-qt5</code>) must be installed before building
+<p>The <code>Mycroft 1.0</code> QML module (from <code>mycroft-gui-qt5</code>) must be installed before you start
 <code>ovos-shell</code>.</p>
 <hr />
 <h2 id="qt-version-policy">Qt Version Policy<a class="headerlink" href="#qt-version-policy" title="Permanent link">&para;</a></h2>
-<p>This repository targets <strong>Qt5</strong> and links against <code>mycroft-gui-qt5</code>. Do not introduce
-Qt6-only API into this repository. A <code>mycroft-gui-qt6</code> client is developed as its own
+<p>This repository targets <strong>Qt5</strong> and imports the <code>Mycroft 1.0</code> QML module of <code>mycroft-gui-qt5</code>
+at run time. Do not introduce Qt6-only API into this repository. A
+<a href="https://github.com/OpenVoiceOS/mycroft-gui-qt6"><code>mycroft-gui-qt6</code></a> client is developed as its own
 project (see the <a href="../gui-adapters/">GUI Adapter Plugins</a> rework) rather than as a fork of
 <code>ovos-shell</code> itself.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../qt5-gui/">Qt5 GUI</a>
-<strong>Related:</strong> <a href="../gui-protocol/">GUI Protocol</a> · <a href="../homescreen/">Home Screen</a></p>
+<strong>Related:</strong> <a href="../gui-protocol/">GUI Protocol</a> · <a href="../gui-service/">GUI Service</a> · <a href="../homescreen/">Home Screen</a> · <a href="../mark2/">Mark 2</a> · <a href="../ovos-installer/">ovos-installer</a></p>
 
 
 

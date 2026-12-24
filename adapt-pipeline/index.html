@@ -1519,6 +1519,14 @@
 
 
 <h1 id="adapt-pipeline-plugin">Adapt Pipeline Plugin<a class="headerlink" href="#adapt-pipeline-plugin" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The Adapt keyword intent pipeline plugin, its stages, confidence score, thresholds, bus topics and domain variants.
+source: OpenVoiceOS/ovos-adapt-pipeline-plugin:ovos_adapt/opm.py, OpenVoiceOS/ovos-adapt-pipeline-plugin:ovos_adapt/engine.py, OpenVoiceOS/ovos-adapt-pipeline-plugin:ovos_adapt/intent.py, OpenVoiceOS/ovos-adapt-pipeline-plugin:ovos_adapt/parser.py, OpenVoiceOS/ovos-adapt-pipeline-plugin:pyproject.toml, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/intents.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:pyproject.toml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: pipelines-overview.md
+-->
+
 <div class="admonition info">
 <p class="admonition-title">Maturity — Stable ⬤⬤⬤⬤◯</p>
 <p>Stable, actively-maintained code, but its <em>use</em> is scenario-limited. See the Recommendation below before choosing it for a broad deployment. Maturity rates <a href="../maturity/">repository health</a>, <a href="../maturity/">not fitness for your use case</a>.</p>
@@ -1533,28 +1541,36 @@
 <summary>📐 Formal specification</summary>
 <p>Adapt is a <strong>pipeline plugin</strong> under <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1 — Utterance Lifecycle &amp; Pipeline</a></strong>. It is a <strong>keyword-intent</strong> engine in the sense of <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md">OVOS-INTENT-3 — Intent Definition §4</a></strong>: it matches by <em>which vocabularies occur</em> (required / optional / one-of / excluded), with each occurring vocabulary doubling as a slot. The <code>.voc</code> vocabularies are written in the <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md">OVOS-INTENT-1 — Sentence Template Grammar</a></strong> (<code>(a|b)</code> / <code>[optional]</code> expansion). See the <a href="../architecture-specs/">spec index</a>.</p>
 </details>
-<p>The <strong>Adapt Pipeline Plugin</strong> brings rule-based, keyword-driven intent parsing to the <strong>OVOS intent pipeline</strong> using the Adapt parser. A skill registers keywords (vocabulary) and a rule describing which keywords must appear. Adapt scores an utterance by how many of those keywords it finds. There is no training step and no neural network. Matching is deterministic.</p>
-<p>In OVOS-PIPELINE-1 terms, Adapt is a pipeline plugin that exposes <code>match(utterances, lang, session) → Match | None</code>. The orchestrator runs it in <code>session.pipeline</code> order and takes the first match. Its <code>conf_high/medium/low</code> thresholds are Adapt's own accept gate per stage, not a score the orchestrator ranks against other plugins (INTENT-3 §1.1 leaves scoring engine-specific). The <code>required</code>/<code>one-of</code>/<code>excluded</code> keyword roles are INTENT-3 §4.2 constraint roles. <code>.rx</code> regex entities are an OVOS implementation extension. INTENT-3 §4.4 deliberately leaves them out of the spec, because free-form text is better modeled as a template-intent slot.</p>
+<p>The <strong>Adapt Pipeline Plugin</strong> brings rule-based, keyword-driven intent parsing to the <strong>OVOS intent pipeline</strong> using the Adapt parser. A skill registers keywords (vocabulary) and a rule describing which keywords must appear. When an utterance satisfies the rule, Adapt computes a confidence. It takes the share of the utterance characters that the found keywords cover. It multiplies that by the share of the found keywords that the intent uses. A value that an <code>.rx</code> pattern captures counts half in each of the two shares. Extra words lower the confidence. There is no training step and no neural network. Matching is deterministic.</p>
+<p>In OVOS-PIPELINE-1 terms, Adapt is a pipeline plugin that exposes <code>match(utterances, lang, session) → Match | None</code>. The orchestrator runs it in <code>session.pipeline</code> order and takes the first match. Its <code>conf_high</code>, <code>conf_med</code> and <code>conf_low</code> thresholds are Adapt's own accept gate per stage, not a score the orchestrator ranks against other plugins (INTENT-3 §1.1 leaves scoring engine-specific). The <code>required</code>/<code>one-of</code>/<code>excluded</code> keyword roles are INTENT-3 §4.2 constraint roles. <code>.rx</code> regex entities are an OVOS implementation extension. INTENT-3 §4.4 deliberately leaves them out of the spec, because free-form text is better modeled as a template-intent slot.</p>
 <p><strong>When it runs:</strong> Adapt's high-confidence stage runs just after Padatious's. So an exact example match wins over a keyword rule, but a strong keyword match still beats most fallbacks. Its medium stage runs later in the default pipeline. The low stage is not in the default pipeline. The PyPI package is <code>ovos-adapt-parser</code>.</p>
 <p><strong>Minimal example.</strong> A skill registers vocabulary and a rule:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">register_vocabulary</span><span class="p">(</span><span class="s2">&quot;Light&quot;</span><span class="p">,</span> <span class="s2">&quot;lamp&quot;</span><span class="p">)</span>        <span class="c1"># locale/.../Light.voc</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="bp">self</span><span class="o">.</span><span class="n">register_vocabulary</span><span class="p">(</span><span class="s2">&quot;On&quot;</span><span class="p">,</span> <span class="s2">&quot;switch on&quot;</span><span class="p">)</span>      <span class="c1"># locale/.../On.voc</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># locale/en-us/On.voc     contains: switch on</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># locale/en-us/Light.voc  contains: lamp</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s2">&quot;LightOnIntent&quot;</span><span class="p">)</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>                <span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;On&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;Light&quot;</span><span class="p">))</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="k">def</span> <span class="nf">handle_light_on</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="o">...</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="kn">from</span> <span class="nn">ovos_workshop.intents</span> <span class="kn">import</span> <span class="n">IntentBuilder</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.ovos</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="k">class</span> <span class="nc">LightSkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s2">&quot;LightOnIntent&quot;</span><span class="p">)</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>                    <span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;On&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;Light&quot;</span><span class="p">))</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="k">def</span> <span class="nf">handle_light_on</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>        <span class="o">...</span>
 </span></code></pre></div>
-<p>"switch on the lamp" then matches with high confidence because both required keywords are present.</p>
+<p>The skill loads each <code>.voc</code> file in its locale folder, so no registration call is necessary. To add a word from code, call <code>self.register_vocabulary("lantern", "Light")</code> in <code>initialize()</code>. The word comes first, then the keyword name.</p>
+<p>For the text "switch on the lamp", the confidence is about 0.72. The two keywords cover 13 of its 18 characters, and the intent uses both. That clears <code>conf_high</code> (0.65).</p>
+<p>A longer sentence with the same keywords scores lower. "could you please switch on the lamp in the kitchen" scores 0.26. Only the low stage accepts that score, and the default pipeline does not contain the low stage. Both values apply when no other registered keyword occurs in the sentence.</p>
 <pre class="mermaid"><code>flowchart TD
     U[Utterance] --&gt; T[Tokenize]
     T --&gt; M{Match .voc keywords\nrequired / one-of / excluded}
-    M --&gt;|keywords found| S[Score by keyword count]
+    M --&gt;|keywords found| S[Score by share of the utterance covered]
     S --&gt; C{Score clears\nstage threshold?}
     C --&gt;|yes| I[Intent + confidence]
     C --&gt;|no| N[No match, try next stage]
     M --&gt;|no keywords| N</code></pre>
-<p><em>Diagram: the utterance is tokenized, checked against each skill's registered .voc keyword rule, scored by how many required keywords matched, then accepted as an intent only if the score clears the current stage's threshold.</em></p>
+<p><em>Diagram: the utterance is tokenized and checked against the keyword rule of each intent. The score comes from the share of the utterance that the keywords cover. The intent is accepted only if the score clears the threshold of the current stage.</em></p>
 <p>Adapt is good for <strong>explicit, deterministic command-and-control</strong>. But it scales poorly across many skills, and it is hard to localize. <strong>It is not recommended for broad deployments.</strong></p>
 <p>Prefer it for <strong>personal skills</strong> where you control the full vocabulary.</p>
 <hr />
@@ -1591,6 +1607,7 @@
 </tbody>
 </table>
 <p>Each stage scores the utterance with Adapt. It accepts the utterance if the score clears that stage's threshold.</p>
+<p>The plugin does not match an utterance of 50 words or more. No configuration key changes this limit.</p>
 <hr />
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
 <p>Adapt requires <strong>hand-crafted rules</strong> for every intent:</p>
@@ -1610,7 +1627,14 @@
 <blockquote>
 <p>🟢 Use Adapt <strong>only</strong> in personal projects or controlled environments where you can fully define and test every possible phrase.</p>
 </blockquote>
-<p><a href="../palavreado/">Palavreado</a> is a drop-in replacement that addresses these limits.</p>
+<p><a href="../palavreado/">Palavreado</a> (<a href="https://github.com/OpenVoiceOS/palavreado">source</a>) is another keyword parser. It uses the same type of hand-written keyword rules, so the limits above also apply to it.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The Palavreado pipeline plugin reads the same registration messages as Adapt. To install it, run
+<code>pip install -U --pre "palavreado[ovos]&gt;=1.7.8a1"</code>. It is not a full replacement. It treats <code>one_of</code>
+groups as optional, so an intent with only <code>one_of</code> groups does not match. It does not use <code>.rx</code>
+entities.</p>
+</div>
 <hr />
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
 <p>Adapt confidence thresholds can be set in <code>mycroft.conf</code>:</p>
@@ -1626,16 +1650,14 @@
 </span></code></pre></div>
 <blockquote>
 <p>The config section is keyed by the pipeline's plugin id (<code>intents.&lt;pipeline-id&gt;</code>), here
-<code>ovos-adapt-pipeline-plugin</code>. The domain/hierarchical variants are separate <code>opm.pipeline</code>
-entry points, <code>ovos-adapt-domain-pipeline-plugin</code> / <code>ovos-adapt-hierarchical-pipeline-plugin</code>,
-and read <code>intents.ovos-adapt-domain-pipeline-plugin</code> / <code>intents.ovos-adapt-hierarchical-pipeline-plugin</code>.</p>
+<code>ovos-adapt-pipeline-plugin</code>.</p>
 </blockquote>
 <ul>
 <li>
 <p>These thresholds gate which matcher stage accepts a result. The values shown are the source defaults.</p>
 </li>
 <li>
-<p>The plugin is included by default in OVOS.</p>
+<p>The default <code>intents.pipeline</code> lists the high and medium stages of the plugin. <code>ovos-core[plugins]</code> installs the plugin, but a bare <code>ovos-core</code> does not. To install the plugin alone, run <code>pip install ovos-adapt-parser</code>.</p>
 </li>
 </ul>
 <hr />
@@ -1655,20 +1677,68 @@ and read <code>intents.ovos-adapt-domain-pipeline-plugin</code> / <code>intents.
 <p>Avoid using Adapt for public-facing or general-purpose assistant skills. Modern alternatives like <strong><a href="../padatious-pipeline/">Padatious</a></strong>, <strong>LLM-based parsers</strong>, or <strong>neural fallback models</strong> are more scalable and adaptable.</p>
 <hr />
 <h2 id="advanced">Advanced<a class="headerlink" href="#advanced" title="Permanent link">&para;</a></h2>
-<p><strong>Entry points.</strong> The plugin registers three <code>opm.pipeline</code> entry points, each a different matching strategy over the same Adapt engine:</p>
+<p><strong>Entry points.</strong> <code>AdaptPipeline</code> is the flat parser of the default pipeline. It subclasses <code>ConfidenceMatcherPipeline</code> and exposes <code>match_high</code>/<code>match_medium</code>/<code>match_low</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable release has only the flat plugin. <code>ovos-adapt-parser&gt;=1.3.0a1</code> registers two more
+<code>opm.pipeline</code> entry points over the same Adapt engine. To install them, run
+<code>pip install -U --pre "ovos-adapt-parser&gt;=1.3.0a1"</code>.</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.pipeline&quot;</span><span class="k">]</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="s2">&quot;ovos-adapt-pipeline-plugin&quot;</span><span class="w">              </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_adapt.opm:AdaptPipeline&quot;</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="s2">&quot;ovos-adapt-domain-pipeline-plugin&quot;</span><span class="w">       </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_adapt.opm:DomainAdaptPipeline&quot;</span>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="s2">&quot;ovos-adapt-hierarchical-pipeline-plugin&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_adapt.opm:HierarchicalAdaptPipeline&quot;</span>
 </span></code></pre></div>
-<p><code>AdaptPipeline</code> is the flat parser most deployments use. <code>DomainAdaptPipeline</code> and <code>HierarchicalAdaptPipeline</code> partition intents per skill or domain to cut down on cross-skill keyword collisions. They read extra config under <code>intents.ovos-adapt-domain-pipeline-plugin</code> and <code>intents.ovos-adapt-hierarchical-pipeline-plugin</code>. All three subclass <code>ConfidenceMatcherPipeline</code> and expose <code>match_high</code>/<code>match_medium</code>/<code>match_low</code>.</p>
+<p><code>DomainAdaptPipeline</code> and <code>HierarchicalAdaptPipeline</code> keep one Adapt engine for each skill,
+to cut down on cross-skill keyword collisions. Prefer them when many skills run together.
+The hierarchical plugin first selects one skill by keyword coverage. It then scores only the
+intents of that skill, so a wrong selection loses the match.</p>
+<p>To use one, list its stage IDs in <code>intents.pipeline</code>, for example
+<code>ovos-adapt-domain-pipeline-plugin-high</code>. The two plugins read <code>intents.ovos-adapt-domain-pipeline-plugin</code>
+and <code>intents.ovos-adapt-hierarchical-pipeline-plugin</code>. When a plugin finds no block there, it
+reads <code>intents.ovos_adapt_domain_pipeline</code> or <code>intents.ovos_adapt_hierarchical_pipeline</code>.</p>
+<p><code>ovos-core</code> loads each installed pipeline plugin that <code>intents.blacklisted_pipelines</code> does
+not name. All three Adapt plugins thus reply to each of the query topics below. In the
+domain and hierarchical plugins, <code>ovos.entity.deregister</code> does not remove the entity.</p>
+</div>
 <p><strong>Vocabulary files.</strong> Skills supply keyword lists as <code>.voc</code> files (one phrase per line, with <code>(a|b)</code> alternatives and <code>[optional]</code> words expanded at registration). They supply regular-expression entities as <code>.rx</code> files using Python named groups, for example <code>(?P&lt;Location&gt;.+)</code>. Registration flows over the bus via <code>register_vocab</code> and <code>register_intent</code>.</p>
-<p><strong>Gotcha: collisions are silent.</strong> Two skills that require overlapping vocabulary can shadow each other. The higher-scoring match wins with no warning. Make each skill's required keywords as specific as possible. Prefer the domain/hierarchical entry points when running many skills together.</p>
+<p><strong>Query topics.</strong> To inspect the plugin, send one of these <a href="../bus-events/">bus messages</a>:</p>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>Reply</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>intent.service.adapt.get</code> (payload <code>utterance</code>)</td>
+<td><code>intent.service.adapt.reply</code></td>
+</tr>
+<tr>
+<td><code>intent.service.adapt.manifest.get</code></td>
+<td><code>intent.service.adapt.manifest</code></td>
+</tr>
+<tr>
+<td><code>intent.service.adapt.vocab.manifest.get</code></td>
+<td><code>intent.service.adapt.vocab.manifest</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The plugin also accepts these
+<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-4.md">OVOS-INTENT-4</a> topics:
+<code>ovos.intent.register.keyword</code>, <code>ovos.entity.register</code>, <code>ovos.intent.deregister</code>,
+<code>ovos.entity.deregister</code>, <code>ovos.skill.deregister</code>, <code>ovos.intent.enable</code> and
+<code>ovos.intent.disable</code>. It rejects a <code>register_vocab</code> or <code>detach_skill</code> message that has no
+<code>skill_id</code> in <code>message.context</code>.</p>
+</div>
+<p><strong>Gotcha: collisions are silent.</strong> Two skills that require overlapping vocabulary can shadow each other. The higher-scoring match wins with no warning. Make each skill's required keywords as specific as possible.</p>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-adapt-pipeline-plugin">OpenVoiceOS/ovos-adapt-pipeline-plugin</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../palavreado/">Palavreado</a>
-<strong>Related:</strong> <a href="../padacioso/">Padacioso</a> · <a href="../intents-adapt/">Adapt Intents</a> · <a href="../m2v-pipeline/">Model2Vec Pipeline</a> · <a href="../debugging-intent-matching/">Debugging Intent Matching</a></p>
+<strong>Related:</strong> <a href="../pipelines-overview/">Pipelines Overview</a> · <a href="../building-your-pipeline/">Building Your Pipeline</a> · <a href="../padacioso/">Padacioso</a> · <a href="../intents-adapt/">Adapt Intents</a> · <a href="../context/">Conversational Context</a> · <a href="../m2v-pipeline/">Model2Vec Pipeline</a> · <a href="../debugging-intent-matching/">Debugging Intent Matching</a></p>
 
 
 

@@ -1699,6 +1699,14 @@
 
 
 <h1 id="remote-agents-with-hivemind">Remote Agents with HiveMind<a class="headerlink" href="#remote-agents-with-hivemind" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: how HiveMind exposes an OVOS install or a persona, the server quickstart, client identity, agent choice, permissions, and the solver and pipeline forms
+source: JarbasHiveMind/HiveMind-core:hivemind_core/config.py, JarbasHiveMind/HiveMind-core:hivemind_core/protocol.py, JarbasHiveMind/HiveMind-core:hivemind_core/scripts.py, JarbasHiveMind/hivemind-websocket-client:hivemind_bus_client/identity.py, JarbasHiveMind/hivemind-websocket-client:hivemind_bus_client/scripts.py, JarbasHiveMind/hivemind-plugin-manager:hivemind_plugin_manager/__init__.py, JarbasHiveMind/hivemind-ovos-agent-plugin:hivemind_ovos_agent_plugin/__init__.py, JarbasHiveMind/ovos-solver-hivemind-plugin:ovos_hivemind_solver/__init__.py, JarbasHiveMind/ovos-hivemind-pipeline-plugin:ovos_hivemind_pipeline/__init__.py, JarbasHiveMind/hivemind-audio-binary-protocol:hivemind_audio_binary_protocol/protocol.py, JarbasHiveMind/architecture:hivemind-bridge-1.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: satellites.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>OpenVoiceOS runs <strong>local-first</strong>. Sometimes you want one capable machine to do the
@@ -1740,12 +1748,12 @@ reconnect/backoff behavior a client must implement. That protocol is documented 
 </thead>
 <tbody>
 <tr>
-<td><strong><code>hivemind-core</code></strong></td>
+<td><a href="https://github.com/JarbasHiveMind/HiveMind-core"><strong><code>hivemind-core</code></strong></a></td>
 <td>The server. Listens for connections, authenticates clients, enforces permissions, and routes messages to an <strong>agent</strong>.</td>
 </tr>
 <tr>
 <td><strong>Agent</strong></td>
-<td>What actually answers: a full <a href="../core/">ovos-core</a> install (<code>hivemind-ovos-agent-plugin</code>), a single <a href="../personas/">persona</a> (<code>hivemind-persona-agent-plugin</code>), or a remote media renderer (<code>hivemind-player-agent-plugin</code>, which installs as <code>hivemind-player-protocol</code>).</td>
+<td>What actually answers: a full <a href="../core/">ovos-core</a> install (<a href="https://github.com/JarbasHiveMind/hivemind-ovos-agent-plugin"><code>hivemind-ovos-agent-plugin</code></a>), a single <a href="../personas/">persona</a> (<a href="https://github.com/JarbasHiveMind/hivemind-persona-agent-plugin"><code>hivemind-persona-agent-plugin</code></a>), or a remote media renderer (<code>hivemind-player-agent-plugin</code>, which installs as <code>hivemind-player-protocol</code>).</td>
 </tr>
 <tr>
 <td><strong>Satellites / clients</strong></td>
@@ -1753,13 +1761,14 @@ reconnect/backoff behavior a client must implement. That protocol is documented 
 </tr>
 </tbody>
 </table>
-<p><code>hivemind-core</code> is <strong>pluggable</strong> via the <strong>HiveMind Plugin Manager (HPM)</strong> across four axes.
+<p><code>hivemind-core</code> is <strong>pluggable</strong> through the <a href="https://github.com/JarbasHiveMind/hivemind-plugin-manager"><strong>HiveMind Plugin Manager (HPM)</strong></a>, with five plugin types.
 You can swap implementations without touching the rest:</p>
 <ul>
 <li><strong>Agent protocol</strong>: what brain answers (OVOS / persona / others).</li>
 <li><strong>Network protocol</strong>: how clients connect (WebSocket is the reference implementation).</li>
 <li><strong>Database</strong>: where client credentials live (JSON / SQLite / Redis).</li>
 <li><strong>Binary data handler</strong>: how binary payloads (e.g. audio) move over the mesh.</li>
+<li><strong>Policy</strong>: which messages from a client the server admits, and what it adds to them.</li>
 </ul>
 <pre class="mermaid"><code>flowchart TD
     Kitchen["Kitchen&lt;br/&gt;satellite"] -- HiveMind protocol --&gt; Listener["hivemind_listener&lt;br/&gt;:5678"]
@@ -1771,7 +1780,8 @@ You can swap implementations without touching the rest:</p>
 <p><img alt="Diagram of a server running ovos-core and hivemind-core, exposing a hivemind_listener on port 5678 that three satellite clients (Kitchen, Bedroom, Restroom) connect to, each relaying its own spoken request back to the server" src="../img/satellites.png" /></p>
 <hr />
 <h2 id="quickstart-expose-an-ovos-install">Quickstart: expose an OVOS install<a class="headerlink" href="#quickstart-expose-an-ovos-install" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>hivemind-core
+<p>The server needs Python 3.11 or later.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>hivemind-core
 </span></code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
@@ -1800,52 +1810,63 @@ that ships with the server. A fresh install selects the SQLite backend and
 does not raise this.</p>
 </details>
 <div class="admonition warning">
-<p class="admonition-title">A new client is allowed nothing until you say otherwise</p>
+<p class="admonition-title">A new client can inject no message until you say otherwise</p>
 <p><code>add-client</code> leaves the client's message-type whitelist empty, and an empty
-whitelist denies everything. Administrator status does not exempt a client
+whitelist denies every message type. Administrator status does not exempt a client
 from it. The command prints a note saying so; the failure it prevents is a
 satellite that authenticates, connects, and is mute.</p>
 <p>Grant the types the client needs. One call takes several types, and the
 last argument is the client id:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span>recognizer_loop:utterance<span class="w"> </span>ovos.utterance.handle<span class="w"> </span>&lt;client_id&gt;
 </span></code></pre></div>
-<p>The hub admits a client on the exact topic that it sends. It treats both
+<p>The server admits a client on the exact topic that it sends. It treats both
 utterance topics as an utterance, and a satellite sends one of them. Grant
-both, so that the hub admits an older and a newer satellite.</p>
+both, so that the server admits an older and a newer satellite.</p>
+<p>A mic satellite requests the speech audio with <code>speak:synth</code>. Grant it too:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>hivemind-core<span class="w"> </span>allow-msg<span class="w"> </span>speak:synth<span class="w"> </span>&lt;client_id&gt;
+</span></code></pre></div>
 <p>The whitelist gates only what a client sends: it lists the message types the
 client may inject onto the agent bus (<code>MessageTypeACLPolicy</code>). Replies such as
 <code>speak</code> are not filtered; the agent sends each one to the peer that the
 message's <code>context.destination</code> names.</p>
 </div>
 <p><strong>2. Start the server:</strong></p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>hivemind-core<span class="w"> </span>listen<span class="w">           </span><span class="c1"># start listening for HiveMind connections</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>hivemind-core<span class="w"> </span>listen<span class="w">           </span><span class="c1"># start listening for HiveMind connections</span>
 </span></code></pre></div>
-<p>This listens on <code>0.0.0.0:5678</code> (websocket) on all interfaces. The default config also
-declares an HTTP listener on <code>0.0.0.0:5679</code>, but that one starts only where
-<code>hivemind-http-protocol</code> is installed; <code>hivemind-core</code> does not depend on it, so a plain
-install binds 5678 alone and logs that the plugin was not found. Firewall whichever ports
-are open if the machine faces an untrusted network. Connections still require the
-per-client access key and password.</p>
+<p>This listens on <code>0.0.0.0:5678</code> (websocket) on all interfaces. On the first run, the server
+writes to <code>server.json</code> only the network transports that are installed. The HTTP transport
+(<code>hivemind-http-plugin</code>, port 5679) is in the separate package <code>hivemind-http-protocol</code>,
+which <code>hivemind-core</code> does not depend on. To bind the listeners to one local address, run
+<code>hivemind-core set-bind-host &lt;ip-address&gt;</code> and restart the server. Firewall the open ports
+if the machine faces an untrusted network. Connections still require the per-client access
+key and password.</p>
 <p>By default it serves the local <code>ovos-core</code> via <code>hivemind-ovos-agent-plugin</code> (configured under
-<code>agent_protocol</code> in <code>server.json</code>), over the OVOS messagebus on <code>127.0.0.1:8181</code>.
+<code>agent_protocol</code> in <code>server.json</code>), over the <a href="../bus-service/">OVOS messagebus</a> on <code>127.0.0.1:8181</code>.
 Start <code>ovos-messagebus</code> and <code>ovos-core</code> before this step. Without them the server still
-accepts pairings and satellites still connect. The failure looks like silence rather than
-an error: utterances arrive and nothing answers them.</p>
+accepts pairings and satellites still connect. If the messagebus is not reachable, the server
+logs an error and answers each admitted utterance with <code>hive.policy.denied</code>, code
+<code>backend_unavailable</code>. If the messagebus runs but <code>ovos-core</code> does not, nothing answers the
+utterance.</p>
 <p><strong>3. Give a client its identity, then connect.</strong> On the <em>client</em> device, save the access key
 issued in step 1. This step makes everything else work:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>hivemind-bus-client<span class="w">   </span><span class="c1"># repo name is hivemind-websocket-client;</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="c1"># --pre is required: the satellite and the server must speak the same protocol</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>hivemind-client<span class="w"> </span>set-identity<span class="w"> </span>--key<span class="w"> </span>&lt;access_key&gt;<span class="w"> </span>--password<span class="w"> </span>&lt;password&gt;<span class="w"> </span>--host<span class="w"> </span>&lt;hostname-or-ip&gt;<span class="w"> </span>--port<span class="w"> </span><span class="m">5678</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>hivemind-bus-client<span class="w">   </span><span class="c1"># repo name is hivemind-websocket-client;</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1"># --pre is required: the satellite and the server must speak the same protocol</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>hivemind-client<span class="w"> </span>--shared<span class="w"> </span>set-identity<span class="w"> </span>--key<span class="w"> </span>&lt;access_key&gt;<span class="w"> </span>--password<span class="w"> </span>&lt;password&gt;<span class="w"> </span>--host<span class="w"> </span>&lt;hostname-or-ip&gt;<span class="w"> </span>--port<span class="w"> </span><span class="m">5678</span>
 </span></code></pre></div>
+<p><code>--shared</code> writes <code>~/.config/hivemind/_identity.json</code>. A HiveMind application of this user
+reads this file when it has no identity of its own. Give <code>--shared</code> before <code>set-identity</code>.
+To give one application its own identity, use <code>--app &lt;name&gt;</code> in its place, also with
+<code>test-identity</code>. Without <code>--shared</code> or <code>--app</code>, the command on a new device stops with an
+error and saves nothing.</p>
 <p>Use the access key and password printed by <code>add-client</code> in step 1. <code>set-identity</code> needs at
 least one of <code>--key</code>, <code>--password</code>, <code>--siteid</code>, <code>--host</code> or <code>--port</code>. Give <code>--host</code> a bare hostname or IP address, not a URL. The port is stored separately, so a <code>ws://host:port</code> value is accepted without complaint and then builds a malformed address at connect time.</p>
 <p>After <code>set-identity</code>, clients (and the <a href="#using-hivemind-as-a-solver">solver</a> below) can connect
 without being handed connection details each time.</p>
 <p><strong>4. Verify the satellite actually connected.</strong> Run this on the client after <code>set-identity</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>hivemind-client<span class="w"> </span>test-identity
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>hivemind-client<span class="w"> </span>test-identity
 </span></code></pre></div>
 <p>On success it prints:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>== Identity successfully connected to HiveMind!
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>== Identity successfully connected to HiveMind!
 </span></code></pre></div>
 <p>If it hangs or errors, check that the server is running (<code>hivemind-core listen</code>) and reachable
 on the configured host and port. Also check that the access key matches one printed by
@@ -1865,25 +1886,25 @@ LLM-fallback deployment: the remote node just forwards chat to that endpoint.</p
 <p class="admonition-title">Alpha channel only</p>
 <p>The <code>ovos-chat-openai-plugin</code> engine in this example is in the prerelease of
 <code>ovos-openai-plugin</code>. Install it and the persona agent on the server:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>hivemind-persona-agent-plugin<span class="w"> </span>ovos-openai-plugin
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>hivemind-persona-agent-plugin<span class="w"> </span>ovos-openai-plugin
 </span></code></pre></div>
 </div>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;agent_protocol&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;hivemind-persona-agent-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">    </span><span class="nt">&quot;hivemind-persona-agent-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">      </span><span class="nt">&quot;persona&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">        </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Llama&quot;</span><span class="p">,</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">        </span><span class="nt">&quot;solvers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">],</span>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">        </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">          </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://llama.smartgic.io/v1&quot;</span><span class="p">,</span>
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">          </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-xxxx&quot;</span><span class="p">,</span>
-</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="w">          </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;You are helpful, creative, clever, and very friendly.&quot;</span>
-</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="w">        </span><span class="p">}</span>
-</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="w">      </span><span class="p">}</span>
-</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">&quot;agent_protocol&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;hivemind-persona-agent-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nt">&quot;hivemind-persona-agent-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">      </span><span class="nt">&quot;persona&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">        </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Llama&quot;</span><span class="p">,</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">        </span><span class="nt">&quot;solvers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">],</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">        </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">          </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://llama.smartgic.io/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">          </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-xxxx&quot;</span><span class="p">,</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="w">          </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;You are helpful, creative, clever, and very friendly.&quot;</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="w">        </span><span class="p">}</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>The <code>persona</code> value may be an inline config dict, as above, or a path to an
 <a href="https://github.com/OpenVoiceOS/ovos-persona">ovos-persona</a> JSON file (<code>~</code> is expanded). The
@@ -1894,10 +1915,16 @@ key holding its config.</p>
 <a href="https://github.com/JarbasHiveMind/hivemind-media-player"><code>hivemind-media-player</code></a> repo, and
 registers the <code>hivemind-player-agent-plugin</code> entry point under the <code>hivemind.agent.protocol</code>
 group. The package name, the repo name and the plugin id all differ, so
-<code>pip install hivemind-player-agent-plugin</code> finds nothing. Set <code>agent_protocol.module</code> to it and the node runs <code>ovos-media</code> for playback (and <code>ovos-audio</code> for TTS only) as a remote
+<code>pip install hivemind-player-agent-plugin</code> finds nothing. Set <code>agent_protocol.module</code> to it and the node runs <a href="../ovos-media/"><code>ovos-media</code></a> for playback (and <a href="../audio-service/"><code>ovos-audio</code></a> for TTS only) as a remote
 media renderer. Any OCP-speaking client can send it play/pause/seek commands over HiveMind. It
 answers no natural-language queries; a <code>natural_language_query</code> yields only the end-of-query
 sentinel.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>hivemind-player-protocol</code> has prereleases only. Install it on the node with <code>--pre</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>hivemind-player-protocol
+</span></code></pre></div>
+</div>
 <hr />
 <h2 id="satellites-clients">Satellites &amp; clients<a class="headerlink" href="#satellites-clients" title="Permanent link">&para;</a></h2>
 <p>For a step-by-step build of a server-plus-satellites deployment, see <a href="../satellites/">Satellites</a>.</p>
@@ -1907,6 +1934,25 @@ sentinel.</p>
 <li><strong><a href="https://github.com/JarbasHiveMind/hivemind-mic-satellite"><code>hivemind-mic-satellite</code></a></strong>: the thinnest device. Only microphone and VAD run locally. Wake word, STT and TTS all run server-side. Run it with the <code>hivemind-mic-sat</code> command, and note the server must have <code>hivemind-audio-binary-protocol</code> installed (see below).</li>
 <li><strong><a href="https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol"><code>hivemind-audio-binary-protocol</code></a></strong>: the server-side audio entry point that performs wake word/STT/TTS for audio satellites, with binary audio moving over the mesh. Plain <code>hivemind-core</code> does no audio processing without it.</li>
 </ul>
+<p>Install the audio protocol on the server and select it.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Install with <code>--pre</code>. The stable <code>hivemind-audio-binary-protocol</code> release requires a
+<code>hivemind-core</code> version below 5.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>hivemind-audio-binary-protocol
+</span></code></pre></div>
+</div>
+<p>Set this key in <code>~/.config/hivemind-core/server.json</code>, then restart <code>hivemind-core</code>. The
+first run of the server writes the key with the module <code>null</code>, so change the existing key and
+do not add a second one:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">{</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">&quot;binary_protocol&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;hivemind-audio-binary-protocol-plugin&quot;</span><span class="p">}</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Without this key the server loads no binary protocol and does no audio processing. The
+package installs no speech engines, so install the STT, TTS, VAD and wake word plugins on
+the server. With only the <code>module</code> key, the audio protocol reads the plugin selection from
+<code>mycroft.conf</code>.</p>
 <p>This split is how a voice satellite deployment works: cheap devices listen and speak, and the server thinks.</p>
 <p>HiveMind also ships bridges into existing chat and telephony surfaces.
 Matrix, Mattermost, Telegram, HackChat, and Twitch each have one, and so does VOIP through <a href="https://github.com/JarbasHiveMind/HiveMind-baresip-bridge">HiveMind-baresip-bridge</a>.
@@ -1922,11 +1968,12 @@ translates it back on the way out. A client sees a stable id, its own name, neve
 client's, per
 <code>HIVEMIND-BRIDGE-1 §4</code>, "Session fidelity".</p>
 <div class="admonition note">
-<p class="admonition-title">HiveMind specifications are cited, not linked</p>
-<p><code>HIVEMIND-BRIDGE-1</code> lives in the HiveMind architecture repository, which is not
-public. Clauses are named here so the behaviour is traceable for anyone who has
-access. This is a different specification from OVOS-BRIDGE-1, which covers the
-OVOS-side bus bridge and is public; see <a href="../bus-bridge/">Bus Bridges</a>.</p>
+<p class="admonition-title">HiveMind and OVOS bridge specifications</p>
+<p>The session rules of this section are in
+<a href="https://github.com/JarbasHiveMind/architecture/blob/dev/hivemind-bridge-1.md">HIVEMIND-BRIDGE-1</a>,
+<a href="https://github.com/JarbasHiveMind/architecture/blob/dev/hivemind-bridge-1.md#4-session-fidelity">§4 Session fidelity</a>.
+This is a different specification from OVOS-BRIDGE-1, which covers the OVOS-side bus
+bridge; see <a href="../bus-bridge/">Bus Bridges</a>.</p>
 </div>
 <p>A non-admin client may also declare OVOS's reserved device-local <code>"default"</code> — it's translated
 the same way as any other name, so it stays isolated and never reaches the orchestrator's actual
@@ -1936,12 +1983,18 @@ unchanged. Reaching the orchestrator's real sessions by name is what admin stand
 (<code>HIVEMIND-BRIDGE-1 §4.1</code>, "The reserved default session and the translation exemption").</p>
 <p>A client multiplexes several conversations over one connection by declaring a distinct
 <code>session_id</code> per message. A chat-room or telephony bridge does this per end-user
-conversation. Each declared name maps to its own isolated session. Session contents merge over the established baseline, so a
-bridged peer that omits a field keeps its own last value, never the orchestrator's default.</p>
+conversation. Each declared name maps to its own isolated session.</p>
+<p>The server puts the session fields of each message over the baseline that the connection set
+in its <code>HELLO</code>. A field that a message omits takes the baseline value. The <code>pipeline</code> field is
+the exception: the server never takes it from the baseline. The server does not keep a value
+from an earlier message. A bridge must therefore send, in each message, every field that
+differs from the baseline.</p>
 <hr />
 <h2 id="permissions-access-control">Permissions &amp; access control<a class="headerlink" href="#permissions-access-control" title="Permanent link">&para;</a></h2>
-<p>HiveMind is <strong>deny-by-default</strong>: a client may only do what it has been explicitly granted,
-enforced per message type. The
+<p>The message type whitelist is <strong>deny-by-default</strong>: a client can inject only the message types
+that you grant. The mesh routing types are different. A new client can send <code>ESCALATE</code> and
+<code>PROPAGATE</code>. Remove these with <code>hivemind-core blacklist-escalate</code> and
+<code>hivemind-core blacklist-propagate</code>. <code>BROADCAST</code> needs an administrator client. The
 <a href="https://github.com/JarbasHiveMind/HiveMind-community-docs/blob/master/docs/concepts/security.md">Security &amp; Permissions community docs</a>
 cover the model and the admin CLI. One OVOS-side caveat: the skill/intent blacklist verbs
 (<code>blacklist-skill</code>, <code>blacklist-intent</code>, and their allow counterparts) only write client
@@ -1962,44 +2015,78 @@ for managing clients, permissions, plugins and personas instead of the CLI.</p>
 (class <code>HiveMindSolver</code>, import <code>ovos_hivemind_solver</code>) and add it to a persona. It is a normal
 <a href="../agent-plugins/">solver</a>, so it slots into a mixture-of-solvers chain. This helps when
 delegating hard questions or surviving local outages.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;HiveMind Agent&quot;</span><span class="p">,</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="nt">&quot;solvers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-solver-hivemind-plugin&quot;</span><span class="p">],</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">  </span><span class="nt">&quot;ovos-solver-hivemind-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;autoconnect&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="p">}</span>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Install the solver with <code>--pre</code>. The stable release does not read the identity of the
+app <code>ovos-solver-hivemind-plugin</code>.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-solver-hivemind-plugin
 </span></code></pre></div>
-<p>Or from your own code (the node identity must already be set with <code>hivemind-client set-identity</code>):</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span> <span class="nn">ovos_hivemind_solver</span> <span class="kn">import</span> <span class="n">HiveMindSolver</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">bot</span> <span class="o">=</span> <span class="n">HiveMindSolver</span><span class="p">()</span>          <span class="c1"># reads the identity provisioned via `hivemind-client set-identity`</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">bot</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">bot</span><span class="o">.</span><span class="n">spoken_answer</span><span class="p">(</span><span class="s2">&quot;what is the speed of light?&quot;</span><span class="p">))</span>
+</div>
+<p>The solver reads the identity of the app <code>ovos-solver-hivemind-plugin</code>. It reads the shared
+identity only when that app has none. Give the solver its identity on the device that runs it:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>hivemind-client<span class="w"> </span>--app<span class="w"> </span>ovos-solver-hivemind-plugin<span class="w"> </span>set-identity<span class="w"> </span>--key<span class="w"> </span>&lt;access_key&gt;<span class="w"> </span>--password<span class="w"> </span>&lt;password&gt;<span class="w"> </span>--host<span class="w"> </span>&lt;hostname-or-ip&gt;<span class="w"> </span>--port<span class="w"> </span><span class="m">5678</span>
+</span></code></pre></div>
+<p>On the server, grant this client <code>recognizer_loop:utterance</code> with <code>hivemind-core allow-msg</code>,
+as in the <a href="#quickstart-expose-an-ovos-install">Quickstart</a>. Then add the solver to the persona:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="p">{</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;HiveMind Agent&quot;</span><span class="p">,</span>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">  </span><span class="nt">&quot;solvers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-solver-hivemind-plugin&quot;</span><span class="p">],</span>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">  </span><span class="nt">&quot;ovos-solver-hivemind-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;autoconnect&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}</span>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Or from your own code, with the same identity:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="kn">from</span> <span class="nn">ovos_hivemind_solver</span> <span class="kn">import</span> <span class="n">HiveMindSolver</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="n">bot</span> <span class="o">=</span> <span class="n">HiveMindSolver</span><span class="p">()</span>          <span class="c1"># reads the identity of the app ovos-solver-hivemind-plugin</span>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="n">bot</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span>
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">bot</span><span class="o">.</span><span class="n">spoken_answer</span><span class="p">(</span><span class="s2">&quot;what is the speed of light?&quot;</span><span class="p">))</span>
 </span></code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title"><code>connect()</code> retries forever if the server is unreachable</p>
-<p>If the server is unreachable, <code>connect()</code> blocks: the underlying client's handshake wait
-keeps retrying every 5 seconds indefinitely, with no default cap. Wrap the call in your own
-timeout/watchdog if that matters. A <strong>wrong identity</strong> is a different, faster failure: the
-client detects the server's auth-rejection close frame and raises <code>ConnectionRefusedError</code>
-right away instead of retrying — no timeout needed for that case. <code>hivemind-client
-test-identity</code> checks the identity ahead of time either way.</p>
+<p>If the server is unreachable, <code>connect()</code> blocks: the underlying client reconnects with no
+default limit on the number of attempts. The delay between attempts starts at 5 seconds and
+doubles up to 60 seconds, and each delay varies at random by up to half. Wrap the call in
+your own timeout/watchdog if that matters. A <strong>refused access key</strong> is a different failure:
+the client detects the server's auth-rejection close frame and raises
+<code>ConnectionRefusedError</code> instead of retrying. A <strong>wrong password</strong> does not raise at once:
+the client closes the connection and tries again. By default, the server refuses an access
+key after 5 failed handshakes in 60 seconds, and then <code>connect()</code> raises
+<code>ConnectionRefusedError</code>. A server can turn this limit off, so keep the timeout for this
+case too. <code>hivemind-client --app ovos-solver-hivemind-plugin test-identity</code> checks the
+identity ahead of time.</p>
 </div>
 <h3 id="as-an-intent-pipeline-stage">As an intent-pipeline stage<a class="headerlink" href="#as-an-intent-pipeline-stage" title="Permanent link">&para;</a></h3>
 <p>There is also a pipeline-plugin form,
 <strong><a href="https://github.com/JarbasHiveMind/ovos-hivemind-pipeline-plugin"><code>ovos-hivemind-pipeline-plugin</code></a></strong>
 (entry point <code>opm.pipeline</code>, class <code>HiveMindPipeline</code>). Instead of living inside a persona, it
 slots directly into the <a href="../pipelines-overview/">intent pipeline</a>. The idea: when in doubt, ask
-a smarter OVOS install. Add it to <code>intents.pipeline</code> and configure it under <code>mycroft.conf</code>:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">{</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;...&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-hivemind-pipeline-plugin&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;...&quot;</span><span class="p">],</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">    </span><span class="nt">&quot;ovos-hivemind-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">      </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Hive Mind&quot;</span><span class="p">,</span>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">      </span><span class="nt">&quot;confirmation&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">      </span><span class="nt">&quot;slave_mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="p">}</span>
+a smarter OVOS install.</p>
+<p>On the OpenVoiceOS device, install the plugin in the environment of <code>ovos-core</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Install with <code>--pre</code>. The stable release does not read the identity of the app
+<code>ovos-hivemind-pipeline-plugin</code>.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-hivemind-pipeline-plugin
+</span></code></pre></div>
+</div>
+<p>The plugin reads the identity of the app <code>ovos-hivemind-pipeline-plugin</code>. It reads the shared
+identity only when that app has none. Give the plugin its identity:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>hivemind-client<span class="w"> </span>--app<span class="w"> </span>ovos-hivemind-pipeline-plugin<span class="w"> </span>set-identity<span class="w"> </span>--key<span class="w"> </span>&lt;access_key&gt;<span class="w"> </span>--password<span class="w"> </span>&lt;password&gt;<span class="w"> </span>--host<span class="w"> </span>&lt;hostname-or-ip&gt;<span class="w"> </span>--port<span class="w"> </span><span class="m">5678</span>
+</span></code></pre></div>
+<p>On the server, grant this client <code>recognizer_loop:utterance</code> with <code>hivemind-core allow-msg</code>.</p>
+<p>The plugin matches every utterance, so a stage that you list after it never runs. Put it
+after all the stages that must answer on the device. Add it to <code>intents.pipeline</code> and
+configure it in <code>mycroft.conf</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="p">{</span>
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;...&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ovos-hivemind-pipeline-plugin&quot;</span><span class="p">],</span>
+</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="w">    </span><span class="nt">&quot;ovos-hivemind-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="w">      </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Hive Mind&quot;</span><span class="p">,</span>
+</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="w">      </span><span class="nt">&quot;confirmation&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="w">      </span><span class="nt">&quot;slave_mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>Use the <strong>solver</strong> form to delegate inside a persona's reasoning. Use the <strong>pipeline</strong> form to
 delegate at the intent-matching stage, for example as a late, catch-all matcher.</p>

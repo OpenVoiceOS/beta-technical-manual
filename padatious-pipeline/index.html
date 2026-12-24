@@ -1636,34 +1636,57 @@
 
 
 <h1 id="padatious-pipeline">Padatious Pipeline<a class="headerlink" href="#padatious-pipeline" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: Padatious pipeline stages, thresholds, config keys, .intent and .entity files, bus topics and training behavior
+source: OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/opm.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/intent_container.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/intent.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/padaos.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:ovos_padatious/training_manager.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:pyproject.toml, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: intents-padatious.md
+-->
+
 <div class="admonition info">
 <p class="admonition-title">Maturity — Stable ⬤⬤⬤⬤◯</p>
-<p>Established and production-ready, actively maintained. Rated by <a href="../maturity/">repository health</a>, not version.</p>
+<p>Established and production-ready. Rated by <a href="../maturity/">repository health</a>, not version.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Padatious is legacy</p>
+<p>The Padatious plugin has limited maintenance. For a new deployment, its maintainers recommend <a href="../m2v-pipeline/">Model2Vec</a> or <a href="../nebulento/">Nebulento</a>.</p>
 </div>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Padatious is one of the tools that helps the assistant work out what you want. Instead of matching fixed keywords, a skill gives it a handful of example sentences (like "what is the weather" and "what's the weather like"), and Padatious learns the pattern so it can recognize new phrasings of the same request. It is the "learns from examples" companion to the keyword-based <a href="../adapt-pipeline/">Adapt</a> tool. See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
-<p>Shipped in the default pipeline.</p>
+<p>Shipped in the default <a href="../pipelines-overview/">pipeline</a>.</p>
 <p>The sections below are for people who deploy or customize OVOS.</p>
 <details class="info">
 <summary>📐 Formal specification</summary>
 <p>Padatious is a <strong>pipeline plugin</strong> under <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1 — Utterance Lifecycle &amp; Pipeline</a></strong>. It is a <strong>template-intent</strong> engine in the sense of <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md">OVOS-INTENT-3 — Intent Definition §5</a></strong>: the <code>.intent</code> example sentences are <em>training data</em>, written in the <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md">OVOS-INTENT-1 — Sentence Template Grammar</a></strong> with <code>{slot}</code> placeholders the engine fills at match time. See the <a href="../architecture-specs/">spec index</a>.</p>
 </details>
-<p>The <strong>Padatious Pipeline Plugin</strong> brings example-based intent recognition to the <strong>OpenVoiceOS (OVOS)</strong> pipeline. You define each intent by listing a few example sentences in a plain-text <code>.intent</code> file. Padatious trains a small neural network (numpy backend) on those examples and scores incoming utterances against them.</p>
-<p>In OVOS-PIPELINE-1 terms Padatious is a pipeline plugin exposing <code>match(utterances, lang, session) → Match | None</code>. The orchestrator iterates <code>session.pipeline</code> and takes the first match. The <code>conf_high/medium/low</code> thresholds are Padatious's own per-stage accept gate, not a cross-plugin ranking. INTENT-1 §4 and INTENT-3 §1.1 leave generalization and scoring entirely engine-specific. This is exactly why a capable engine recognizes phrasings beyond its training samples.</p>
-<p><strong>When it runs:</strong> Padatious sits early in the pipeline. Its high-confidence stage runs before Adapt, so a strong example match wins over a keyword rule. The medium and low stages run later, as the pipeline relaxes its confidence requirements.</p>
+<p>The <strong><a href="https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin">Padatious Pipeline Plugin</a></strong> brings example-based intent recognition to the <strong>OpenVoiceOS (OVOS)</strong> pipeline. You define each intent by listing a few example sentences in a plain-text <code>.intent</code> file. Padatious trains a small neural network (numpy backend) on those examples and scores incoming utterances against them.</p>
+<p>The plugin is the <code>ovos_padatious</code> package.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The numpy backend is in the <code>ovos_padatious</code> 2.x releases, which are all prereleases. A plain <code>pip install ovos_padatious</code> installs a 1.x release, which needs the <code>fann2</code> library. This page describes the 2.x plugin. The <code>plugins</code> extra of an <code>ovos-core</code> prerelease installs it. To install it alone:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos_padatious&gt;=2.3.9a1&quot;</span>
+</span></code></pre></div>
+</div>
+<p>In OVOS-PIPELINE-1 terms Padatious is a pipeline plugin exposing <code>match(utterances, lang, session) → Match | None</code>. The orchestrator iterates <code>session.pipeline</code> and takes the first match. The <code>conf_high</code>, <code>conf_med</code> and <code>conf_low</code> thresholds are Padatious's own per-stage accept gate, not a cross-plugin ranking. INTENT-1 §4 and INTENT-3 §1.1 leave generalization and scoring entirely engine-specific. This is exactly why a capable engine recognizes phrasings beyond its training samples.</p>
+<p><strong>When it runs:</strong> Padatious sits early in the pipeline. Its high-confidence stage runs before Adapt, so a strong example match wins over a keyword rule. The medium stage runs later in the default pipeline. The low stage is not in the default pipeline. To use it, add <code>ovos-padatious-pipeline-plugin-low</code> to <code>intents.pipeline</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The default pipeline of a prerelease <code>ovos-config</code> has the medium stage. The default pipeline of the stable release has only the high stage. There, add <code>ovos-padatious-pipeline-plugin-medium</code> to <code>intents.pipeline</code> to use the medium stage.</p>
+</div>
 <p><strong>Minimal example</strong>: drop a <code>weather.intent</code> file in your skill's <code>locale/en-us/</code> folder:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>what is the weather
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>tell me the weather
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>what&#39;s the weather like
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>what is the weather
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>tell me the weather
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>what&#39;s the weather like
 </span></code></pre></div>
 <p>and wire it up:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;weather.intent&quot;</span><span class="p">)</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">def</span> <span class="nf">handle_weather</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="o">...</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;weather.intent&quot;</span><span class="p">)</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">def</span> <span class="nf">handle_weather</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="o">...</span>
 </span></code></pre></div>
 <hr />
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
@@ -1677,7 +1700,7 @@
     C --&gt;|no| N[No match, try next stage]</code></pre>
 <p><em>Diagram: example sentences train a small neural model ahead of time, then an incoming utterance is scored against that model, and the best-scoring intent is returned only if it clears the current stage's confidence threshold.</em></p>
 <h2 id="pipeline-stages">Pipeline Stages<a class="headerlink" href="#pipeline-stages" title="Permanent link">&para;</a></h2>
-<p>The plugin ships a single OPM entry point, <code>ovos-padatious-pipeline-plugin</code>, mapped to the <code>PadatiousPipeline</code> class. That class is a <code>ConfidenceMatcherPipeline</code>, so OVOS exposes three matcher stages from it. You select these in your pipeline config by the IDs below (the short <code>padatious_*</code> aliases still work but are deprecated):</p>
+<p>The plugin ships a single OPM entry point, <code>ovos-padatious-pipeline-plugin</code>, mapped to the <code>PadatiousPipeline</code> class. That class is a <code>ConfidenceMatcherPipeline</code>, so OVOS exposes three matcher stages from it. You select these in your <a href="../building-your-pipeline/">pipeline config</a> by the IDs below (the short <code>padatious_*</code> aliases still work but are deprecated):</p>
 <table>
 <thead>
 <tr>
@@ -1711,16 +1734,21 @@
 <p>Each stage runs at a different point in the pipeline and applies a different confidence threshold to the same scored result.</p>
 <hr />
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p>Configure Padatious thresholds in your <code>mycroft.conf</code> under <code>intents</code> → <code>ovos-padatious-pipeline-plugin</code> (the canonical, plugin-id-keyed section. OVOS reads the <code>padatious</code> key as a fallback if the canonical one is absent). The defaults are:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;ovos-padatious-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">&quot;conf_high&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.95</span><span class="p">,</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">&quot;conf_med&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.8</span><span class="p">,</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">&quot;conf_low&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="p">}</span>
+<p>Configure Padatious in your <code>mycroft.conf</code> under <code>intents</code> → <code>ovos-padatious-pipeline-plugin</code>. The plugin reads an <code>intents.padatious</code> section only when this section is absent or empty.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The default <code>mycroft.conf</code> of a prerelease <code>ovos-config</code> defines <code>intents.ovos-padatious-pipeline-plugin</code>. Values that you put in <code>intents.padatious</code> have no effect there.</p>
+</div>
+<p>The default thresholds are:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">&quot;ovos-padatious-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="nt">&quot;conf_high&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.95</span><span class="p">,</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="nt">&quot;conf_med&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.8</span><span class="p">,</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="nt">&quot;conf_low&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>These thresholds gate which matcher stage accepts a given result.</p>
 <p>Other useful config keys read by the plugin:</p>
@@ -1736,7 +1764,7 @@
 <tr>
 <td><code>cast_to_ascii</code></td>
 <td><code>false</code></td>
-<td>Strip accents before matching</td>
+<td>Strip accents and punctuation before matching</td>
 </tr>
 <tr>
 <td><code>stem</code></td>
@@ -1746,7 +1774,7 @@
 <tr>
 <td><code>disable_padaos</code></td>
 <td><code>false</code></td>
-<td>Disable the bundled regex fast-path and use only the neural matcher. <strong>Affects tier placement</strong>: an exact trained utterance scores <code>conf=1.0</code> with padaos enabled, but only ~0.67-0.69 from the neural matcher alone, below the medium-confidence threshold. Disabling padaos pushes exact matches out of the high-confidence tier and into a lower one.</td>
+<td>Disable the bundled regex fast-path and use only the neural matcher. <strong>Affects tier placement</strong>: for an intent without slots, an exact trained utterance scores <code>conf=1.0</code> with padaos. The neural matcher alone gives it at most about 0.71, which is below the medium threshold. Only the low stage can then accept it, and the default pipeline does not have that stage.</td>
 </tr>
 <tr>
 <td><code>intent_cache</code></td>
@@ -1761,44 +1789,69 @@
 <tr>
 <td><code>instant_train</code></td>
 <td><code>false</code></td>
-<td>Retrain synchronously on every registration instead of batching</td>
+<td>Train on the calling thread for each intent registration or removal, so the call returns after training. An entity registration still trains in the background</td>
+</tr>
+<tr>
+<td><code>persistent_intent_cache</code></td>
+<td><code>true</code></td>
+<td><code>false</code> keeps trained models in a temporary directory that shutdown removes, so each start trains all intents again</td>
+</tr>
+<tr>
+<td><code>intent_cache_max_mb</code></td>
+<td><code>512</code></td>
+<td>Size limit of the model cache in megabytes, applied at start. The plugin first removes the models that were not used for the longest time. <code>0</code> means no limit</td>
+</tr>
+<tr>
+<td><code>inference_workers</code></td>
+<td>Python default</td>
+<td>Maximum number of inference threads for each intent container. A positive integer</td>
+</tr>
+<tr>
+<td><code>blacklisted_labels</code></td>
+<td><code>[]</code></td>
+<td>Intent IDs (<code>&lt;skill_id&gt;:&lt;intent_name&gt;</code>) or glob patterns that the plugin never trains or matches</td>
 </tr>
 </tbody>
 </table>
 <hr />
 <h2 id="multilingual-support">Multilingual Support<a class="headerlink" href="#multilingual-support" title="Permanent link">&para;</a></h2>
 <p>Padatious is <strong>excellent for multilingual environments</strong> because intents are defined in plain text <code>.intent</code> files, not in code. This allows translators and non-developers to contribute new languages easily without touching Python.</p>
-<p>To add another language, simply create a new <code>.intent</code> file in the relevant language folder, such as:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>locale/pt-pt/weather.intent
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>locale/fr-fr/weather.intent
+<p>To add another language, create an <code>.intent</code> file in the folder of that language, such as:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>locale/pt-pt/weather.intent
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>locale/fr-fr/weather.intent
+</span></code></pre></div>
+<p>A skill registers its <code>.intent</code> files only for the configured languages, <code>lang</code> and <code>secondary_langs</code>. Padatious ignores a registration for any other language. Add each extra language to <code>mycroft.conf</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;secondary_langs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;pt-PT&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;fr-FR&quot;</span><span class="p">]</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
 <h2 id="defining-intents">Defining Intents<a class="headerlink" href="#defining-intents" title="Permanent link">&para;</a></h2>
 <p>Intent examples are written line-by-line in <code>.intent</code> files:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>what is the weather
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>tell me the weather
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>what&#39;s the weather like
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>what is the weather
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>tell me the weather
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>what&#39;s the weather like
 </span></code></pre></div>
 <p>Skills can also capture free-form values with <code>.entity</code> files, one example value per
 line — training hints that score a slot fill, not a closed vocabulary (see
 <a href="../intents-padatious/">Padatious Intents</a> for what happens to values outside the file) — referenced from an <code>.intent</code> file with <code>{filename}</code> braces (the entity file's
 basename becomes the placeholder name). For example, a <code>location.entity</code> file:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>london
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>new york
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>tokyo
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>london
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>new york
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>tokyo
 </span></code></pre></div>
 <p>referenced from <code>weather.intent</code>:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>what is the weather in {location}
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>tell me the weather in {location}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>what is the weather in {location}
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>tell me the weather in {location}
 </span></code></pre></div>
 <p>The matched value is delivered to the intent handler as <code>message.data["location"]</code>.</p>
 <p>In your skill:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;weather.intent&quot;</span><span class="p">)</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="k">def</span> <span class="nf">handle_weather</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="c1"># Your code here</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="k">pass</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;weather.intent&quot;</span><span class="p">)</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="k">def</span> <span class="nf">handle_weather</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="c1"># Your code here</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="k">pass</span>
 </span></code></pre></div>
 <hr />
 <h2 id="limitations">Limitations<a class="headerlink" href="#limitations" title="Permanent link">&para;</a></h2>
@@ -1813,8 +1866,11 @@ basename becomes the placeholder name). For example, a <code>location.entity</co
 <li>
 <p><strong>Maintenance burden for sentence diversity</strong>: Adding more phrasing requires adding more sentence examples per intent, increasing effort and clutter.</p>
 </li>
+<li>
+<p><strong>Word limit</strong>: Padatious does not match an utterance of 50 words or more. No config key changes this limit.</p>
+</li>
 </ul>
-<p><a href="../padacioso/">Padacioso</a> (literal, no-model matching) and <a href="../nebulento/">Nebulento</a> (fuzzy matching) are drop-in replacements that address these limits.</p>
+<p><a href="../nebulento/">Nebulento</a> (fuzzy matching) uses the same <code>.intent</code> registrations and tolerates small differences in wording. From the utterance, it fills a slot only with a value that an entity lists, and it gives the value as a list. <a href="../padacioso/">Padacioso</a> uses them too, but it matches the templates literally unless you set its <code>fuzz</code> option. Neither is in the default pipeline. To use one, add its stage IDs to <code>intents.pipeline</code>.</p>
 <hr />
 <h2 id="when-to-use">When to Use<a class="headerlink" href="#when-to-use" title="Permanent link">&para;</a></h2>
 <p>Padatious is a good choice in OVOS when:</p>
@@ -1833,13 +1889,49 @@ basename becomes the placeholder name). For example, a <code>location.entity</co
 <hr />
 <h2 id="advanced">Advanced<a class="headerlink" href="#advanced" title="Permanent link">&para;</a></h2>
 <p><strong>Entry point and class.</strong> The plugin registers one <code>opm.pipeline</code> entry point:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.pipeline&quot;</span><span class="k">]</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="s2">&quot;ovos-padatious-pipeline-plugin&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_padatious.opm:PadatiousPipeline&quot;</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.pipeline&quot;</span><span class="k">]</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="s2">&quot;ovos-padatious-pipeline-plugin&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_padatious.opm:PadatiousPipeline&quot;</span>
 </span></code></pre></div>
-<p><code>PadatiousPipeline</code> subclasses <code>ConfidenceMatcherPipeline</code>, exposing <code>match_high</code>, <code>match_medium</code>, and <code>match_low</code>. The plugin manager derives the <code>_high</code>/<code>_medium</code>/<code>_low</code> pipeline IDs from that single plugin at runtime. They are not separate entry points.</p>
-<p><strong>Files.</strong> Skills register <code>.intent</code> files (example sentences) and <code>.entity</code> files (entity value lists). Registration happens over the bus via <code>padatious:register_intent</code> and <code>padatious:register_entity</code>. Training is triggered by <code>mycroft.skills.train</code> and announced with <code>mycroft.skills.trained</code>. See the <a href="../bus-events/">Bus Events Reference</a> for the wider intent-matching event set these fit into.</p>
-<p><strong>Gotcha: training is asynchronous.</strong> Padatious must train its model before it can match. On a cold start (or after installing a skill), matches will fail until training completes. Set <code>instant_train</code> to force synchronous training when you need deterministic behavior in tests. A harness that probes matching should wait on <code>mycroft.skills.trained</code> first.</p>
-<p>Every registration schedules a background training pass off the utterance-handling thread. Nothing is left dirty waiting for an unrelated live query to trigger it. Queries made while a retrain is in flight, and the <code>intent.service.padatious.manifest.get</code> bus response, still serve the previous trained generation instead of blocking or erroring. Re-registering an intent or entity with unchanged content is a no-op. Both workers debounce a burst of registrations into a single retrain instead of retraining once per registration. Each new registration resets a 2-second quiet timer. The retrain fires once nothing new arrives within that window, capped at a 60-second maximum wait so a slow, steady trickle of registrations still eventually trains.</p>
+<p><code>PadatiousPipeline</code> subclasses <code>ConfidenceMatcherPipeline</code>, exposing <code>match_high</code>, <code>match_medium</code>, and <code>match_low</code>. OVOS derives the <code>-high</code>, <code>-medium</code> and <code>-low</code> pipeline IDs from that single plugin at runtime. They are not separate entry points.</p>
+<p><strong>Files.</strong> Skills register <code>.intent</code> files (example sentences) and <code>.entity</code> files (entity value lists). Registration uses the OVOS-INTENT-4 topics <code>ovos.intent.register.template</code> and <code>ovos.entity.register</code>, and the legacy topics <code>padatious:register_intent</code> and <code>padatious:register_entity</code>. <code>mycroft.skills.train</code> requests a training pass, and <code>mycroft.skills.trained</code> announces that training is complete. See the <a href="../bus-events/">Bus Events Reference</a> for the wider intent-matching event set these fit into.</p>
+<p><strong>Removal and disable.</strong> The plugin removes registrations on <code>ovos.intent.deregister</code>, <code>ovos.entity.deregister</code>, <code>ovos.skill.deregister</code>, <code>detach_intent</code> and <code>detach_skill</code>. <code>ovos.intent.disable</code> and <code>ovos.intent.enable</code> turn an intent off and on for one session.</p>
+<p><strong>Queries.</strong> The plugin answers three query topics:</p>
+<table>
+<thead>
+<tr>
+<th>Query topic</th>
+<th>Reply topic</th>
+<th>Reply payload</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>intent.service.padatious.get</code> (payload <code>utterance</code>, <code>lang</code>)</td>
+<td><code>intent.service.padatious.reply</code></td>
+<td><code>intent</code>: the best match</td>
+</tr>
+<tr>
+<td><code>intent.service.padatious.manifest.get</code></td>
+<td><code>intent.service.padatious.manifest</code></td>
+<td><code>intents</code>: the registered intents</td>
+</tr>
+<tr>
+<td><code>intent.service.padatious.entities.manifest.get</code></td>
+<td><code>intent.service.padatious.entities.manifest</code></td>
+<td><code>entities</code>: the registered entities</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Gotcha: training is asynchronous.</strong> Padatious must train its model before it can match. An intent without a cached model does not match until a training pass compiles it. This occurs on a first start and after you install a skill. Set <code>instant_train</code> to train intent registrations on the calling thread when you need deterministic behavior in tests. A harness that probes matching should wait on <code>mycroft.skills.trained</code> first.</p>
+<p>By default, each registration schedules a background training pass off the utterance-handling thread, except a repeat of an unchanged intent. A query does not wait for a retrain. During a retrain:</p>
+<ul>
+<li>An intent that did not change keeps matching.</li>
+<li>An added or replaced intent gets its exact match after the training pass compiles it. Until then, a replaced intent answers from its previous model.</li>
+<li>A removed or disabled intent stops matching at once.</li>
+</ul>
+<p>With the default flat model, a query can wait for a training pass only before the first pass of a language, for at most 3 seconds for each candidate utterance. With <code>domain_engine</code>, a query can also wait for the first pass of a skill. For each candidate utterance, this wait is at most 3 seconds for each skill model that the query consults. The manifest reply lists the registered intents, and this includes intents that are not trained yet.</p>
+<p>Re-registering an intent with unchanged content is a no-op. Re-registering an unchanged entity does not retrain its neural model, but it rebuilds the exact-match layer and emits <code>mycroft.skills.trained</code> again.</p>
+<p>The background trainer combines a burst of registrations into one retrain. Each registration resets a 2-second quiet timer. The retrain starts when no registration arrives within that window. The trainer waits 60 seconds at most, so a slow, steady stream of registrations still trains.</p>
 <p><code>mycroft.skills.trained</code> only fires once every container a training pass touched is fully compiled, both the neural model and the padaos regex layer. A registration that lands mid-pass defers the signal to the next pass instead of firing early, so a caller waiting on this event can rely on exact matches being live when it fires.</p>
 <p><strong>Per-domain training.</strong> Setting <code>domain_engine: true</code> in the plugin's config trains a separate model per skill domain (using the same <code>ovos-padatious-pipeline-plugin</code> entry point) instead of one flat model across all skills, reducing cross-skill collisions at the cost of extra memory.</p>
 <hr />

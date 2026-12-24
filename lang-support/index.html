@@ -1621,6 +1621,14 @@
 
 
 <h1 id="language-support-in-openvoiceos">Language Support in OpenVoiceOS<a class="headerlink" href="#language-support-in-openvoiceos" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: language support, the steps to add a language, autoconfigure, translation and intent open data
+source: OpenVoiceOS/ovos-config:ovos_config/__main__.py, OpenVoiceOS/ovos-config:ovos_config/utils.py, OpenVoiceOS/ovos-config:ovos_config/recommends/, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-localize:FAQ.md, OpenVoiceOS/ovos-number-parser:docs/adding-a-language.md, OpenVoiceOS/ovos-date-parser:docs/adding-a-language.md, TigreGotico/numtag:docs/adding-a-language.md, TigreGotico/chronologia:docs/spoken.md, OpenVoiceOS/ovos-stt-plugin-onnx-asr:README.md, OpenVoiceOS/ovos-opendata-server:app/security.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: lang-support-tables.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Making OVOS truly work in a given language takes more than translating menu text. It
@@ -1648,12 +1656,14 @@ text.</p>
 <div class="admonition note">
 <p class="admonition-title">How language selection works</p>
 <p>Setting the global <code>lang</code> key in <a href="../config/"><code>mycroft.conf</code></a> is sufficient on its own to
-switch the assistant's language: STT, TTS, and every other language-aware plugin follow
-the global <code>lang</code> automatically. A per-plugin <code>lang</code> setting exists only to <em>override</em>
+switch the assistant's language: STT, TTS, and every other language-aware plugin use
+the global <code>lang</code>. A per-plugin <code>lang</code> setting exists only to <em>override</em>
 that default for one plugin (e.g. running a second voice in another language).
-<code>ovos-config autoconfigure</code> (below) is a convenience that additionally picks the
-<em>recommended</em> plugins/voices for a language (offline/online, gender). It optionally
-swaps in better defaults. It is not required just to switch languages.</p>
+A plugin section that names a <code>model</code> (STT) or a <code>voice</code> (TTS) keeps that name when <code>lang</code>
+changes. <code>ovos-config autoconfigure</code> (below) picks the <em>recommended</em> plugins/voices for a
+language (offline/online, gender), and it can write these names. To change the language
+after that, run it again for the other language, or remove these keys. It is not required to
+switch languages when no model or voice is named.</p>
 <p>This describes a single-box install. In a multi-satellite deployment each satellite's
 <em>own</em> <code>lang</code> / STT config decides the language of what it hears, independent of the
 shared server — see <a href="../satellites/#per-satellite-language">Satellites: Per-satellite language</a>.</p>
@@ -1703,31 +1713,47 @@ and plugin steps from there.</p>
 <p><strong>Add number and date parsing.</strong> Reading a language and speaking it are separate jobs.
    Each parser has a guide for both jobs on its <code>dev</code> branch:
    <a href="https://github.com/OpenVoiceOS/ovos-number-parser/blob/dev/docs/adding-a-language.md">ovos-number-parser</a> and
-   <a href="https://github.com/OpenVoiceOS/ovos-date-parser/blob/dev/docs/adding-a-language.md">ovos-date-parser</a>.</p>
+   <a href="https://github.com/OpenVoiceOS/ovos-date-parser/blob/dev/docs/adding-a-language.md">ovos-date-parser</a>.
+   See also <a href="../number-parser/">Number Parser</a> and <a href="../date-parser/">Date Parser</a>.</p>
 <ul>
 <li><strong>Reading</strong> turns words into values. Add the language to the library that reads it:
   <a href="https://github.com/TigreGotico/numtag/blob/dev/docs/adding-a-language.md">numtag</a> for numbers and
   <a href="https://github.com/TigreGotico/chronologia/blob/dev/docs/adding-a-language.md">chronologia</a> for dates.
   When that library has a release with the language, add the language code to <code>NUMTAG_LANGS</code> in
   <code>ovos-number-parser</code> or to <code>CHRONOLOGIA_LOCALES</code> in <code>ovos-date-parser</code>.</li>
-<li><strong>Speaking</strong> turns values into words. A language can have a writer module in the parser
+<li><strong>Speaking</strong> turns values into words. Add the writer to the same libraries first.
+  <code>numtag.spell</code> speaks numbers from the
+  <a href="https://github.com/TigreGotico/numtag/blob/dev/docs/adding-a-language.md#the-writer-block">writer block</a>
+  of a lexicon. <a href="https://github.com/TigreGotico/chronologia/blob/dev/docs/spoken.md"><code>chronologia.spoken</code></a>
+  writes dates, times, years and lengths of time. Then add the language code to
+  <code>NUMTAG_WRITERS</code> in <code>ovos-number-parser</code>, or the language and region tag to the <code>DELEGATED</code>
+  sets in <code>ovos-date-parser</code>. A language can also have a writer module in the parser
   repository, for example <code>numbers_nl.py</code> or <code>dates_he.py</code>. A module file is not always
   required. On <code>dev</code>, Portuguese has neither file, and both parsers speak it.</li>
 </ul>
-<p><strong>Deliverable:</strong> for reading, a pull request against <code>numtag</code> or <code>chronologia</code>, then one that
-adds the language code to the parser. For speaking, a pull request that adds the writer.</p>
+<p><strong>Deliverable:</strong> a pull request against <code>numtag</code> or <code>chronologia</code>, then one that adds the
+language to the parser.</p>
 </li>
 <li>
 <p><strong>Add STT/TTS coverage.</strong> Configure a working STT and TTS plugin for the language (see
    <a href="../stt-plugins/">STT Plugins</a> and <a href="../tts-plugins/">TTS Plugins</a>), then open a pull request
-   against <a href="https://github.com/OpenVoiceOS/ovos-config">ovos-config</a> adding a <code>*.conf</code> file
-   under <code>ovos_config/recommends/</code> (for example <code>recommends/offline_female/&lt;lang&gt;.conf</code>) so
-   <code>autoconfigure</code> can pick it up automatically for every install. <strong>Deliverable:</strong> a
-   <code>recommends/**/&lt;lang&gt;.conf</code> file bundled with <code>ovos-config</code>.</p>
+   against <a href="https://github.com/OpenVoiceOS/ovos-config">ovos-config</a>. Add these files under
+   <code>ovos_config/recommends/</code>, so that <code>autoconfigure</code> can use them:</p>
+<ul>
+<li><code>base/&lt;lang&gt;.conf</code>: units, date format and wake words.</li>
+<li><code>offline_stt/&lt;lang&gt;.conf</code>: STT.</li>
+<li><code>offline_female/&lt;lang&gt;.conf</code> or <code>offline_male/&lt;lang&gt;.conf</code>: TTS.</li>
+</ul>
+<p>Name each file with the language and region tag, for example <code>pt-PT.conf</code>. For a minority
+language, use the ISO 639-3 code, for example <code>arg.conf</code>. <strong>Deliverable:</strong> the
+<code>recommends/*/&lt;lang&gt;.conf</code> files in <code>ovos-config</code>.</p>
 </li>
 <li>
 <p><strong>Validate with real usage.</strong> Once STT/TTS plugins exist for the language, get it benchmarked
    and human-rated on the <a href="../plugin-arena/">Plugin Arena</a>, and test real speech end-to-end.
+   The arena is a work in progress. Its
+   <a href="https://github.com/OpenVoiceOS/ovos-plugin-arena#status">status note</a> says that the ratings
+   and votes are placeholder data, so do not use them to judge a language.
    <strong>Deliverable:</strong> the language's plugins entered into the arena's STT/TTS/wake word leagues.</p>
 </li>
 </ol>
@@ -1785,7 +1811,7 @@ refreshed alongside the translation app. It is the source of translation progres
 <p>Warning: the <a href="https://github.com/OpenVoiceOS/lang-support-tracker">lang-support-tracker</a>
 is a <strong>frozen GitLocalize-era snapshot</strong> (superseded by OVOS Localize). Its percentages
 are not updated. Do not use them.</p>
-<p>Note: if your language is missing from <a href="https://openvoiceos.github.io/ovos-localize/">OVOS Localize</a>, <a href="https://github.com/OpenVoiceOS/ovos-localize/issues">open an issue on ovos-localize</a> to request it. A maintainer adds each language manually.</p>
+<p>Note: if your language is missing from <a href="https://openvoiceos.github.io/ovos-localize/">OVOS Localize</a>, click <strong>Can't find your language? Request it</strong> in the language selection window and submit the GitHub issue that opens. Automation makes a pull request on <a href="https://github.com/OpenVoiceOS/ovos-localize">ovos-localize</a>, and the language appears after a maintainer merges it.</p>
 </blockquote>
 <p>See <strong><a href="../ovos-localize-tutorial/">Contribute Translations with OVOS Localize</a></strong> for the step-by-step translator guide.</p>
 <h3 id="open-data-ml-datasets">Open-data ML datasets<a class="headerlink" href="#open-data-ml-datasets" title="Permanent link">&para;</a></h3>
@@ -1808,14 +1834,15 @@ skill data (hosted statically, refreshed daily), under <code>data/datasets/</cod
 <p>Many skills contain only partial translations or outdated strings.</p>
 </li>
 </ul>
-<div class="admonition note">
-<p class="admonition-title">The recommendations are a living registry</p>
-<p><code>ovos-config</code>'s bundled recommendations are not a fixed list. They track the current best
-known model per language, drawn from the <a href="https://huggingface.co/collections/OpenVoiceOS/stt-asr-onnx">OpenVoiceOS STT ONNX</a>
-and TTS Hugging Face collections. As better models appear for a language, the bundled
-recommendation is updated to point at them. Low-resource languages start with the best
-model available at the time (often a general-purpose Whisper or wav2vec2 finetune) and
-move to a dedicated model as one becomes available.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The bundled recommendations of the alpha <code>ovos-config</code> are a living registry, not a fixed
+list. They track the best known model per language, drawn from the
+<a href="https://huggingface.co/collections/OpenVoiceOS/stt-asr-onnx">OpenVoiceOS STT ONNX</a>
+and TTS Hugging Face collections. When a better model exists for a language, the bundled
+recommendation points to it. Low-resource languages start with the best model available
+(often a general-purpose Whisper or wav2vec2 finetune) and move to a dedicated model when
+one is available.</p>
 </div>
 <ul>
 <li>
@@ -1827,12 +1854,12 @@ move to a dedicated model as one becomes available.</p>
 <li>
 <p>A locale directory should ship the same file set as <code>en-US</code>: <code>.blacklist</code> files, error-path
   dialogs, <code>.rx</code> files, and <code>skill.json</code> included, not only the <code>.intent</code>/<code>.dialog</code> files that
-  carry the visible conversation. A locale missing one of these still loads, but a skill whose
-  error handling only has an <code>en-US</code> dialog falls back to speaking English (or the filename) on
-  a failure path a translator never saw</p>
+  carry the visible conversation. A locale missing one of these still loads. A skill with an
+  error dialog in <code>en-US</code> only does not speak English in another language: it speaks the dialog
+  name, on a failure path that a translator never saw</p>
 </li>
 <li>
-<p>STT/TTS plugin coverage is uneven per language variant. Some regional variants have no bundled offline recommendation at all (see the gaps called out below the auto-configuration table). A language can be "installed" without actually being able to hear or speak yet.</p>
+<p>STT/TTS plugin coverage is uneven per language variant. Some regional variants have no file of their own and use the model of a related variant. Some languages have no recommendation (see <a href="../lang-support-tables/">Language Support Tables</a>). A language can be "installed" without actually being able to hear or speak yet.</p>
 </li>
 </ul>
 <hr />
@@ -1842,27 +1869,43 @@ move to a dedicated model as one becomes available.</p>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>ovos-config<span class="w"> </span>autoconfigure<span class="w"> </span>-l<span class="w"> </span>pt-pt<span class="w"> </span>--offline<span class="w"> </span>--female
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>ovos-config<span class="w"> </span>autoconfigure<span class="w"> </span>-l<span class="w"> </span>de-de<span class="w"> </span>--offline<span class="w"> </span>--male
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>ovos-config<span class="w"> </span>autoconfigure<span class="w"> </span>-l<span class="w"> </span>fr-fr<span class="w"> </span>--hybrid<span class="w"> </span>--female
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>ovos-config<span class="w"> </span>autoconfigure<span class="w"> </span>-l<span class="w"> </span>es-es<span class="w"> </span>--online<span class="w"> </span>--male
 </span></code></pre></div>
+<p><code>autoconfigure</code> replaces the <code>stt</code> and <code>tts</code> sections of your user configuration. If you changed
+these sections by hand, back up <code>~/.config/mycroft/mycroft.conf</code> first. See
+<a href="../cli-tools/">CLI Tools</a> for the command.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>These three commands illustrate the three <em>modes</em> (<code>--offline</code>/<code>--online</code>/<code>--hybrid</code>),
-not a per-language recommendation. Check the <a href="#supported-languages">Supported Languages</a>
-table below for what's actually bundled for a given language before picking a mode.</p>
+<p>These commands show the three <em>modes</em> (<code>--offline</code>, <code>--online</code>, <code>--hybrid</code>), not a
+recommendation for each language. Check the <a href="../lang-support-tables/">Language Support Tables</a>
+for the recommendations of a language before you pick a mode.</p>
 </div>
 <p>The recommendations are data-driven: they come from per-language <code>*.conf</code> files bundled in <code>ovos-config</code> (<code>recommends/</code>), so the exact models depend on your installed version. See <a href="../config/"><code>ovos-config</code></a> for full options.</p>
-<p>The bundled offline STT recommendation is <a href="../stt-plugins-reference/#ovos-stt-plugin-onnx-asr"><code>ovos-stt-plugin-onnx-asr</code></a>
-for every covered language, running a per-language ONNX model picked from the
-<a href="https://huggingface.co/collections/OpenVoiceOS/stt-asr-onnx">OpenVoiceOS STT ONNX</a> collection.
-On CPU it prefers <code>int8</code>-quantized weights where the model ships them, for a smaller
-footprint and faster load.</p>
-<p>TTS uses <a href="../tts-plugins-reference/#ovos-tts-plugin-phoonnx"><code>ovos-tts-plugin-phoonnx</code></a>
-for every language, auto-selecting a default voice. The table below shows the exact
-per-language model and voice picked for each.</p>
-<p>Passing <code>--gpu</code> selects the GPU tier instead: a different, GPU-accelerated STT
-recommendation for the language from <code>recommends/gpu/&lt;lang&gt;.conf</code>. It keeps
-<code>ovos-stt-plugin-onnx-asr</code>, sets <code>use_cuda: true</code>, and selects a larger per-language ONNX model
-(for example <code>nemo-canary-1b-v2</code> for <code>en-US</code>). This swap is STT-only; the TTS
-recommendation is unaffected. <code>--gpu</code> needs a CUDA-capable GPU and implies <code>--offline</code>.</p>
+<p>The recommended plugins depend on the <a href="../release-channels/">release channel</a>. The stable and
+testing channels recommend plugins such as citrinet, fasterwhisper and piper. The testing
+channel is the installer default. See
+<a href="../lang-support-tables/#supported-languages">Language Support Tables</a> for each channel.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The offline STT recommendation is <a href="../stt-plugins-reference/#ovos-stt-plugin-onnx-asr"><code>ovos-stt-plugin-onnx-asr</code></a>
+for every covered language. <code>en-US</code>, <code>de-DE</code>, <code>fr-FR</code>, <code>it-IT</code>, <code>nl-NL</code> and <code>pt-PT</code> use the
+multilingual <code>nemo-parakeet-tdt-0.6b-v3</code> model. Every other covered language except <code>ga-IE</code>
+uses a model for that language from OpenVoiceOS on Hugging Face (see the
+<a href="https://huggingface.co/collections/OpenVoiceOS/stt-asr-onnx">OpenVoiceOS STT ONNX</a> collection).
+The <code>ga-IE</code> recommendation names a model for Ga, a language of Ghana. That model does not
+recognize Irish. For Irish, configure a different STT model by hand.
+For many languages the recommendation sets <code>quantization: "int8"</code>, which loads quantized
+weights for faster CPU inference with less memory.</p>
+<p>The offline TTS recommendation is
+<a href="../tts-plugins-reference/#ovos-tts-plugin-phoonnx"><code>ovos-tts-plugin-phoonnx</code></a> with one pinned
+voice for each gender that the language has.</p>
+<p><code>--gpu</code> adds the GPU tier from <code>recommends/gpu/&lt;lang&gt;.conf</code>. It keeps
+<code>ovos-stt-plugin-onnx-asr</code>, usually with the <code>quantization</code> setting of the offline
+recommendation, and sets <code>use_cuda: true</code>. For some languages it also selects a
+different model, for example the larger <code>nemo-canary-1b-v2</code> for <code>en-US</code>. Other languages keep
+the model of the offline recommendation. The GPU tier changes STT only, not TTS. <code>--gpu</code> needs
+a CUDA-capable GPU and implies <code>--offline</code>.</p>
+</div>
 <h3 id="flags">Flags<a class="headerlink" href="#flags" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1894,12 +1937,39 @@ recommendation is unaffected. <code>--gpu</code> needs a CUDA-capable GPU and im
 </tr>
 <tr>
 <td><code>--male</code> / <code>-m</code>, <code>--female</code> / <code>-f</code></td>
-<td>Pick a voice. Pass exactly one. If you pass <strong>neither</strong>, TTS configuration is skipped.</td>
+<td>Pick a voice. Pass one, not both. If you pass <strong>neither</strong>, no voice recommendation is applied, and the <code>tts</code> section of your user configuration is still reset.</td>
 </tr>
 </tbody>
 </table>
-<p>After writing the config it lists the installed STT/TTS plugins and warns about any recommended plugin you still need to <code>pip install</code>.</p>
-<p>Two more flags tune the result for your hardware:</p>
+<p>The <code>--online</code> and <code>--hybrid</code> modes have an STT recommendation for few languages: the ones with
+a file in <code>ovos_config/recommends/online_stt/</code>, and their related variants. For another
+language, <code>autoconfigure</code> prints an error for STT.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The alpha <code>ovos-config</code> has an offline STT recommendation for more languages than the online
+modes have. When <code>--online</code> or <code>--hybrid</code> prints an STT error for a language, use <code>--offline</code>
+in place of that flag. See <a href="../lang-support-tables/#alpha-channel">Language Support Tables</a>
+for the languages.</p>
+</div>
+<p><code>autoconfigure</code> also lists the installed STT/TTS plugins and warns about any recommended plugin you still need to <code>pip install</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>For the offline recommendations of the alpha <code>ovos-config</code>, install these packages:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-stt-plugin-onnx-asr[cpu]&quot;</span><span class="w"> </span><span class="s2">&quot;phoonnx[espeak]&quot;</span>
+</span></code></pre></div>
+<p>The <code>ovos-tts-plugin-phoonnx</code> plugin is part of the <code>phoonnx</code> package. No package has the
+plugin name. The <code>espeak</code> extra adds the eSpeak phonemizer, which the recommended voices of
+many languages need, for example <code>en-US</code>, <code>de-DE</code> and <code>pt-PT</code>. A voice with another
+phonemizer can need another extra. For example, the <code>ja-JP</code> voices need <code>ja</code>. See
+<a href="https://github.com/TigreGotico/phoonnx/blob/dev/docs/installation.md">Installation</a> in the
+phoonnx documentation.</p>
+<p><code>--gpu</code> needs <code>onnxruntime-gpu</code>. <code>phoonnx</code> installs the CPU <code>onnxruntime</code>, and the two
+packages do not work side by side. Follow
+<a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-onnx-asr#gpu-acceleration">GPU acceleration</a>
+in the STT plugin documentation, which removes <code>onnxruntime</code> first.</p>
+</div>
+<p>Two more flags tune the result for your hardware. The stable channel (<code>ovos-config</code> 1.2.2) has
+neither flag. The testing channel (<code>ovos-config</code> 2.1.1) has no <code>termux</code> preset.</p>
 <ul>
 <li><code>--platform</code> / <code>-p</code> picks a hardware preset, one of <code>rpi3</code>, <code>rpi4</code>, <code>rpi5</code>, <code>linux</code>, <code>mac</code>,
   or <code>termux</code>, and optimizes the configuration for it.</li>
@@ -1909,17 +1979,13 @@ recommendation is unaffected. <code>--gpu</code> needs a CUDA-capable GPU and im
 <h3 id="supported-languages">Supported Languages<a class="headerlink" href="#supported-languages" title="Permanent link">&para;</a></h3>
 <p><strong>The full per-language STT/TTS/parser coverage tables live on their own page: see
 <a href="../lang-support-tables/">Language Support Tables</a>.</strong> It has the bundled-recommendation
-table (which offline STT model and TTS voice each language code gets from
-<code>autoconfigure</code>) and the per-language status matrix (STT, TTS, number parser, date
-parser, side by side for the original, longest-supported languages).</p>
-<p>Briefly: offline STT comes from <a href="../stt-plugins-reference/#ovos-stt-plugin-onnx-asr"><code>ovos-stt-plugin-onnx-asr</code></a>
-and offline TTS from <a href="../tts-plugins-reference/#ovos-tts-plugin-phoonnx"><code>ovos-tts-plugin-phoonnx</code></a>
-wherever a recommendation is bundled. Several regional variants, including <strong>EN-GB</strong>,
-<strong>PT-BR</strong>, and three of the four Catalan variants, ship a TTS voice but no
-bundled offline STT recommendation. A language with no file in
-<code>ovos_config/recommends/</code> has no bundled recommendation at all: that is an honest gap to fill, not a
-deliberate exclusion. See <a href="../lang-support-tables/">Language Support Tables</a> for the
-exact per-language breakdown.</p>
+tables for each release channel and the per-language status matrix (STT, TTS, number parser,
+date parser, side by side for the original, longest-supported languages).</p>
+<p>When a language tag has no file of its own, <code>autoconfigure</code> uses the file of a related
+variant. For example, <code>en-GB</code> uses the <code>en-US</code> offline STT file, <code>pt-BR</code> uses the <code>pt-PT</code>
+file, and the <code>ca-ba</code>, <code>ca-nw</code> and <code>ca-va</code> variants use the <code>ca-ES</code> file. A language with no
+close file gets no recommendation: that is a gap to fill. See
+<a href="../lang-support-tables/">Language Support Tables</a> for the files.</p>
 <hr />
 <h2 id="how-to-improve-language-support">How to Improve Language Support<a class="headerlink" href="#how-to-improve-language-support" title="Permanent link">&para;</a></h2>
 <h3 id="1-contribute-translations">1. <strong>Contribute Translations</strong><a class="headerlink" href="#1-contribute-translations" title="Permanent link">&para;</a></h3>
@@ -1951,23 +2017,36 @@ exact per-language breakdown.</p>
 </li>
 </ul>
 <p>You can help by <strong>enabling open data collection</strong> in your OVOS instance by pointing <code>intent_urls</code> at a reporting server:</p>
-<div class="admonition bug">
-<p class="admonition-title">Known fault</p>
-<p>The intent service checks <code>intents.open_data.intent_urls</code>, but the uploader reads the
-top-level <code>open_data</code> block. Set the URL in both places until this is fixed.</p>
+<div class="admonition danger">
+<p class="admonition-title">The intent upload is not anonymized</p>
+<p><code>ovos-core</code> sends the text of each matched utterance to each URL in the top-level
+<code>open_data.intent_urls</code> list.</p>
 </div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>&quot;open_data&quot;: {
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  &quot;intent_urls&quot;: [
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    &quot;https://your-opendata-server.example.com/intents&quot;
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>  ]
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>&quot;open_data&quot;: {
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  &quot;intent_urls&quot;: [
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    &quot;https://your-opendata-server.example.com/intents&quot;
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>  ]
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>}
 </span></code></pre></div>
+<p>Set the <code>open_data</code> key at the top level of <a href="../config/"><code>mycroft.conf</code></a>. No server is set by
+default. Each upload contains the utterance text, the intent, the language and the match data.
+See <a href="../privacy-security/">Privacy &amp; Security</a>.</p>
+<p>In the stable and testing releases of <code>ovos-config</code>, <code>ovos-config telemetry --enable</code> writes a
+retired server address. With these releases, set the URL by hand.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With the alpha <code>ovos-config</code>, <code>ovos-config telemetry --enable</code> adds the community server
+<code>https://metrics.openvoiceos.pt/intents</code>. The alpha <code>ovos-core</code> also sends the session
+pipeline and the core version in each upload.</p>
+</div>
 <blockquote>
-<p>Note: you can self-host the reporting server: <a href="https://github.com/OpenVoiceOS/ovos-opendata-server">ovos-opendata-server on GitHub</a></p>
+<p>Note: you can self-host the reporting server: <a href="https://github.com/OpenVoiceOS/ovos-opendata-server">ovos-opendata-server on GitHub</a>.
+Leave <code>API_KEY</code> unset on a server that receives intent uploads. <code>ovos-core</code> sends no API key,
+so a server with a key rejects each upload.</p>
 </blockquote>
 <hr />
 <h2 id="benchmark-projects-open-data">Benchmark Projects (Open Data)<a class="headerlink" href="#benchmark-projects-open-data" title="Permanent link">&para;</a></h2>
-<p>Explore public benchmark tools for evaluating model performance:</p>
+<p>Explore public tools that show the state of each language:</p>
 <table>
 <thead>
 <tr>
@@ -1989,10 +2068,10 @@ top-level <code>open_data</code> block. Set the URL in both places until this is
 <p>Translators: Use <a href="https://openvoiceos.github.io/ovos-localize/">OVOS Localize</a>'s side-by-side editor, which shows the skill code behind each phrase, to keep intent logic intact.</p>
 </li>
 <li>
-<p>Developers: Review user-submitted errors on the dashboard to improve skill performance.</p>
+<p>Developers: Review the uploaded intent matches on the <a href="https://metrics.openvoiceos.pt">open data dashboard</a> to improve skill performance. <code>ovos-core</code> does not upload an utterance that no intent matched.</p>
 </li>
 <li>
-<p>Curious users: Explore benchmark results to see how well OVOS handles your language.</p>
+<p>Curious users: Explore the translation coverage in <a href="https://openvoiceos.github.io/ovos-localize/">OVOS Localize</a> to see how much of OVOS is translated into your language.</p>
 </li>
 </ul>
 <h2 id="further-reading">Further reading<a class="headerlink" href="#further-reading" title="Permanent link">&para;</a></h2>

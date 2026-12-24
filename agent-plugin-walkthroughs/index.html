@@ -1488,13 +1488,22 @@
 
 
 <h1 id="agent-plugin-walkthroughs-and-migration">Agent Plugin Walkthroughs and Migration<a class="headerlink" href="#agent-plugin-walkthroughs-and-migration" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: writing a DocumentIndexerEngine and a ChatEngine plugin, moving a solver plugin to an agent engine, pre-publish checklist
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agents.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/agents.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/solvers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/persona.py, OpenVoiceOS/ovos-persona:ovos_persona/solvers.py, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: building-agent-plugins.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Two front-to-back worked examples for writing an agent engine plugin
 (a <code>DocumentIndexerEngine</code> and a <code>ChatEngine</code>), a guide for migrating an existing
 <code>QuestionSolver</code>-family plugin to the agent engine API, and a pre-publish
 checklist follow. For picking the right base class and the rules every engine follows, see
-<a href="../building-agent-plugins/">Building Agent Plugins</a>.</p>
+<a href="../building-agent-plugins/">Building Agent Plugins</a>. The base classes come from
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
@@ -1527,23 +1536,27 @@ the internals for embeddings and this structure does not change.</p>
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">documents</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">min_score</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;min_score&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="k">def</span> <span class="nf">ingest_corpus</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">corpus</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]):</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">documents</span> <span class="o">+=</span> <span class="n">corpus</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>    <span class="k">def</span> <span class="nf">query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>              <span class="n">k</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>        <span class="n">lang</span> <span class="o">=</span> <span class="n">lang</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">lang</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>        <span class="n">words</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">query</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>        <span class="n">scored</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>        <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">documents</span><span class="p">:</span>
-</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>            <span class="n">hits</span> <span class="o">=</span> <span class="n">words</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">doc</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
-</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>            <span class="n">score</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">hits</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span> <span class="k">if</span> <span class="n">words</span> <span class="k">else</span> <span class="mf">0.0</span>
-</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>            <span class="k">if</span> <span class="n">score</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">min_score</span><span class="p">:</span>
-</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>                <span class="n">scored</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">doc</span><span class="p">,</span> <span class="n">score</span><span class="p">))</span>
-</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>        <span class="n">scored</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pair</span><span class="p">:</span> <span class="n">pair</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>        <span class="k">return</span> <span class="n">scored</span><span class="p">[:</span><span class="n">k</span><span class="p">]</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">ingest_corpus</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;documents&quot;</span><span class="p">,</span> <span class="p">[]))</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="k">def</span> <span class="nf">ingest_corpus</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">corpus</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]):</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">documents</span> <span class="o">+=</span> <span class="n">corpus</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>    <span class="k">def</span> <span class="nf">query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>              <span class="n">k</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>        <span class="n">lang</span> <span class="o">=</span> <span class="n">lang</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">lang</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>        <span class="n">words</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">query</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>        <span class="n">scored</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>        <span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">documents</span><span class="p">:</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>            <span class="n">hits</span> <span class="o">=</span> <span class="n">words</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">doc</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>            <span class="n">score</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">hits</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span> <span class="k">if</span> <span class="n">words</span> <span class="k">else</span> <span class="mf">0.0</span>
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>            <span class="k">if</span> <span class="n">score</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">min_score</span><span class="p">:</span>
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>                <span class="n">scored</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">doc</span><span class="p">,</span> <span class="n">score</span><span class="p">))</span>
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>        <span class="n">scored</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pair</span><span class="p">:</span> <span class="n">pair</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>        <span class="k">return</span> <span class="n">scored</span><span class="p">[:</span><span class="n">k</span><span class="p">]</span>
 </span></code></pre></div>
+<p>A persona calls only <code>query()</code> on an indexer engine. It never calls <code>ingest_corpus()</code>, so
+<code>__init__</code> loads the documents from the config. In a persona JSON, put the <code>documents</code> list
+under the <code>ovos-notes-retrieval</code> key.</p>
 <p><strong><code>pyproject.toml</code></strong>. The entry point is what makes it a plugin. The group must match
 the base class, and the entry-point name (left of <code>=</code>) is the string users put in their
 config:</p>
@@ -1573,13 +1586,16 @@ settings worth advertising.</p>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">find_document_indexer_plugins</span><span class="p">())</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1"># {&#39;ovos-notes-retrieval&#39;: &lt;class &#39;ovos_notes_retrieval.NotesRetrieval&#39;&gt;}</span>
 </span></code></pre></div>
-<p>Each group has a matching <code>find_*_plugins()</code> / <code>load_*_plugin(name)</code> pair in
-<code>ovos_plugin_manager.agents</code>, such as <code>find_chat_plugins</code> and <code>find_reranker_plugins</code>.
-<code>load_*</code> returns the uninstantiated class. You construct it with your config dict.</p>
+<p>Each <code>opm.agents.*</code> group except <code>opm.agents.toolbox</code> has a matching <code>find_*_plugins()</code> /
+<code>load_*_plugin(name)</code> pair in <code>ovos_plugin_manager.agents</code>, such as <code>find_chat_plugins</code> and
+<code>find_reranker_plugins</code>. <code>load_*</code> returns the uninstantiated class. You construct it with your
+config dict. For <code>opm.agents.toolbox</code>, use <code>find_toolbox_plugins()</code> from
+<code>ovos_plugin_manager.persona</code>.</p>
 <hr />
 <h2 id="walkthrough-a-chatengine">Walkthrough: a ChatEngine<a class="headerlink" href="#walkthrough-a-chatengine" title="Permanent link">&para;</a></h2>
 <p>The same skeleton for a conversational engine, wrapping any backend that takes a message
-list:</p>
+list. <code>ToolsArg</code> and the <code>tools</code> argument need <code>ovos-plugin-manager&gt;=2.7.0a1</code>, so put
+<code>dependencies = ["ovos-plugin-manager&gt;=2.7.0a1"]</code> in the <code>pyproject.toml</code> of a chat engine.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="p">(</span><span class="n">AgentMessage</span><span class="p">,</span> <span class="n">ChatEngine</span><span class="p">,</span>
@@ -1622,7 +1638,9 @@ else in the stack. See <a href="../personas/">Agents &amp; Personas</a> for the 
 <p>The legacy <code>QuestionSolver</code> family (<code>opm.solver.*</code> entry points, classes in
 <code>ovos_plugin_manager.templates.solvers</code>) is deprecated. The entry-point-to-class mapping
 lives in <a href="../agent-plugins/#deprecated-solver-types">Deprecated Solver Types</a>.
-This section covers the code changes, which are small but not mechanical.</p>
+This section covers the code changes, which are small but not mechanical.
+<a href="../persona-solver-migration/">Move From Solver Plugins to Agent Engines</a> has a script that
+runs a solver and its port side by side, and the plugin names to change in a persona file.</p>
 <p><strong>1. Pick the agent base class.</strong></p>
 <table>
 <thead>
@@ -1656,11 +1674,21 @@ This section covers the code changes, which are small but not mechanical.</p>
 <td><code>EntailmentSolver</code></td>
 <td><code>NaturalLanguageInferenceEngine</code></td>
 </tr>
+<tr>
+<td><code>CorpusSolver</code></td>
+<td><code>DocumentIndexerEngine</code></td>
+</tr>
+<tr>
+<td><code>QACorpusSolver</code></td>
+<td><code>QAIndexerEngine</code></td>
+</tr>
 </tbody>
 </table>
 <p>One exception: if your <code>QuestionSolver</code> was really a knowledge lookup (Wikipedia, Wolfram
 Alpha, a database), migrate it to <code>RetrievalEngine</code> instead of <code>ChatEngine</code>. The solver API
-has no retrieval type, so a lookup must take the Q&amp;A shape. The agent API has a separate type for it.</p>
+has no class for a lookup in an external source, because <code>CorpusSolver</code> and <code>QACorpusSolver</code>
+search a corpus that you load. So such a plugin takes the Q&amp;A shape. The agent API has
+<code>RetrievalEngine</code> for it.</p>
 <p><strong>2. Rename the methods.</strong> For a <code>QuestionSolver</code> moving to <code>ChatEngine</code>, the core
 change is from string-in/string-out to messages-in/message-out:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># before (QuestionSolver)</span>
@@ -1674,16 +1702,53 @@ change is from string-in/string-out to messages-in/message-out:</p>
 </span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="k">return</span> <span class="n">AgentMessage</span><span class="p">(</span><span class="n">role</span><span class="o">=</span><span class="n">MessageRole</span><span class="o">.</span><span class="n">ASSISTANT</span><span class="p">,</span>
 </span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>                        <span class="n">content</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_answer</span><span class="p">(</span><span class="n">query</span><span class="p">))</span>
 </span></code></pre></div>
-<p><code>ChatMessageSolver.get_chat_completion</code> maps almost one-to-one to <code>continue_chat</code>. Wrap
-the returned string in an <code>AgentMessage</code> and update the dict-style messages to
-<code>AgentMessage</code> dataclasses. <code>stream_utterances</code> becomes <code>stream_sentences</code>.</p>
+<p>A <code>ChatMessageSolver</code> plugin implements <code>continue_chat(messages, lang, units)</code>.
+<code>get_chat_completion</code> is the base class wrapper around that method. Keep the method name, and
+add the <code>session_id</code> and <code>tools</code> arguments. Read <code>AgentMessage</code> dataclasses instead of dicts,
+and return an <code>AgentMessage</code> instead of a string. The streaming methods
+(<code>stream_chat_utterances</code> on <code>ChatMessageSolver</code>, <code>stream_utterances</code> on <code>QuestionSolver</code>)
+become <code>stream_sentences</code>.</p>
+<p>For <code>CorpusSolver</code> and <code>QACorpusSolver</code>, <code>load_corpus</code> becomes <code>ingest_corpus</code>, and <code>query</code>
+returns a list of <code>(text, score)</code> tuples. In a <code>QAIndexerEngine</code>, the text in each tuple is
+the answer, not the matched question.</p>
+<p>For the other solver classes, implement these methods:</p>
+<table>
+<thead>
+<tr>
+<th>Solver method</th>
+<th>Agent method</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TldrSolver.get_tldr(document, lang)</code></td>
+<td><code>SummarizerEngine.summarize(document, lang)</code></td>
+</tr>
+<tr>
+<td><code>EvidenceSolver.get_best_passage(evidence, question, lang)</code></td>
+<td><code>ExtractiveQAEngine.get_best_passage(evidence, question, lang)</code></td>
+</tr>
+<tr>
+<td><code>MultipleChoiceSolver.rerank(query, options, lang, return_index)</code></td>
+<td><code>ReRankerEngine.rerank(query, options, lang, return_index)</code></td>
+</tr>
+<tr>
+<td><code>EntailmentSolver.check_entailment(premise, hypothesis, lang)</code></td>
+<td><code>NaturalLanguageInferenceEngine.predict_entailment(premise, hypothesis, lang)</code></td>
+</tr>
+</tbody>
+</table>
 <p><strong>3. Drop the auto-translation assumptions.</strong> This is the trap. <code>QuestionSolver</code> has
-opt-in bidirectional auto-translation: a solver that passes <code>enable_tx=True</code> to the base
-constructor can declare <code>supported_langs = ["en"]</code> and still receive every language, because
-the base class translates the input and output. With the default <code>enable_tx=False</code>, the solver
+opt-in bidirectional auto-translation: a solver that passes <code>enable_tx=True</code> and
+<code>internal_lang="en-US"</code> to the base constructor works in English, and <code>spoken_answer</code> still
+answers every language, because the base class translates its input and output. The base
+<code>stream_utterances</code> does not translate. With the default <code>enable_tx=False</code>, the solver
 receives the raw language.</p>
 <p><strong>Agent engines never translate.</strong> After migration your engine receives the user's
-language as-is. Either handle it or return nothing for languages you do not support.</p>
+language as-is. Either handle it or decline the languages you do not support, so that the
+persona tries the next handler. A retrieval engine declines with an empty list. A
+<code>ChatEngine</code> declines with an exception, because an empty string in a stream counts as an
+answer.</p>
 <p>Translation is the recommended strategy for engines whose backend is inherently
 monolingual (Wolfram Alpha and most web APIs only speak English). The agent base class
 does not translate for you, so the plugin translates explicitly. Use the translation plugin system instead of hardcoding one translator.
@@ -1694,20 +1759,21 @@ does not translate for you, so the plugin translates explicitly. Use the transla
 question in Portuguese reaches the engine as <code>lang="pt-PT"</code> even when the session is in English.
 The engine below translates through that shared config:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.language</span> <span class="kn">import</span> <span class="n">OVOSLangTranslationFactory</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="k">class</span> <span class="nc">WolframEngine</span><span class="p">(</span><span class="n">RetrievalEngine</span><span class="p">):</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">translator</span> <span class="o">=</span> <span class="n">OVOSLangTranslationFactory</span><span class="o">.</span><span class="n">create</span><span class="p">()</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    <span class="k">def</span> <span class="nf">query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">3</span><span class="p">):</span>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>        <span class="n">lang</span> <span class="o">=</span> <span class="n">lang</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">lang</span>
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>        <span class="k">if</span> <span class="n">lang</span> <span class="o">!=</span> <span class="s2">&quot;en&quot;</span><span class="p">:</span>
-</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>            <span class="n">query</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">translator</span><span class="o">.</span><span class="n">translate</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">lang</span><span class="p">)</span>
-</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>        <span class="n">answer</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ask_wolfram</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
-</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>        <span class="k">if</span> <span class="n">lang</span> <span class="o">!=</span> <span class="s2">&quot;en&quot;</span><span class="p">:</span>
-</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>            <span class="n">answer</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">translator</span><span class="o">.</span><span class="n">translate</span><span class="p">(</span><span class="n">answer</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">lang</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>
-</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>        <span class="k">return</span> <span class="p">[(</span><span class="n">answer</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)]</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">RetrievalEngine</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="k">class</span> <span class="nc">WolframEngine</span><span class="p">(</span><span class="n">RetrievalEngine</span><span class="p">):</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">translator</span> <span class="o">=</span> <span class="n">OVOSLangTranslationFactory</span><span class="o">.</span><span class="n">create</span><span class="p">()</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="k">def</span> <span class="nf">query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">query</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">3</span><span class="p">):</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>        <span class="n">lang</span> <span class="o">=</span> <span class="n">lang</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">lang</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>        <span class="k">if</span> <span class="n">lang</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;-&quot;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">&quot;en&quot;</span><span class="p">:</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>            <span class="n">query</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">translator</span><span class="o">.</span><span class="n">translate</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">lang</span><span class="p">)</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>        <span class="n">answer</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ask_wolfram</span><span class="p">(</span><span class="n">query</span><span class="p">)</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>        <span class="k">if</span> <span class="n">lang</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;-&quot;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">&quot;en&quot;</span><span class="p">:</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>            <span class="n">answer</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">translator</span><span class="o">.</span><span class="n">translate</span><span class="p">(</span><span class="n">answer</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">lang</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>        <span class="k">return</span> <span class="p">[(</span><span class="n">answer</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)]</span>
 </span></code></pre></div>
 <p>One warning about local translation models: several OVOS components can each load
 translation plugins, and each <code>create()</code> call builds its own instance. With a heavy
@@ -1744,23 +1810,33 @@ dispatches on type:</p>
   streaming), full history passed through.</li>
 <li><code>RetrievalEngine</code> / <code>DocumentIndexerEngine</code> / <code>QAIndexerEngine</code> → <code>query(last_utterance, k=1)</code>,
   and the top document becomes the answer.</li>
-<li><code>ChatMessageSolver</code> (legacy) → <code>get_chat_completion</code> with the full message list.</li>
-<li><code>QuestionSolver</code> (legacy) → <code>spoken_answer(last_utterance)</code>. <strong>Chat history is
+<li><code>ChatMessageSolver</code> (legacy) → <code>get_chat_completion</code> (or <code>stream_chat_utterances</code> when
+  streaming) with the full message list. The items are <code>AgentMessage</code> objects, not dicts.</li>
+<li><code>QuestionSolver</code> (legacy) → <code>spoken_answer(last_utterance)</code>, or
+  <code>stream_utterances(last_utterance)</code> when streaming. <strong>Chat history is
   silently dropped</strong>, because the solver contract is single-turn. This is the main
   functional reason to migrate conversational plugins: under a persona, a
   <code>QuestionSolver</code> answers every turn as if it were the first.</li>
 </ul>
-<p>The first handler that returns a non-empty answer wins. A persona JSON can therefore mix
-generations freely during migration:</p>
+<p>Without streaming, the first handler that returns a non-empty answer wins. When streaming,
+the first handler that yields an item wins, and an empty string that a chat engine or a
+solver yields counts as an item. The default <code>stream_sentences</code> of a <code>ChatEngine</code> yields an
+empty string for an empty answer, but the default streaming methods of the solver classes
+yield nothing. A handler that raises an exception before its first item passes the turn to
+the next one. A persona JSON can therefore mix generations freely during migration:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;MixedPersona&quot;</span><span class="p">,</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="nt">&quot;solvers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 </span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">    </span><span class="s2">&quot;my-chat-engine&quot;</span><span class="p">,</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="s2">&quot;ovos-solver-failure-plugin&quot;</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">  </span><span class="p">]</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="p">}</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="s2">&quot;my-legacy-solver&quot;</span><span class="p">,</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="s2">&quot;ovos-solver-failure-plugin&quot;</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">  </span><span class="p">]</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>The <code>"solvers"</code> key is legacy naming. Use <code>"handlers"</code>. ovos-persona accepts both.
+<p>Here <code>my-legacy-solver</code> stands for a plugin that registers under <code>opm.solver.question</code>.
+<a href="https://github.com/OpenVoiceOS/ovos-solver-failure-plugin">ovos-solver-failure-plugin</a>
+registers a <code>ChatEngine</code> from version <code>1.0.0a1</code>, although its name says "solver".</p>
+<p>The <code>"solvers"</code> key is the legacy name of <code>"handlers"</code>, and ovos-persona accepts both.
 The solver classes are deprecated, and a plugin you write must not use them.</p>
 <hr />
 <h2 id="checklist-before-you-publish">Checklist before you publish<a class="headerlink" href="#checklist-before-you-publish" title="Permanent link">&para;</a></h2>

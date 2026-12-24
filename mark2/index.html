@@ -1374,6 +1374,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-sj201-kernel-driver-mycroft-sj201-dkms" class="md-nav__link">
+    <span class="md-ellipsis">
+      The SJ201 kernel driver: mycroft-sj201-dkms
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-ovos-kernel-driver-vocalfusiondriver" class="md-nav__link">
     <span class="md-ellipsis">
       The OVOS kernel driver: VocalFusionDriver
@@ -1582,6 +1591,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-sj201-kernel-driver-mycroft-sj201-dkms" class="md-nav__link">
+    <span class="md-ellipsis">
+      The SJ201 kernel driver: mycroft-sj201-dkms
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-ovos-kernel-driver-vocalfusiondriver" class="md-nav__link">
     <span class="md-ellipsis">
       The OVOS kernel driver: VocalFusionDriver
@@ -1636,6 +1654,14 @@
 
 
 <h1 id="mycroft-mark-2-hardware">Mycroft Mark 2 Hardware<a class="headerlink" href="#mycroft-mark-2-hardware" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: how ovos-installer and raspOVOS set up the Mark 2 and its SJ201 audio board
+source: OpenVoiceOS/ovos-installer:ansible/roles/ovos_hardware_mark2/tasks/driver.yml, OpenVoiceOS/ovos-installer:ansible/roles/ovos_config/templates/mycroft.conf.j2, OpenVoiceOS/ovos-installer:utils/common.sh, OpenVoiceOS/mycroft-sj201-dkms:driver/install.sh, OpenVoiceOS/raspOVOS:overlays/base_ovos/usr/libexec/ovos-i2csound
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: i2c-sound.md
+-->
+
 <div class="admonition tip">
 <p class="admonition-title">Looking for a device to buy or flash?</p>
 <p>Don't start here. The Mark 2 is discontinued, best-effort legacy hardware with rough edges.
@@ -1652,22 +1678,20 @@ Mark 2 a <strong>best-effort, not-actively-maintained legacy platform</strong>, 
 <a href="../mark1/">Mark 1</a>. There are also <strong>two slightly different boards</strong> (an early "dev kit" and
 the retail unit) that need slightly different setup. The sections below cover the OVOS way to set
 it up (via the <a href="../ovos-installer/">ovos-installer</a>), the kernel driver involved, and the one
-thing you must <strong>not</strong> do: mix in Neon packages (see the warning below). Audio, fan control,
-the touchscreen, and the hardware buttons all work through the installer. The LED ring
-works out of the box on the <strong>dev kit</strong>; on the <strong>retail</strong> Mark II it is the one piece of
-the SJ201 board the installer path does not drive. New to the terms
-here? See the <a href="../glossary/">Glossary</a>.</p>
+thing you must <strong>not</strong> do: mix in Neon packages (see the warning below). The installer sets up
+audio, fan control, the touchscreen, the hardware buttons and the LED ring on both boards.
+New to the terms here? See the <a href="../glossary/">Glossary</a>.</p>
 </div>
 <p>The <strong>Mycroft Mark 2</strong> is built around a <strong>Raspberry Pi 4</strong> carrying the <strong>SJ201</strong> HAT. This is an
 audio board with a far-field microphone array (an XMOS VocalFusion DSP), a TAS5806 speaker
-amplifier, an LED ring, a fan, and hardware buttons, behind a square IPS touchscreen.</p>
+amplifier, an LED ring, a fan, and hardware buttons, behind a rectangular IPS touchscreen.</p>
 <div class="admonition note">
 <p class="admonition-title">Hardware support was left in rough shape</p>
 <p>Mycroft's hardware bring-up for the Mark 2 was incomplete and poorly documented. Making the
-SJ201 work needs a <strong>custom out-of-tree kernel module</strong>, <strong>device-tree overlays</strong>, a
-<strong>bootloader/EEPROM firmware update</strong>, and a <strong>separate amplifier init step</strong>. None of this
-is standard Raspberry Pi practice. OVOS has reconstructed a working path, but expect rough
-edges and treat everything below as best-effort.</p>
+SJ201 work needs a <strong>custom out-of-tree kernel driver</strong>, <strong>device-tree overlays</strong> and a
+<strong>bootloader/EEPROM firmware update</strong>. The kernel driver also initializes the amplifier. None
+of this is standard Raspberry Pi practice. OVOS has reconstructed a working path, but expect
+rough edges and treat everything below as best-effort.</p>
 </div>
 <hr />
 <h2 id="two-boards-dev-kit-vs-retail-mark-ii">Two boards: dev kit vs retail Mark II<a class="headerlink" href="#two-boards-dev-kit-vs-retail-mark-ii" title="Permanent link">&para;</a></h2>
@@ -1693,19 +1717,28 @@ edges and treat everything below as best-effort.</p>
 </tr>
 <tr>
 <td>Fan control</td>
-<td>needs the <a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk2-v6-fan-control"><code>ovos-PHAL-plugin-mk2-v6-fan-control</code></a> plugin (<code>pip install ovos-PHAL-plugin-mk2-fan-control</code> — the pip name has no <code>v6</code>)</td>
+<td>the <a href="#the-sj201-kernel-driver-mycroft-sj201-dkms">SJ201 kernel driver</a> sets the fan speed from the CPU temperature, so no plugin is necessary</td>
 <td>PWM fan handled by a device-tree overlay</td>
 </tr>
 <tr>
 <td>LED ring</td>
-<td>driven by the installer via <a href="https://github.com/OVOSHatchery/ovos-PHAL-plugin-sj201-leds"><code>ovos-PHAL-plugin-sj201-leds</code></a> (dev-kit boards only)</td>
-<td>not driven by the installer (see the LED note below)</td>
+<td>SJ201 kernel driver (see the LED note below)</td>
+<td>the same</td>
 </tr>
 </tbody>
 </table>
+<p>Do not install
+<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk2-v6-fan-control"><code>ovos-PHAL-plugin-mk2-v6-fan-control</code></a>
+(PyPI name <code>ovos-PHAL-plugin-mk2-fan-control</code>) on a dev kit. The plugin is archived, and the
+installer removes it.</p>
 <p>The <a href="../ovos-installer/">ovos-installer</a> tells them apart automatically by probing the i2c bus: a
 Raspberry Pi 4 with the <code>tas5806</code> amplifier present is treated as the "Mark 2 family", and if an
 <code>attiny1614</code> is <em>also</em> present it is treated as the <strong>dev kit</strong>.</p>
+<p>In an interactive install, the installer asks you to confirm the board, unless it has a saved
+choice. In an unattended install with a
+<a href="../ovos-installer/#non-interactive-scenario-install">scenario file</a>, set <code>hardware: mark2</code> or
+<code>hardware: devkit</code>. Without this key and without a saved choice, the installer does not do the
+Mark 2 setup.</p>
 <hr />
 <h2 id="support-status-best-effort-legacy">Support status — best-effort legacy<a class="headerlink" href="#support-status-best-effort-legacy" title="Permanent link">&para;</a></h2>
 <p>When Mycroft AI shut down, <strong>Neon AI</strong> officially took over the Mark 2: they continued selling
@@ -1720,9 +1753,8 @@ top of an OVOS install, <code>pip</code> will happily <strong>downgrade your OVO
 pins, leaving you in a broken, half-downgraded, non-functional state that is very hard to
 untangle.</p>
 <p>Pick <strong>one</strong> stack and stay on it. The OVOS path is the <a href="../ovos-installer/">ovos-installer</a>,
-which uses <strong>only OVOS repositories</strong>. It pulls in <strong>no</strong> Neon packages. If you want Neon's
-Mark 2 software instead, use their image/packages on their own and don't mix OVOS packages
-into it.</p>
+which pulls in <strong>no</strong> Neon packages. If you want Neon's Mark 2 software instead, use their
+image/packages on their own and don't mix OVOS packages into it.</p>
 </div>
 <hr />
 <h2 id="how-ovos-runs-on-the-mark-2">How OVOS runs on the Mark 2<a class="headerlink" href="#how-ovos-runs-on-the-mark-2" title="Permanent link">&para;</a></h2>
@@ -1733,89 +1765,155 @@ OVOS experience:</p>
   There is no Mark 2 fork of <code>ovos-core</code>.</li>
 <li>
 <p>The screen is driven by the <a href="../gui-service/">GUI service</a> feeding the
-  <strong><a href="../ovos-shell/"><code>ovos-shell</code></a></strong> Qt5/<a href="../qt5-gui/">Kirigami</a> application. The
-  <a href="../ovos-installer/">ovos-installer</a> installs <code>ovos-shell</code> on Mark 2 devices so they keep a
-  screen until the <a href="../gui-adapters/">GUI rework</a> replacement lands.</p>
+  <strong><a href="../ovos-shell/"><code>ovos-shell</code></a></strong> Qt5/<a href="../qt5-gui/">Kirigami</a> application. With the GUI on,
+  the <a href="../ovos-installer/">ovos-installer</a> builds <code>ovos-shell</code> on a Mark 2.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>With <code>ovos-gui</code> 1.6.0a1 or later, this screen uses the adapter
-<code>ovos-legacy-mycroft-gui-plugin</code>. See
+<p>With <code>ovos-gui</code> 1.6.0a1 or later, this screen uses the <a href="../gui-adapters/">adapter</a>
+<code>ovos-legacy-mycroft-gui-plugin</code>. The installer does not install this adapter. See
 <a href="../gui-status/#a-mark-2-on-the-alpha-channel">A Mark 2 on the alpha channel</a>.</p>
 </div>
 </li>
 <li>
-<p>The microphone is read through the <strong><code>ovos-microphone-plugin-sounddevice</code></strong> plugin (the
-  installer tunes its block size and latency for the SJ201), <em>not</em> an ALSA/i2c helper.</p>
+<p>The microphone is read through the
+  <a href="https://github.com/OpenVoiceOS/ovos-microphone-plugin-sounddevice"><strong><code>ovos-microphone-plugin-sounddevice</code></strong></a>
+  <a href="../mic-plugins/">microphone plugin</a>, <em>not</em> an ALSA/i2c helper. On the retail Mark II, the
+  installer also sets its block size and latency for the SJ201.</p>
 </li>
 </ul>
 <hr />
 <h2 id="what-the-ovos-installer-does-for-the-mark-2">What the ovos-installer does for the Mark 2<a class="headerlink" href="#what-the-ovos-installer-does-for-the-mark-2" title="Permanent link">&para;</a></h2>
 <p>When the <a href="../ovos-installer/">ovos-installer</a> detects Mark 2 hardware it applies a dedicated
-<code>ovos_hardware_mark2</code> role. (On the Mark 2 you must use the installer's <strong><code>virtualenv</code></strong> method.
-The container method is not supported there.) That role:</p>
+<code>ovos_hardware_mark2</code> role.</p>
+<p>On a Mark 2, the installer requires <strong>Debian Trixie (13)</strong> and stops on any other release. It
+sets the <a href="../release-channels/">release channel</a> to <code>alpha</code>. Use the installer's <strong><code>virtualenv</code></strong>
+method: the container method is not supported there. The installer does these steps. The
+<code>ovos_config</code> role does step 6, and the <code>ovos_hardware_mark2</code> role does the others:</p>
 <ol>
-<li><strong>Builds and installs the OVOS kernel driver.</strong> It clones
-   <a href="#the-ovos-kernel-driver-vocalfusiondriver"><code>VocalFusionDriver</code></a>, copies the SJ201
-   <strong>device-tree overlays</strong> (soundcard, buttons, PWM fan; Pi-5 variants auto-selected), enables
-   the UART, compiles the <strong><code>vocalfusion-soundcard.ko</code></strong> kernel module against the running kernel
-   headers, installs it, and registers it to load at boot.</li>
+<li><strong>Installs the SJ201 kernel driver.</strong> It installs the kernel headers, DKMS and the device tree
+   compiler. It downloads the XVF3510 firmware to <code>/lib/firmware/sj201</code> and enables the UART.
+   It builds the modules and overlays of
+   <a href="https://github.com/OpenVoiceOS/mycroft-sj201-dkms"><code>mycroft-sj201-dkms</code></a> at a pinned commit.
+   DKMS builds the modules again after a kernel update. A newer kernel without headers gets no
+   driver: boot that kernel, then run the installer again. On an existing install, the installer
+   removes <code>VocalFusionDriver</code> and <code>sj201.service</code> after it installs this driver. On the retail
+   Mark II, it adds the PWM fan overlay from
+   <a href="https://github.com/OpenVoiceOS/VocalFusionDriver"><code>VocalFusionDriver</code></a>.</li>
 <li><strong>Updates the bootloader firmware.</strong> It sets the Raspberry Pi EEPROM release channel and runs
    an EEPROM update (a reboot may be required).</li>
-<li><strong>Initialises the amplifier and board.</strong> It creates an SJ201 helper virtualenv and runs the
-   XMOS flash tool plus the TAS5806 amplifier init.</li>
+<li><strong>Needs no init service for the board.</strong> The kernel driver boots the XVF3510. It drives the
+   TAS5806 amplifier, the buttons and the LED ring, and on the dev kit the fan. The installer adds
+   the OVOS user to the <code>gpio</code> group, which can write to the LED files.</li>
 <li><strong>Sets up the touchscreen.</strong> It adds the <code>rpi-backlight</code> overlay and switches the display
    driver overlay (<code>vc4-kms-v3d</code> → <code>vc4-fkms-v3d</code>) for the Mark 2 panel.</li>
 <li><strong>Configures audio routing</strong> via a Mark 2 WirePlumber/PipeWire profile.</li>
-<li><strong>Writes a tuned <a href="../config/"><code>mycroft.conf</code></a></strong>: the <code>sounddevice</code> microphone settings above,
-   Mark-2 wake-word sensitivity/VAD tuning, the <a href="../ocp-audio-plugin/">legacy OCP audio</a> playback
-   path, and (on the <strong>dev kit</strong> only) the <code>ovos-PHAL-plugin-mk2-v6-fan-control</code> fan plugin.</li>
+<li><strong>Writes a tuned <a href="../config/"><code>mycroft.conf</code></a></strong>: the <code>sounddevice</code> microphone plugin, the
+   <a href="../ocp-audio-plugin/">legacy OCP audio</a> playback path and the button key map (below). On the
+   retail Mark II, it also sets the microphone block size and latency. With Raspberry Pi tuning
+   on, the retail Mark II also gets its own wake word settings.</li>
+<li><strong>Changes system behavior.</strong> On the retail Mark II, it sets <code>dtparam=audio=off</code>, which turns
+   off the on-board audio of the Raspberry Pi. With the GUI on, it installs a boot splash and
+   <code>ovos-gui-watchdog.service</code>. By default, the watchdog restarts
+   <a href="https://github.com/OpenVoiceOS/ovos-shell"><code>ovos-shell</code></a> when the shell holds more RAM and
+   swap than 30% of the RAM.</li>
 </ol>
+<p><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-hotkeys"><code>ovos-PHAL-plugin-hotkeys</code></a> reads the
+buttons. The installer maps them in the <code>PHAL</code> section of <code>mycroft.conf</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Key code</th>
+<th>Bus message</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>582</td>
+<td><code>mycroft.mic.listen</code></td>
+</tr>
+<tr>
+<td>248</td>
+<td><code>mycroft.mic.mute</code> on press, <code>mycroft.mic.unmute</code> on release</td>
+</tr>
+<tr>
+<td>115</td>
+<td><code>mycroft.volume.increase</code></td>
+</tr>
+<tr>
+<td>114</td>
+<td><code>mycroft.volume.decrease</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The kernel driver reports the mute slide switch as switch code 14, not as key 248.
+<code>ovos-PHAL-plugin-hotkeys</code> 0.2.0a1 and later apply the key 248 messages to that switch too.</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title"><code>ovos-i2csound</code> is <em>not</em> used by the installer</p>
 <p>A common misconception: the <a href="../ovos-installer/">ovos-installer</a> does <strong>not</strong> use
-<code>ovos-i2csound</code> or any other <a href="../i2c-sound/">raspOVOS</a> helper
-script. <code>ovos-i2csound</code> belongs to the raspOVOS image. The installer's Mark 2 audio comes
-entirely from the <code>VocalFusionDriver</code> kernel module above.</p>
+<a href="https://github.com/OpenVoiceOS/ovos-i2csound"><code>ovos-i2csound</code></a> or any other
+<a href="../i2c-sound/">raspOVOS</a> helper script. <code>ovos-i2csound</code> belongs to the raspOVOS image. The
+installer's Mark 2 audio comes from the
+<a href="#the-sj201-kernel-driver-mycroft-sj201-dkms"><code>mycroft-sj201-dkms</code></a> kernel driver.</p>
 </div>
 <div class="admonition info">
-<p class="admonition-title">LED-ring support differs by board</p>
-<p>On the <strong>dev kit</strong> the installer drives the ring automatically: alongside the
-<code>ovos-PHAL[mk2dev]</code> extra it git-installs
-<a href="https://github.com/OVOSHatchery/ovos-PHAL-plugin-sj201-leds"><code>ovos-PHAL-plugin-sj201-leds</code></a>,
-which drives the 12-pixel ring directly over i2c (dev-kit boards only). On the <strong>retail</strong>
-Mark II the installer ships no LED plugin, so the ring stays dark. One option there is
-Neon's <a href="https://github.com/NeonGeckoCom/neon-phal-plugin-linear_led"><code>neon-phal-plugin-linear_led</code></a>
-(see the <a href="#neon-mark-2-packages-official-but-separate">Neon packages table</a> below), which
-already drives the ring's listening/speaking/muted/error animations. Keep in mind the
-warning above about not mixing Neon and OVOS packages on the same system.</p>
+<p class="admonition-title">LED ring</p>
+<p>The <a href="#the-sj201-kernel-driver-mycroft-sj201-dkms"><code>mycroft-sj201-dkms</code></a> kernel driver drives
+the 12-LED ring on the dev kit and on the retail Mark II.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The installer also installs the <code>ovos-phal-plugin-sj201-leds</code> <a href="../phal/">PHAL</a> plugin. It
+shows the OVOS state on the ring: listening, thinking, speaking, muted and a volume meter.</p>
+</div>
+<p>The kernel driver owns the ring, so do not install a second LED plugin, such as Neon's
+<a href="https://github.com/NeonGeckoCom/neon-phal-plugin-linear_led"><code>neon-phal-plugin-linear_led</code></a>.</p>
 </div>
 <hr />
+<h2 id="the-sj201-kernel-driver-mycroft-sj201-dkms">The SJ201 kernel driver: <code>mycroft-sj201-dkms</code><a class="headerlink" href="#the-sj201-kernel-driver-mycroft-sj201-dkms" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/OpenVoiceOS/mycroft-sj201-dkms"><code>OpenVoiceOS/mycroft-sj201-dkms</code></a> is the DKMS
+kernel driver for the whole SJ201 board. It boots the XVF3510 microphone processor. It drives the
+TAS5806 amplifier, the buttons, the 12-LED ring and, on the dev kit, the fan. The retail Mark II
+uses the <code>sj201-rev10</code> and <code>sj201-leds</code> overlays. The dev kit uses the <code>sj201-rev6</code> overlay. The
+<a href="../ovos-installer/">ovos-installer</a> installs this driver on every Mark 2 setup.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The same repository has the <code>ovos-phal-plugin-sj201-leds</code> plugin.</p>
+</div>
 <h2 id="the-ovos-kernel-driver-vocalfusiondriver">The OVOS kernel driver: <code>VocalFusionDriver</code><a class="headerlink" href="#the-ovos-kernel-driver-vocalfusiondriver" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/OpenVoiceOS/VocalFusionDriver"><code>OpenVoiceOS/VocalFusionDriver</code></a> is OVOS's
-out-of-tree Linux <strong>kernel driver and device-tree overlays</strong> for the SJ201 HAT. It builds a
+<p><a href="https://github.com/OpenVoiceOS/VocalFusionDriver"><code>OpenVoiceOS/VocalFusionDriver</code></a> is a separate
+out-of-tree Linux <strong>kernel driver and device-tree overlays</strong> for the SJ201 HAT. The installer does
+not build it. The installer takes only the PWM fan overlay for the retail Mark II from it. Do not
+load <code>VocalFusionDriver</code> together with <code>mycroft-sj201-dkms</code>: two drivers for the XVF3510 make the
+audio fail.</p>
+<p><code>VocalFusionDriver</code> builds a
 <code>vocalfusion-soundcard.ko</code> module that wires up the SJ201's <strong>XMOS VocalFusion</strong> DSP microphone
 over I2S (configuring the master clock on a GPIO, plus reset/power lines), and ships the
 device-tree overlays for the soundcard, the hardware <strong>buttons</strong>, and the <strong>PWM fan</strong>, with
 both standard and Raspberry Pi 5 variants. The overlays are shared across SJ-201 <strong>Rev6 and
 Rev10</strong> (the <code>rev10</code> in the PWM-fan overlay filename is just a name. That overlay also targets
-Rev6&amp;10). So there is no rev-specific driver code. The TAS5806 <strong>amplifier</strong> is initialized separately at boot rather than inside
-the module.</p>
-<p>It is actively used (the installer builds it on every Mark 2 setup) and is kept working against
-current kernel versions. It is community-maintained, adapted from earlier community XMOS-loader code.</p>
+Rev6&amp;10). So there is no rev-specific driver code. The module does not initialize the TAS5806
+<strong>amplifier</strong>.</p>
+<p>It is community-maintained, adapted from earlier community XMOS-loader code.</p>
 <hr />
 <h2 id="the-raspovos-image-path">The raspOVOS image path<a class="headerlink" href="#the-raspovos-image-path" title="Permanent link">&para;</a></h2>
 <p><a href="../ovos-installer/"><code>ovos-installer</code></a> is one way to get OVOS onto a device. The other is
 <strong><a href="../install-raspovos/">raspOVOS</a></strong>, a ready-made Raspberry Pi OS image
 (<a href="https://github.com/OpenVoiceOS/raspOVOS"><code>OpenVoiceOS/raspOVOS</code></a>) with OVOS layered on top.</p>
-<p>The two paths set the SJ201 up <strong>differently</strong>. The installer builds the
-<a href="#the-ovos-kernel-driver-vocalfusiondriver"><code>VocalFusionDriver</code></a> kernel module (above). The raspOVOS
-image instead detects and configures i2c sound HATs with <code>ovos-i2csound</code> and friends. See
-<strong><a href="../i2c-sound/">i2c Sound &amp; Audio Setup</a></strong> for those tools.</p>
+<p>The two paths set the SJ201 up <strong>differently</strong>. The installer installs the
+<a href="#the-sj201-kernel-driver-mycroft-sj201-dkms"><code>mycroft-sj201-dkms</code></a> kernel driver (above). The
+raspOVOS image runs <code>ovos-i2csound</code>, which detects the SJ201 board. The image build does not
+install the SJ201 overlay files, the XVF3510 flash tool or the amplifier init tool that the script
+needs. So the image does not set up Mark 2 audio
+(<a href="https://github.com/OpenVoiceOS/raspOVOS/issues/3">raspOVOS#3</a>). Use the
+<a href="../ovos-installer/">ovos-installer</a> for a Mark 2. See
+<strong><a href="../i2c-sound/">i2c Sound &amp; Audio Setup</a></strong> for the raspOVOS tools.</p>
 <div class="admonition note">
 <p class="admonition-title"><code>ovos-i2csound</code> belongs to the raspOVOS image, not the installer</p>
 <p><code>ovos-i2csound</code> is <strong>not</strong> invoked by the ansible <a href="../ovos-installer/">ovos-installer</a>, which
-uses the <a href="#the-ovos-kernel-driver-vocalfusiondriver"><code>VocalFusionDriver</code></a> kernel module for the
-Mark 2 instead. Don't expect <code>ovos-i2csound</code> on an installer-provisioned system.</p>
+uses the <a href="#the-sj201-kernel-driver-mycroft-sj201-dkms"><code>mycroft-sj201-dkms</code></a> kernel driver for
+the Mark 2 instead. Don't expect <code>ovos-i2csound</code> on an installer-provisioned system.</p>
 </div>
 <hr />
 <h2 id="neon-mark-2-packages-official-but-separate">Neon Mark 2 packages (official, but separate)<a class="headerlink" href="#neon-mark-2-packages-official-but-separate" title="Permanent link">&para;</a></h2>
@@ -1837,7 +1935,7 @@ them on an OVOS system.</p>
 </tr>
 <tr>
 <td><code>neon-phal-plugin-linear_led</code> (<a href="https://github.com/NeonGeckoCom/neon-phal-plugin-linear_led">repo</a>)</td>
-<td>PHAL plugin driving the LED ring (listening/speaking/muted/error animations).</td>
+<td>PHAL plugin driving the LED ring (listening/sleeping/muted/error animations).</td>
 </tr>
 <tr>
 <td><code>neon-phal-plugin-fan</code> (<a href="https://github.com/NeonGeckoCom/neon-phal-plugin-fan">repo</a>)</td>
@@ -1862,7 +1960,7 @@ releases and little activity. A fresh install uses the
 images instead. It is the ancestor of the Mark 2 audio packaging.</p>
 <hr />
 <hr />
-<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-installer">OpenVoiceOS/ovos-installer</a> (<code>ovos_hardware_mark2</code> role) and <a href="https://github.com/OpenVoiceOS/VocalFusionDriver">OpenVoiceOS/VocalFusionDriver</a>.</em></p>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-installer">OpenVoiceOS/ovos-installer</a> (<code>ovos_hardware_mark2</code> role), <a href="https://github.com/OpenVoiceOS/mycroft-sj201-dkms">OpenVoiceOS/mycroft-sj201-dkms</a> and <a href="https://github.com/OpenVoiceOS/VocalFusionDriver">OpenVoiceOS/VocalFusionDriver</a> (retail fan overlay).</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../contributing/">Contributing</a>
 <strong>Related:</strong> <a href="../mark1/">Mark 1 Hardware</a> · <a href="../i2c-sound/">i2c Sound &amp; Audio Setup</a> · <a href="../phal/">PHAL</a> · <a href="../ocp-audio-plugin/">OCP Audio Plugin</a></p>

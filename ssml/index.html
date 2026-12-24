@@ -1864,20 +1864,31 @@
 
 
 <h1 id="ssmlbuilder">SSMLBuilder<a class="headerlink" href="#ssmlbuilder" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the SSMLBuilder class and how TTS plugins filter and read SSML tags
+source: OpenVoiceOS/ovos-utils:ovos_utils/ssml.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-tts-plugin-espeakNG:ovos_tts_plugin_espeakng/__init__.py, OpenVoiceOS/ovos-tts-plugin-polly:ovos_tts_plugin_polly/__init__.py, OpenVoiceOS/ovos-tts-server-plugin:ovos_tts_plugin_server/__init__.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, TigreGotico/phoonnx:phoonnx/opm.py, TigreGotico/phoonnx:phoonnx/ssml.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: tts-plugins.md
+-->
+
 <div class="admonition warning">
 <p class="admonition-title">Maturity: Alpha — most TTS plugins do not support SSML</p>
 <p>See the <a href="../maturity/">Maturity Scale</a>. SSML handling works end to end, but almost no
 TTS plugin acts on the tags, so treat every SSML effect as optional polish. SSML support
 is <strong>experimental</strong> and engine-dependent, not universal. Most TTS plugins ignore or strip
-SSML tags entirely rather than acting on them. Only the <strong>espeakNG</strong> and
-<strong>Amazon Polly</strong> plugins actually interpret SSML markup; every other plugin just reads
-the plain words underneath. Sending SSML is always harmless (unsupported tags are
-stripped), but do not build a skill that <em>depends</em> on SSML for meaning. If a voice
-effect matters, choose a TTS plugin/voice that can actually produce it instead.</p>
+SSML tags entirely rather than acting on them. The
+<a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-espeakNG"><strong>espeakNG</strong></a> and
+<a href="https://github.com/OpenVoiceOS/ovos-tts-plugin-polly"><strong>Amazon Polly</strong></a> plugins act on
+SSML markup. Most other plugins declare no SSML support, and OVOS removes the tags before
+synthesis. A plugin that declares some tags can also receive tags that it does not support
+(see <a href="#ssml-support-in-tts-plugins">below</a>). Do not build a skill that <em>depends</em> on SSML
+for meaning. If a voice effect matters, choose a TTS plugin/voice that can actually
+produce it instead.</p>
 </div>
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Normally the assistant just reads text aloud in a flat voice. SSML is a way to add stage directions to that text: pause here, say this word louder, slow down, whisper, change the pitch. This makes speech sound more natural and expressive. The <code>SSMLBuilder</code> helper lets you add those directions without memorizing the markup by hand. <strong>Most TTS voices do not actually support SSML.</strong> That is harmless: OVOS just strips the directions and reads the plain words, so it is always safe to send. For spoken replies in general, see <a href="../statements/">Statements</a>. For term definitions, see the <a href="../glossary/">Glossary</a>.</p>
+<p>Normally the assistant just reads text aloud in a flat voice. SSML is a way to add stage directions to that text: pause here, say this word louder, slow down, whisper, change the pitch. This makes speech sound more natural and expressive. The <code>SSMLBuilder</code> helper lets you add those directions without memorizing the markup by hand. <strong>Most TTS voices do not actually support SSML.</strong> For a voice with no SSML support that is harmless: OVOS strips the directions and reads the plain words. For spoken replies in general, see <a href="../statements/">Statements</a>. For term definitions, see the <a href="../glossary/">Glossary</a>.</p>
 </div>
 <h2 id="what-is-ssml">What is SSML?<a class="headerlink" href="#what-is-ssml" title="Permanent link">&para;</a></h2>
 <p>Speech Synthesis Markup Language (SSML) is a markup language used to enhance synthesized speech output. It provides developers with a way to control various aspects of speech synthesis, such as pronunciation, intonation, volume, and speed, by using predefined tags and attributes.</p>
@@ -1899,6 +1910,7 @@ effect matters, choose a TTS plugin/voice that can actually produce it instead.<
 </ol>
 <h2 id="ssmlbuilder_1">SSMLBuilder<a class="headerlink" href="#ssmlbuilder_1" title="Permanent link">&para;</a></h2>
 <p>The <code>SSMLBuilder</code> class simplifies the creation of SSML strings by providing intuitive methods to control various aspects of speech synthesis. It offers a range of methods for manipulating text, adjusting timing and prosody, specifying voice and phoneme characteristics, and more.</p>
+<p><code>SSMLBuilder(speak_tag=True)</code> wraps the output in <code>&lt;speak&gt;</code>. <code>SSMLBuilder(ssml_tag=True)</code> wraps it in <code>&lt;ssml&gt;</code>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_utils.ssml</span> <span class="kn">import</span> <span class="n">SSMLBuilder</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
@@ -1917,6 +1929,28 @@ effect matters, choose a TTS plugin/voice that can actually produce it instead.<
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>        <span class="c1"># Speak the SSML text</span>
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="n">ssml_text</span><span class="p">)</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Unquoted attributes</p>
+<p><code>pause()</code>, <code>pause_by_strength()</code>, <code>audio()</code>, <code>phoneme()</code> and <code>voice()</code> write attribute
+values without quotes. The result is not well-formed XML, and an XML parser rejects it.
+For values without spaces and quotes, add the quotes before you speak the text:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span> <span class="nn">re</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">ssml_text</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;\b(time|strength|src|name|ph)=([^&#39;</span><span class="se">\&quot;</span><span class="s2">\s&gt;]+?)(/?&gt;)&quot;</span><span class="p">,</span> <span class="sa">r</span><span class="s2">&quot;\1=&#39;\2&#39;\3&quot;</span><span class="p">,</span> <span class="n">ssml_text</span><span class="p">)</span>
+</span></code></pre></div>
+</div>
+<p><code>say_strong</code>, <code>say_weak</code>, <code>say_softly</code> and <code>say_auto_breaths</code> write Amazon extension tags
+(<code>amazon:effect</code> and <code>amazon:auto-breaths</code>). The Polly plugin reads them.</p>
+<p><code>whisper</code> and <code>say_whispered</code> write a <code>&lt;whispered&gt;</code> tag, which is not standard SSML. Only the
+Polly plugin translates it.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease of the Polly plugin translates the <code>&lt;whispered&gt;</code> tag pair correctly. The
+stable release also puts the <code>name</code> attribute in the closing tag, which is not valid XML.</p>
+<p>A prerelease of <a href="https://github.com/TigreGotico/phoonnx">phoonnx</a> reads the Amazon
+extension tags, but not <code>&lt;whispered&gt;</code>. For phoonnx, write
+<code>&lt;amazon:effect name="whispered"&gt;text&lt;/amazon:effect&gt;</code>.</p>
+</div>
 <h3 id="text-manipulation">Text Manipulation<a class="headerlink" href="#text-manipulation" title="Permanent link">&para;</a></h3>
 <ol>
 <li>
@@ -1962,13 +1996,13 @@ effect matters, choose a TTS plugin/voice that can actually produce it instead.<
 <p><code>pause(time, unit)</code>: Inserts a pause for a specified duration.</p>
 </li>
 <li>
-<p><code>prosody(attribute, text)</code>: Modifies prosodic attributes of the text such as pitch, rate, or volume.</p>
+<p><code>prosody(attribute, text)</code>: Wraps the text in <code>&lt;prosody&gt;</code>. <code>attribute</code> is the complete attribute string, for example <code>rate='slow'</code>.</p>
 </li>
 <li>
 <p><code>pitch(pitch, text)</code>: Changes the pitch of the text.</p>
 </li>
 <li>
-<p><code>volume(volume, text)</code>: Modifies the volume of the text.</p>
+<p><code>volume(volume, text)</code>: Modifies the volume of the text. <code>volume</code> must be a string.</p>
 </li>
 <li>
 <p><code>rate(rate, text)</code>: Adjusts the speaking rate of the text.</p>
@@ -2007,10 +2041,15 @@ effect matters, choose a TTS plugin/voice that can actually produce it instead.<
 <p><code>whisper(text)</code>: Converts text into whispered speech.</p>
 </li>
 </ol>
+<div class="admonition warning">
+<p class="admonition-title">espeakNG and signed percentages</p>
+<p>The espeakNG plugin removes the sign from a value such as <code>-10%</code> or <code>+10%</code> and sends <code>0.1</code>
+for each. With this plugin, <code>say_low_pitch()</code> and <code>say_high_pitch()</code> give the same result.</p>
+</div>
 <h3 id="build-and-utility">Build and Utility<a class="headerlink" href="#build-and-utility" title="Permanent link">&para;</a></h3>
 <ol>
 <li>
-<p><code>build()</code>: Constructs the final SSML string.</p>
+<p><code>build()</code>: Constructs the final SSML string. Call it one time for each builder. A second call adds the outer tags again.</p>
 </li>
 <li>
 <p><code>remove_ssml(text)</code>: Removes SSML tags from the given text.</p>
@@ -2021,13 +2060,13 @@ effect matters, choose a TTS plugin/voice that can actually produce it instead.<
 </ol>
 <h2 id="ssml-support-in-tts-plugins">SSML Support in <a href="../tts-plugins/">TTS</a> Plugins<a class="headerlink" href="#ssml-support-in-tts-plugins" title="Permanent link">&para;</a></h2>
 <h3 id="engines-that-support-ssml">Engines that support SSML<a class="headerlink" href="#engines-that-support-ssml" title="Permanent link">&para;</a></h3>
-<p>Most <a href="../tts-plugins/">TTS plugins</a> declare no SSML support at all. Two verified exceptions in the
-OVOS plugin set actually parse and act on SSML tags:</p>
+<p>Most <a href="../tts-plugins/">TTS plugins</a> declare no SSML support at all. These two plugins in the
+OVOS plugin set declare SSML tags and act on them:</p>
 <table>
 <thead>
 <tr>
 <th>Plugin</th>
-<th>Supported tags</th>
+<th>Declared tags (<code>ssml_tags</code>)</th>
 </tr>
 </thead>
 <tbody>
@@ -2041,19 +2080,47 @@ OVOS plugin set actually parse and act on SSML tags:</p>
 </tr>
 </tbody>
 </table>
-<p>For any other engine, SSML tags are stripped before synthesis (see below). Check a specific
-plugin's source for its <code>ssml_tags</code> list if you need to confirm support beyond these two.</p>
+<p>A declared tag is not always a tag that the engine supports. The Polly plugin declares <code>voice</code> and
+<code>whisper</code>, but Amazon Polly does not support them. With a standard, neural or long-form voice, it
+returns an error for an unsupported tag. See the
+<a href="https://docs.aws.amazon.com/polly/latest/dg/supportedtags.html">tags that Amazon Polly supports</a>.</p>
+<p>For a plugin that declares no <code>ssml_tags</code>, OVOS strips the SSML tags before synthesis (see
+below). Check the source of a plugin for its <code>ssml_tags</code> list.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease of the Polly plugin also declares <code>amazon:domain</code> and the legacy
+<code>whispered</code> tag.</p>
+<p>A prerelease of <a href="https://github.com/TigreGotico/phoonnx">phoonnx</a>, an offline engine, reads
+SSML 1.1 and the Amazon Polly and Alexa extensions. Its plugin is
+<a href="../tts-plugins-reference/#ovos-tts-plugin-phoonnx">ovos-tts-plugin-phoonnx</a>. See
+<a href="https://github.com/TigreGotico/phoonnx/blob/dev/docs/ssml.md">SSML in phoonnx</a> for each
+element. Install it with:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>phoonnx
+</span></code></pre></div>
+<p>Use <code>SSMLBuilder(speak_tag=True)</code> with phoonnx. If the only tags in a text are <code>&lt;p&gt;</code>,
+<code>&lt;s&gt;</code>, <code>&lt;sub&gt;</code>, <code>&lt;audio&gt;</code> or <code>&lt;mark&gt;</code>, phoonnx reads them as markup only inside <code>&lt;speak&gt;</code>.
+phoonnx overrides <code>validate_ssml()</code>, so an SSML document goes to its <code>get_tts()</code> unchanged.
+If phoonnx cannot parse a document, for example one with unquoted attributes, it speaks only
+the plain words. Do not use <code>say_loud()</code> with phoonnx: it writes <code>volume='1.6'</code>, which phoonnx
+reads as 1.6 percent of the full level. Use <code>volume("loud", text)</code>.</p>
+</div>
 <div class="admonition tip">
-<p class="admonition-title">It is always safe to send SSML — even to engines that don't support it</p>
-<p><strong>Most TTS engines do not support SSML.</strong> That's fine: you can emit SSML from any skill
-without checking the engine first. The base <code>TTS</code> class <strong>strips the tags before the engine
-ever sees them</strong>, so a non-SSML engine simply speaks the plain text. The markup is dropped,
-and nothing breaks. You only need an SSML-capable engine if you actually want the <em>effect</em> (a
-pause, emphasis, a pitch change) to be heard.</p>
+<p class="admonition-title">It is safe to send SSML to engines that don't support it</p>
+<p><strong>Most TTS engines do not support SSML.</strong> That's fine: for a <code>speak</code> message, an engine that
+declares no SSML tags does not get the markup. The base <code>TTS</code> class <strong>strips the tags before
+such an engine sees them</strong>, so it speaks the plain text and nothing breaks. An engine that
+declares tags receives markup, so send well-formed SSML with only the tags that the engine
+supports. You only need an SSML-capable engine if you actually want the <em>effect</em> (a pause,
+emphasis, a pitch change) to be heard.</p>
 </div>
 <p>By default a plugin declares <strong>no</strong> SSML support: the <code>ssml_tags</code> list is empty, so OVOS removes
 all SSML before synthesis. A plugin opts in by passing <code>ssml_tags=[...]</code> (the standard tags it can
-handle) to the <code>TTS</code> base class. The base class then does the filtering for it:</p>
+handle) to the <code>TTS</code> base class. The base class then does the filtering for it. See
+<a href="../tts-plugin-development/">Writing a TTS Plugin</a>.</p>
+<p>The default TTS plugin, <a href="https://github.com/OpenVoiceOS/ovos-tts-server-plugin">ovos-tts-plugin-server</a>,
+declares no tags. With the default configuration, OVOS removes all SSML before the text goes to
+the server. To hear SSML effects, set <code>tts.module</code> to a plugin that declares SSML tags.</p>
+<p>The base class filters the text as follows:</p>
 <ul>
 <li>
 <p><strong>SSML Validation</strong>: <code>validate_ssml()</code> runs on the text <em>before</em> it reaches the engine's
@@ -2068,75 +2135,99 @@ handle) to the <code>TTS</code> base class. The base class then does the filteri
   through to synthesis.</p>
 </li>
 </ul>
-<p>Only a plugin with an empty <code>ssml_tags</code> is sure to get plain text. A plugin that declares tags
-must handle undeclared tags in <code>get_tts()</code>.</p>
-<p>Source: <code>TTS.modify_tag()</code> and <code>TTS.validate_ssml()</code> in
-<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/ovos_plugin_manager/templates/tts.py"><code>ovos_plugin_manager/templates/tts.py</code></a>
-(<code>ovos-plugin-manager</code> package).</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">def</span> <span class="nf">modify_tag</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tag</span><span class="p">):</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Hook to rewrite a supported SSML tag before synthesis.&quot;&quot;&quot;</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="k">return</span> <span class="n">tag</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">def</span> <span class="nf">validate_ssml</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterance</span><span class="p">):</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Remove the SSML tags that the engine does not support.&quot;&quot;&quot;</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">ssml_tags</span> <span class="ow">or</span> <span class="s2">&quot;speak&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ssml_tags</span><span class="p">:</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="n">utterance</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">format_speak_tags</span><span class="p">(</span><span class="n">utterance</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="k">elif</span> <span class="s2">&quot;&lt;speak&gt;&quot;</span> <span class="ow">in</span> <span class="n">utterance</span> <span class="ow">or</span> <span class="s2">&quot;&lt;/speak&gt;&quot;</span> <span class="ow">in</span> <span class="n">utterance</span><span class="p">:</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>        <span class="c1"># normalize speak tags that are present, never inject them</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>        <span class="n">utterance</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">format_speak_tags</span><span class="p">(</span><span class="n">utterance</span><span class="p">)</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">ssml_tags</span><span class="p">:</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">remove_ssml</span><span class="p">(</span><span class="n">utterance</span><span class="p">)</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>    <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="n">SSML_TAGS</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">utterance</span><span class="p">):</span>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">supported</span> <span class="ow">in</span> <span class="n">tag</span> <span class="k">for</span> <span class="n">supported</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ssml_tags</span><span class="p">):</span>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>            <span class="n">utterance</span> <span class="o">=</span> <span class="n">utterance</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">modify_tag</span><span class="p">(</span><span class="n">tag</span><span class="p">))</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>        <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>            <span class="n">utterance</span> <span class="o">=</span> <span class="n">utterance</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>
-</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>    <span class="k">return</span> <span class="n">utterance</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;  &quot;</span><span class="p">,</span> <span class="s2">&quot; &quot;</span><span class="p">)</span>
+<p>For a <code>speak</code> message, only a plugin with an empty <code>ssml_tags</code> is sure to get plain text. A plugin
+that declares tags must handle undeclared tags in <code>get_tts()</code>. In the stable release of
+<code>ovos-audio</code>, the <code>speak:b64_audio</code> handler does not call <code>validate_ssml()</code>, so with that message
+each plugin gets the text with its markup.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This excerpt shows <code>TTS.modify_tag()</code> and <code>TTS.validate_ssml()</code> in the prerelease of
+<code>ovos-plugin-manager</code>, from
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/ovos_plugin_manager/templates/tts.py"><code>ovos_plugin_manager/templates/tts.py</code></a>.
+The stable release filters the tags in the same way, but it does not process the
+<code>&lt;speak&gt;</code> pair first, so the text outside <code>&lt;speak&gt;</code> stays. Install the prerelease with:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-plugin-manager
 </span></code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">def</span> <span class="nf">modify_tag</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tag</span><span class="p">):</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Hook to rewrite a supported SSML tag before synthesis.&quot;&quot;&quot;</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="k">return</span> <span class="n">tag</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">def</span> <span class="nf">validate_ssml</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterance</span><span class="p">):</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Remove the SSML tags that the engine does not support.&quot;&quot;&quot;</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">ssml_tags</span> <span class="ow">or</span> <span class="s2">&quot;speak&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ssml_tags</span><span class="p">:</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>        <span class="n">utterance</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">format_speak_tags</span><span class="p">(</span><span class="n">utterance</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="k">elif</span> <span class="s2">&quot;&lt;speak&gt;&quot;</span> <span class="ow">in</span> <span class="n">utterance</span> <span class="ow">or</span> <span class="s2">&quot;&lt;/speak&gt;&quot;</span> <span class="ow">in</span> <span class="n">utterance</span><span class="p">:</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>        <span class="c1"># normalize speak tags that are present, never inject them</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>        <span class="n">utterance</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">format_speak_tags</span><span class="p">(</span><span class="n">utterance</span><span class="p">)</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">ssml_tags</span><span class="p">:</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">remove_ssml</span><span class="p">(</span><span class="n">utterance</span><span class="p">)</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>    <span class="k">for</span> <span class="n">tag</span> <span class="ow">in</span> <span class="n">SSML_TAGS</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">utterance</span><span class="p">):</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">supported</span> <span class="ow">in</span> <span class="n">tag</span> <span class="k">for</span> <span class="n">supported</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">ssml_tags</span><span class="p">):</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>            <span class="n">utterance</span> <span class="o">=</span> <span class="n">utterance</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">modify_tag</span><span class="p">(</span><span class="n">tag</span><span class="p">))</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>        <span class="k">else</span><span class="p">:</span>
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>            <span class="n">utterance</span> <span class="o">=</span> <span class="n">utterance</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">tag</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>    <span class="k">return</span> <span class="n">utterance</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;  &quot;</span><span class="p">,</span> <span class="s2">&quot; &quot;</span><span class="p">)</span>
+</span></code></pre></div>
+</div>
 <h3 id="platform-specific-ssml-handling">Platform-Specific SSML Handling<a class="headerlink" href="#platform-specific-ssml-handling" title="Permanent link">&para;</a></h3>
 <p>Some TTS plugins, like the PollyTTS plugin, may support platform-specific SSML tags that are not part of the standard specification. For example, Amazon Polly supports additional SSML tags specific to Amazon's speech synthesis service.</p>
-<p>Let's take a closer look at how SSML support is implemented in the <code>PollyTTS</code> plugin:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">class</span> <span class="nc">PollyTTS</span><span class="p">(</span><span class="n">TTS</span><span class="p">):</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>        <span class="n">ssml_tags</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;speak&quot;</span><span class="p">,</span> <span class="s2">&quot;say-as&quot;</span><span class="p">,</span> <span class="s2">&quot;voice&quot;</span><span class="p">,</span> <span class="s2">&quot;prosody&quot;</span><span class="p">,</span> <span class="s2">&quot;break&quot;</span><span class="p">,</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>                     <span class="s2">&quot;emphasis&quot;</span><span class="p">,</span> <span class="s2">&quot;sub&quot;</span><span class="p">,</span> <span class="s2">&quot;lang&quot;</span><span class="p">,</span> <span class="s2">&quot;phoneme&quot;</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">,</span> <span class="s2">&quot;whisper&quot;</span><span class="p">,</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>                     <span class="s2">&quot;amazon:auto-breaths&quot;</span><span class="p">,</span> <span class="s2">&quot;p&quot;</span><span class="p">,</span> <span class="s2">&quot;s&quot;</span><span class="p">,</span> <span class="s2">&quot;amazon:effect&quot;</span><span class="p">,</span> <span class="s2">&quot;mark&quot;</span><span class="p">]</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">audio_ext</span><span class="o">=</span><span class="s2">&quot;mp3&quot;</span><span class="p">,</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>                         <span class="n">ssml_tags</span><span class="o">=</span><span class="n">ssml_tags</span><span class="p">,</span> <span class="n">validator</span><span class="o">=</span><span class="n">PollyTTSValidator</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="k">def</span> <span class="nf">get_tts</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sentence</span><span class="p">,</span> <span class="n">wav_file</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">voice</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>        <span class="c1"># SSML handling specific to PollyTTS</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>        <span class="c1"># Replace custom SSML tags for Amazon Polly</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>        <span class="n">sentence</span> <span class="o">=</span> <span class="n">sentence</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;\whispered&quot;</span><span class="p">,</span> <span class="s2">&quot;/amazon:effect&quot;</span><span class="p">)</span> \
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>            <span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\\</span><span class="s2">whispered&quot;</span><span class="p">,</span> <span class="s2">&quot;/amazon:effect&quot;</span><span class="p">)</span> \
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>            <span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;whispered&quot;</span><span class="p">,</span> <span class="s2">&quot;amazon:effect name=</span><span class="se">\&quot;</span><span class="s2">whispered</span><span class="se">\&quot;</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>
-</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>        <span class="c1"># altermatively the plugin could override self.modify_tag method instead</span>
-</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>
-</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>        <span class="c1"># Synthesize speech using Amazon Polly API</span>
-</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>        <span class="c1"># Write audio stream to WAV file</span>
-</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>        <span class="k">return</span> <span class="n">wav_file</span><span class="p">,</span> <span class="kc">None</span>
+<p>The <code>PollyTTS</code> plugin passes a list of supported tags, standard and Amazon-specific, to its base
+class. It rewrites the legacy <code>&lt;whispered&gt;</code> tag as an Amazon <code>amazon:effect</code> tag.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This excerpt shows the prerelease of the plugin, which builds on <code>StreamingTTS</code>. The stable
+release builds on the <code>TTS</code> base class. Install the prerelease with:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-tts-plugin-polly
 </span></code></pre></div>
-<p>In this example, the <code>PollyTTS</code> plugin defines a list of supported SSML tags, including both standard and Amazon-specific tags. During initialization, the plugin sets up SSML support by providing the list of tags to the <code>TTS</code> superclass.</p>
-<p>When synthesizing speech using Amazon Polly, the plugin translates platform-specific SSML tags like <code>amazon:effect</code> to ensure compatibility with Amazon's speech synthesis service.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">class</span> <span class="nc">PollyTTS</span><span class="p">(</span><span class="n">StreamingTTS</span><span class="p">):</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>        <span class="n">ssml_tags</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;speak&quot;</span><span class="p">,</span> <span class="s2">&quot;say-as&quot;</span><span class="p">,</span> <span class="s2">&quot;voice&quot;</span><span class="p">,</span> <span class="s2">&quot;prosody&quot;</span><span class="p">,</span> <span class="s2">&quot;break&quot;</span><span class="p">,</span> <span class="s2">&quot;emphasis&quot;</span><span class="p">,</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>                     <span class="s2">&quot;sub&quot;</span><span class="p">,</span> <span class="s2">&quot;lang&quot;</span><span class="p">,</span> <span class="s2">&quot;phoneme&quot;</span><span class="p">,</span> <span class="s2">&quot;w&quot;</span><span class="p">,</span> <span class="s2">&quot;whisper&quot;</span><span class="p">,</span> <span class="s2">&quot;amazon:auto-breaths&quot;</span><span class="p">,</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>                     <span class="s2">&quot;amazon:domain&quot;</span><span class="p">,</span> <span class="s2">&quot;whispered&quot;</span><span class="p">,</span> <span class="s2">&quot;p&quot;</span><span class="p">,</span> <span class="s2">&quot;s&quot;</span><span class="p">,</span> <span class="s2">&quot;amazon:effect&quot;</span><span class="p">,</span> <span class="s2">&quot;mark&quot;</span><span class="p">]</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">audio_ext</span><span class="o">=</span><span class="s2">&quot;mp3&quot;</span><span class="p">,</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>                         <span class="n">ssml_tags</span><span class="o">=</span><span class="n">ssml_tags</span><span class="p">,</span> <span class="n">validator</span><span class="o">=</span><span class="n">PollyTTSValidator</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>        <span class="c1"># client and voice setup follow</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    <span class="nd">@staticmethod</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="k">def</span> <span class="nf">_prepare_text</span><span class="p">(</span><span class="n">sentence</span><span class="p">):</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>        <span class="n">sentence</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;&lt;whispered\s*&gt;&quot;</span><span class="p">,</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>                          <span class="s1">&#39;&lt;amazon:effect name=&quot;whispered&quot;&gt;&#39;</span><span class="p">,</span> <span class="n">sentence</span><span class="p">)</span>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>        <span class="n">sentence</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;&lt;/whispered\s*&gt;&quot;</span><span class="p">,</span> <span class="s2">&quot;&lt;/amazon:effect&gt;&quot;</span><span class="p">,</span> <span class="n">sentence</span><span class="p">)</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>        <span class="n">tags</span> <span class="o">=</span> <span class="p">(</span><span class="sa">r</span><span class="s2">&quot;(?:speak|say-as|voice|prosody|break|emphasis|sub|lang|phoneme|w|p|s|mark|&quot;</span>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>                <span class="sa">r</span><span class="s2">&quot;amazon:(?:auto-breaths|effect|domain))&quot;</span><span class="p">)</span>
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>        <span class="n">text_type</span> <span class="o">=</span> <span class="s2">&quot;ssml&quot;</span> <span class="k">if</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">rf</span><span class="s2">&quot;&lt;/?</span><span class="si">{</span><span class="n">tags</span><span class="si">}</span><span class="s2">(?:\s[^&gt;]*)?/?&gt;&quot;</span><span class="p">,</span> <span class="n">sentence</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;text&quot;</span>
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>        <span class="k">if</span> <span class="n">text_type</span> <span class="o">==</span> <span class="s2">&quot;ssml&quot;</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;&lt;speak(?:\s|&gt;)&quot;</span><span class="p">,</span> <span class="n">sentence</span><span class="p">):</span>
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>            <span class="n">sentence</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;&lt;speak&gt;</span><span class="si">{</span><span class="n">sentence</span><span class="si">}</span><span class="s2">&lt;/speak&gt;&quot;</span>
+</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>        <span class="k">return</span> <span class="n">sentence</span><span class="p">,</span> <span class="n">text_type</span>
+</span></code></pre></div>
+<p>The plugin sends the text to Amazon Polly as SSML when it finds a known tag. It adds
+<code>&lt;speak&gt;</code> when the text has no opening <code>&lt;speak&gt;</code> tag.</p>
+</div>
 <h3 id="behavior-with-plugins-that-do-not-support-ssml">Behavior with Plugins That Do Not Support SSML<a class="headerlink" href="#behavior-with-plugins-that-do-not-support-ssml" title="Permanent link">&para;</a></h3>
 <p>When SSML text is sent to a TTS plugin that does not support SSML, again <strong>the common case</strong>,
 OVOS strips the tags (via <code>remove_ssml()</code>) before the engine runs, and the engine speaks the
 remaining plain text. The SSML-specific effects (pauses, emphasis, prosody) are simply <strong>dropped</strong>.
 Nothing errors, and the user still hears the words.</p>
-<p>Because of this, <strong>you do not need to check whether the engine supports SSML before sending it.</strong>
-It is always safe. The only consideration is whether the effect <em>matters</em>: if a pause or emphasis
-is essential to be heard, choose an SSML-capable engine (such as Amazon Polly above). If it is just
-a nice-to-have, emit the SSML anyway and let non-supporting engines fall back to the plain text.</p>
+<p>Only the TTS step removes the tags. The <code>speak</code> bus message keeps the markup. Code that shows the
+utterance as text must call <code>SSMLBuilder.remove_ssml(text)</code>.</p>
+<p>Because of this, <strong>you do not need to check for SSML support when the engine declares no SSML tags.</strong>
+An engine that declares SSML tags receives the markup, so the markup must be well-formed and must
+use only tags that the engine supports. Amazon Polly rejects invalid SSML and unsupported tags,
+for example the output of <code>voice()</code>, or of <code>audio()</code> inside <code>&lt;speak&gt;</code>. The default configuration
+has no fallback TTS, so the user then hears nothing (see the "Unquoted attributes" warning above).
+Then consider whether the effect <em>matters</em>: if a pause or emphasis
+is essential to be heard, choose one of the <a href="#engines-that-support-ssml">engines that support SSML</a>.
+If it is just a nice-to-have, emit the SSML anyway and let non-supporting engines fall back to the
+plain text.</p>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-utils">OpenVoiceOS/ovos-utils</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../customization/">Customization</a>
-<strong>Related:</strong> <a href="../statements/">Statements</a> · <a href="../tts-plugins/">TTS Plugins</a> · <a href="../resource-files/">Resource Files</a> · <a href="../skill-json/">Skill Metadata File</a></p>
+<strong>Related:</strong> <a href="../statements/">Statements</a> · <a href="../tts-plugins/">TTS Plugins</a> · <a href="../accessibility/">Accessibility</a> · <a href="../resource-files/">Resource Files</a> · <a href="../skill-json/">Skill Metadata File</a></p>
 
 
 

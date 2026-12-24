@@ -2044,11 +2044,19 @@
 
 
 <h1 id="decorators">Decorators<a class="headerlink" href="#decorators" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The skill decorators of ovos-workshop for intents, converse, fallback, common query, context, homescreen, resting screen and skill API, and how they stack.
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/killable.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/layers.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/ocp.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/fallback.py, OpenVoiceOS/ovos-workshop:ovos_workshop/intents.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: decorators-advanced.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A "decorator" is a small label you place on a line just above one of your skill's functions (it starts with an <code>@</code>). The label tells OVOS what that function is for, for example, "run this when the user asks about the weather" or "run this only if nothing else understood the request." It's like sticking a labeled note on a drawer, so the system knows what's inside without opening it. The sections below list the available labels and what each one does. New to skills? See <a href="../skill-classes/">Skill Classes</a> or the <a href="../glossary/">Glossary</a>.</p>
 </div>
-<p>All decorators are importable from <code>ovos_workshop.decorators</code>.</p>
+<p>All decorators on this page are importable from <code>ovos_workshop.decorators</code>, except <code>ocp_next</code>. Import <code>ocp_next</code> from <code>ovos_workshop.decorators.ocp</code>. You can also import the layer and OCP decorators from their submodules.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">intent_handler</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">fallback_handler</span><span class="p">,</span>
@@ -2097,46 +2105,76 @@
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="n">IntentBuilder</span><span class="p">(</span><span class="s2">&quot;GreetIntent&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;Hello&quot;</span><span class="p">))</span>
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="k">def</span> <span class="nf">handle_greet</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span> <span class="o">...</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="c1"># With voc blacklist: an utterance with a StopKeyword word does not match this intent</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;my.intent&quot;</span><span class="p">,</span> <span class="n">voc_blacklist</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;StopKeyword&quot;</span><span class="p">])</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="k">def</span> <span class="nf">handle_my_no_stop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span> <span class="o">...</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># Required slots: the intent matches only when {city} is filled (template intents only)</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;weather.intent&quot;</span><span class="p">,</span> <span class="n">required_slots</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;city&quot;</span><span class="p">])</span>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="k">def</span> <span class="nf">handle_weather</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span> <span class="o">...</span>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="c1"># Context gates: match only while &quot;Location&quot; is set, never while &quot;Busy&quot; is set</span>
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;where.intent&quot;</span><span class="p">,</span> <span class="n">requires_context</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;Location&quot;</span><span class="p">],</span> <span class="n">excludes_context</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;Busy&quot;</span><span class="p">])</span>
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="k">def</span> <span class="nf">handle_where</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span> <span class="o">...</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="c1"># With voc blacklist (.intent files only): an utterance with a StopKeyword word does not match.</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># For an Adapt intent, use IntentBuilder(...).exclude(&quot;StopKeyword&quot;) instead.</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;my.intent&quot;</span><span class="p">,</span> <span class="n">voc_blacklist</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;StopKeyword&quot;</span><span class="p">])</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="k">def</span> <span class="nf">handle_my_no_stop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span> <span class="o">...</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="c1"># Required slots: the intent matches only when {city} is filled (template intents only)</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;weather.intent&quot;</span><span class="p">,</span> <span class="n">required_slots</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;city&quot;</span><span class="p">])</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="k">def</span> <span class="nf">handle_weather</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span> <span class="o">...</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="c1"># Context gates: match only while &quot;Location&quot; is set, never while &quot;Busy&quot; is set</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;where.intent&quot;</span><span class="p">,</span> <span class="n">requires_context</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;Location&quot;</span><span class="p">],</span> <span class="n">excludes_context</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;Busy&quot;</span><span class="p">])</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="k">def</span> <span class="nf">handle_where</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span> <span class="o">...</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>requires_context</code> and <code>excludes_context</code> need <code>ovos-workshop&gt;=9.6.0a1</code>. <code>required_slots</code> needs <code>ovos-workshop&gt;=9.9.0a1</code>. A stable install raises <code>TypeError</code> on these arguments. A stable install accepts <code>voc_blacklist</code>, but Padatious ignores it there, so check the utterance in the handler. Prerelease <code>ovos-core</code> and the prerelease intent engines apply them. To get them, run <code>pip install -U --pre ovos-core ovos-workshop ovos-adapt-parser ovos-padatious</code>.</p>
+</div>
 <p>A method can have multiple <code>@intent_handler</code> decorators to handle multiple intents with the same function.</p>
 <hr />
 <h3 id="conversational_intent"><code>@conversational_intent</code><a class="headerlink" href="#conversational_intent" title="Permanent link">&para;</a></h3>
 <p><code>conversational_intent</code>: <code>ovos_workshop/decorators/__init__.py</code></p>
-<p>Register a Padatious <code>.intent</code> file as a converse-only matcher. Only active when the skill is in converse mode. Requires the skill to extend <code>ConversationalSkill</code>.</p>
+<p>Register a Padatious <code>.intent</code> file as a converse-only matcher. Requires the skill to extend <code>ConversationalSkill</code>.</p>
 <blockquote>
 <p><strong>Note:</strong> Only Padatious intents are supported, not Adapt.</p>
 </blockquote>
+<p>The handler can run only when the skill is active and <code>can_converse()</code> returns <code>True</code> for the utterance. The skill then matches the utterance against its conversational <code>.intent</code> files with Padacioso. The minimum confidence is the skill setting <code>min_intent_conf</code>, default <code>0.5</code>. If no file matches, the skill calls <code>converse()</code>, so define both methods. See <a href="../converse/">Converse</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>@conversational_intent</code> needs <code>ovos-workshop&gt;=9.8.14a1</code>: <code>pip install -U --pre ovos-workshop</code>. On stable <code>ovos-workshop</code>, a skill that uses the decorator fails to load. There, check the utterance in <code>can_converse()</code> and handle it in <code>converse()</code>.</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">conversational_intent</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nd">@conversational_intent</span><span class="p">(</span><span class="s2">&quot;help.intent&quot;</span><span class="p">)</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">def</span> <span class="nf">handle_help_in_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span> <span class="o">...</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.converse</span> <span class="kn">import</span> <span class="n">ConversationalSkill</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">ConversationalSkill</span><span class="p">):</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>        <span class="k">return</span> <span class="s2">&quot;help&quot;</span> <span class="ow">in</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;utterances&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Ask me for help.&quot;</span><span class="p">)</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>    <span class="nd">@conversational_intent</span><span class="p">(</span><span class="s2">&quot;help.intent&quot;</span><span class="p">)</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="k">def</span> <span class="nf">handle_help_in_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Here is some help.&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <hr />
 <h3 id="fallback_handler"><code>@fallback_handler</code><a class="headerlink" href="#fallback_handler" title="Permanent link">&para;</a></h3>
 <p><code>fallback_handler</code>: <code>ovos_workshop/decorators/__init__.py</code></p>
-<p>Register a method as a fallback handler with a given priority (0-100, lower = higher priority). A skill has one fallback handler. When more than one method is decorated, the one with the lowest priority value is registered and the others are refused with an error log.</p>
+<p>Register a method as a fallback handler with a given priority. Use a value from <code>1</code> to <code>100</code>; the default is <code>50</code>. A lower value runs earlier. Do not use <code>0</code>. Decorate one method per skill.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In prerelease <code>ovos-core</code>, a handler with priority <code>0</code> never runs. Stable <code>ovos-core</code> registers priority <code>0</code> as <code>101</code>, in the <code>fallback_low</code> stage. In prerelease <code>ovos-workshop</code>, a skill has one fallback handler: when more than one method is decorated, the one with the lowest priority value is registered and the others are refused with an error log. Stable <code>ovos-workshop</code> runs every decorated handler of the skill in priority order, until one returns <code>True</code>.</p>
+</div>
+<p>The skill must extend <code>FallbackSkill</code> and implement <code>can_answer()</code>. A plain <code>OVOSSkill</code> ignores the decorator and logs no error. See <a href="../fallbacks/">Fallback Skill</a>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">fallback_handler</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nd">@fallback_handler</span><span class="p">(</span><span class="n">priority</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">def</span> <span class="nf">handle_unknown</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;I don&#39;t know.&quot;</span><span class="p">)</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="k">return</span> <span class="kc">True</span>  <span class="c1"># consumed — stop checking other fallbacks</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.fallback</span> <span class="kn">import</span> <span class="n">FallbackSkill</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">class</span> <span class="nc">MyFallback</span><span class="p">(</span><span class="n">FallbackSkill</span><span class="p">):</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="k">def</span> <span class="nf">can_answer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>        <span class="k">return</span> <span class="kc">True</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="nd">@fallback_handler</span><span class="p">(</span><span class="n">priority</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="k">def</span> <span class="nf">handle_unknown</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;I don&#39;t know.&quot;</span><span class="p">)</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>        <span class="k">return</span> <span class="kc">True</span>  <span class="c1"># the handler handled the utterance</span>
 </span></code></pre></div>
+<p>The configuration key <code>skills.fallbacks.fallback_priorities</code>, a <code>{skill_id: priority}</code> map, overrides the priority of the handler.</p>
 <hr />
 <h3 id="common_query"><code>@common_query</code><a class="headerlink" href="#common_query" title="Permanent link">&para;</a></h3>
 <p><code>common_query</code>: <code>ovos_workshop/decorators/__init__.py</code></p>
-<p>Register a method as a CommonQuery handler. The method must return <code>(answer, confidence)</code> or <code>None</code>.</p>
+<p>Register a method as a <a href="../common-query/">CommonQuery</a> handler. The method must return <code>(answer, confidence)</code> or <code>None</code>. <code>confidence</code> is a number from <code>0.0</code> to <code>1.0</code>, and an answer below <code>0.5</code> is dropped.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">common_query</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nd">@common_query</span><span class="p">(</span><span class="n">callback</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
@@ -2145,7 +2183,7 @@
 </span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>        <span class="k">return</span> <span class="s2">&quot;42&quot;</span><span class="p">,</span> <span class="mf">0.99</span>
 </span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">0</span>
 </span></code></pre></div>
-<p><code>callback</code> is optional. If provided, it is called with <code>(phrase, answer, lang)</code> after the answer is spoken.</p>
+<p><code>callback</code> is optional. If provided, it is called with <code>(phrase, answer, lang)</code> after the answer is spoken. A callback that is a method must name its first parameter <code>self</code>.</p>
 <hr />
 <h2 id="converse-decorators">Converse Decorators<a class="headerlink" href="#converse-decorators" title="Permanent link">&para;</a></h2>
 <h3 id="converse_handler"><code>@converse_handler</code><a class="headerlink" href="#converse_handler" title="Permanent link">&para;</a></h3>
@@ -2154,6 +2192,10 @@
 A skill has one converse handler: the skill ignores a second marked method and logs an error.
 The skill must also define <code>can_converse</code>. A skill without it declines every converse ping.
 When <code>can_converse</code> returns <code>True</code>, the skill must handle the utterance fully: ovos-core does not read the return value of the handler.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>@converse_handler</code> needs <code>ovos-workshop&gt;=9.10.7a1</code>: <code>pip install -U --pre ovos-workshop</code>. In stable <code>ovos-workshop</code>, the decorator has no effect. There, override <code>converse()</code>.</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">converse_handler</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.converse</span> <span class="kn">import</span> <span class="n">ConversationalSkill</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
@@ -2170,7 +2212,11 @@ When <code>can_converse</code> returns <code>True</code>, the skill must handle 
 <h2 id="context-decorators">Context Decorators<a class="headerlink" href="#context-decorators" title="Permanent link">&para;</a></h2>
 <p><code>adds_context</code>: <code>ovos_workshop/decorators/__init__.py</code>
 <code>removes_context</code>: <code>ovos_workshop/decorators/__init__.py</code></p>
-<p>These run <strong>after</strong> the decorated method completes.</p>
+<p>These run <strong>after</strong> the decorated method completes. A <a href="../context/">context</a> entry that <code>@adds_context</code> sets expires after <code>context.timeout</code> minutes, default <code>2</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In prerelease <code>ovos-bus-client</code>, an entry does not expire when <code>context.timeout</code> is <code>0</code> or less. In a stable install, such a value makes each entry expire at once.</p>
+</div>
 <h3 id="adds_context"><code>@adds_context</code><a class="headerlink" href="#adds_context" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">adds_context</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
@@ -2191,6 +2237,11 @@ When <code>can_converse</code> returns <code>True</code>, the skill must handle 
 layer decorators (enabling/disabling groups of intents for modal flows), and
 the OCP media-playback decorators are each substantial families of their own.
 They are documented on <a href="../decorators-advanced/">Advanced Decorators</a>.</p>
+<p>Do not write an OCP skill for media search or playback. Write a <a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugin</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>MediaProvider plugins need a prerelease of <code>ovos-plugin-manager</code> and <code>ovos-ocp-pipeline-plugin</code>: <code>pip install -U --pre ovos-plugin-manager ovos-ocp-pipeline-plugin</code>.</p>
+</div>
 <hr />
 <h2 id="gui-homescreen-decorators">GUI / Homescreen Decorators<a class="headerlink" href="#gui-homescreen-decorators" title="Permanent link">&para;</a></h2>
 <div class="admonition warning">
@@ -2208,7 +2259,7 @@ the forward-looking way to build a home screen.</p>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nd">@homescreen_app</span><span class="p">(</span><span class="n">icon</span><span class="o">=</span><span class="s2">&quot;my_app.png&quot;</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;My App&quot;</span><span class="p">)</span>
 </span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="k">def</span> <span class="nf">launch_app</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">show_page</span><span class="p">(</span><span class="s2">&quot;main.qml&quot;</span><span class="p">)</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">show_page</span><span class="p">(</span><span class="s2">&quot;main&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="resting_screen_handler"><code>@resting_screen_handler</code><a class="headerlink" href="#resting_screen_handler" title="Permanent link">&para;</a></h3>
 <p><code>resting_screen_handler</code>: <code>ovos_workshop/decorators/__init__.py</code></p>
@@ -2219,7 +2270,7 @@ under. See <a href="../homescreen/">Home Screen</a> for the full idle-screen wal
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="nd">@resting_screen_handler</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Clock&quot;</span><span class="p">)</span>
 </span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="k">def</span> <span class="nf">show_clock</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">show_page</span><span class="p">(</span><span class="s2">&quot;clock.qml&quot;</span><span class="p">)</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">gui</span><span class="o">.</span><span class="n">show_page</span><span class="p">(</span><span class="s2">&quot;clock&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <hr />
 <h2 id="api-decorator">API Decorator<a class="headerlink" href="#api-decorator" title="Permanent link">&para;</a></h2>
@@ -2242,10 +2293,10 @@ order matters depends on what each decorator does to the function:</p>
 <li><code>@intent_handler</code>, <code>@fallback_handler</code>, <code>@common_query</code>, <code>@conversational_intent</code>,
   <code>@homescreen_app</code>, and <code>@skill_api_method</code> are pure <strong>tags</strong>. They set an
   attribute on the function object and return it unchanged, without wrapping
-  it. Because of this, stacking one of these with a wrapping decorator (like
-  <code>@killable_intent</code> or <code>@adds_context</code>) works in <strong>either order</strong>. The tag
-  ends up on whatever object is on top by the time it runs, and
-  <code>functools.wraps</code> propagates it if another wrapper is added afterward.</li>
+  it. You can stack one of these with a wrapping decorator (like
+  <code>@killable_intent</code> or <code>@adds_context</code>) in <strong>either order</strong>, and the
+  registration is the same. A wrapper uses <code>functools.wraps</code>, which copies the
+  tag to the wrapper.</li>
 </ul>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Both of these register the intent correctly — order does not matter here,</span>
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="c1"># because @intent_handler never wraps the function.</span>
@@ -2261,26 +2312,43 @@ order matters depends on what each decorator does to the function:</p>
 </span></code></pre></div>
 <ul>
 <li><code>@adds_context</code>, <code>@removes_context</code>, <code>@killable_intent</code>, <code>@killable_event</code>,
-  and the intent-layer decorators (<code>@enables_layer</code>, <code>@disables_layer</code>, and so on)
-  do wrap the function. They run code before and/or after calling it.
-  When you stack two wrapping decorators together, the order changes what
-  actually executes and when, so make sure the one that should run
-  last (for example, <code>@adds_context</code>, which fires after the handler body returns) is
-  the outermost:</li>
+  and the layer decorators <code>@enables_layer</code>, <code>@disables_layer</code>, <code>@replaces_layer</code>,
+  <code>@removes_layer</code> and <code>@resets_layers</code> do wrap the function. They run code before
+  and/or after calling it.</li>
 </ul>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nd">@adds_context</span><span class="p">(</span><span class="s2">&quot;ConfirmContext&quot;</span><span class="p">)</span>   <span class="c1"># runs after handle_confirm() returns</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;confirm_order.intent&quot;</span><span class="p">)</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="k">def</span> <span class="nf">handle_confirm</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Order confirmed.&quot;</span><span class="p">)</span>
+<p><code>@adds_context</code> and <code>@removes_context</code> keep the return value of the method.
+<code>@killable_intent</code>, <code>@killable_event</code> and the layer decorators do not.
+<code>@layer_intent</code> is the exception: it is a pure tag, like <code>@intent_handler</code>, and
+does not wrap the function. The killable decorators return the thread object, and
+the other layer decorators return <code>None</code>. OVOS reads the return value of a
+<code>@fallback_handler</code>, <code>@common_query</code> or <code>@skill_api_method</code> method. Do not put a
+killable or layer decorator on these methods.</p>
+<p>When you stack two wrapping decorators, the order changes what runs and when.
+The context and layer decorators act after the function that they wrap returns.
+A killable decorator returns as soon as it starts the handler thread. Put the
+context or layer decorator below the killable decorator:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nd">@killable_intent</span><span class="p">()</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="nd">@adds_context</span><span class="p">(</span><span class="s2">&quot;ConfirmContext&quot;</span><span class="p">)</span>   <span class="c1"># runs after the handler body returns, not after an abort</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;confirm_order.intent&quot;</span><span class="p">)</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="k">def</span> <span class="nf">handle_confirm</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Order confirmed.&quot;</span><span class="p">)</span>
 </span></code></pre></div>
+<p>In this order the context decorator does not find the message of the request, so
+it sets or removes the context entry in the <code>default</code> session. If the skill must
+also serve other sessions, such as a HiveMind satellite, do not use a context
+decorator with a killable decorator. Call <code>self.set_context()</code> or
+<code>self.remove_context()</code> in the handler body instead.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In prerelease <code>ovos-workshop</code>, <code>@enables_layer</code>, <code>@disables_layer</code>, <code>@removes_layer</code> and <code>@resets_layers</code> set or remove context entries. Below a killable decorator, they also act on the <code>default</code> session. For other sessions, call the method of <code>self.intent_layers</code> in the handler body, such as <code>activate_layer()</code>.</p>
+</div>
 <hr />
 <h2 id="coming-from-mycroft-core">Coming from mycroft-core<a class="headerlink" href="#coming-from-mycroft-core" title="Permanent link">&para;</a></h2>
 <div class="admonition note">
-<p class="admonition-title">Renamed / merged decorators</p>
-<p>mycroft-core split intent registration into two separate decorators:
-<code>@intent_handler</code> for Adapt intents and a second <code>@intent_file_handler</code>
-for Padatious <code>.intent</code> files. In <code>ovos-workshop</code>, <strong><code>@intent_file_handler</code>
-does not exist</strong>. Both cases are handled by the single
+<p class="admonition-title">Deprecated decorator removed</p>
+<p>mycroft-core marks <code>@intent_file_handler</code> as deprecated, and its
+<code>@intent_handler</code> also accepts an <code>.intent</code> filename. In <code>ovos-workshop</code>,
+<strong><code>@intent_file_handler</code> does not exist</strong>. Use the
 <a href="#intent_handler"><code>@intent_handler</code></a> shown above, which accepts either an
 <code>.intent</code> filename (Padatious) or an <code>IntentBuilder</code> (Adapt). If you are
 porting an old skill, replace every <code>@intent_file_handler("x.intent")</code>
@@ -2292,7 +2360,7 @@ changes.</p>
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../decorators-advanced/">Advanced Decorators</a>
-<strong>Related:</strong> <a href="../skill-classes/">Skill Classes</a> · <a href="../ovos-skill/">OVOSSkill</a> · <a href="../intents/">Intent Design</a> · <a href="../permissions/">Permissions &amp; Activation Control</a></p>
+<strong>Related:</strong> <a href="../skill-classes/">Skill Classes</a> · <a href="../ovos-skill/">OVOSSkill</a> · <a href="../intents/">Intent Design</a> · <a href="../converse/">Converse</a> · <a href="../fallbacks/">Fallback Skill</a> · <a href="../common-query/">Common Query</a> · <a href="../context/">Context</a> · <a href="../permissions/">Permissions &amp; Activation Control</a></p>
 
 
 

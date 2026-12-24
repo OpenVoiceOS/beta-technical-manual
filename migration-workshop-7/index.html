@@ -1738,7 +1738,7 @@
 <h1 id="migrating-through-the-ovos-workshop-700-release-train">Migrating Through the ovos-workshop 7.0.0 Release Train<a class="headerlink" href="#migrating-through-the-ovos-workshop-700-release-train" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: the ovos-workshop 4.0.0 to 7.0.0 skill API breaks
-source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/fallback.py
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/fallback.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/migration-workshop-7.md
 see: updating-skills.md
@@ -1746,45 +1746,63 @@ see: updating-skills.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Skill maintainers are affected. Four <code>ovos-workshop</code> major versions
-landed in about a day (4.0.0 → 7.0.0), each breaking a different part
-of the <code>OVOSSkill</code> family, and the later-removed <code>CommonQuerySkill</code>
-belongs to the same train. Fix it by applying all four <code>OVOSSkill</code>
-changes at once and dropping <code>CommonQuerySkill</code> in favor of the
-pipeline-plugin approach.</p>
+<p>Skill maintainers are affected. Four
+<a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> major versions
+came out within eight hours (4.0.0 → 7.0.0). Each one breaks a different part
+of the <code>OVOSSkill</code> family. Apply all four <code>OVOSSkill</code> changes at once. Replace
+<code>CommonQuerySkill</code>, which a later release removes, with the <code>@common_query</code>
+decorator on a plain <code>OVOSSkill</code>.</p>
 </div>
 <h3 id="the-ovos-workshop-2025-06-release-train-400-700">The ovos-workshop 2025-06 release train (4.0.0 → 7.0.0)<a class="headerlink" href="#the-ovos-workshop-2025-06-release-train-400-700" title="Permanent link">&para;</a></h3>
 <p><code>ovos-workshop</code> went through four major-version breaks on the <code>OVOSSkill</code>
-family in the space of about a day, each one landing on top of the last
-before the previous change had even settled. A skill author jumping the
-gap felt it as a moving target: <code>can_answer</code> went abstract, converse moved
-out to its own base class, <code>can_stop</code> briefly went hard-abstract then was
-loosened hours later, and that new base class's own method name turned out to
-be wrong for about a day before being renamed. Anyone upgrading past a pre-2025-06
-workshop version in one hop needs to treat all four changes as landing at
-once, not as separable steps.</p>
-<p>Four major versions of <code>ovos-workshop</code> shipped on the same day
-(2025-06-07/08). Each is a separate breaking change to the <code>OVOSSkill</code>
-family. If you are jumping from a pre-2025-06 workshop version to anything
-after <code>7.0.0</code>, expect all four of these to apply at once.</p>
-<p><strong>v4.0.0: <code>FallbackSkill.can_answer</code> becomes mandatory.</strong> (At 4.0.0 the method was marked
-abstract but not enforced, and the base returned <code>True</code> when a fallback handler was registered; true <code>abc.ABCMeta</code> enforcement —
-the skill refusing to load without an implementation — arrived later, in 9.3.9a1. See
-<a href="../fallbacks/">Fallback Skills</a>.)</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># old: default True if any handler registered, no override needed</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">FallbackSkill</span><span class="p">):</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="k">def</span> <span class="nf">handle_fallback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>        <span class="o">...</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># new: must implement can_answer explicitly</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">FallbackSkill</span><span class="p">):</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="k">def</span> <span class="nf">can_answer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterances</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="k">return</span> <span class="kc">True</span>  <span class="c1"># or real logic</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="k">def</span> <span class="nf">handle_fallback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        <span class="o">...</span>
+family within eight hours, each one landing on top of the last. A skill
+author jumping the gap meets a moving target: <code>can_answer</code> is marked
+abstract, converse moves out to its own base class, <code>can_stop</code> is required
+for every skill in one release only, and the method name on that new base
+class is wrong until <code>7.0.0</code>. If you upgrade from a release before <code>4.0.0</code>
+in one hop, treat all four changes as one step, not as separate steps.</p>
+<p>Each of the four major versions is a separate breaking change to the
+<code>OVOSSkill</code> family. If you are jumping from a release before <code>4.0.0</code> to
+<code>7.0.0</code> or later, expect all four of these to apply at once.</p>
+<p><strong>v4.0.0: <code>FallbackSkill.can_answer</code> is marked abstract.</strong> At <code>4.0.0</code> nothing
+enforces the mark. The base method returns <code>True</code> when the skill has a fallback
+handler. From <code>5.0.0</code> the base method raises <code>NotImplementedError</code>. A skill
+without <code>can_answer</code> then loads, but it does not answer the fallback ping and
+never gets a turn. No error is spoken. See <a href="../fallbacks/">Fallback Skills</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>From <code>9.3.9a1</code>, <code>FallbackSkill</code> uses <code>abc.ABCMeta</code>. A skill without
+<code>can_answer</code> fails to load with a <code>TypeError</code>. A stable install loads the
+skill.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">fallback_handler</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.fallback</span> <span class="kn">import</span> <span class="n">FallbackSkill</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># old (before 4.0.0): can_answer is optional</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">FallbackSkill</span><span class="p">):</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="nd">@fallback_handler</span><span class="p">(</span><span class="n">priority</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="k">def</span> <span class="nf">handle_fallback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="o">...</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="c1"># implement can_answer; it receives the Message</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">FallbackSkill</span><span class="p">):</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="k">def</span> <span class="nf">can_answer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>        <span class="n">utterances</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;utterances&quot;</span><span class="p">,</span> <span class="p">[])</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>        <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">utterances</span><span class="p">)</span>  <span class="c1"># or real logic</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="nd">@fallback_handler</span><span class="p">(</span><span class="n">priority</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="k">def</span> <span class="nf">handle_fallback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>        <span class="o">...</span>
 </span></code></pre></div>
+<p><code>5.0.0</code> also changes the signature, from <code>can_answer(self, utterances, lang)</code>
+to <code>can_answer(self, message)</code>. Read <code>message.data["utterances"]</code>, and use
+<code>SessionManager.get(message)</code> for the language. Releases <code>5.0.0</code> to <code>7.0.1</code>
+declare the new signature but still call the method with <code>(utterances, lang)</code>.
+Use <code>7.0.2</code> or later.</p>
 <p><code>FallbackSkill.make_intent_failure_handler(cls, bus)</code> (the old mycroft-style
-bus-driven fallback dispatcher) is removed with it (ovos-workshop <code>c066bc3</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/336" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #336">#336</a>).</p>
+bus-driven fallback dispatcher) is removed at <code>4.0.0</code> (ovos-workshop <code>c066bc3</code>).</p>
 <p><strong>v5.0.0: converse moves out of <code>OVOSSkill</code> into its own base class.</strong></p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># old: converse lived directly on OVOSSkill</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
@@ -1800,19 +1818,41 @@ bus-driven fallback dispatcher) is removed with it (ovos-workshop <code>c066bc3<
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 </span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="o">...</span>
 </span></code></pre></div>
-<p>An <code>OVOSSkill</code> subclass that overrides <code>converse()</code> without also inheriting
-<code>ConversationalSkill</code> compiles fine but is silently never called by the
-pipeline (ovos-workshop <code>f725f5e</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/339" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #339">#339</a>).</p>
+<p>An <code>OVOSSkill</code> subclass that overrides <code>converse()</code> but does not subclass
+<code>ConversationalSkill</code> loads, but the pipeline never calls the method
+(ovos-workshop <code>f725f5e</code>). See <a href="../converse/">Converse</a>.</p>
+<p>The same release moves these members from <code>OVOSSkill</code> to <code>ConversationalSkill</code>:
+<code>activate()</code>, <code>deactivate()</code>, <code>handle_activate()</code>, <code>handle_deactivate()</code> and
+<code>register_converse_intent()</code>. A plain <code>OVOSSkill</code> that calls <code>self.activate()</code>
+raises <code>AttributeError</code>. Only a <code>ConversationalSkill</code> reads the
+<code>@conversational_intent</code> decorator. In the stable <code>8.0.0</code>, a
+<code>ConversationalSkill</code> that uses this decorator fails to load with an
+<code>AttributeError</code>: match the utterance in <code>converse()</code> in its place. The module
+<code>ovos_workshop.decorators.converse</code> is removed: import the decorators from
+<code>ovos_workshop.decorators</code>.</p>
+<p>The <code>@converse_handler</code> decorator has no effect from <code>5.0.0</code> to <code>8.0.0</code>.
+Override <code>converse()</code> in its place.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>From <code>9.10.7a1</code>, a <code>ConversationalSkill</code> uses the method that
+<code>@converse_handler</code> marks as its <code>converse()</code>. The prereleases between
+<code>8.0.0</code> and <code>9.10.7a1</code> ignore <code>@converse_handler</code>.</p>
+<p>From <code>9.8.14a1</code>, a <code>ConversationalSkill</code> that uses <code>@conversational_intent</code>
+loads, and all its converse intents work.</p>
+</div>
 <p><strong>v6.0.0 / v6.0.1: <code>can_stop</code> conditional abstract method.</strong>
-<code>can_stop(self, message)</code> briefly became a hard <code>@abc.abstractmethod</code>
-(<code>10f9781</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/344" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #344">#344</a>) then was loosened the same day to only require
-overriding if the skill also overrides <code>stop</code>/<code>stop_session</code>
-(<code>813f7b5</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/346" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #346">#346</a>, released as <code>6.0.1</code>). If you implement <code>stop()</code> or
-<code>stop_session()</code>, also implement <code>can_stop()</code>.</p>
+<code>6.0.0</code> removes the <code>stop_is_implemented</code> property and adds
+<code>can_stop(self, message)</code>, marked <code>@abc.abstractmethod</code> for every skill
+(<code>10f9781</code>). <code>6.0.1</code> loosens this: only a skill that overrides <code>stop</code> or
+<code>stop_session</code> must override <code>can_stop</code> (<code>813f7b5</code>). If you implement <code>stop()</code>
+or <code>stop_session()</code>, also implement <code>can_stop()</code>. Without it, the base method
+raises <code>NotImplementedError</code> on a stop ping.</p>
 <p><strong>v7.0.0: <code>can_answer</code> on <code>ConversationalSkill</code> renamed to <code>can_converse</code>.</strong>
-The v5.0.0 base class shipped with the wrong method name for about a day. Rename
-<code>can_answer</code> → <code>can_converse</code> in any <code>ConversationalSkill</code> subclass
-(ovos-workshop <code>1fdd532</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/348" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #348">#348</a>).</p>
+The <code>5.0.0</code> base class has the wrong method name, and <code>7.0.0</code> corrects it less
+than six hours later. Rename <code>can_answer</code> → <code>can_converse</code> in any
+<code>ConversationalSkill</code> subclass (ovos-workshop <code>1fdd532</code>). At <code>7.0.0</code> the
+converse ping still calls <code>can_answer</code>, so a skill with only <code>can_converse</code>
+does not answer it. Use <code>7.0.1</code> or later.</p>
 <p>Lifecycle:</p>
 <table>
 <thead>
@@ -1825,53 +1865,66 @@ The v5.0.0 base class shipped with the wrong method name for about a day. Rename
 </thead>
 <tbody>
 <tr>
-<td><code>FallbackSkill.can_answer</code> concrete/optional</td>
+<td><code>FallbackSkill.can_answer</code> concrete default</td>
 <td>before <code>4.0.0</code> (2025-06-07)</td>
-<td>unverified</td>
-<td><code>4.0.0</code></td>
+<td><code>4.0.0</code> (marked abstract, default kept)</td>
+<td><code>5.0.0</code></td>
 </tr>
 <tr>
 <td><code>converse()</code> on <code>OVOSSkill</code> directly</td>
 <td>before <code>5.0.0</code> (2025-06-07)</td>
-<td>unverified</td>
+<td>none</td>
 <td><code>5.0.0</code></td>
 </tr>
 <tr>
-<td><code>stop_is_implemented</code> property / concrete <code>can_stop</code></td>
+<td><code>OVOSSkill.stop_is_implemented</code> property</td>
 <td>before <code>6.0.0</code></td>
-<td><code>6.0.1</code> (conditional requirement)</td>
-<td><code>6.0.0</code> (briefly hard), loosened in <code>6.0.1</code></td>
+<td>none</td>
+<td><code>6.0.0</code></td>
+</tr>
+<tr>
+<td><code>can_stop</code> required on every <code>OVOSSkill</code></td>
+<td><code>6.0.0</code></td>
+<td>none</td>
+<td><code>6.0.1</code></td>
 </tr>
 <tr>
 <td><code>ConversationalSkill.can_answer</code></td>
-<td><code>5.0.0</code> to <code>6.0.1</code> (about one day)</td>
+<td><code>5.0.0</code> to <code>6.0.1</code> (less than six hours)</td>
 <td>none</td>
 <td><code>7.0.0</code></td>
 </tr>
 </tbody>
 </table>
 <h3 id="commonqueryskill-removal">CommonQuerySkill removal<a class="headerlink" href="#commonqueryskill-removal" title="Permanent link">&para;</a></h3>
-<p><code>CommonQuerySkill</code> sat deprecation-flagged for the better part of two
-years before it was finally cut in one commit. There is no successor
-<em>class</em>, but <code>ovos-workshop</code> still ships the replacement: the
-<code>@common_query</code> decorator on a plain <code>OVOSSkill</code>. The removal only
-completed a migration that had already happened underneath it: the
-matching hardcoded common-query wiring inside <code>ovos-core</code> itself had been
-pulled out earlier, when the whole intent-service module turned into a
-config-driven OPM pipeline factory, so by the time the skill class was
-deleted, common-query matching already lived in whichever pipeline plugin
-happened to own it.</p>
-<p><code>CommonQuerySkill</code> had been deprecation-flagged since ovos-workshop
-<code>4.0.0</code> and was deleted entirely (259 lines, including the <code>CQSMatchLevel</code>
-enum and <code>CQS_match_query_phrase</code>/<code>CQS_action</code> abstract methods) in
-<code>6382d0a</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/400" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #400">#400</a>, 2026-04-08), months after the <code>8.0.0</code> release, first shipping in
-<code>8.0.4a3</code>. There is no successor <em>class</em>: a plain
-<code>OVOSSkill</code> joins common-query by decorating a method with <code>@common_query()</code>
-(the removed class's own deprecation warning said exactly this). The matching
-and ranking are dispatched by the common-query pipeline plugin. On <code>ovos-core</code> itself, the equivalent
-hardcoded common-query wiring was removed from <code>ovos_core.intent_services</code>
-in <code>62024dbf98</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/690" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #690">#690</a>, 2025-06-10, first stable release <code>2.1.0</code>) when the
-whole intent-service module became a config-driven OPM pipeline factory.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Only prereleases remove <code>CommonQuerySkill</code>. The stable <code>ovos-workshop</code>
+<code>8.0.0</code> has the class and its deprecation warning. Move to <code>@common_query</code>
+on either channel.</p>
+</div>
+<p><code>CommonQuerySkill</code> carries a deprecation warning from <code>3.3.0</code> until one commit
+removes it. There is no successor <em>class</em>, but <code>ovos-workshop</code> still ships the
+replacement: the <code>@common_query</code> decorator on a plain <code>OVOSSkill</code>. The matching
+hardcoded common-query wiring inside
+<a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> is removed earlier, when
+the whole intent-service module turns into a config-driven OPM (OVOS Plugin
+Manager) pipeline factory. So when the skill class is deleted, common-query
+matching already lives in
+<a href="https://github.com/OpenVoiceOS/ovos-common-query-pipeline-plugin"><code>ovos-common-query-pipeline-plugin</code></a>.</p>
+<p>The deprecation warning names <code>4.0.0</code> as the removal target. The class is
+deleted entirely in <code>6382d0a</code> (2026-04-08), months after the <code>8.0.0</code> release.
+The deleted file has 259 lines, including the <code>CQSMatchLevel</code> enum, the
+abstract method <code>CQS_match_query_phrase</code> and the optional method <code>CQS_action</code>.
+The same commit removes <code>UniversalCommonQuerySkill</code> from
+<code>ovos_workshop.skills.auto_translatable</code>. The first tag with the removal is
+<code>8.0.4a3</code>, and the first PyPI release with it is <code>8.0.4a4</code>. A plain <code>OVOSSkill</code>
+joins common query by decorating a method with <code>@common_query()</code> (the removed
+class's own deprecation warning says exactly this). The common-query pipeline
+plugin dispatches the matching and ranking. On <code>ovos-core</code> itself, the
+equivalent hardcoded common-query wiring is removed from
+<code>ovos_core.intent_services</code> in <code>62024dbf98</code> (2025-06-10, first stable release
+<code>2.1.0</code>).</p>
 <p>Lifecycle:</p>
 <table>
 <thead>
@@ -1885,21 +1938,21 @@ whole intent-service module became a config-driven OPM pipeline factory.</p>
 <tbody>
 <tr>
 <td><code>ovos_workshop.skills.common_query_skill.CommonQuerySkill</code></td>
-<td>before <code>4.0.0</code></td>
-<td><code>4.0.0</code> until removal</td>
+<td>before <code>3.3.0</code></td>
+<td><code>3.3.0</code> until removal</td>
 <td><code>6382d0a</code> (2026-04-08, post-<code>8.0.0</code>, <code>8.0.4a3</code>)</td>
 </tr>
 <tr>
 <td><code>ovos-core</code> hardcoded common-query wiring</td>
 <td>before <code>62024dbf98</code></td>
-<td>unverified</td>
-<td><code>62024dbf98</code> (<code>2.1.0</code>, 2025-06-10)</td>
+<td>none</td>
+<td><code>62024dbf98</code> (2025-06-10, first stable release <code>2.1.0</code>)</td>
 </tr>
 </tbody>
 </table>
 <hr />
 <p><strong>Read next:</strong> <a href="../updating-from-older-ovos/">Updating From Older OVOS</a>
-<strong>Related:</strong> <a href="../updating-skills/">For Skill Maintainers</a> · <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a></p>
+<strong>Related:</strong> <a href="../updating-skills/">For Skill Maintainers</a> · <a href="../version-compat-guide/">Version-Compatible Skills &amp; Plugins</a> · <a href="../common-query/">Common Query Framework</a> · <a href="../cq-pipeline/">Common Query Pipeline</a></p>
 
 
 

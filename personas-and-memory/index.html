@@ -1461,7 +1461,7 @@ stable release of a package, and that release can lack this content.</p>
 <ul>
 <li><a href="https://github.com/OpenVoiceOS/ovos-persona"><code>ovos-persona</code></a> provides the short-term memory.</li>
 <li><a href="https://github.com/OpenVoiceOS/ovos-openai-plugin"><code>ovos-openai-plugin</code></a> provides <code>ovos-openai-rag-memory-plugin</code>.</li>
-<li><a href="https://github.com/OpenVoiceOS/ovos-memory-plugins"><code>ovos-memory-plugins</code></a> provides the others: <code>pip install --pre ovos-memory-plugins</code>. The <code>local-rag</code> memory needs <code>pip install --pre 'ovos-memory-plugins[local-rag]'</code>.</li>
+<li><a href="https://github.com/OpenVoiceOS/ovos-memory-plugins"><code>ovos-memory-plugins</code></a> provides the others: <code>pip install -U --pre ovos-memory-plugins</code>. The <code>local-rag</code> memory needs <code>pip install -U --pre 'ovos-memory-plugins[local-rag]'</code>.</li>
 </ul>
 <h2 id="a-setting-for-facts-summaries-and-recalled-passages">A setting for facts, summaries and recalled passages<a class="headerlink" href="#a-setting-for-facts-summaries-and-recalled-passages" title="Permanent link">&para;</a></h2>
 <p><code>ovos-chat-openai-plugin</code> removes system messages unless <code>allow_system_prompts</code> is <code>true</code>. By default, these memories add their facts, summary or passages as a system message: <code>entity</code>, <code>longterm</code>, <code>lexical</code>, <code>local-rag</code>, composite and RAG. Without the setting, the persona loses that context. The history of the session still arrives, except with <code>entity</code>, which sends no history.</p>

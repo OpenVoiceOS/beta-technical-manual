@@ -1669,11 +1669,19 @@
 
 
 <h1 id="quebra-frases">Quebra Frases<a class="headerlink" href="#quebra-frases" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the quebra_frases tokenizers, chunking functions and sample comparison functions
+source: OpenVoiceOS/quebra_frases:quebra_frases/tokenization.py, OpenVoiceOS/quebra_frases:quebra_frases/chunks.py, OpenVoiceOS/quebra_frases:quebra_frases/tokens.py, OpenVoiceOS/quebra_frases:quebra_frases/list_utils.py, OpenVoiceOS/quebra_frases:pyproject.toml, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-utterance-normalizer:ovos_utterance_normalizer/tokenization.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: utterance-transformers.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>This is a small text-handling toolkit that does the everyday chores of breaking writing into pieces. It splits a block of text into sentences, or a sentence into individual words ("tokens"), and compares several phrases to find what they have in common. OVOS leans on it to tidy up what you said before trying to understand it. The name is Portuguese for "phrase breaking". See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
-<p><code>quebra_frases</code> is a lightweight text-processing toolkit for tokenization (words / sentences / paragraphs), chunking around delimiters, and comparing several utterances to find their common / uncommon / exclusive parts. OVOS uses it for utterance normalization and intent-sample analysis.</p>
+<p><code>quebra_frases</code> is a lightweight text-processing toolkit for tokenization (words / sentences / paragraphs), chunking around delimiters, and comparing several utterances to find their common / uncommon / exclusive parts. OVOS uses it for <a href="../utterance-transformers/#ovos-utterance-normalizer-plugin">utterance normalization</a>, <a href="../tts-plugin-development/#reducing-time-to-first-audio">TTS sentence splitting</a> and intent-sample analysis.</p>
 <p><strong>What you get in 30 seconds:</strong></p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span> <span class="nn">quebra_frases</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
@@ -1684,8 +1692,12 @@
 <p><strong>Dependencies:</strong> lightweight. Only the <code>regex</code> library is required.</p>
 <h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
 <p>You can install the <code>quebra_frases</code> package using pip:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>quebra_frases
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>quebra_frases
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the latest alpha release of <code>quebra_frases</code>, which needs Python 3.11 or later. Without <code>--pre</code>, pip installs the stable release. The stable release splits words and sentences differently. It also reads each <code>chunk</code> delimiter as a regular expression.</p>
+</div>
 <h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
 <p>The <code>quebra_frases</code> package includes several modules and functionalities:</p>
 <ul>
@@ -1693,7 +1705,7 @@
 <p><strong>Tokenization</strong>: Text tokenization is the process of splitting text into meaningful units such as words, sentences, or paragraphs.</p>
 </li>
 <li>
-<p><strong>Chunking</strong>: Text chunking involves dividing text into smaller chunks based on specified delimiters or patterns.</p>
+<p><strong>Chunking</strong>: Text chunking divides text at the delimiters that you give. Each delimiter is a literal string, not a regular expression.</p>
 </li>
 <li>
 <p><strong>Token Analysis</strong>: This package also provides methods to analyze tokens across multiple text samples, extracting common, uncommon, and exclusive tokens.</p>
@@ -1743,20 +1755,21 @@
 </li>
 </ul>
 <h3 id="span-index-variants-and-helpers">Span / index variants and helpers<a class="headerlink" href="#span-index-variants-and-helpers" title="Permanent link">&para;</a></h3>
-<p>For every tokenizer there are <code>span_indexed_*</code> and <code>char_indexed_*</code> variants that return offsets alongside the text:</p>
+<p>For every tokenizer there are two variants that return offsets. A <code>span_indexed_*</code> function returns <code>(start, end, text)</code> items, where <code>end</code> is exclusive. A <code>char_indexed_*</code> function returns <code>(start, text)</code> items.</p>
 <ul>
 <li><code>span_indexed_word_tokenize</code>, <code>char_indexed_word_tokenize</code></li>
 <li><code>span_indexed_sentence_tokenize</code>, <code>char_indexed_sentence_tokenize</code></li>
 <li><code>span_indexed_paragraph_tokenize</code>, <code>char_indexed_paragraph_tokenize</code></li>
-<li><code>empty_space_tokenize</code>, <code>span_indexed_empty_space_tokenize</code>, <code>char_indexed_empty_space_tokenize</code>, <code>get_empty_spans</code>: work with whitespace runs</li>
+<li><code>empty_space_tokenize</code>, <code>span_indexed_empty_space_tokenize</code>, <code>char_indexed_empty_space_tokenize</code>: split on whitespace only. They return the pieces between the whitespace, so punctuation stays attached to its word.</li>
+<li><code>get_empty_spans</code>: returns each whitespace run as <code>(start, end, run)</code>.</li>
 </ul>
 <p>Other utilities:</p>
 <ul>
-<li><code>chunk_list(some_list, delimiters)</code>: like <code>chunk</code>, but splits a list of tokens instead of a string.</li>
+<li><code>chunk_list(some_list, delimiters)</code>: groups the items of a list between the delimiters and returns a list of lists. Unlike <code>chunk</code>, it removes the delimiters.</li>
 <li><code>find_spans(text, samples)</code>: locate the character spans of <code>samples</code> within <code>text</code>.</li>
 <li><code>flatten(some_list)</code>: flatten a nested list.</li>
 </ul>
-<p>The chunk/token-analysis functions accept a <code>squash</code> keyword (default <code>True</code>): when <code>False</code>, results are kept grouped per sample instead of merged into a single set (see the <code>get_exclusive_chunks(..., squash=False)</code> example below). <code>chunk()</code> also accepts <code>strip=True</code> (default) to trim whitespace from each chunk.</p>
+<p>The three <code>get_*_chunks</code> functions and the three <code>get_*_tokens</code> functions accept a <code>squash</code> keyword (default <code>True</code>). With <code>squash=False</code>, they return one list per sample instead of one merged set. See the <code>get_exclusive_chunks(..., squash=False)</code> example below. <code>chunk()</code> accepts <code>strip=True</code> (default). It trims the whitespace around each chunk and drops the empty chunks.</p>
 <h2 id="example-usage">Example Usage<a class="headerlink" href="#example-usage" title="Permanent link">&para;</a></h2>
 <p>Tokenization</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span> <span class="nn">quebra_frases</span>
@@ -1839,17 +1852,17 @@
 </span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>           <span class="s2">&quot;why are fire trucks red&quot;</span><span class="p">]</span>
 </span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="nb">print</span><span class="p">(</span><span class="n">quebra_frases</span><span class="o">.</span><span class="n">get_exclusive_chunks</span><span class="p">(</span><span class="n">samples</span><span class="p">))</span>
 </span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>
-</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="c1"># {&#39;light&#39;, &#39;maximum&#39;, &#39;a firetruck&#39;, &#39;why are fire trucks red&#39;})</span>
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="c1"># {&#39;light&#39;, &#39;maximum&#39;, &#39;a firetruck&#39;, &#39;why are fire trucks red&#39;}</span>
 </span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="nb">print</span><span class="p">(</span><span class="n">quebra_frases</span><span class="o">.</span><span class="n">get_exclusive_chunks</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">squash</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
 </span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a><span class="c1">#[[&#39;light&#39;],</span>
 </span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="c1">#[&#39;maximum&#39;, &#39;a firetruck&#39;],</span>
-</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a><span class="c1">#[&#39;why are fire trucks red&#39;]])</span>
+</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a><span class="c1">#[&#39;why are fire trucks red&#39;]]</span>
 </span></code></pre></div>
 <hr />
-<p><em>Source code: <a href="https://github.com/OpenVoiceOS/quebra_frases">OpenVoiceOS/quebra_frases</a>.</em></p>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/quebra_frases">OpenVoiceOS/quebra_frases</a>. Library documentation: <a href="https://github.com/OpenVoiceOS/quebra_frases/blob/dev/docs/index.md">documentation index</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../docs-viewer/">ovos-docs-viewer</a>
-<strong>Related:</strong> <a href="../lang-parser/">Language Names</a> · <a href="../number-parser/">Numbers</a> · <a href="../date-parser/">Dates &amp; Time</a> · <a href="../color-parser/">Colors</a></p>
+<strong>Related:</strong> <a href="../utterance-transformers/">Utterance Transformers</a> · <a href="../tts-plugin-development/#reducing-time-to-first-audio">Writing a TTS Plugin</a> · <a href="../lang-parser/">Language Names</a> · <a href="../number-parser/">Numbers</a> · <a href="../date-parser/">Dates &amp; Time</a> · <a href="../color-parser/">Colors</a></p>
 
 
 

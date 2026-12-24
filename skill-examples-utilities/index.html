@@ -1688,12 +1688,27 @@
 
 
 <h1 id="utilities-skills">Utilities Skills<a class="headerlink" href="#utilities-skills" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The utility skills for volume, IP address, speed test, boot status, dictation, audio recording and shell commands.
+source: OpenVoiceOS/ovos-skill-volume:__init__.py, OpenVoiceOS/ovos-skill-ip:__init__.py, OpenVoiceOS/ovos-skill-speedtest:__init__.py, OpenVoiceOS/ovos-skill-boot-finished:__init__.py, OpenVoiceOS/ovos-skill-dictation:__init__.py, OpenVoiceOS/ovos-skill-audio-recording:__init__.py, OpenVoiceOS/ovos-skill-cmd:ovos_skill_cmd/__init__.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/templates/virtualenv/skills-requirements.txt.j2
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-examples.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>These skills control system settings and voice-driven maintenance tasks: volume, network
 info, speed tests, boot status, dictation, audio recording, and shell commands.</p>
 </div>
 <h2 id="utilities-system-voice-control">Utilities (System &amp; Voice Control)<a class="headerlink" href="#utilities-system-voice-control" title="Permanent link">&para;</a></h2>
+<div class="admonition note">
+<p class="admonition-title">Installer labels</p>
+<p>The <strong>Installer default</strong> labels on this page apply to the <code>virtualenv</code> method of
+<a href="../ovos-installer/"><code>ovos-installer</code></a>. With the <code>containers</code> method, the installer installs
+only two of the skills on this page: Volume, which has its own container, and Boot Finished,
+which is part of the <code>ovos-core</code> image.</p>
+</div>
 <h3 id="volume">Volume<a class="headerlink" href="#volume" title="Permanent link">&para;</a></h3>
 <p><strong>Installer default (not on the server profile)</strong></p>
 <p>Control the volume of OVOS with verbal commands.</p>
@@ -1713,7 +1728,14 @@ info, speed tests, boot status, dictation, audio recording, and shell commands.<
 <li>toggle audio</li>
 <li>low volume</li>
 <li>set volume to maximum</li>
+<li>set the volume to 50 percent</li>
+<li>turn up the volume (a step of 10 percent)</li>
+<li>turn down the volume (a step of 10 percent)</li>
+<li>what volume is it at</li>
 </ul>
+<p>The skill sends <code>mycroft.volume.*</code> bus messages. A PHAL volume plugin on the device applies them.
+On Linux, one such plugin is
+<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-alsa">ovos-PHAL-plugin-alsa</a> (see <a href="../phal/">PHAL</a>).</p>
 <details class="note">
 <summary>Install</summary>
 <p><a href="https://github.com/OpenVoiceOS/ovos-skill-volume"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z"/></svg></span> OpenVoiceOS/ovos-skill-volume</a> · <code>pip install ovos-skill-volume</code> · Maturity: Stable</p>
@@ -1727,11 +1749,31 @@ info, speed tests, boot status, dictation, audio recording, and shell commands.<
 <li>What's my network address?</li>
 <li>Tell me my network address</li>
 <li>Tell me my IP address</li>
+<li>What are the last digits of my IP address?</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">\"What network are you connected to?\" asks something else</p>
-<p>That phrasing answers with the WiFi network <strong>name</strong>, not the IP address — a separate
-intent, registered only when <code>iwlist</code> is installed on the host.</p>
+<p>That phrase gets the WiFi network <strong>name</strong>, not the IP address. On a wired connection, the
+skill says that the connection is wired.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>From <code>ovos-skill-ip</code> 0.9.1a1, the skill asks <a href="../phal/">PHAL</a> on the device that heard you for
+the network data. That device needs
+<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager">ovos-PHAL-plugin-network-manager</a>
+1.4.0a1 or newer and the <code>nmcli</code> command. Without an answer, the skill says that network
+information is unavailable. Install the two packages with
+<code>pip install -U --pre ovos-skill-ip ovos-PHAL-plugin-network-manager</code>.</p>
+<p>With a <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellite, allow
+the response on the server:
+<code>hivemind-core allow-msg ovos.phal.nm.get.info.response &lt;node_id&gt;</code>.</p>
+<p>The prerelease also answers these requests:</p>
+<ul>
+<li>What is my public IP address? The machine that runs the skill asks <code>api.ipify.org</code>.</li>
+<li>How strong is my WiFi signal?</li>
+</ul>
+<p>The stable release reads the network interfaces of the machine that runs the skill. It answers
+the network name question only when <code>iwlist</code> is installed on that machine.</p>
 </div>
 <details class="note">
 <summary>Install</summary>
@@ -1750,16 +1792,21 @@ intent, registered only when <code>iwlist</code> is installed on the host.</p>
 </details>
 <h3 id="boot-finished">Boot Finished<a class="headerlink" href="#boot-finished" title="Permanent link">&para;</a></h3>
 <p><strong>Installer default (not on the server profile)</strong></p>
-<p>Provides notifications when OpenVoiceOS has fully started and all core services are ready. It
-listens for the <code>mycroft.ready</code> bus event (emitted once every core service reports ready) and
-speaks a short confirmation. This is useful on headless devices where you cannot otherwise tell startup
-finished.</p>
+<p>Tells you when startup finishes. By default, the skill waits for <code>ovos-core</code> (<code>skills</code>) and for
+the installed skills. It does not wait for the listener, audio or GUI services unless you name them
+in the <code>ready_settings</code> setting of the skill. When the checks pass, the skill emits the
+<code>mycroft.ready</code> bus event, plays a sound and speaks a short confirmation. See
+<a href="../production-operations/#headless-devices-choosing-what-ready-means">choosing what "ready" means</a>.
+This is useful on headless devices where you cannot otherwise tell that startup is complete.</p>
 <p><strong>Usage examples:</strong></p>
 <ul>
 <li>Disable ready notifications.</li>
 <li>Is the system ready?</li>
 <li>Enable ready notifications.</li>
 </ul>
+<p>"Disable ready notifications" turns off only the spoken message (<code>speak_ready</code>). To turn off the
+sound also, set <code>ready_sound</code> to <code>false</code> in the <code>settings.json</code> of the skill. Both settings default
+to <code>true</code>. See <a href="../skill-settings/">Skill Settings</a>.</p>
 <details class="note">
 <summary>Install</summary>
 <p><a href="https://github.com/OpenVoiceOS/ovos-skill-boot-finished"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z"/></svg></span> OpenVoiceOS/ovos-skill-boot-finished</a> · <code>pip install ovos-skill-boot-finished</code> · Maturity: Stable</p>
@@ -1770,15 +1817,27 @@ finished.</p>
 <p><strong>Usage examples:</strong></p>
 <ul>
 <li>start dictation</li>
-<li>end dictation</li>
+<li>stop dictation</li>
 </ul>
+<p>The skill works with
+<a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener">ovos-dinkum-listener</a>. While dictation is on,
+you speak without the wake word. When dictation ends, the skill writes the text to
+<code>~/Documents/dictations/&lt;name&gt;.txt</code> on the machine that runs the skill. <code>&lt;name&gt;</code> is the title that
+you give ("start dictation named shopping list") or a numeric timestamp.</p>
+<div class="admonition warning">
+<p class="admonition-title">Stop words end the dictation</p>
+<p>In English, a sentence that contains the word <code>abort</code>, <code>disengage</code>, <code>off</code>, <code>offline</code> or <code>stop</code>
+ends the dictation. The skill does not write that sentence to the file.</p>
+<p><code>end dictation</code> contains none of these words. During a dictation, the skill adds it to the text
+and the dictation continues.</p>
+</div>
 <details class="note">
 <summary>Install</summary>
 <p><a href="https://github.com/OpenVoiceOS/ovos-skill-dictation"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z"/></svg></span> OpenVoiceOS/ovos-skill-dictation</a> · <code>pip install ovos-skill-dictation</code> · Maturity: Stable</p>
 </details>
 <h3 id="audio-recording">Audio Recording<a class="headerlink" href="#audio-recording" title="Permanent link">&para;</a></h3>
 <p><strong>Installer default (not on the server profile)</strong></p>
-<p>Record and manage audio clips directly from your assistant.</p>
+<p>Record audio to a file by voice.</p>
 <p><strong>Usage examples:</strong></p>
 <ul>
 <li>new recording named {name}</li>
@@ -1787,6 +1846,28 @@ finished.</p>
 <li>start a new audio recording called {name}</li>
 <li>begin recording</li>
 </ul>
+<p>The skill needs
+<a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener">ovos-dinkum-listener</a> (see
+<a href="../speech-service/">Speech Service</a>). During a recording, the wake word and speech-to-text are off,
+so the assistant does not process a spoken command. The recording ends when one of these occurs:</p>
+<ul>
+<li>There is no speech for <code>listener.recording_mode_max_silence_seconds</code> (default 30).</li>
+<li>The recording reaches the <code>max_recording_seconds</code> setting of the skill (default 240).</li>
+<li>A <code>mycroft.stop</code> or <code>recognizer_loop:record_stop</code> message arrives on the bus.</li>
+<li>The listener detects a stop hotword.</li>
+</ul>
+<p>The listener writes <code>&lt;name&gt;.wav</code> to <code>~/.local/share/mycroft/listener/recordings/</code>, or to
+<code>recordings/</code> below <code>listener.save_path</code>. The file is on the machine that runs the listener.
+<code>&lt;name&gt;</code> is the title that you give, or the date and time of the start.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>From <code>ovos-config</code> 3.8.0a1, the default configuration has a <code>stop_recording</code> hotword. The
+listener uses it as the stop hotword (<code>listener.stop_word</code>). In English, say "stop recording"
+or "end recording". The hotword needs <code>ovos-dinkum-listener</code> 0.11.0a1 or newer, and the
+<code>ovos-ww-plugin-wakeforge</code> or <code>ovos-ww-plugin-vosk</code> plugin. Install with
+<code>pip install -U --pre ovos-config ovos-dinkum-listener ovos-ww-plugin-wakeforge</code>. The stable
+configuration sets no stop hotword.</p>
+</div>
 <details class="note">
 <summary>Install</summary>
 <p><a href="https://github.com/OpenVoiceOS/ovos-skill-audio-recording"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z"/></svg></span> OpenVoiceOS/ovos-skill-audio-recording</a> · <code>pip install ovos-skill-audio-recording</code> · Maturity: Stable</p>
@@ -1800,10 +1881,28 @@ where you want a voice shortcut to a maintenance script instead of SSHing in.</p
 <li>run script ___</li>
 <li>launch command ___</li>
 </ul>
-<p>The blank is a phrase you define yourself: "run script X" matches with no aliases, but the
-skill answers "unknown script" and runs nothing until you map a spoken phrase to a script or
-command under <code>alias</code> in its <code>settings.json</code>. With
-an alias named <code>generate report</code>, "run script generate report" runs the mapped command.</p>
+<p>The blank is a phrase you define yourself. Map each phrase to a script or command under <code>alias</code> in
+the <code>settings.json</code> of the skill (see <a href="../skill-settings/">Skill Settings</a>):</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;alias&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;generate report&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/home/ovos/scripts/generate_report.sh&quot;</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>With this alias, "run script generate report" runs the mapped command. When the <code>shell</code> setting
+is <code>true</code> (the default), each command runs through a shell.</p>
+<div class="admonition danger">
+<p class="admonition-title">No confirmation</p>
+<p>A command runs immediately, without a confirmation step. Map only commands that are safe to run
+by mistake.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>From <code>ovos-skill-cmd</code> 0.3.2a2, a phrase with no alias also reaches the skill. The skill says
+that it does not know a script with that name, and runs nothing. The prerelease also lists the
+configured names when you say "which scripts can you run". The stable release matches only the
+configured aliases. Install the prerelease with <code>pip install -U --pre ovos-skill-cmd</code>.</p>
+</div>
 <details class="note">
 <summary>Install</summary>
 <p><a href="https://github.com/OpenVoiceOS/ovos-skill-cmd"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z"/></svg></span> OpenVoiceOS/ovos-skill-cmd</a> · <code>pip install ovos-skill-cmd</code> · Maturity: Stable</p>

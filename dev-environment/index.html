@@ -1813,6 +1813,14 @@
 
 
 <h1 id="development-environment">Development Environment<a class="headerlink" href="#development-environment" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: fork and editable install of ovos-core, its extras, the core console scripts, skill hot reload, debuggers, service logging and tests
+source: OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-core:ovos_core/__main__.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-utils:ovos_utils/log.py, OpenVoiceOS/ovos-utils:ovos_utils/log_parser.py, OpenVoiceOS/ovos-messagebus:pyproject.toml, OpenVoiceOS/ovos-dinkum-listener:pyproject.toml, OpenVoiceOS/ovos-audio:pyproject.toml, OpenVoiceOS/ovos-gui:pyproject.toml, OpenVoiceOS/ovos-PHAL:pyproject.toml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: contributing.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Fix a bug in <code>ovos-core</code> or another core repository with this workflow:
@@ -1834,14 +1842,17 @@ plain <code>venv</code>/<code>pip</code> and works the same way:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/&lt;your-user&gt;/ovos-core.git
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>ovos-core
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>git<span class="w"> </span>remote<span class="w"> </span>add<span class="w"> </span>upstream<span class="w"> </span>https://github.com/OpenVoiceOS/ovos-core.git
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>uv<span class="w"> </span>venv<span class="w"> </span>.venv
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>uv<span class="w"> </span>venv<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11<span class="w"> </span>.venv
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nb">source</span><span class="w"> </span>.venv/bin/activate
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>-e<span class="w"> </span>.
 </span></code></pre></div>
+<p><code>ovos-core</code> needs Python 3.11 or later. Its <code>dev</code> branch depends on prerelease versions of
+OVOS libraries, such as <code>ovos-bus-client</code>. For this reason, the commands that install
+<code>ovos-core</code> and the OVOS services allow prereleases.</p>
 <p>An editable install (<code>-e .</code>) links the package to your checkout, so a change to a <code>.py</code> file
 in the repo takes effect the next time that module is imported, without reinstalling.</p>
-<p><code>ovos-core</code>'s <code>pyproject.toml</code> declares these optional-dependency groups
-(<code>[project.optional-dependencies]</code>):</p>
+<p><code>ovos-core</code>'s <a href="https://github.com/OpenVoiceOS/ovos-core/blob/dev/pyproject.toml"><code>pyproject.toml</code></a>
+declares these optional-dependency groups (<code>[project.optional-dependencies]</code>):</p>
 <table>
 <thead>
 <tr>
@@ -1852,15 +1863,23 @@ in the repo takes effect the next time that module is imported, without reinstal
 <tbody>
 <tr>
 <td><code>mycroft</code></td>
-<td>The rest of a runnable stack: <code>ovos_PHAL[extras]</code>, <code>ovos-audio[extras]</code>, <code>ovos-gui</code>, <code>ovos-messagebus</code>, <code>ovos-dinkum-listener[extras]</code>.</td>
+<td>The rest of a runnable stack: <code>ovos_PHAL[extras]</code>, <a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio[extras]</code></a>, <code>ovos-gui</code>, <a href="https://github.com/OpenVoiceOS/ovos-messagebus"><code>ovos-messagebus</code></a>, <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener[extras]</code></a>.</td>
 </tr>
 <tr>
 <td><code>plugins</code></td>
-<td>A default set of pipeline/utterance plugins (adapt, padatious, OCP, persona, number/date parsers, and others).</td>
+<td>Pipeline and utterance plugins (Adapt, Padatious, Padacioso, M2V, Common Query, OCP, persona, translation, utterance normalizer, and others).</td>
 </tr>
 <tr>
 <td><code>skills-essential</code> / <code>skills-extra</code></td>
 <td>Default skills bundles.</td>
+</tr>
+<tr>
+<td><code>skills-audio</code> / <code>skills-desktop</code> / <code>skills-internet</code> / <code>skills-gui</code> / <code>skills-media</code></td>
+<td>Skills for one kind of device or service.</td>
+</tr>
+<tr>
+<td><code>skills-en</code> / <code>skills-ca</code> / <code>skills-pt</code> / <code>skills-gl</code></td>
+<td>Skills for one language.</td>
 </tr>
 <tr>
 <td><code>test</code></td>
@@ -1869,7 +1888,7 @@ in the repo takes effect the next time that module is imported, without reinstal
 </tbody>
 </table>
 <p>Install the combination you need. To hack on <code>ovos-core</code> itself with a full local stack:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">&quot;.[mycroft,plugins,skills-essential]&quot;</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>-e<span class="w"> </span><span class="s2">&quot;.[mycroft,plugins,skills-essential]&quot;</span>
 </span></code></pre></div>
 <p>Other core repos follow the same pattern but define their own extras. <code>ovos-dinkum-listener</code>
 (the listener service) declares <code>extras</code> (STT/VAD/microphone/wake-word plugins), a Linux-only
@@ -1921,6 +1940,9 @@ matches another repo.</p>
 </tr>
 </tbody>
 </table>
+<p><code>ovos-core</code> runs the intent service and the skill installer in its own process. To debug one
+of them alone, start <code>ovos-core --disable-intent-service</code> or <code>ovos-core --disable-installer</code>.
+Then start <code>ovos-intent-service</code> or <code>ovos-skill-installer</code>.</p>
 <p>When one of these is installed editable in your active virtual environment, running its
 console script runs your checkout's code, not a package from PyPI.</p>
 <p>The normal boot order is: messagebus first (everything else connects to it), then the other
@@ -1930,18 +1952,25 @@ services in any order, since they wait for the bus and for each other over bus m
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>ovos-audio<span class="w"> </span><span class="p">&amp;</span>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>ovos-core<span class="w"> </span><span class="p">&amp;</span>
 </span></code></pre></div>
-<p>To hack on just one piece, install only that repo editable and install the rest of the stack
-normally (from PyPI, in the same virtual environment or a separate one that shares the same
-messagebus host/port). Point every service at the same messagebus by giving them the same
-<a href="../config/">configuration</a>. The bus address is not hardcoded. For example, to debug a skill
-loading problem, run a normal <code>ovos-messagebus</code>, <code>ovos-audio</code>, and <code>ovos-dinkum-listener</code> from
-PyPI, and only <code>ovos-core</code> from your editable checkout.</p>
+<p>The <code>mycroft</code> extra also installs <a href="../phal/">PHAL</a> and the <a href="../gui-service/">GUI service</a>. Start
+them with <code>ovos_PHAL</code> and <code>ovos-gui-service</code> when your change needs them.</p>
+<p>To hack on just one piece, install only that repo editable. Install the other services from
+PyPI with prereleases allowed. An <code>ovos-core</code> checkout needs <code>ovos-bus-client</code> 2.11.13a1 or
+later. A service release that needs <code>ovos-bus-client</code> below 2.0.0 does not install beside it.</p>
+<p>For example, to debug a skill loading problem, install <code>ovos-core</code> editable. Then install the
+other three services:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-messagebus<span class="w"> </span><span class="s2">&quot;ovos-audio[extras]&quot;</span><span class="w"> </span><span class="s2">&quot;ovos-dinkum-listener[extras]&quot;</span>
+</span></code></pre></div>
+<p>For a different component, name the other services in the command, <code>ovos-core</code> included. You
+can also install the other services in a separate virtual environment. Give all services the
+same <a href="../config/">configuration</a>. Its <code>websocket</code> section sets the address of the
+<a href="../bus-service/">messagebus</a>.</p>
 <h2 id="hot-reloading-a-skill-while-you-edit-it">Hot-reloading a skill while you edit it<a class="headerlink" href="#hot-reloading-a-skill-while-you-edit-it" title="Permanent link">&para;</a></h2>
 <p>How reload behaves depends on how the skill is loaded, per <code>ovos_workshop/skill_launcher.py</code>
 in the <a href="https://github.com/OpenVoiceOS/OVOS-workshop"><code>ovos-workshop</code></a> repo:</p>
 <ul>
 <li><strong>Skills loaded as installed plugins</strong> (the normal path inside a running <code>ovos-core</code>,
-  driven by <code>SkillManager.load_plugin_skills</code> in <code>ovos_core/skill_manager.py</code>) use
+  driven by <code>SkillManager._load_new_skills</code> in <code>ovos_core/skill_manager.py</code>) use
   <code>PluginSkillLoader</code>, whose <code>_load()</code> does <strong>not</strong> start a file watcher. Editing the skill's
   source while <code>ovos-core</code> is running does not reload it, because Python has already imported
   the module. Restart <code>ovos-core</code> to pick up the change. Restarting is fast, and <code>ovos-core</code> reloads
@@ -1952,7 +1981,7 @@ in the <a href="https://github.com/OpenVoiceOS/OVOS-workshop"><code>ovos-worksho
   which starts a recursive <code>FileWatcher</code> (<code>ovos_utils.file_utils.FileWatcher</code>) on the skill
   directory and calls <code>reload()</code> on any file change:</li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ovos-skill-launcher<span class="w"> </span>my-skill.example<span class="w"> </span>./path/to/my-skill
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ovos-skill-launcher<span class="w"> </span>my-skill.example<span class="w"> </span>./path/to/my-skill
 </span></code></pre></div>
 <p>This connects to whatever <code>ovos-messagebus</code> is already running, waits for <code>ovos-core</code> to
   report ready, and loads the skill under its own container. Editing and saving a file under
@@ -1960,6 +1989,11 @@ in the <a href="https://github.com/OpenVoiceOS/OVOS-workshop"><code>ovos-worksho
   the skill instance has <code>self.reload_skill</code> left at its default of <code>True</code>
   (<code>ovos_workshop/skills/ovos.py</code>). This is the workflow to use while actively iterating on a
   single skill's code.</p>
+<p>If the same skill id is also installed as a plugin, <code>ovos-core</code> keeps that copy loaded. Both
+  copies then handle the skill's intents, and the plugin copy runs the code that <code>ovos-core</code>
+  imported. Before you start the launcher, run <code>uv pip uninstall &lt;package&gt;</code> and restart
+  <code>ovos-core</code>. Do not use <code>skills.blacklisted_skills</code> for this. The launcher reads the same
+  list and does not load a blacklisted skill.</p>
 <ul>
 <li><code>ovos-core</code>'s own <code>SkillManager</code> also runs a <code>FileWatcher</code>, but only over each skill's
   <strong>settings</strong> files (<code>_init_filewatcher</code> in <code>ovos_core/skill_manager.py</code>), not its source. It
@@ -1968,49 +2002,57 @@ in the <a href="https://github.com/OpenVoiceOS/OVOS-workshop"><code>ovos-worksho
 <h2 id="attaching-a-debugger">Attaching a debugger<a class="headerlink" href="#attaching-a-debugger" title="Permanent link">&para;</a></h2>
 <p>Every service's <code>main()</code> runs in the foreground when you call its console script directly
 (none of them daemonize), so <code>pdb</code> and <code>debugpy</code> both work without extra setup:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>python<span class="w"> </span>-m<span class="w"> </span>pdb<span class="w"> </span>-c<span class="w"> </span><span class="k">continue</span><span class="w"> </span><span class="k">$(</span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>ovos-core<span class="k">)</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>python<span class="w"> </span>-m<span class="w"> </span>pdb<span class="w"> </span>-c<span class="w"> </span><span class="k">continue</span><span class="w"> </span><span class="k">$(</span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>ovos-core<span class="k">)</span>
 </span></code></pre></div>
-<p>For <code>debugpy</code>, start the service under it and attach from your editor:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>python<span class="w"> </span>-m<span class="w"> </span>debugpy<span class="w"> </span>--listen<span class="w"> </span><span class="m">5678</span><span class="w"> </span>--wait-for-client<span class="w"> </span><span class="k">$(</span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>ovos-core<span class="k">)</span>
+<p>For <code>debugpy</code>, install it in the same virtual environment. Then start the service under it and
+attach from your editor:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>debugpy
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>python<span class="w"> </span>-m<span class="w"> </span>debugpy<span class="w"> </span>--listen<span class="w"> </span><span class="m">5678</span><span class="w"> </span>--wait-for-client<span class="w"> </span><span class="k">$(</span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>ovos-core<span class="k">)</span>
 </span></code></pre></div>
 <p>To see what a service is doing without stepping through code, raise its log level. Per
-<code>ovos_utils/log.py</code>, log configuration lives under a <code>logging</code> section in
+<code>ovos_utils/log.py</code> in <a href="https://github.com/OpenVoiceOS/ovos-utils"><code>ovos-utils</code></a>, log configuration lives under a <code>logging</code> section in
 <a href="../config/">configuration</a>:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="nt">&quot;logging&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">        </span><span class="nt">&quot;log_level&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;DEBUG&quot;</span><span class="p">,</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">        </span><span class="nt">&quot;skills&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">            </span><span class="nt">&quot;log_level&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;DEBUG&quot;</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">        </span><span class="p">}</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="nt">&quot;logging&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">        </span><span class="nt">&quot;log_level&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;DEBUG&quot;</span><span class="p">,</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">        </span><span class="nt">&quot;skills&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">            </span><span class="nt">&quot;log_level&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;DEBUG&quot;</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">        </span><span class="p">}</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>A per-service block (<code>bus</code>, <code>skills</code>, <code>audio</code>, <code>voice</code>, and so on) overrides the default
 <code>log_level</code> just for that service. A service that <code>init_service_logger</code> starts watches the
 configuration file, and it applies a changed <code>logging</code> section without a restart.
-<code>LOG.set_level()</code> sets a level by hand in the running process. The <code>OVOS_DEFAULT_LOG_LEVEL</code> and <code>OVOS_DEFAULT_LOG_NAME</code> environment variables set
-the logger's default before any configuration is loaded.</p>
+<code>LOG.set_level()</code> sets a level by hand in the running process.</p>
+<p>The <code>OVOS_DEFAULT_LOG_LEVEL</code> and <code>OVOS_DEFAULT_LOG_NAME</code> environment variables set the
+logger's defaults before the configuration is loaded. A service that calls
+<code>init_service_logger</code> replaces both. It uses its service name, and the <code>log_level</code> of its own
+block. Without such a block, it uses the <code>log_level</code> of the <code>logging</code> section. Without a
+<code>logging</code> section, it uses the top-level <code>log_level</code> of the configuration. When the place that
+it reads has no <code>log_level</code>, the level is <code>INFO</code>. To change the level of such a service, set
+<code>log_level</code> in the configuration.</p>
 <p>Once a service is emitting the log level you want, read it back with
 <a href="../cli-tools/#reading-the-logs-ovos-logs"><code>ovos-logs</code></a> (shipped by <code>ovos-utils</code>):</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>ovos-logs<span class="w"> </span>show<span class="w"> </span>-l<span class="w"> </span>skills
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>ovos-logs<span class="w"> </span>list<span class="w"> </span>--debug
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>ovos-logs<span class="w"> </span>show<span class="w"> </span>-l<span class="w"> </span>skills
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>ovos-logs<span class="w"> </span>list<span class="w"> </span>--debug
 </span></code></pre></div>
 <h2 id="running-tests">Running tests<a class="headerlink" href="#running-tests" title="Permanent link">&para;</a></h2>
 <p>Install the repo's <code>test</code> extra (check the exact name, since some repos use <code>tests</code>, see above) and
 run <code>pytest</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">&quot;.[test]&quot;</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>pytest
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>-e<span class="w"> </span><span class="s2">&quot;.[test]&quot;</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>pytest
 </span></code></pre></div>
 <p>Test layout is consistent across the core repos: a top-level <code>test/</code> directory (not <code>tests/</code>)
 with a <code>unittests/</code> subdirectory, and <code>end2end/</code> for repos that ship end-to-end suites
-(<code>ovos-core</code>, <code>ovos-audio</code>, <code>ovos-workshop</code>). <code>ovos-dinkum-listener</code> configures <code>[tool.pytest.ini_options]</code> in
+(<code>ovos-core</code>, <code>ovos-audio</code>, <code>ovos-gui</code>, <code>ovos-workshop</code>). <code>ovos-dinkum-listener</code> configures <code>[tool.pytest.ini_options]</code> in
 its own <code>pyproject.toml</code>. Check that section if <code>pytest</code> does not pick up its tests
-automatically. <code>ovoscope</code> (in the test extras of <code>ovos-core</code>, <code>ovos-audio</code>, <code>ovos-workshop</code> and <code>ovos-dinkum-listener</code>) is the same in-process
+automatically. <a href="https://github.com/OpenVoiceOS/ovoscope"><code>ovoscope</code></a> (in the test extras of <code>ovos-core</code>, <code>ovos-audio</code>, <code>ovos-workshop</code> and <code>ovos-dinkum-listener</code>) is the same in-process
 end-to-end tool used for skill and plugin testing. See <a href="../testing-your-skill/">Test Your Skill</a>
 for how it works.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../contributing/">Contributing</a>
-<strong>Related:</strong> <a href="../cli-tools/">CLI Tools</a> · <a href="../architecture-overview/">Architecture Overview</a> · <a href="../testing-your-skill/">Test Your Skill</a></p>
+<strong>Related:</strong> <a href="../cli-tools/">CLI Tools</a> · <a href="../architecture-overview/">Architecture Overview</a> · <a href="../bus-service/">Messagebus Service</a> · <a href="../speech-service/">Speech Service</a> · <a href="../audio-service/">Audio Service</a> · <a href="../skill-manager/">Skill Manager</a> · <a href="../testing-your-skill/">Test Your Skill</a> · <a href="../ovoscope-overview/">ovoscope</a></p>
 
 
 

@@ -1741,6 +1741,14 @@
 
 
 <h1 id="reusable-workflow-reference">Reusable Workflow Reference<a class="headerlink" href="#reusable-workflow-reference" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: index of the reusable workflows of gh-automations, with the page that documents each one
+source: OpenVoiceOS/gh-automations:.github/workflows/changed-files.yml, OpenVoiceOS/gh-automations:.github/workflows/lint.yml, OpenVoiceOS/gh-automations:.github/workflows/publish-alpha.yml, OpenVoiceOS/gh-automations:.github/workflows/type-check.yml, OpenVoiceOS/gh-automations:.github/workflows/skill-check.yml, OpenVoiceOS/gh-automations:docs/index.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gh-automations-overview.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>An index to the detailed reference for every shared automation recipe ("workflow") that OVOS projects can plug in. The full specs are split by lifecycle stage: <a href="../gh-automations-release-workflows/">release</a> (publish, version bump), <a href="../gh-automations-pr-workflows/">PR</a> (build, test, and other checks that run on pull requests, itself an index to several topic pages), and <a href="../gh-automations-quality-workflows/">quality</a> (lint, coverage, security scans, notifications). This index is aimed at maintainers wiring up a project's testing and release machinery; if you just want the big picture of what these automations are for, start with the <a href="../gh-automations-overview/">gh-automations overview</a>. See also the <a href="../glossary/">Glossary</a>.</p>
@@ -1763,7 +1771,7 @@
 <tbody>
 <tr>
 <td><code>publish-alpha.yml</code></td>
-<td>Bumps the version on PR merge to <code>dev</code> and opens a release PR to <code>master</code>.</td>
+<td>Bumps the version on PR merge to <code>dev</code> and opens a release PR to <code>master</code>. A merge that changes only documentation makes no version bump and no release PR. With <code>skip_bot_prs: true</code> (the default), a merged PR from <code>allcontributors[bot]</code> or <code>pre-commit-ci[bot]</code> makes none either.</td>
 <td><a href="../gh-automations-release-workflows/#publish-alphayml">Release Workflows</a></td>
 </tr>
 <tr>
@@ -1782,8 +1790,13 @@
 <td><a href="../gh-automations-build-checks/#build-testsyml">Build Checks</a></td>
 </tr>
 <tr>
+<td><code>changed-files.yml</code></td>
+<td>Tells a workflow if a pull request changes only documentation. <code>build-tests.yml</code>, <code>coverage.yml</code> and <code>ovoscope.yml</code> call it. On such a pull request, <code>build-tests.yml</code> tests only the first entry of <code>python_versions</code>. <code>coverage.yml</code> and <code>ovoscope.yml</code> skip their test job.</td>
+<td><a href="https://github.com/OpenVoiceOS/gh-automations/blob/dev/docs/maintenance.md#documentation-only-pull-requests">Documentation-only pull requests</a></td>
+</tr>
+<tr>
 <td><code>channel-compat.yml</code></td>
-<td>Runs the test suite against the versions an OVOS distro release channel pins.</td>
+<td>Runs the test suite against the version ranges of an OVOS distro release channel.</td>
 <td><a href="../gh-automations-build-checks/#channel-compatyml">Build Checks</a></td>
 </tr>
 <tr>
@@ -1797,6 +1810,11 @@
 <td><a href="../gh-automations-skill-test-workflows/#ovoscopeyml">Skill Test Workflows</a></td>
 </tr>
 <tr>
+<td><code>home-assistant-e2e.yml</code></td>
+<td>Runs <code>pytest</code> against a real Home Assistant with fake MQTT devices. Home Assistant runs in the <code>ha-testbed</code> container.</td>
+<td><a href="https://github.com/OpenVoiceOS/gh-automations/blob/dev/docs/workflow-reference.md#home-assistant-e2eyml"><code>home-assistant-e2e.yml</code></a></td>
+</tr>
+<tr>
 <td><code>license-check.yml</code></td>
 <td>Checks installed dependencies against the OVOS universal donor license policy.</td>
 <td><a href="../gh-automations-plugin-repo-checks/#license-checkyml">Plugin, License, and Repo Checks</a></td>
@@ -1808,7 +1826,7 @@
 </tr>
 <tr>
 <td><code>skill-check.yml</code></td>
-<td>Analyses an OVOS skill repo for locale structure and <code>skill.json</code> validity.</td>
+<td>Analyses an OVOS skill repo for locale structure and <code>skill.json</code> validity. By default it also runs <code>spec-lint.yml</code> as a second job (<code>spec_lint: false</code> turns it off).</td>
 <td><a href="../gh-automations-repo-skill-checks/#skill-checkyml">Skill and Locale Checks</a></td>
 </tr>
 <tr>
@@ -1858,12 +1876,12 @@
 </tr>
 <tr>
 <td><code>lint.yml</code></td>
-<td>Runs <code>ruff</code> and/or <code>pre-commit</code>.</td>
+<td>Runs <code>ruff</code> and <code>actionlint</code> by default, and <code>pre-commit</code> when <code>pre_commit: true</code>. An <code>actionlint</code> finding fails the job. Set <code>actionlint_fail: false</code> to report it only.</td>
 <td><a href="../gh-automations-lint-docs/#lintyml">Lint and Docs Workflows</a></td>
 </tr>
 <tr>
 <td><code>type-check.yml</code></td>
-<td>Runs <code>mypy</code>, informational only unless <code>fail_on_errors: true</code>.</td>
+<td>Runs <code>mypy</code>. Type errors fail the job only with <code>fail_on_errors: true</code>. The job always fails when <code>mypy</code> finds no source file to check, or does not run.</td>
 <td><a href="../gh-automations-lint-docs/#type-checkyml">Lint and Docs Workflows</a></td>
 </tr>
 <tr>
@@ -1898,7 +1916,7 @@
 </tr>
 </tbody>
 </table>
-<p>The <a href="../gh-automations-pr-comment-scripts/#pr-checks-comment-pattern">PR Checks Comment Pattern</a> and <a href="../gh-automations-pr-comment-scripts/#scripts-reference">Scripts Reference</a> sections, describing the shared PR-comment mechanism and the Python scripts used across all of the above workflows, live on the PR Comment Pattern and Scripts page.</p>
+<p>The <a href="../gh-automations-pr-comment-scripts/#pr-checks-comment-pattern">PR Checks Comment Pattern</a> and <a href="../gh-automations-pr-comment-scripts/#scripts-reference">Scripts Reference</a> sections describe the shared PR comment and the Python scripts that most of these workflows use. <code>coverage-pages.yml</code>, <code>golden-utterances.yml</code>, <code>home-assistant-e2e.yml</code>, <code>markdown-check.yml</code>, <code>notify-matrix.yml</code> and <code>redistribution-guard.yml</code> do not use the scripts. Both sections are on the PR Comment Pattern and Scripts page.</p>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/gh-automations">OpenVoiceOS/gh-automations</a>.</em></p>
 <hr />

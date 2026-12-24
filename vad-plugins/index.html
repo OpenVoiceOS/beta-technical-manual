@@ -1027,6 +1027,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#timing-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      Timing keys
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1754,6 +1769,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#timing-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      Timing keys
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1895,32 +1925,77 @@
 
 
 <h1 id="voice-activity-detection-vad-plugins">Voice Activity Detection (VAD) Plugins<a class="headerlink" href="#voice-activity-detection-vad-plugins" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: VAD engines, listener timing keys, listener.VAD config, fallback chain, the VADEngine interface and how to write a VAD plugin
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/vad.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/vad.py, OpenVoiceOS/ovos-vad-plugin-silero:ovos_vad_plugin_silero/__init__.py, OpenVoiceOS/ovos-vad-plugin-webrtcvad:ovos_vad_plugin_webrtcvad/__init__.py, OpenVoiceOS/ovos-vad-plugin-noise:ovos_vad_plugin_noise/__init__.py, OpenVoiceOS/ovos-vad-plugin-noise:ovos_vad_plugin_noise/silence.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ww-verifier.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p><em>Voice Activity Detection</em> (VAD) is how the assistant tells the difference between someone actually speaking and plain silence or background noise. It lets the system know when you have started talking. It also tells the system when you have finished, so it knows when to stop listening and respond. Without it, the assistant would not know where your command begins and ends. See the <a href="../glossary/">Glossary</a> for related terms.</p>
 </div>
-<p>Voice Activity Detection (VAD) is a critical component in the OVOS listener pipeline. It identifies segments of audio that contain human speech, so the system can ignore silence and background noise.</p>
+<p>Voice Activity Detection (VAD) is a critical component of <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener">ovos-dinkum-listener</a>, the OVOS <a href="../speech-service/">speech service</a>. It identifies segments of audio that contain human speech, so the system can ignore silence and background noise.</p>
 <div class="admonition note">
 <p class="admonition-title">Audio format contract</p>
 <p>Like STT and wake-word plugins, VAD plugins receive raw PCM from the <a href="../mic-plugin-development/#the-microphone-interface">microphone plugin</a>: <strong>16 kHz sample rate, 16-bit samples, mono, little-endian</strong>, delivered in <strong>4096-byte chunks</strong> by default.</p>
 </div>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
-<p>The VAD engine continuously monitors the microphone's audio stream. Its primary roles are:</p>
+<p>The listener sends microphone audio to the VAD engine only at some stages. With the pre-wake gate off, VAD does not run while the listener waits for the wake word. The primary roles of VAD are:</p>
 <ol>
-<li>
-<p><strong>Speech Start Detection</strong>: Triggering the recording of a command after the wake word is detected.</p>
-</li>
-<li>
-<p><strong>Speech End Detection</strong>: Identifying when the user has finished speaking, so the audio can be sent for processing (STT).</p>
-</li>
+<li><strong>Speech Start Detection</strong>: Recording starts when the wake word is detected. VAD then decides when the command starts. If no speech starts within <code>listener.recording_timeout_with_silence</code> seconds, the recording ends.</li>
+<li><strong>Speech End Detection</strong>: Identifying when the user has finished speaking, so the audio can be sent for processing (STT).</li>
+<li><strong>Pre-wake gate</strong>: With <code>listener.vad_pre_wake_enabled</code> set to <code>true</code>, the wake word engine runs only after VAD detects speech. If no wake word follows within 5 seconds, the listener goes back to the gate. If the assistant does not hear the wake word, set this key to <code>false</code> to find out if VAD is the cause.</li>
+<li><strong>Silence removal</strong>: With <code>listener.remove_silence</code> (<code>true</code> in the shipped config) and a non-streaming STT plugin, VAD trims silence from the recording before transcription.</li>
 </ol>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Only a prerelease of <code>ovos-config</code>, 2.1.4a2 or later, sets <code>listener.vad_pre_wake_enabled</code> to <code>true</code>. The stable release 2.1.1 does not set the key, so the pre-wake gate is off. Install the prerelease with <code>pip install -U --pre ovos-config</code>.</p>
+</div>
+<h3 id="timing-keys">Timing keys<a class="headerlink" href="#timing-keys" title="Permanent link">&para;</a></h3>
+<p>The VAD plugin says if one chunk of audio is speech. These <code>listener</code> keys say how long speech or silence must last:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Shipped value</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>listener.speech_begin</code></td>
+<td><code>0.3</code></td>
+<td>Seconds of speech before a command counts as started</td>
+</tr>
+<tr>
+<td><code>listener.silence_end</code></td>
+<td><code>0.7</code></td>
+<td>Seconds of silence before a command counts as ended</td>
+</tr>
+<tr>
+<td><code>listener.recording_timeout_with_silence</code></td>
+<td><code>3.0</code></td>
+<td>Seconds the listener waits for speech to start</td>
+</tr>
+<tr>
+<td><code>listener.recording_timeout</code></td>
+<td><code>10.0</code></td>
+<td>Maximum length of the recording of one command, in seconds</td>
+</tr>
+</tbody>
+</table>
+<p><code>ovos-dinkum-listener</code> does not read the <code>silence_method</code>, <code>speech_seconds</code> and <code>silence_seconds</code> keys inside <code>listener.VAD</code>. See <a href="../config-reference/#4-speech-activity-vad">Speech Activity (VAD)</a>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Recommended: silero</p>
 <p><code>ovos-vad-plugin-silero</code> uses a small neural model and gives the most accurate
 speech/silence boundary detection. It is the recommended default when you can afford
 the modest extra CPU cost of running it. <code>ovos-vad-plugin-webrtcvad</code> is a good lighter
 fallback: CPU-only and widely used, at somewhat lower accuracy. <code>ovos-vad-plugin-noise</code>
-trades the most accuracy for requiring no model download at all.</p>
+is the least accurate and uses no machine learning model. None of the three downloads
+a model at run time.</p>
 <p><strong>Relative footprint:</strong> silero runs a small neural model, so it is heavier than the
 energy/noise or WebRTC VADs. It is still light next to a wake word or STT model, since
 VAD only has to classify one chunk as speech/silence, not decode it.</p>
@@ -1973,6 +2048,12 @@ VAD only has to classify one chunk as speech/silence, not decode it.</p>
 </tbody>
 </table>
 <p>Maturity rates the health of the source repository (age, commit activity, open issues and pull requests, in-repo docs and tests), not the version number. See the <a href="../maturity/">Maturity Scale</a>.</p>
+<p>Install the plugin that you want:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-vad-plugin-silero
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-vad-plugin-webrtcvad
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-vad-plugin-noise
+</span></code></pre></div>
+<p>These commands install prereleases. The stable release of <code>ovos-vad-plugin-noise</code> requires <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a> below 2.0.0, so it does not fit an install that has version 2 or later. Version 0.1.3a8 of <code>ovos-vad-plugin-noise</code> and version 0.0.3a5 of <code>ovos-vad-plugin-webrtcvad</code> require <code>ovos-plugin-manager</code> 2.1.0 or later and below 3.0.0, so they do not fit an install that has version 3. Version 0.1.6a1 of <code>ovos-vad-plugin-silero</code> accepts version 3.</p>
 <blockquote>
 <p>Specification: audio capture and VAD are deployer-defined components feeding the listener. See <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/audio-in.md">OVOS-AUDIO-IN-1</a> for the audio-input service that consumes their output.</p>
 </blockquote>
@@ -1989,98 +2070,109 @@ VAD only has to classify one chunk as speech/silence, not decode it.</p>
   at all. Zero footprint, least accurate; for hardware where nothing else fits.</li>
 </ul>
 <h2 id="technical-explanation">Technical Explanation<a class="headerlink" href="#technical-explanation" title="Permanent link">&para;</a></h2>
-<p>All VAD plugins inherit from the <code>VADEngine</code> base class provided by <code>ovos-plugin-manager</code>.</p>
+<p>All VAD plugins inherit from the <code>VADEngine</code> base class in <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a> (see <a href="../plugin-manager/">Plugin Manager</a>).</p>
 <h3 id="the-vadengine-interface">The VADEngine Interface<a class="headerlink" href="#the-vadengine-interface" title="Permanent link">&para;</a></h3>
-<p>This is the actual base class shipped in <code>ovos_plugin_manager.templates.vad</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">class</span> <span class="nc">VADEngine</span><span class="p">:</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>                <span class="n">sample_rate</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>        <span class="c1"># config keys: padding_duration_ms (default 300), frame_duration_ms</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>        <span class="c1"># (default 30), thresh (default 0.8); sample_rate falls back to</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>        <span class="c1"># listener.sample_rate in core config, then 16000</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">config</span> <span class="o">=</span> <span class="n">config</span> <span class="ow">or</span> <span class="p">{}</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">sample_rate</span> <span class="o">=</span> <span class="n">sample_rate</span> <span class="ow">or</span> <span class="mi">16000</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="o">...</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="nd">@abc</span><span class="o">.</span><span class="n">abstractmethod</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="k">def</span> <span class="nf">is_silence</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chunk</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Return True if the chunk is silence, False if it is speech.&quot;&quot;&quot;</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>        <span class="k">return</span> <span class="kc">False</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>    <span class="k">def</span> <span class="nf">reset</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Reset any internal state between utterances (optional).&quot;&quot;&quot;</span>
+<p>This is the base class in <code>ovos_plugin_manager.templates.vad</code>, shortened, with comments added:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">class</span> <span class="nc">VADEngine</span><span class="p">:</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>                <span class="n">sample_rate</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>        <span class="c1"># config keys: padding_duration_ms (default 300), frame_duration_ms</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>        <span class="c1"># (default 30), thresh (default 0.8); sample_rate falls back to</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>        <span class="c1"># listener.sample_rate in core config, then 16000</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">config_core</span> <span class="o">=</span> <span class="n">Configuration</span><span class="p">()</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">config</span> <span class="o">=</span> <span class="n">config</span> <span class="ow">or</span> <span class="p">{}</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">sample_rate</span> <span class="o">=</span> <span class="n">sample_rate</span> <span class="ow">or</span> \
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">config_core</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;listener&quot;</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;sample_rate&quot;</span><span class="p">,</span> <span class="mi">16000</span><span class="p">)</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>        <span class="o">...</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    <span class="nd">@abc</span><span class="o">.</span><span class="n">abstractmethod</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>    <span class="k">def</span> <span class="nf">is_silence</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chunk</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>        <span class="c1"># return True if the chunk is silence, False if it is speech</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>        <span class="k">return</span> <span class="kc">False</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>    <span class="k">def</span> <span class="nf">reset</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>        <span class="c1"># reset any internal state between utterances (optional)</span>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>        <span class="k">pass</span>
 </span></code></pre></div>
 <p>Subclasses only need to implement <code>is_silence</code>. The base class provides
 <code>extract_speech(audio)</code>, which uses <code>is_silence</code> over a sliding window to trim
-leading/trailing silence from a buffer, and a <code>runtime_requirements</code> classproperty
-(the deprecated <a href="../skill-runtime-requirements/"><code>RuntimeRequirements</code></a> mechanism)
-used by the plugin manager to advertise network/offline behavior.</p>
+leading/trailing silence from a buffer. <code>extract_speech</code> returns <code>None</code> if it finds no
+speech, or if the buffer ends before enough trailing silence follows the speech.
+The base class also has a <code>runtime_requirements</code> classproperty that returns a
+<a href="../skill-runtime-requirements/"><code>RuntimeRequirements</code></a> declaration. Neither
+<code>ovos-plugin-manager</code> nor <code>ovos-dinkum-listener</code> reads it.</p>
 <h2 id="creating-your-own-vad-plugin">Creating Your Own VAD Plugin<a class="headerlink" href="#creating-your-own-vad-plugin" title="Permanent link">&para;</a></h2>
 <p>To create a new VAD plugin, subclass <code>VADEngine</code> and implement its one abstract method,
 <code>is_silence(self, chunk) -&gt; bool</code>. The base class handles everything else: <code>extract_speech</code>,
 the padding/threshold bookkeeping in <code>__init__</code>, and <code>runtime_requirements</code>.</p>
+<p><code>is_silence</code> gets chunks of different sizes. The listener passes microphone chunks (4096 bytes,
+128 ms, by default). <code>extract_speech</code> passes frames of <code>frame_duration_ms</code> (default 30 ms,
+960 bytes at 16 kHz). If your model needs a fixed window, buffer the audio inside the plugin.
+Clear that buffer in <code>reset()</code>, which the listener calls after each command.</p>
 <h3 id="1-a-minimal-working-plugin">1. A minimal working plugin<a class="headerlink" href="#1-a-minimal-working-plugin" title="Permanent link">&para;</a></h3>
 <p>Project layout:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ovos-vad-plugin-mymodel/
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>├── pyproject.toml
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>└── ovos_vad_plugin_mymodel/
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    └── __init__.py
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ovos-vad-plugin-mymodel/
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>├── pyproject.toml
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>└── ovos_vad_plugin_mymodel/
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    └── __init__.py
 </span></code></pre></div>
 <p><code>ovos_vad_plugin_mymodel/__init__.py</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.vad</span> <span class="kn">import</span> <span class="n">VADEngine</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">class</span> <span class="nc">MyCustomVAD</span><span class="p">(</span><span class="n">VADEngine</span><span class="p">):</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">my_model</span> <span class="o">=</span> <span class="n">load_my_model</span><span class="p">()</span>  <span class="c1"># replace with your real model</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="k">def</span> <span class="nf">is_silence</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chunk</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>        <span class="c1"># Implement your VAD logic here</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>        <span class="c1"># Return True for silence, False for speech</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>        <span class="n">is_speech</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">my_model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>        <span class="k">return</span> <span class="ow">not</span> <span class="n">is_speech</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.vad</span> <span class="kn">import</span> <span class="n">VADEngine</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="k">class</span> <span class="nc">MyCustomVAD</span><span class="p">(</span><span class="n">VADEngine</span><span class="p">):</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">my_model</span> <span class="o">=</span> <span class="n">load_my_model</span><span class="p">()</span>  <span class="c1"># replace with your real model</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="k">def</span> <span class="nf">is_silence</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chunk</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>        <span class="c1"># Implement your VAD logic here</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>        <span class="c1"># Return True for silence, False for speech</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>        <span class="n">is_speech</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">my_model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>        <span class="k">return</span> <span class="ow">not</span> <span class="n">is_speech</span>
 </span></code></pre></div>
 <h3 id="2-registration">2. Registration<a class="headerlink" href="#2-registration" title="Permanent link">&para;</a></h3>
 <p><code>pyproject.toml</code>. The entry point is what makes it a plugin. The group must be <code>opm.VAD</code>
 (note the uppercase <code>VAD</code>), and the entry-point name (left of <code>=</code>) is the string users put
 in their <code>mycroft.conf</code>:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[project]</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-vad-plugin-mymodel&quot;</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-plugin-manager&quot;</span><span class="p">]</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.VAD&quot;</span><span class="k">]</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">ovos-vad-plugin-mymodel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_vad_plugin_mymodel:MyCustomVAD&quot;</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">[project]</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-vad-plugin-mymodel&quot;</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-plugin-manager&quot;</span><span class="p">]</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.VAD&quot;</span><span class="k">]</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">ovos-vad-plugin-mymodel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos_vad_plugin_mymodel:MyCustomVAD&quot;</span>
 </span></code></pre></div>
 <p>There is a parallel <code>opm.VAD.config</code> group for a dict of config metadata used by
 installers and GUIs. It is optional. Add it once the plugin has settings worth
 advertising.</p>
-<blockquote>
-<p>OPM accepts the legacy alias <code>ovos.plugin.VAD</code>. Register a plugin under <code>opm.VAD</code>.</p>
-</blockquote>
+<p>Register a plugin under <code>opm.VAD</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Only a prerelease of <code>ovos-plugin-manager</code>, 2.6.1a2 or later, accepts the legacy alias <code>ovos.plugin.VAD</code>. The stable release 2.2.0 does not find a plugin that is registered under that alias. Install the prerelease with <code>pip install -U --pre ovos-plugin-manager</code>.</p>
+</div>
 <h3 id="3-test-it-without-ovos">3. Test it without OVOS<a class="headerlink" href="#3-test-it-without-ovos" title="Permanent link">&para;</a></h3>
 <p><code>VADEngine</code> is a plain class with no messagebus connection, so a unit test needs no
 running OVOS stack:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.vad</span> <span class="kn">import</span> <span class="n">VADEngine</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">class</span> <span class="nc">StubVAD</span><span class="p">(</span><span class="n">VADEngine</span><span class="p">):</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Deterministic stand-in for MyCustomVAD, no real model needed for this test.&quot;&quot;&quot;</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="k">def</span> <span class="nf">is_silence</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chunk</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>        <span class="k">return</span> <span class="n">chunk</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">&quot;</span><span class="se">\x00</span><span class="s2">&quot;</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">vad</span> <span class="o">=</span> <span class="n">StubVAD</span><span class="p">()</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="n">silence_chunk</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">&quot;</span><span class="se">\x00</span><span class="s2">&quot;</span> <span class="o">*</span> <span class="mi">640</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="k">assert</span> <span class="n">vad</span><span class="o">.</span><span class="n">is_silence</span><span class="p">(</span><span class="n">silence_chunk</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.vad</span> <span class="kn">import</span> <span class="n">VADEngine</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="k">class</span> <span class="nc">StubVAD</span><span class="p">(</span><span class="n">VADEngine</span><span class="p">):</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Deterministic stand-in for MyCustomVAD, no real model needed for this test.&quot;&quot;&quot;</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="k">def</span> <span class="nf">is_silence</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chunk</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>        <span class="k">return</span> <span class="n">chunk</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">&quot;</span><span class="se">\x00</span><span class="s2">&quot;</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">vad</span> <span class="o">=</span> <span class="n">StubVAD</span><span class="p">()</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="n">silence_chunk</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">&quot;</span><span class="se">\x00</span><span class="s2">&quot;</span> <span class="o">*</span> <span class="mi">640</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="k">assert</span> <span class="n">vad</span><span class="o">.</span><span class="n">is_silence</span><span class="p">(</span><span class="n">silence_chunk</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span>
 </span></code></pre></div>
 <h3 id="4-verify-discovery">4. Verify discovery<a class="headerlink" href="#4-verify-discovery" title="Permanent link">&para;</a></h3>
 <p>After <code>pip install -e .</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.vad</span> <span class="kn">import</span> <span class="n">find_vad_plugins</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">find_vad_plugins</span><span class="p">())</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1"># {&#39;ovos-vad-plugin-mymodel&#39;: &lt;class &#39;...MyCustomVAD&#39;&gt;}</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.vad</span> <span class="kn">import</span> <span class="n">find_vad_plugins</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">find_vad_plugins</span><span class="p">())</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="c1"># {&#39;ovos-vad-plugin-mymodel&#39;: &lt;class &#39;...MyCustomVAD&#39;&gt;}</span>
 </span></code></pre></div>
 <p><code>load_vad_plugin(name)</code> returns the same uninstantiated class for one plugin name. You
 construct it yourself with your config dict.</p>
@@ -2095,18 +2187,23 @@ construct it yourself with your config dict.</p>
 </ol>
 <h2 id="standalone-usage">Standalone Usage<a class="headerlink" href="#standalone-usage" title="Permanent link">&para;</a></h2>
 <p>You can use the VAD engine in your own scripts:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.vad</span> <span class="kn">import</span> <span class="n">find_vad_plugins</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="c1"># Load the plugin</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">plugins</span> <span class="o">=</span> <span class="n">find_vad_plugins</span><span class="p">()</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">vad_class</span> <span class="o">=</span> <span class="n">plugins</span><span class="p">[</span><span class="s2">&quot;ovos-vad-plugin-webrtcvad&quot;</span><span class="p">]</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">vad</span> <span class="o">=</span> <span class="n">vad_class</span><span class="p">()</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="c1"># Process an audio chunk</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="n">is_silence</span> <span class="o">=</span> <span class="n">vad</span><span class="o">.</span><span class="n">is_silence</span><span class="p">(</span><span class="n">audio_chunk</span><span class="p">)</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="k">if</span> <span class="ow">not</span> <span class="n">is_silence</span><span class="p">:</span>
-</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Speech detected!&quot;</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">import</span> <span class="nn">wave</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.vad</span> <span class="kn">import</span> <span class="n">find_vad_plugins</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="c1"># Load the plugin</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">plugins</span> <span class="o">=</span> <span class="n">find_vad_plugins</span><span class="p">()</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="n">vad_class</span> <span class="o">=</span> <span class="n">plugins</span><span class="p">[</span><span class="s2">&quot;ovos-vad-plugin-webrtcvad&quot;</span><span class="p">]</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="n">vad</span> <span class="o">=</span> <span class="n">vad_class</span><span class="p">()</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="c1"># Read a 16 kHz, 16-bit, mono WAV file, one microphone chunk at a time</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="k">with</span> <span class="n">wave</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&quot;command.wav&quot;</span><span class="p">,</span> <span class="s2">&quot;rb&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">wav</span><span class="p">:</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>    <span class="k">while</span> <span class="n">chunk</span> <span class="o">:=</span> <span class="n">wav</span><span class="o">.</span><span class="n">readframes</span><span class="p">(</span><span class="mi">2048</span><span class="p">):</span>  <span class="c1"># 4096 bytes</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="n">vad</span><span class="o">.</span><span class="n">is_silence</span><span class="p">(</span><span class="n">chunk</span><span class="p">):</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Speech detected!&quot;</span><span class="p">)</span>
 </span></code></pre></div>
+<p>The WebRTC plugin smooths its result over a window of frames. With the default settings, it
+reports speech only after at least 270 ms of voiced audio. Give it the chunks in order.</p>
 <h1 id="vad-plugins-reference">VAD Plugins Reference<a class="headerlink" href="#vad-plugins-reference" title="Permanent link">&para;</a></h1>
 <p>Detailed per-plugin configuration for the same roster listed in
 <a href="#supported-vad-plugins">Supported VAD Plugins</a> above.</p>
@@ -2119,6 +2216,41 @@ construct it yourself with your config dict.</p>
 <p><strong>Description</strong>: Voice activity detection using webrtcvad.</p>
 </li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable <code>ovos-plugin-manager</code> does not find the stable release of this plugin. Install the prerelease with <code>pip install -U --pre ovos-vad-plugin-webrtcvad</code>.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>Config key</th>
+<th>Default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vad_mode</code></td>
+<td><code>3</code></td>
+<td>How strongly WebRTC filters out non-speech, <code>0</code> to <code>3</code></td>
+</tr>
+<tr>
+<td><code>padding_duration_ms</code></td>
+<td><code>300</code></td>
+<td>Length of the smoothing window</td>
+</tr>
+<tr>
+<td><code>frame_duration_ms</code></td>
+<td><code>30</code></td>
+<td>Frame length given to WebRTC: <code>10</code>, <code>20</code> or <code>30</code></td>
+</tr>
+<tr>
+<td><code>thresh</code></td>
+<td><code>0.8</code></td>
+<td>More than this share of the window must be speech to start speech, or non-speech to end it</td>
+</tr>
+</tbody>
+</table>
 <hr />
 <h2 id="ovos-vad-plugin-noise">ovos-vad-plugin-noise<a class="headerlink" href="#ovos-vad-plugin-noise" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2129,6 +2261,41 @@ construct it yourself with your config dict.</p>
 <p><strong>Description</strong>: simple VAD plugin extracted from the archived <a href="https://github.com/OpenVoiceOS/ovos-listener/blob/dev/ovos_listener/silence.py">ovos-listener</a></p>
 </li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable <code>ovos-plugin-manager</code> does not find the stable release of this plugin. Install the prerelease with <code>pip install -U --pre ovos-vad-plugin-noise</code>.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>Config key</th>
+<th>Default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>method</code></td>
+<td><code>"all"</code></td>
+<td><code>"ratio"</code>, <code>"threshold"</code> or <code>"all"</code>. <code>"all"</code> applies the ratio test only</td>
+</tr>
+<tr>
+<td><code>max_current_ratio_threshold</code></td>
+<td><code>2.0</code></td>
+<td>Ratio test: a chunk is silence if the maximum energy divided by the chunk energy is above this value. A chunk with zero energy (for example, all samples <code>0</code>) counts as speech</td>
+</tr>
+<tr>
+<td><code>max_energy</code></td>
+<td>not set</td>
+<td>Fixed maximum energy for the ratio test. If not set, the plugin uses the loudest chunk since the last reset</td>
+</tr>
+<tr>
+<td><code>energy_threshold</code></td>
+<td>not set (<code>1000.0</code> in the shipped config)</td>
+<td>For <code>"threshold"</code>: a chunk below this energy is silence. Set it for this method, or the plugin starts with no threshold and reports every chunk as silence</td>
+</tr>
+</tbody>
+</table>
 <hr />
 <h2 id="ovos-vad-plugin-silero">ovos-vad-plugin-silero<a class="headerlink" href="#ovos-vad-plugin-silero" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2138,24 +2305,27 @@ construct it yourself with your config dict.</p>
 <li>
 <p><strong>Description</strong>: Silero Voice Activity Detection (VAD) plugin. The Silero ONNX
   model <strong>ships inside the package</strong>, so it runs fully offline with no first-run
-  download. Requires 16 kHz audio (it raises rather than resampling).</p>
+  download. It needs 16 kHz, 16-bit, mono PCM audio. The plugin does not check or
+  resample the input. It reads every chunk as 16 kHz audio, so audio at another rate
+  gives wrong results with no error. Keep the
+  <a href="../mic-plugin-development/#the-microphone-interface">microphone plugin</a> at 16 kHz.</p>
 </li>
 </ul>
 <h3 id="default-configuration">Default Configuration<a class="headerlink" href="#default-configuration" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>{
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    &quot;listener&quot;: {
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>        &quot;VAD&quot;: {
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>            &quot;module&quot;: &quot;ovos-vad-plugin-silero&quot;,
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>            &quot;ovos-vad-plugin-silero&quot;: {
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>                // speech-probability cutoff; below this a chunk is treated as silence
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>                &quot;threshold&quot;: 0.2,
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>                // the shipped default falls back to ovos-vad-plugin-precise if this
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>                // plugin errors, forming a chain (precise -&gt; webrtcvad -&gt; noise)
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>                &quot;fallback_module&quot;: &quot;ovos-vad-plugin-precise&quot;
-</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>            }
-</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>        }
-</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>    }
-</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>{
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>    &quot;listener&quot;: {
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>        &quot;VAD&quot;: {
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>            &quot;module&quot;: &quot;ovos-vad-plugin-silero&quot;,
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>            &quot;ovos-vad-plugin-silero&quot;: {
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>                // speech-probability cutoff; below this a chunk is treated as silence
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>                &quot;threshold&quot;: 0.2,
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>                // the shipped default loads ovos-vad-plugin-precise if this plugin
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>                // fails to load, forming a chain (precise -&gt; webrtcvad -&gt; noise)
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>                &quot;fallback_module&quot;: &quot;ovos-vad-plugin-precise&quot;
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>            }
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>        }
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>    }
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>}
 </span></code></pre></div>
 <table>
 <thead>
@@ -2174,7 +2344,7 @@ construct it yourself with your config dict.</p>
 <tr>
 <td><code>fallback_module</code></td>
 <td><code>ovos-vad-plugin-precise</code></td>
-<td>VAD plugin to fall back to on error. Shipped <code>mycroft.conf</code> chains it further: <code>precise</code> → <code>webrtcvad</code> → <code>noise</code></td>
+<td>VAD plugin to load if this one fails to load (not installed, or an error at start). An error while it runs does not switch plugins. The shipped <code>mycroft.conf</code> chains it: <code>precise</code> → <code>webrtcvad</code> → <code>noise</code>. If no plugin in the chain loads, the listener does not start</td>
 </tr>
 <tr>
 <td><code>model</code></td>
@@ -2188,8 +2358,30 @@ construct it yourself with your config dict.</p>
 <p><code>ovos-vad-plugin-silero</code> registers a second entry point, <code>ovos-ww-verifier-silero</code>
 (<code>opm.wake_word.verifier</code>), which re-checks that a wake word activation actually
 contains speech before waking. It works as a "noise filter" that cuts false wakes.
-It has its own <code>threshold</code>: the plugin default is <code>0.5</code>, and the shipped config sets <code>0.1</code>. The shipped config disables this verifier, because the listener's pre-wake VAD gate (<code>vad_pre_wake_enabled</code>, on by default) does the same job. See the Pre-Wake VAD blog post below.</p>
+It has its own <code>threshold</code>. See the Pre-Wake VAD blog post below.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Only a prerelease of <code>ovos-dinkum-listener</code>, 0.6.0a1 or later, loads verifier plugins. The stable release 0.5.0 ignores <code>listener.ww_verifiers</code>. The <code>0.5</code> default of the verifier's <code>threshold</code> and the keys <code>min_speech_ratio</code> and <code>window_seconds</code> are in <code>ovos-vad-plugin-silero</code> 0.1.5a1 and later. The stable release 0.1.0 does not have them. Install the prereleases with <code>pip install -U --pre ovos-dinkum-listener</code> and <code>pip install -U --pre ovos-vad-plugin-silero</code>.</p>
+<p>The <code>mycroft.conf</code> of <code>ovos-config</code> 2.1.4a2 and later sets the verifier's <code>threshold</code> to <code>0.1</code> and disables the verifier, because it turns on the listener's pre-wake VAD gate (<code>vad_pre_wake_enabled</code>), which does the same job. With <code>ovos-config</code> 2.1.1, which has no <code>ww_verifiers</code> entry, a listener that loads verifiers runs this verifier when the plugin is installed.</p>
+<p>To use the verifier, set <code>enabled</code> to <code>true</code>. Turn off the pre-wake gate too, because the two do the same job:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nt">&quot;ww_verifiers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">      </span><span class="nt">&quot;ovos-ww-verifier-silero&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;enabled&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;threshold&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.1</span><span class="p">}</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="p">},</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="nt">&quot;vad_pre_wake_enabled&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The verifier also reads these keys:</p>
+<ul>
+<li><code>min_speech_ratio</code> (default <code>0.15</code>): the share of speech frames that one window must hold.</li>
+<li><code>window_seconds</code> (default <code>1.0</code>): the length of that window.</li>
+<li><code>model</code>: the path of a custom ONNX model.</li>
+</ul>
+</div>
+<p>See <a href="../ww-verifier/">Wake-word Verifiers</a>.</p>
 <hr />
 <hr />
 <p><strong>Read next:</strong> <a href="../wake-word-plugins/">Wake-word Plugins</a>

@@ -1457,9 +1457,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#stt-legacy-helper-classes-deprecated" class="md-nav__link">
+  <a href="#stt-legacy-helper-classes-removed" class="md-nav__link">
     <span class="md-ellipsis">
-      STT legacy helper classes deprecated
+      STT legacy helper classes removed
     </span>
   </a>
   
@@ -1475,9 +1475,18 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#g2p-deprecated-moved-toward-ovos-audio" class="md-nav__link">
+  <a href="#g2p-moved-from-the-tts-template-to-ovos-audio" class="md-nav__link">
     <span class="md-ellipsis">
-      G2P deprecated, moved toward ovos-audio
+      G2P moved from the TTS template to ovos-audio
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tts-and-wake-word-constructors-have-no-lang-parameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      TTS and wake-word constructors have no lang parameter
     </span>
   </a>
   
@@ -1511,9 +1520,18 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#pending-plugin-surface-changes" class="md-nav__link">
+  <a href="#mediabackend-v2" class="md-nav__link">
     <span class="md-ellipsis">
-      Pending plugin-surface changes
+      MediaBackend v2
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plugin-types-that-only-alpha-releases-have" class="md-nav__link">
+    <span class="md-ellipsis">
+      Plugin types that only alpha releases have
     </span>
   </a>
   
@@ -1824,9 +1842,9 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#stt-legacy-helper-classes-deprecated" class="md-nav__link">
+  <a href="#stt-legacy-helper-classes-removed" class="md-nav__link">
     <span class="md-ellipsis">
-      STT legacy helper classes deprecated
+      STT legacy helper classes removed
     </span>
   </a>
   
@@ -1842,9 +1860,18 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#g2p-deprecated-moved-toward-ovos-audio" class="md-nav__link">
+  <a href="#g2p-moved-from-the-tts-template-to-ovos-audio" class="md-nav__link">
     <span class="md-ellipsis">
-      G2P deprecated, moved toward ovos-audio
+      G2P moved from the TTS template to ovos-audio
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tts-and-wake-word-constructors-have-no-lang-parameter" class="md-nav__link">
+    <span class="md-ellipsis">
+      TTS and wake-word constructors have no lang parameter
     </span>
   </a>
   
@@ -1878,9 +1905,18 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#pending-plugin-surface-changes" class="md-nav__link">
+  <a href="#mediabackend-v2" class="md-nav__link">
     <span class="md-ellipsis">
-      Pending plugin-surface changes
+      MediaBackend v2
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plugin-types-that-only-alpha-releases-have" class="md-nav__link">
+    <span class="md-ellipsis">
+      Plugin types that only alpha releases have
     </span>
   </a>
   
@@ -1912,30 +1948,35 @@
 <h1 id="updating-plugins-from-older-ovos">Updating Plugins From Older OVOS<a class="headerlink" href="#updating-plugins-from-older-ovos" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: plugin template changes for a plugin maintainer
-source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/media.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/stt.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/embeddings.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/solvers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-bus-client:pyproject.toml
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/audio.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agents.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/hotwords.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/config.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/stt.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/embeddings.py, OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/solvers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-bus-client:pyproject.toml
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: updating-from-older-ovos.md
 -->
 
 <h2 id="in-a-nutshell">In a nutshell<a class="headerlink" href="#in-a-nutshell" title="Permanent link">&para;</a></h2>
-<p>For maintainers of <a href="../stt-plugins/">STT</a>, <a href="../tts-plugins/">TTS</a>, <a href="../wake-word-plugins/">wake word</a>, audio-backend, <a href="../media-plugins/">media</a>,
+<p>For maintainers of <a href="../stt-plugins/">STT</a>, <a href="../tts-plugins/">TTS</a>, <a href="../wake-word-plugins/">wake word</a>, <a href="../audio-service/">audio-backend</a>, <a href="../media-plugins/">media</a>,
 <a href="../gui-adapters/">GUI-adapter</a>, <a href="../phal/">PHAL</a>, and solver/engine plugins moving forward from an older
-OVOS install. Entries are in date order: start at the version you
-run and read forward to your target version. For the
+OVOS install. Check the versions that each entry gives. An entry applies to you
+when one of its versions is between the version that you run and your target
+version. For the
 Big-ticket migrations (the changes with the widest blast radius, including
 the wake-word signature split), see
 <a href="../updating-from-older-ovos/#big-ticket-migrations">Updating from Older OVOS</a>.</p>
 <h2 id="if-you-maintain-plugins">If you maintain plugins<a class="headerlink" href="#if-you-maintain-plugins" title="Permanent link">&para;</a></h2>
+<p>A version in a table is a release of
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a>,
+unless the entry names another package.</p>
 <h3 id="tts-plugin-queue-tuple-shape-ovos-audio">TTS plugin queue tuple shape (ovos-audio)<a class="headerlink" href="#tts-plugin-queue-tuple-shape-ovos-audio" title="Permanent link">&para;</a></h3>
 <p>Direct mutation of <code>TTS.queue</code> used a 6-tuple
-<code>(_, data, visemes, ident, listen, tts_id)</code>. It now expects a 5-tuple
+<code>(_, data, visemes, ident, listen, tts_id)</code>. The playback thread of
+<a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a> expects a 5-tuple
 <code>(data, visemes, listen, tts_id, message)</code>.</p>
 <ul>
 <li>Migration: push <code>(data, visemes, listen, tts_id, message)</code> tuples onto
-  <code>PlaybackThread</code>'s queue.
-Lifecycle:</li>
+  <code>PlaybackThread</code>'s queue.</li>
 </ul>
+<p>Lifecycle:</p>
 <table>
 <thead>
 <tr>
@@ -1947,31 +1988,34 @@ Lifecycle:</li>
 <tbody>
 <tr>
 <td>Active</td>
-<td>before <code>931784a</code></td>
+<td>before <code>ovos-audio</code> <code>0.0.2</code></td>
 <td></td>
 </tr>
 <tr>
 <td>Deprecated but functional</td>
-<td>from <code>931784a</code> (2023-10-25)</td>
+<td><code>ovos-audio</code> <code>0.0.2</code> (<code>931784a</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/37" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #37">#37</a>)</td>
 <td>logs via <code>log_deprecation(..., "0.1.0")</code></td>
 </tr>
 <tr>
 <td>Dropped</td>
-<td>target was <code>0.1.0</code>, exact drop commit unverified</td>
-<td>(ovos-audio <code>931784a</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/37" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #37">#37</a>)</td>
+<td><code>ovos-audio</code> <code>0.3.0</code> (<code>c782ad0</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/109" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #109">#109</a>)</td>
+<td>an entry of an old shape is logged as an error and does not play</td>
 </tr>
 </tbody>
 </table>
 <h3 id="audio-backend-template-methods-became-abstract">Audio-backend template methods became abstract<a class="headerlink" href="#audio-backend-template-methods-became-abstract" title="Permanent link">&para;</a></h3>
-<p><code>AudioBackend</code>/<code>RemoteAudioBackend</code> templates in <a href="../plugin-manager/"><code>ovos-plugin-manager</code></a>
-turned previously-optional methods into <code>@abstractmethod</code>, and dropped the
-dependency on the old <code>common_play</code> base class (<a href="../ocp-pipeline/">OCP</a>'s predecessor).</p>
+<p>The <code>AudioBackend</code>/<code>RemoteAudioBackend</code> templates in <a href="../plugin-manager/"><code>ovos-plugin-manager</code></a>
+turned previously optional methods into <code>@abstractmethod</code>. They also removed the
+default methods that forwarded calls to <a href="../ocp-pipeline/">OCP</a> as
+<code>ovos.common_play.*</code> messages.</p>
 <ul>
-<li>Migration: implement every required method on your <code>AudioBackend</code>
-  subclass or instantiation raises <code>TypeError: Can't instantiate abstract
-  class</code>.
-Lifecycle:</li>
+<li>Migration: implement these methods on your <code>AudioBackend</code> subclass:
+  <code>supported_uris</code>, <code>play</code>, <code>pause</code>, <code>resume</code>, <code>stop</code>, <code>lower_volume</code>,
+  <code>restore_volume</code>, <code>get_track_length</code>, <code>get_track_position</code> and
+  <code>set_track_position</code>. If one is missing, instantiation raises
+  <code>TypeError: Can't instantiate abstract class</code>.</li>
 </ul>
+<p>Lifecycle:</p>
 <table>
 <thead>
 <tr>
@@ -1983,32 +2027,33 @@ Lifecycle:</li>
 <tbody>
 <tr>
 <td>Active</td>
-<td>before <code>77c66a3</code></td>
+<td>before <code>0.1.1</code></td>
 <td></td>
 </tr>
 <tr>
 <td>Deprecated but functional</td>
-<td>unverified</td>
-<td></td>
+<td>none</td>
+<td>the methods became abstract directly</td>
 </tr>
 <tr>
 <td>Dropped</td>
-<td><code>77c66a3</code> (2024-05-11)</td>
+<td><code>0.1.1</code> (<code>77c66a3</code>, 2024-05-11)</td>
 <td>(ovos-plugin-manager <code>77c66a3</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/226" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #226">#226</a>)</td>
 </tr>
 </tbody>
 </table>
-<h3 id="stt-legacy-helper-classes-deprecated">STT legacy helper classes deprecated<a class="headerlink" href="#stt-legacy-helper-classes-deprecated" title="Permanent link">&para;</a></h3>
-<p><code>StreamingSTT</code>, <code>StreamThread</code>, and related classic-mycroft-derived helper
-classes in <code>ovos_plugin_manager/templates/stt.py</code> were deprecation-warned,
-first via logging (<code>ff342fe</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/233" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #233">#233</a>, 2024-06-03) and later as a real Python
-<code>DeprecationWarning</code> (<code>dfbac90</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/291" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #291">#291</a>, 2025-01-04): CI suites running
-<code>-W error::DeprecationWarning</code> will fail the build on continued use.</p>
+<h3 id="stt-legacy-helper-classes-removed">STT legacy helper classes removed<a class="headerlink" href="#stt-legacy-helper-classes-removed" title="Permanent link">&para;</a></h3>
+<p>The classic-mycroft helpers in <code>ovos_plugin_manager/templates/stt.py</code> are
+removed. These are the <code>TokenSTT</code>, <code>GoogleJsonSTT</code>, <code>BasicSTT</code> and <code>KeySTT</code>
+classes. The <code>recognizer</code>, <code>keys</code>, <code>credential</code> and <code>init_language</code> members of
+<code>STT</code> are removed too. <a href="../stt-plugin-development/"><code>STT</code>, <code>StreamingSTT</code> and <code>StreamThread</code></a>
+are the supported contract.</p>
 <ul>
-<li>Migration: move off <code>StreamingSTT</code>/<code>StreamThread</code> to the current STT
-  template contract.
-Lifecycle:</li>
+<li>Migration: subclass <code>STT</code> or <code>StreamingSTT</code>.</li>
+<li>Read credentials from <code>self.config</code>.</li>
+<li>If you need a <code>speech_recognition.Recognizer</code>, import and create it in your plugin.</li>
 </ul>
+<p>Lifecycle:</p>
 <table>
 <thead>
 <tr>
@@ -2020,33 +2065,37 @@ Lifecycle:</li>
 <tbody>
 <tr>
 <td>Active</td>
-<td>before <code>ff342fe</code></td>
+<td>before <code>0.1.1</code></td>
 <td></td>
 </tr>
 <tr>
 <td>Deprecated but functional</td>
-<td>from <code>ff342fe</code> (2024-06-03)</td>
-<td>warning strength increased in <code>dfbac90</code> (2025-01-04)</td>
+<td><code>0.1.1</code> (<code>ff342fe</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/233" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #233">#233</a>)</td>
+<td>logs a warning; also issues a Python <code>DeprecationWarning</code> from <code>0.7.1</code> (<code>dfbac90</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/291" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #291">#291</a>)</td>
 </tr>
 <tr>
 <td>Dropped</td>
-<td>drop date unverified</td>
-<td>(ovos-plugin-manager <code>ff342fe</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/233" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #233">#233</a>)</td>
+<td><code>1.0.0</code> (<code>ce1c97b</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/314" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #314">#314</a>)</td>
+<td>an import of a removed class raises <code>ImportError</code></td>
 </tr>
 </tbody>
 </table>
 <h3 id="dialect-matching-switched-to-tag_distance">Dialect matching switched to <code>tag_distance</code><a class="headerlink" href="#dialect-matching-switched-to-tag_distance" title="Permanent link">&para;</a></h3>
-<p>Ad-hoc exact-prefix dialect matching (<code>en</code> matches <code>en-us</code> via
-<code>.startswith</code>) was replaced with <code>langcodes.tag_distance</code> (threshold
-<code>&lt; 10</code>) across <a href="../stt-plugins/">STT</a>, <a href="../tts-plugins/">TTS</a>, <a href="../wake-word-plugins/">wake word</a>, and tokenization plugin
-<a href="../config-reference/">config</a> resolution.</p>
+<p><code>get_valid_plugin_configs</code> in <code>ovos_plugin_manager/utils/config.py</code> selects
+dialect configs with <code>langcodes.tag_distance</code> (threshold <code>&lt; 10</code>), not with a
+language prefix. The functions that list the <a href="../config-reference/">config</a>
+entries of <a href="../stt-plugins/">STT</a>, <a href="../tts-plugins/">TTS</a>,
+<a href="../wake-word-plugins/">wake word</a> and tokenization plugins for a language call
+<code>get_plugin_language_configs</code>. In the stable releases that function does not
+return the matches. It returns the language map of the last plugin that it
+reads, also when <code>include_dialects</code> is true.</p>
 <ul>
 <li>Migration: no code change needed for callers of the public
   <code>get_plugin_config</code> family. Re-verify locale resolution after upgrading
   if you pinned plugin configs to exact locale strings, since dialect
-  fallback selection can differ.
-Lifecycle:</li>
+  fallback selection can differ.</li>
 </ul>
+<p>Lifecycle:</p>
 <table>
 <thead>
 <tr>
@@ -2068,24 +2117,35 @@ Lifecycle:</li>
 </tr>
 <tr>
 <td>Dropped</td>
-<td>landed <code>08ad348</code> (2024-10-12)</td>
-<td>(ovos-plugin-manager <code>08ad348</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/267" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #267">#267</a>)</td>
+<td><code>0.4.0a1</code>, first stable <code>0.5.0</code> (<code>08ad348</code>, 2024-10-12)</td>
+<td>in <code>get_valid_plugin_configs</code> only (ovos-plugin-manager <code>08ad348</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/267" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #267">#267</a>)</td>
 </tr>
 </tbody>
 </table>
-<p>Later replaced again by <code>ovos_spec_tools.lang_distance</code> in <code>35919b7</code>
-(<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/391" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #391">#391</a>, 2026-05-22), same <code>&lt; 10</code> threshold preserved. Requires the
-<code>ovos-spec-tools[langcodes]</code> extra or region codes silently strip
-(<code>en-US</code> → <code>en</code>).</p>
-<h3 id="g2p-deprecated-moved-toward-ovos-audio">G2P deprecated, moved toward ovos-audio<a class="headerlink" href="#g2p-deprecated-moved-toward-ovos-audio" title="Permanent link">&para;</a></h3>
-<p><code>opm.g2p</code> (Grapheme2Phoneme, used only for MK1 mouth animation) is marked
-deprecated in <code>ovos-plugin-manager</code>. The companion work moves it toward
-<code>ovos-audio</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>From <code>ovos-plugin-manager</code> <code>2.3.0a1</code> (<code>1a39311</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/376" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #376">#376</a>),
+<code>get_plugin_language_configs</code> returns a map of plugin names to the matched
+configs. With <code>include_dialects</code>, it matches with <code>langcodes.tag_distance</code>.
+<code>ovos_spec_tools.lang_distance</code> replaces <code>langcodes.tag_distance</code> in
+<code>2.4.0a2</code> (<code>35919b7</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/391" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #391">#391</a>), with the same <code>&lt; 10</code>
+threshold. <code>ovos_spec_tools.lang_matches</code> replaces that comparison in
+<code>2.11.2a1</code> (<code>685efc4</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/428" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #428">#428</a>). It accepts a distance of 10 or less, so a
+dialect at a distance of exactly 10 matches. <code>ovos-plugin-manager</code> installs
+<a href="https://github.com/OpenVoiceOS/ovos-spec-tools"><code>ovos-spec-tools</code></a> itself,
+so your plugin needs no extra package. No stable release has these changes.</p>
+</div>
+<h3 id="g2p-moved-from-the-tts-template-to-ovos-audio">G2P moved from the TTS template to ovos-audio<a class="headerlink" href="#g2p-moved-from-the-tts-template-to-ovos-audio" title="Permanent link">&para;</a></h3>
+<p>The <code>TTS</code> template does not load a <a href="../g2p-plugins/">G2P plugin</a>. The playback
+thread of <code>ovos-audio</code> (<code>0.3.0</code> and later) loads it when the <code>g2p.module</code> config
+key is set. It uses the plugin for mouth movements when the TTS engine gives no
+visemes. The <code>opm.g2p</code> plugin type is supported.</p>
 <ul>
-<li>Migration: no functional removal yet in <code>ovos-plugin-manager</code>. Expect
-  deprecation warnings on every access.
-Lifecycle:</li>
+<li>Migration for G2P plugins: none.</li>
+<li>Migration for TTS plugins: do not read or set <code>self.g2p</code>. Do not rely on the
+  <code>g2p_module</code> TTS config key.</li>
 </ul>
+<p>Lifecycle:</p>
 <table>
 <thead>
 <tr>
@@ -2097,29 +2157,38 @@ Lifecycle:</li>
 <tbody>
 <tr>
 <td>Active</td>
-<td>before <code>c102889</code></td>
+<td>before <code>0.5.3</code></td>
 <td></td>
 </tr>
 <tr>
 <td>Deprecated but functional</td>
-<td>from <code>c102889</code> (2024-10-23)</td>
-<td></td>
+<td><code>0.5.3</code> (<code>c102889</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/277" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #277">#277</a>)</td>
+<td><code>self.g2p</code> logs a deprecation warning and returns <code>None</code></td>
 </tr>
 <tr>
 <td>Dropped</td>
-<td>drop version unverified</td>
-<td>(ovos-plugin-manager <code>c102889</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/277" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #277">#277</a>)</td>
+<td><code>1.0.0</code> (<code>ce1c97b</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/314" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #314">#314</a>)</td>
+<td><code>TTS</code> has no <code>g2p</code> attribute</td>
 </tr>
 </tbody>
 </table>
-<h3 id="embeddingsdb-gains-required-collection-methods"><code>EmbeddingsDB</code> gains required collection methods<a class="headerlink" href="#embeddingsdb-gains-required-collection-methods" title="Permanent link">&para;</a></h3>
-<p><code>create_collection</code>, <code>get_collection</code>, <code>delete_collection</code>,
-<code>list_collections</code> became required <code>@abstractmethod</code>s on <code>EmbeddingsDB</code>.</p>
+<h3 id="tts-and-wake-word-constructors-have-no-lang-parameter">TTS and wake-word constructors have no <code>lang</code> parameter<a class="headerlink" href="#tts-and-wake-word-constructors-have-no-lang-parameter" title="Permanent link">&para;</a></h3>
+<p><code>TTS.__init__</code> takes <code>config</code>, <code>validator</code>, <code>audio_ext</code>, <code>phonetic_spelling</code> and
+<code>ssml_tags</code>. <code>HotWordEngine.__init__</code> takes <code>key_phrase</code> and <code>config</code>, and
+<code>key_phrase</code> has no default. <code>HotWordEngine</code> does not set the <code>lang</code>,
+<code>num_phonemes</code>, <code>expected_duration</code> or <code>listener_config</code> attributes. The
+<code>RemoteTTS</code> and <code>PlaybackThread</code> classes are not in
+<code>ovos_plugin_manager.templates.tts</code>.</p>
 <ul>
-<li>Migration: implement all four on your <code>EmbeddingsDB</code> subclass.
-  single-collection plugins can wrap a fixed default collection name.
-Lifecycle:</li>
+<li>Migration: remove <code>lang</code> from your <code>__init__</code> and from the <code>super().__init__()</code>
+  call, also when you pass it by position.</li>
+<li>A TTS plugin reads the language from the <code>lang</code> argument of <code>get_tts</code>, or from
+  <code>self.lang</code>.</li>
+<li>Subclass <code>TTS</code> in place of <code>RemoteTTS</code>.</li>
+<li>A wake-word plugin also needs the
+  <a href="../migration-opm-2/">split <code>HotWordEngine</code> contract</a>.</li>
 </ul>
+<p>Lifecycle:</p>
 <table>
 <thead>
 <tr>
@@ -2131,7 +2200,51 @@ Lifecycle:</li>
 <tbody>
 <tr>
 <td>Active</td>
-<td>before <code>15beb84</code></td>
+<td><code>TTS</code>: before <code>0.1.1</code>; <code>HotWordEngine</code>: <code>0.9.0</code> and before</td>
+<td></td>
+</tr>
+<tr>
+<td>Deprecated but functional</td>
+<td><code>TTS</code> only: <code>0.1.1</code> (<code>f29fed1</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/195" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #195">#195</a>)</td>
+<td><code>TTS</code> logs a deprecation warning and ignores <code>lang</code>; <code>RemoteTTS</code> logs a deprecation warning</td>
+</tr>
+<tr>
+<td>Dropped</td>
+<td><code>1.0.0</code> (<code>ce1c97b</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/314" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #314">#314</a>)</td>
+<td>a <code>lang=</code> argument to the base constructor raises <code>TypeError</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="embeddingsdb-gains-required-collection-methods"><code>EmbeddingsDB</code> gains required collection methods<a class="headerlink" href="#embeddingsdb-gains-required-collection-methods" title="Permanent link">&para;</a></h3>
+<p><code>EmbeddingsDB</code> gains five abstract methods: <code>create_collection</code>,
+<code>get_collection</code>, <code>delete_collection</code>, <code>list_collections</code> and
+<code>count_embeddings_in_collection</code>. The <code>add_embeddings</code>, <code>get_embeddings</code>,
+<code>delete_embeddings</code> and <code>query</code> methods take a <code>collection_name</code> argument.
+<code>get_embeddings</code> also takes <code>return_metadata</code>.</p>
+<p>The <code>TextEmbeddingsStore</code>, <code>FaceEmbeddingsStore</code> and <code>VoiceEmbeddingsStore</code>
+classes are removed. The <code>TextEmbedder</code>, <code>ImageEmbedder</code>, <code>FaceEmbedder</code> and
+<code>VoiceEmbedder</code> classes only compute vectors.</p>
+<ul>
+<li>Migration: implement the five methods on your <code>EmbeddingsDB</code> subclass, and add
+  the arguments to your data methods. A single-collection plugin can wrap a fixed
+  default collection name.</li>
+<li>The base class does not use <code>ABCMeta</code>. A missing method does not stop the
+  plugin from loading. A call of that method raises <code>NotImplementedError</code>.</li>
+<li>Replace a <code>*EmbeddingsStore</code> subclass with the matching <code>*Embedder</code> class.</li>
+</ul>
+<p>Lifecycle:</p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Version</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Active</td>
+<td>before <code>2.0.0a1</code></td>
 <td></td>
 </tr>
 <tr>
@@ -2141,7 +2254,7 @@ Lifecycle:</li>
 </tr>
 <tr>
 <td>Dropped</td>
-<td>landed <code>15beb84</code> (2025-07-22)</td>
+<td><code>2.0.0a1</code>, first stable <code>2.1.0</code> (<code>15beb84</code>, 2025-07-22)</td>
 <td>(ovos-plugin-manager <code>15beb84</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/333" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #333">#333</a>)</td>
 </tr>
 </tbody>
@@ -2181,6 +2294,10 @@ old literal string breaks.</p>
 <td><code>opm.phal</code></td>
 </tr>
 <tr>
+<td><code>ovos.plugin.phal.admin</code></td>
+<td><code>opm.phal.admin</code></td>
+</tr>
+<tr>
 <td><code>ovos.plugin.skill</code></td>
 <td><code>opm.skill</code></td>
 </tr>
@@ -2195,6 +2312,10 @@ old literal string breaks.</p>
 <tr>
 <td><code>ovos.plugin.g2p</code></td>
 <td><code>opm.g2p</code></td>
+</tr>
+<tr>
+<td><code>ovos.plugin.audio2ipa</code></td>
+<td><code>opm.audio2ipa</code></td>
 </tr>
 <tr>
 <td><code>neon.plugin.solver</code></td>
@@ -2220,12 +2341,15 @@ old literal string breaks.</p>
 </table>
 <ul>
 <li>Migration: update <code>entry_points</code> in your plugin's <code>setup.py</code>/
-  <code>pyproject.toml</code> to the new group at your convenience. Old groups still
-  work via the alias table. Code comparing enum values as raw strings
-  should compare against <code>PluginTypes.STT</code> (the enum member), not the
-  literal old string.
-Lifecycle:</li>
+  <code>pyproject.toml</code>. An old plugin group still works through the alias table.</li>
+<li>An old <code>.config</code> group does not work. Rename it, for example
+  <code>mycroft.plugin.tts.config</code> to <code>opm.tts.config</code>
+  (<code>neon.plugin.solver.config</code> becomes <code>opm.solver.config</code>). Without the
+  rename, OVOS does not find the configurations that your plugin ships.</li>
+<li>Code that compares enum values as raw strings should compare against
+  <code>PluginTypes.STT</code> (the enum member), not the literal old string.</li>
 </ul>
+<p>Lifecycle:</p>
 <table>
 <thead>
 <tr>
@@ -2237,12 +2361,12 @@ Lifecycle:</li>
 <tbody>
 <tr>
 <td>Active</td>
-<td>before <code>15beb84</code></td>
+<td>before <code>2.0.0a1</code></td>
 <td></td>
 </tr>
 <tr>
 <td>Deprecated but functional</td>
-<td>from <code>15beb84</code> (2025-07-22)</td>
+<td><code>2.0.0a1</code>, first stable <code>2.1.0</code> (<code>15beb84</code>, 2025-07-22)</td>
 <td>aliased, with a warning</td>
 </tr>
 <tr>
@@ -2253,10 +2377,21 @@ Lifecycle:</li>
 </tbody>
 </table>
 <p>A case-sensitivity bug in the alias table (<code>ovos.plugin.VAD</code> mapped to
-lowercase <code>opm.vad</code> instead of <code>opm.VAD</code>) silently broke discovery of
-un-migrated VAD plugins for about eleven months, fixed in <code>3a7a330</code>
-(<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/401" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #401">#401</a>, 2026-06-16).</p>
+lowercase <code>opm.vad</code> instead of <code>opm.VAD</code>) silently breaks discovery of
+un-migrated VAD plugins. The stable releases <code>2.1.0</code> to <code>2.2.0</code> have this bug:
+on them, a VAD plugin must declare <code>opm.VAD</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The fix is in <code>ovos-plugin-manager</code> <code>2.6.1a2</code> (<code>3a7a330</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/401" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #401">#401</a>). No stable
+release has it.</p>
+</div>
 <h3 id="solver-plugin-family-deprecated-in-favor-of-agent-engines">Solver plugin family deprecated in favor of agent engines<a class="headerlink" href="#solver-plugin-family-deprecated-in-favor-of-agent-engines" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This deprecation and the agent engine classes that replace the solvers start
+in <code>ovos-plugin-manager</code> <code>2.2.1a5</code>. No stable release has them. Install with
+<code>pip install -U --pre ovos-plugin-manager</code>.</p>
+</div>
 <p>The entire <code>templates/solvers.py</code> family (<code>QuestionSolver</code>, <code>CorpusSolver</code>,
 <code>TldrSolver</code>, <code>EvidenceSolver</code>, <code>MultipleChoiceSolver</code>, <code>EntailmentSolver</code>)
 is deprecated with a stated removal target of the next major version.</p>
@@ -2296,9 +2431,14 @@ is deprecated with a stated removal target of the next major version.</p>
 </table>
 <ul>
 <li>Migration: move to the matching <code>templates/agents.py</code> <a href="../agent-plugins/">agent engine</a> class
-  before the removal version ships.
-Lifecycle:</li>
+  before the removal version ships.</li>
+<li>Declare the class in the matching entry point group: <code>opm.agents.chat</code>,
+  <code>opm.agents.retrieval</code> (<code>.documents</code>, <code>.qa</code>), <code>opm.agents.summarizer</code>,
+  <code>opm.agents.extractive_qa</code>, <code>opm.agents.reranker</code> or <code>opm.agents.nli</code>.</li>
+<li>For the steps, see
+  <a href="../persona-solver-migration/">Move From Solver Plugins to Agent Engines</a>.</li>
 </ul>
+<p>Lifecycle:</p>
 <table>
 <thead>
 <tr>
@@ -2310,12 +2450,12 @@ Lifecycle:</li>
 <tbody>
 <tr>
 <td>Active</td>
-<td>before <code>53564ce</code></td>
+<td>before <code>2.2.1a5</code></td>
 <td></td>
 </tr>
 <tr>
 <td>Deprecated but functional</td>
-<td>from <code>53564ce</code> (2026-01-29)</td>
+<td><code>2.2.1a5</code> (<code>53564ce</code>, 2026-01-29)</td>
 <td><code>opm.solver.*</code> entry points still discoverable</td>
 </tr>
 <tr>
@@ -2325,15 +2465,35 @@ Lifecycle:</li>
 </tr>
 </tbody>
 </table>
-<p><code>ovos-bus-client</code>'s parallel <code>opm.py</code> (<code>neon.plugin.solver</code>-based chat
-class) was already removed outright in <code>d526e99</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/207" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #207">#207</a>, 2026-05-18,
-<code>2.0.0</code>): migrate to <code>ovos-messagebus-chat-plugin</code>.</p>
-<h3 id="pending-plugin-surface-changes">Pending plugin-surface changes<a class="headerlink" href="#pending-plugin-surface-changes" title="Permanent link">&para;</a></h3>
-<p>One further breaking change to plugin templates, the drop of the PHAL enclosure abstraction, is in
-no release.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>The <code>MediaProvider</code> type starts in <code>ovos-plugin-manager</code> 2.8.0a1. No stable release has it.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a> <code>2.0.0a1</code>
+removes its parallel <code>opm.py</code> chat class (<code>d526e99</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/207" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #207">#207</a>), which was a
+<code>neon.plugin.solver</code> plugin. Migrate to
+<a href="https://github.com/OpenVoiceOS/ovos-messagebus-chat-plugin"><code>ovos-messagebus-chat-plugin</code></a>:
+<code>pip install -U --pre ovos-messagebus-chat-plugin</code>. The plugin has only
+pre-releases. A stable <code>ovos-bus-client</code> still has the class.</p>
+</div>
+<h3 id="mediabackend-v2"><code>MediaBackend</code> v2<a class="headerlink" href="#mediabackend-v2" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This contract starts in <code>ovos-plugin-manager</code> <code>3.0.0a1</code> (<code>4d6424c</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/442" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #442">#442</a>) and
+<code>ovos-media</code> <code>3.0.0a1</code> (<code>28d0e06</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/OpenVoiceOS/beta-technical-manual/issues/194" title="GitHub Issue: OpenVoiceOS/beta-technical-manual #194">#194</a>). No stable release has it.</p>
+<p>A <a href="../media-plugins/">media plugin</a> reports playback events (<code>PlaybackEvent</code>)
+with <code>self.report()</code>, and the <code>ovos-media</code> daemon sends all playback state
+messages. The <code>ocp_*</code> methods, <code>seek_forward()</code> and <code>seek_backward()</code> are
+removed.</p>
+<ul>
+<li>Migration: implement <code>_stop()</code>, not <code>stop()</code>. Implement <code>load_track()</code>, and
+  return <code>True</code> or <code>False</code> from it. Do not emit <code>ovos.common_play.*</code> state
+  messages. See
+  <a href="../media-plugin-development/">Writing a Media Playback Backend Plugin</a>.</li>
+</ul>
+</div>
+<h3 id="plugin-types-that-only-alpha-releases-have">Plugin types that only alpha releases have<a class="headerlink" href="#plugin-types-that-only-alpha-releases-have" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <a href="../ovos-media/#mediaprovider-plugins-replace-ocp-skills"><code>MediaProvider</code></a> type starts in <code>ovos-plugin-manager</code> 2.8.0a1. No stable release has it.</p>
 <p>The <a href="../gui-adapters/">GUI adapter</a> type, whose template handlers take a <code>session_id</code>, starts
 in <code>ovos-plugin-manager</code> 3.3.0a1. No stable release has it.</p>
 </div>

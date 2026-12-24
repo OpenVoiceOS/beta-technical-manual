@@ -1531,7 +1531,7 @@ see: tool-plugins.md
 <p class="admonition-title">Alpha channel only</p>
 <p>The <code>mcp</code> extra is only in the prerelease channel. Install the server
 from that channel:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-persona-server[mcp]&quot;</span><span class="w"> </span>ovos-solver-rivescript-plugin
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-persona-server[mcp]&quot;</span><span class="w"> </span>ovos-solver-rivescript-plugin
 </span></code></pre></div>
 </div>
 <ol>
@@ -1660,7 +1660,7 @@ from that channel:</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The persona server can load the toolboxes of <code>ovos-agentic-loop</code> only from the prerelease channel of that package:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-agentic-loop
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-agentic-loop
 </span></code></pre></div>
 </div>
 <p><code>ovos-agentic-loop</code> also has the <code>ovos-skill-md-toolbox</code>. It reads the <code>SKILL.md</code> files of the installed Python packages. It makes one tool from each file that has a <code>name</code> and a <code>description</code> in its frontmatter. The tool <code>fastapi</code> in this list comes from the FastAPI package. A call to such a tool fails on the persona server, because the server gives the toolbox no language model.</p>
@@ -1690,7 +1690,7 @@ from that channel:</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The <code>http</code> transport of <code>ovos-mcp-toolbox</code> works with version 2 of the <code>mcp</code> package only in the prerelease channel of <code>ovos-tool-adapters</code>. The persona server uses that version of <code>mcp</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-tool-adapters[mcp]&quot;</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-tool-adapters[mcp]&quot;</span>
 </span></code></pre></div>
 </div>
 <p>This persona connects the toolbox to an MCP server on port <code>9686</code>, for example <a href="../ai-agent-translate/"><code>ovos-translate-server</code> started with <code>--mcp</code></a>:</p>

@@ -1847,6 +1847,14 @@
 
 
 <h1 id="troubleshooting-debugging">Troubleshooting &amp; Debugging<a class="headerlink" href="#troubleshooting-debugging" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: staged diagnosis from bus, microphone, wake word, STT, intent, handler and TTS to media
+source: OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/dispatcher.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/async_client.py, OpenVoiceOS/ovos-utils:ovos_utils/log.py, OpenVoiceOS/ovos-utils:ovos_utils/log_parser.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-busmon:ovos_busmon/service.py, OpenVoiceOS/ovoscope:ovoscope/cli.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: debugging-intent-matching.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>You said something to OVOS and nothing happened. The stages below form a decision tree to find out
@@ -1857,18 +1865,18 @@ the exact command to check it yourself. The first stages need only copy-paste: n
 background is required there. Later stages read log files and run command-line tools, so they
 ask more of you stage by stage. New to the words here? See the <a href="../glossary/">Glossary</a>.</p>
 </div>
-<p>Every stage below can be checked two ways: <strong>tail a log file</strong> (works everywhere, including headless
-boxes over SSH), or <strong>watch the bus live</strong> with <code>ovos-busmon</code> (works anywhere a browser can reach the
-device, and shows every stage in one place instead of six log files). Start with the logs. They
+<p>Every stage below can be checked two ways: <strong>tail a log file</strong> (works on headless boxes over SSH),
+or <strong>watch the bus live</strong> with <code>ovos-busmon</code> (works anywhere a browser can reach the device, and
+shows every stage in one place instead of several log files). Start with the logs. They
 need no extra install. Then reach for <code>ovos-busmon</code> when you want everything in one filterable view.</p>
 <hr />
 <h2 id="the-debugging-funnel">The debugging funnel<a class="headerlink" href="#the-debugging-funnel" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart TD
     S1{"Stage 1: bus reachable?\nbus.log"}
     S1 -- no --&gt; F1["start ovos-messagebus,\nthen ovos-core / ovos-dinkum-listener"]
-    S1 -- yes --&gt; S2{"Stage 2: mic/wake word fired?\nrecognizer_loop:record_begin"}
+    S1 -- yes --&gt; S2{"Stage 2: mic/wake word fired?\novos.listener.record.started"}
     S2 -- no --&gt; F2["check mic device/gain\nor wake-word plugin"]
-    S2 -- yes --&gt; S3{"Stage 3: STT produced text?\nrecognizer_loop:utterance"}
+    S2 -- yes --&gt; S3{"Stage 3: STT produced text?\novos.utterance.handle"}
     S3 -- no --&gt; F3["check STT plugin / network / API key"]
     S3 -- yes --&gt; S4{"Stage 4: intent matched?\novos.intent.matched"}
     S4 -- no --&gt; F4["vocabulary/training data\nin the target skill"]
@@ -1876,12 +1884,24 @@ need no extra install. Then reach for <code>ovos-busmon</code> when you want eve
     S5 -- error --&gt; F5["read the traceback\nin skills.log"]
     S5 -- clean --&gt; S6{"Stage 6: TTS spoke?\novos.utterance.speak"}
     S6 -- no --&gt; F6["check TTS plugin / audio sink"]
-    S6 -- yes --&gt; S7{"Stage 7: media played?\novos.common_play.query / .status"}
-    S7 -- no --&gt; F7["check OCP skills / stream extractor / audio sink"]
+    S6 -- yes --&gt; S7{"Stage 7: media played?\novos.common_play.search.start / .status"}
+    S7 -- no --&gt; F7["check media providers or skills / stream extractor / audio sink"]
     S7 -- yes --&gt; Done["utterance handled correctly"]</code></pre>
 <p><em>Diagram:</em> The flow starts at Stage 1, checking whether the bus is reachable, and ends at "utterance handled correctly," and it branches at each of the seven stages to a fix action whenever that stage's check fails. Stage 7 only applies to media/playback requests ("play some jazz"); a plain spoken answer ends at Stage 6.</p>
 <p>Each stage below cites the exact log line and bus message shown in this diagram, plus the
 command to check it directly.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>These <code>ovos.*</code> message names of the listener, intent and speech stages need prereleases:
+<code>ovos-dinkum-listener</code> 0.8.0a1 or later for <code>ovos.listener.record.started</code>,
+<code>ovos.listener.record.ended</code> and <code>ovos.utterance.handle</code>, <code>ovos-core</code> 2.3.0a1 or later for
+<code>ovos.intent.matched</code>, <code>ovos.intent.unmatched</code> and <code>ovos.intent.handler.*</code>, and <code>ovos-workshop</code>
+8.3.0a1 or later for <code>ovos.utterance.speak</code>. A stable install sends the legacy names only:
+<code>recognizer_loop:record_begin</code>, <code>recognizer_loop:record_end</code>, <code>recognizer_loop:utterance</code>,
+<code>complete_intent_failure</code>, <code>mycroft.skill.handler.start</code>, <code>.complete</code> and <code>.error</code>, and <code>speak</code>.
+The stable <code>ovos-core</code> sends no separate match notification: find the match in the
+<code>match (&lt;lang&gt;)</code> line of <code>skills.log</code>.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">This is where it turns technical</p>
 <p>From here on, the page reads log files and runs command-line tools. If that is more than
@@ -1895,22 +1915,35 @@ directory. On a typical Linux install that is:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>~/.local/state/mycroft/
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── audio.log     # ovos-audio — TTS + playback
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── bus.log       # ovos-messagebus
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── skills.log    # ovos-core — intent matching + skill execution
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── voice.log     # ovos-dinkum-listener — mic, wake word, STT
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>└── ovos.log      # any process that never set its own service name (see note)
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── gui.log       # ovos-gui
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── phal.log      # ovos-PHAL
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>├── skills.log    # ovos-core — intent matching + skill execution
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>├── voice.log     # ovos-dinkum-listener — mic, wake word, STT
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>└── ovos.log      # a process with no service name (see note)
 </span></code></pre></div>
+<p>Source repositories: <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener">ovos-dinkum-listener</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-audio">ovos-audio</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-messagebus">ovos-messagebus</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client">ovos-bus-client</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-utils">ovos-utils</a> and
+<a href="https://github.com/OpenVoiceOS/ovoscope">ovoscope</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Where <code>ovos.log</code> comes from</p>
-<p>The shared logger (<code>ovos-utils</code>) names its log file after whatever service name was set.
-If a process never sets one, such as a one-off script, a plugin running standalone, or a
-service started before it calls its own name-setting step, it falls back to the logger's
-own default name, <code>OVOS</code>, lower-cased to <code>ovos.log</code>. Seeing this file usually just means
-some component is logging under the generic default rather than its own service log.</p>
+<p>The shared logger (<code>ovos-utils</code>) names its log file after the service name. A process that
+starts file logging with no service name, for example a script that imports <code>ovos_core</code>, uses
+the default name <code>OVOS</code>, so the file is <code>ovos.log</code>. A process that never starts file logging
+writes to <code>stdout</code> only.</p>
 </div>
-<p>The directory can be overridden per-service via the <code>logs.path</code> config key (or <code>logging.&lt;service&gt;.
-logs.path</code> for a per-service override). See <a href="#turning-up-log-detail">Turning up log detail</a> below.
-Each service also logs to <code>stdout</code>, so if it runs under systemd or Docker, <code>journalctl</code> /
-<code>docker logs</code> shows the same lines.</p>
+<p>The <code>logs.path</code> config key changes the directory for all services, and <code>logging.&lt;service&gt;.logs.path</code>
+changes it for one service. <code>ovos-logs</code> does not read the per-service key. Give that directory and
+the log name with <code>-p &lt;dir&gt; -l &lt;service&gt;</code> to <code>ovos-logs list</code>, <code>slice</code> or <code>reduce</code>.
+<code>ovos-logs show</code> accepts only a log name that
+has a file in the default directory, so open a per-service file with <code>less &lt;dir&gt;/&lt;service&gt;.log</code>.
+See <a href="#turning-up-log-detail">Turning up log detail</a> below. Each service also logs to
+<code>stdout</code>, so if it runs under systemd or Docker, <code>journalctl</code> / <code>docker logs</code> shows the same lines.
+A container install from <code>ovos-installer</code> sets <code>logs.path</code> to <code>stdout</code>. It writes no log files, so
+read the container logs.</p>
 <p><code>ovos-logs</code> (shipped by <code>ovos-utils</code>) is the quickest way to read them without hunting for the path:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ovos-logs<span class="w"> </span>show<span class="w"> </span>-l<span class="w"> </span>skills<span class="w">      </span><span class="c1"># page through skills.log with `less`</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>ovos-logs<span class="w"> </span>list<span class="w"> </span>--error<span class="w">        </span><span class="c1"># every ERROR line across all logs</span>
@@ -1925,11 +1958,24 @@ emits an utterance message, the intent service emits a match, the skill emits a 
 <strong><a href="https://github.com/OpenVoiceOS/ovos-busmon"><code>ovos-busmon</code></a></strong> is a small web app that connects to
 the bus as a client and streams every one of those messages live to a browser tab, in one
 filterable, searchable timeline, letting you follow a single utterance across every stage below
-instead of tailing six log files.</p>
-<p><strong>What to check:</strong> install with <code>pip install ovos-busmon</code>, run <code>ovos-busmon</code>, and open
-<code>http://127.0.0.1:8005</code>. Filter by <code>recognizer_loop:*</code> to see the raw utterance leave the
-listener, <code>ovos.intent.matched</code> / <code>ovos.utterance.handled</code> to see which pipeline stage claimed
-it, and <code>ovos.utterance.speak</code> to see whether TTS fired. Keep it bound to <code>127.0.0.1</code>/your LAN,
+instead of tailing several log files.</p>
+<p><strong>What to check:</strong> install <code>ovos-busmon</code> from a clone in editable mode, run it, and open
+<code>http://127.0.0.1:8005</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/OpenVoiceOS/ovos-busmon
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">cd</span><span class="w"> </span>ovos-busmon
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>.<span class="w"> </span>.venv/bin/activate
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>ovos-busmon
+</span></code></pre></div>
+<p><code>ovos-busmon</code> needs <code>ovos-bus-client</code> 2.x, which has prereleases only, and <code>pip</code> installs one. The
+separate virtual environment keeps that prerelease out of your OVOS install.</p>
+<p>A plain <code>pip install ovos-busmon</code> does not include the web files, and the page returns 404
+(<a href="https://github.com/OpenVoiceOS/ovos-busmon/issues/65">ovos-busmon#65</a>).</p>
+<p>Filter by <code>*utterance*</code> to see the utterance leave the listener as <code>ovos.utterance.handle</code>. Text
+that <code>ovos-say-to</code> sends shows as <code>recognizer_loop:utterance</code>. <code>ovos.intent.matched</code> shows which
+pipeline stage claimed the utterance, <code>ovos.utterance.handled</code> shows that the request ended, and
+<code>ovos.utterance.speak</code> shows that a skill asked for speech. Keep it bound to <code>127.0.0.1</code>/your LAN,
 never expose it to the internet: it mirrors every message on the bus, including STT transcripts.
 Authentication is off by default; a non-loopback bind refuses to start until you set
 <code>BUSMON_TOKEN</code> or <code>BUSMON_USERNAME</code>/<code>BUSMON_PASSWORD</code>.</p>
@@ -1940,35 +1986,33 @@ reference, the security warning in detail, and a step-by-step walkthrough.</p>
 <p><strong>Log:</strong> <code>bus.log</code>. <strong>Bus visual:</strong> any message appearing at all in <code>ovos-busmon</code></p>
 <p>Before anything else, confirm the <a href="../bus-service/">messagebus</a> server is up: everything else in
 OVOS is a client of it, so if it is down nothing downstream can work.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ovos-listen
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ovos-listen
 </span></code></pre></div>
 <p><code>ovos-listen</code> is the simplest possible probe. It emits <code>mycroft.mic.listen</code> and exits.</p>
 <p><strong>What a working bus looks like:</strong> the command returns to the shell within a second or so, and the
 device starts listening.</p>
-<p><strong>What an unreachable bus looks like</strong> depends on your version:</p>
-<ul>
-<li>
-<p><code>ovos-bus-client</code> 2.7.3 and later print the address that was tried and exit non-zero:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ERROR: could not reach the messagebus at ws://127.0.0.1:8181 after 10 seconds.
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Is it running? Check with: systemctl --user status ovos-messagebus.service
+<p><strong>What an unreachable bus looks like:</strong> with the stable <code>ovos-bus-client</code>, the command <strong>does not
+return</strong>. It logs <code>Connection Refused. Is Messagebus Service running?</code> and tries the connection
+again, with a longer delay each time. Press <code>Ctrl+C</code> and read <code>bus.log</code>, or check the service
+directly with <code>systemctl --user status ovos-messagebus.service</code>. Do not read a command that keeps
+running as success.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-bus-client</code> 2.7.3a1 and later print the address that was tried and exit non-zero:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ERROR: could not reach the messagebus at ws://127.0.0.1:8181 after 10 seconds.
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Is it running? Check with: systemctl --user status ovos-messagebus.service
 </span></code></pre></div>
-</li>
-<li>
-<p>Earlier versions <strong>hang indefinitely and print nothing at all</strong>
-  (<a href="https://github.com/OpenVoiceOS/ovos-bus-client/pull/274">ovos-bus-client#274</a>). A terminal that
-  just sits there is the symptom. Press <code>Ctrl+C</code> and read <code>bus.log</code>, or check the service directly
-  with <code>systemctl --user status ovos-messagebus.service</code>. Do not read the silence as success.</p>
-</li>
-</ul>
-<p>Either way, start (or restart) <code>ovos-messagebus</code>, then <code>ovos-core</code> and <code>ovos-dinkum-listener</code>,
-and check <code>bus.log</code> for a clean startup (no repeated <code>Connection Refused</code> lines). Clients
-reconnect on their own with a backing-off retry (5 s → 60 s cap), so a bus restart does <strong>not</strong>
-require restarting every client by hand. See <a href="../bus-reconnect/#bus-restart-reconnect-behavior">Bus restart / reconnect
+</div>
+<p>Either way, start (or restart) <code>ovos-messagebus</code>, then <code>ovos-core</code> and <code>ovos-dinkum-listener</code>.
+Check <code>bus.log</code> for <code>Message bus service started!</code>. Then check <code>skills.log</code> and <code>voice.log</code>: they
+must not repeat <code>Connection Refused. Is Messagebus Service running?</code>. Clients reconnect on their
+own with a backing-off retry (5 s → 60 s cap), so a bus restart does <strong>not</strong> require restarting
+every client by hand. See <a href="../bus-reconnect/#bus-restart-reconnect-behavior">Bus restart / reconnect
 behavior</a> for exactly what to expect while they
 recover.</p>
-<p>In <code>ovos-busmon</code>, this stage is trivially visible: if the bus was down when busmon started, its
-connection never came up (busmon does not auto-retry) and the stream stays empty. Restart busmon
-once the bus is back.</p>
+<p>If the bus is down when you start <code>ovos-busmon</code>, its web page does not open. <code>ovos-busmon</code> tries
+the connection again every 5 seconds and starts the web server after the connection succeeds. If
+the bus restarts while <code>ovos-busmon</code> runs and the stream stays empty, restart <code>ovos-busmon</code>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Nothing wrong with the mic yet</p>
 <p>This stage says nothing about audio hardware. It only confirms the messagebus itself accepts
@@ -1988,7 +2032,7 @@ raspOVOS, there is also a Pi-specific diagnostics script: see <a href="../raspov
 Troubleshooting</a>, "Audio Issues".</p>
 <h3 id="does-the-os-see-your-microphone-and-speaker">Does the OS see your microphone and speaker?<a class="headerlink" href="#does-the-os-see-your-microphone-and-speaker" title="Permanent link">&para;</a></h3>
 <p>Run this command:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>arecord<span class="w"> </span>-l
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>arecord<span class="w"> </span>-l
 </span></code></pre></div>
 <p>It lists every capture device the kernel found. Look for your microphone's card. If the list is
 empty, the OS does not see the microphone. Unplug the microphone, plug it into a different USB
@@ -1998,25 +2042,25 @@ cable, or a missing driver, not OVOS. Ask for help in the
 <a href="https://community.openconversational.ai/">Open Conversational AI forum</a> with the output of
 <code>arecord -l</code> and your microphone model.</p>
 <p>List playback devices the same way:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>aplay<span class="w"> </span>-l
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>aplay<span class="w"> </span>-l
 </span></code></pre></div>
 <p>If your speaker is missing from this list, OVOS cannot play audio, no matter how you configure
 the software.</p>
 <h3 id="record-and-play-back-a-test-file">Record and play back a test file<a class="headerlink" href="#record-and-play-back-a-test-file" title="Permanent link">&para;</a></h3>
 <p>Run this command:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>arecord<span class="w"> </span>-d<span class="w"> </span><span class="m">5</span><span class="w"> </span>test.wav<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>aplay<span class="w"> </span>test.wav
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>arecord<span class="w"> </span>-d<span class="w"> </span><span class="m">5</span><span class="w"> </span>test.wav<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>aplay<span class="w"> </span>test.wav
 </span></code></pre></div>
 <p>It records 5 seconds of audio, then plays the recording back. Speak during the recording. If
 you hear your own voice, the mic and speaker both work at the hardware level. If you hear
 silence or noise only, the problem is the microphone, its gain, or its wiring, not OVOS.</p>
 <h3 id="check-capture-level-and-mute">Check capture level and mute<a class="headerlink" href="#check-capture-level-and-mute" title="Permanent link">&para;</a></h3>
 <p>Run this command:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>alsamixer
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>alsamixer
 </span></code></pre></div>
 <p>Press <code>F4</code> to switch to the capture view. Check the capture level is not near zero and not
 muted. An <code>MM</code> mark means muted; press <code>m</code> to toggle it. Press <code>Esc</code> to exit.</p>
 <p>You can also read and set levels without the interactive UI:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>amixer
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>amixer
 </span></code></pre></div>
 <h3 id="pulseaudio-or-pipewire">PulseAudio or PipeWire?<a class="headerlink" href="#pulseaudio-or-pipewire" title="Permanent link">&para;</a></h3>
 <p>Most current Linux systems route audio through PipeWire. Some still use PulseAudio. Either one
@@ -2032,16 +2076,24 @@ itself sees fine.</p>
 use it, check here that it is not muted or set to the wrong default.</p>
 <hr />
 <h2 id="stage-2-did-the-micwake-word-fire">Stage 2: Did the mic/wake word fire?<a class="headerlink" href="#stage-2-did-the-micwake-word-fire" title="Permanent link">&para;</a></h2>
-<p><strong>Log:</strong> <code>voice.log</code> (service <code>ovos-dinkum-listener</code>). <strong>Bus filter:</strong> <code>recognizer_loop:record_begin</code>
-/ <code>record_end</code>, <code>ovos.listener.record.started</code> / <code>ovos.listener.record.ended</code></p>
+<p><strong>Log:</strong> <code>voice.log</code> (service <code>ovos-dinkum-listener</code>, see <a href="../speech-service/">Speech Service</a>).
+<strong>Bus filter:</strong> <code>ovos.listener.record.started</code> / <code>ovos.listener.record.ended</code> (legacy
+<code>recognizer_loop:record_begin</code> / <code>record_end</code>)</p>
 <p>Before reading <code>voice.log</code>, confirm the hardware itself works: see <a href="#prove-the-microphone-and-speaker-work">Prove the microphone and
 speaker work</a> above.</p>
-<p>A healthy wake-word trigger and recording cycle looks like this in <code>voice.log</code>:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>DEBUG - Record begin
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>DEBUG - Hotword utterance: hey mycroft
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>DEBUG - Emitting hotword event: recognizer_loop:wakeword
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>...
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>DEBUG - Record end
+<p>The <code>DEBUG</code> lines below need <code>log_level</code> set to <code>DEBUG</code> (see
+<a href="#turning-up-log-detail">Turning up log detail</a>). At the <code>INFO</code> level, look for
+<code>Wakeword detected</code>, <code>speech finished</code> and <code>Raw transcription:</code>. A healthy wake-word trigger and
+recording cycle looks like this in <code>voice.log</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>DEBUG - Wake word detected=hey_mycroft
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>DEBUG - Emitting hotword event: recognizer_loop:wakeword
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>DEBUG - Record begin
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>INFO - Wakeword detected
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>...
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>INFO - speech finished
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>INFO - Raw transcription: [...]
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>DEBUG - Record end
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>DEBUG - STT: [&#39;what time is it&#39;]
 </span></code></pre></div>
 <p>Common failure signatures:</p>
 <table>
@@ -2053,11 +2105,15 @@ speaker work</a> above.</p>
 </thead>
 <tbody>
 <tr>
-<td>No <code>Record begin</code> line at all when you speak</td>
+<td>No <code>Wakeword detected</code> line when you speak</td>
 <td>Wake-word plugin isn't hearing you: check the <a href="#prove-the-microphone-and-speaker-work">mic device/gain</a>, or the <a href="../wake-word-plugins/">wake word</a> model/sensitivity.</td>
 </tr>
 <tr>
 <td><code>Record begin</code> fires but never followed by <code>Record end</code></td>
+<td>The STT call does not return (network or server), or the microphone stopped sending audio.</td>
+</tr>
+<tr>
+<td>Every recording lasts the full <code>listener.recording_timeout</code> (10 seconds by default)</td>
 <td>VAD never detects silence: check the <a href="../vad-plugins/">VAD plugin</a> config.</td>
 </tr>
 <tr>
@@ -2066,20 +2122,27 @@ speaker work</a> above.</p>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-dinkum-listener</code> 0.6.0a1 and later can run wake word verifier plugins.
+<code>DEBUG - wake word verifier plugins discarded detection</code> means that a verifier plugin rejected
+the trigger.</p>
+</div>
 <p>To hear the recorded audio yourself, turn on the listener's own recording keys in
 <a href="../config/">configuration</a> (user config, under <code>"listener"</code>):</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nt">&quot;save_utterances&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">    </span><span class="nt">&quot;record_wake_words&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="nt">&quot;save_path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/tmp/ovos-audio-debug&quot;</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">{</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">    </span><span class="nt">&quot;save_utterances&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">    </span><span class="nt">&quot;record_wake_words&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">    </span><span class="nt">&quot;save_path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/tmp/ovos-audio-debug&quot;</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="p">}</span>
 </span></code></pre></div>
 <p><code>save_utterances</code> writes every STT-bound recording as a <code>.wav</code> file under
 <code>&lt;save_path&gt;/utterances/</code>. <code>record_wake_words</code> does the same for wake-word triggers under
 <code>&lt;save_path&gt;/wake_words/</code>. Set them with:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>ovos-config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>-k<span class="w"> </span>save_utterances<span class="w"> </span>-v<span class="w"> </span><span class="nb">true</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>ovos-config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>-k<span class="w"> </span>save_utterances<span class="w"> </span>-v<span class="w"> </span><span class="nb">true</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>ovos-config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>-k<span class="w"> </span>record_wake_words<span class="w"> </span>-v<span class="w"> </span><span class="nb">true</span>
 </span></code></pre></div>
 <p>These files are raw recordings of everything the microphone picked up, and they stay on disk
 until you delete them. Nothing prunes the directory. Turn both keys back off and clear
@@ -2090,10 +2153,10 @@ to disk by default.</p>
 useful for isolating STT problems (Stage 3) from wake word problems.</p>
 <hr />
 <h2 id="stage-3-did-stt-produce-text">Stage 3: Did STT produce text?<a class="headerlink" href="#stage-3-did-stt-produce-text" title="Permanent link">&para;</a></h2>
-<p><strong>Log:</strong> <code>voice.log</code>. <strong>Bus filter:</strong> <code>recognizer_loop:utterance</code> (spec name <code>ovos.utterance.handle</code>)</p>
+<p><strong>Log:</strong> <code>voice.log</code>. <strong>Bus filter:</strong> <code>ovos.utterance.handle</code> (legacy <code>recognizer_loop:utterance</code>)</p>
 <p>Once recording stops, the audio is handed to the <a href="../stt-plugins/">STT plugin</a>. A healthy
 transcription shows up as:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>DEBUG - STT: [&#39;what time is it&#39;]
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>DEBUG - STT: [&#39;what time is it&#39;]
 </span></code></pre></div>
 <p>Common failure signatures:</p>
 <table>
@@ -2106,11 +2169,11 @@ transcription shows up as:</p>
 <tbody>
 <tr>
 <td><code>ERROR - Empty transcription, either recorded silence or STT failed!</code></td>
-<td>The STT engine returned nothing: check the STT plugin is installed/configured and (for online engines) that the network/API key is working.</td>
+<td>The STT engine returned nothing, or the listener removed the text as a known false transcription (<code>DEBUG - Filtered hallucinations: [...]</code>, top-level config keys <code>filter_hallucinations</code> and <code>hallucination_list</code>). Otherwise check that the STT plugin is installed and configured and, for online engines, that the network and API key work.</td>
 </tr>
 <tr>
-<td><code>INFO - Ignoring low confidence STT transcriptions: [...]</code></td>
-<td>A confidence filter dropped the candidate: check <code>min_stt_confidence</code> in the listener config.</td>
+<td><code>WARNING - STT transcription below minimum confidence level!!!</code></td>
+<td>No candidate reached <code>listener.min_stt_confidence</code> (default <code>0.6</code>). The listener still keeps the best one, so expect wrong words, not silence.</td>
 </tr>
 <tr>
 <td>Transcription text is garbled/wrong words</td>
@@ -2120,24 +2183,24 @@ transcription shows up as:</p>
 </table>
 <p>To skip the microphone and STT entirely and test everything <strong>downstream</strong> of this point, inject the
 text directly onto the bus as if STT had already produced it:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>ovos-say-to<span class="w"> </span><span class="s2">&quot;what time is it&quot;</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>ovos-say-to<span class="w"> </span><span class="s2">&quot;what time is it&quot;</span>
 </span></code></pre></div>
-<p>This runs <code>MessageBusClient().emit(Message("recognizer_loop:utterance", {"utterances": ["what time
-is it"], "lang": "en-US"}))</code>, exactly the same message the listener would have emitted. It is the
+<p>This emits <code>Message("recognizer_loop:utterance", {"utterances": ["what time is it"], "lang": lang})</code>,
+where <code>lang</code> is your configured language. <code>recognizer_loop:utterance</code> is the legacy name of the
+<code>ovos.utterance.handle</code> message that the listener emits. It is the
 single most useful command for isolating "is my problem in audio, or in matching/skills?" without
 having to speak into a microphone at all.</p>
-<p>In <code>ovos-busmon</code>, filter by <code>recognizer_loop:*</code> (or the spec name <code>ovos.utterance.handle</code>): seeing
-the utterance land there with the right text confirms STT worked, regardless of what happens next.</p>
+<p>In <code>ovos-busmon</code>, filter by <code>*utterance*</code>: an <code>ovos.utterance.handle</code> message with the right text
+confirms that STT worked, regardless of what happens next.</p>
 <hr />
 <h2 id="stage-4-which-pipeline-stage-matched-or-didnt">Stage 4: Which pipeline stage matched (or didn't)?<a class="headerlink" href="#stage-4-which-pipeline-stage-matched-or-didnt" title="Permanent link">&para;</a></h2>
 <p><strong>Log:</strong> <code>skills.log</code> (or <code>intents.log</code> if the intent service runs standalone). <strong>Bus filter:</strong>
 <code>ovos.intent.matched</code>, <code>ovos.utterance.handled</code></p>
 <p><code>ovos-core</code>'s <code>IntentService</code> logs every step of matching. A healthy match looks like:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>INFO - Parsing utterance: [&#39;what time is it&#39;]
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>INFO - adapt_high match (en-us): IntentMatch(...)
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>DEBUG - final intent match: {...}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>INFO - Parsing utterance: [&#39;what time is it&#39;]
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>INFO - ovos-adapt-pipeline-plugin-high match (en-US): IntentHandlerMatch(...)
 </span></code></pre></div>
-<p><code>adapt_high</code> here is one entry of the configurable <code>intents.pipeline</code> list. The bundled default
+<p><code>ovos-adapt-pipeline-plugin-high</code> here is one entry of the configurable <code>intents.pipeline</code> list. The bundled default
 pipeline (see <a href="../pipelines-overview/">Pipelines Overview</a>) uses the canonical plugin IDs, in this
 order:</p>
 <p><code>ovos-stop-pipeline-plugin-high</code>, <code>ovos-converse-pipeline-plugin</code>, <code>ovos-ocp-pipeline-plugin-high</code>,
@@ -2148,62 +2211,91 @@ order:</p>
 <code>ovos-fallback-pipeline-plugin-medium</code>, <code>ovos-fallback-pipeline-plugin-low</code></p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>This list is the default of the prerelease <code>ovos-config</code>. The testing default has no
-<code>ovos-padatious-pipeline-plugin-medium</code> entry. The stable default uses short ids, such as
+<p>This list is the default of the prerelease <code>ovos-config</code>. The default of <code>ovos-config</code> 2.1.1 has no
+<code>ovos-padatious-pipeline-plugin-medium</code> entry. The default of <code>ovos-config</code> 1.2.2 uses short ids, such as
 <code>adapt_high</code>. It includes <code>adapt_low</code> and <code>common_qa</code>. It has no Model2Vec entry and no
 Padatious medium entry.</p>
 </div>
 <p>If nothing matches, every matcher in that list logs a
 miss (as <code>no match from &lt;bound method ...&gt;</code>, naming the matcher's Python function) before the
 utterance falls through to the next stage, and eventually to nothing:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>DEBUG - no match from &lt;bound method ...StopService.match_high ...&gt;
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>DEBUG - no match from &lt;bound method ...ConverseService.match ...&gt;
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>DEBUG - no match from &lt;bound method ...OCPPipelineMatcher.match_high ...&gt;
-</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>DEBUG - no match from &lt;bound method ...PadatiousPipeline.match_high ...&gt;
-</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>DEBUG - no match from &lt;bound method ...AdaptPipeline.match_high ...&gt;
-</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>...
+<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>DEBUG - no match from &lt;bound method ...StopService.match_high ...&gt;
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>DEBUG - no match from &lt;bound method ...ConverseService.match ...&gt;
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>DEBUG - no match from &lt;bound method ...OCPPipelineMatcher.match_high ...&gt;
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>DEBUG - no match from &lt;bound method ...PadatiousPipeline.match_high ...&gt;
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>DEBUG - no match from &lt;bound method ...AdaptPipeline.match_high ...&gt;
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>...
 </span></code></pre></div>
 <p>Use <code>ovos-say-to</code> (Stage 3) to reproduce this deterministically without speaking, then grep
 <code>skills.log</code> for the exact utterance text:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>ovos-say-to<span class="w"> </span><span class="s2">&quot;some phrase that does nothing&quot;</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ovos-logs<span class="w"> </span>show<span class="w"> </span>-l<span class="w"> </span>skills
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>ovos-say-to<span class="w"> </span><span class="s2">&quot;some phrase that does nothing&quot;</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ovos-logs<span class="w"> </span>show<span class="w"> </span>-l<span class="w"> </span>skills
 </span></code></pre></div>
-<p>Every request ends with exactly one <code>ovos.utterance.handled</code> event, whether an intent matched or
-not. Its absence means the intent service itself crashed or hung — jump back to
-<a href="#stage-1-is-the-service-even-running-and-is-the-bus-reachable">Stage 1</a>'s <code>systemctl --user status</code> check to confirm
-<code>ovos-core</code> is even alive before digging further. Its presence with no matched
-intent means every pipeline plugin genuinely rejected the utterance.</p>
-<p><strong>"Unknown pipeline matcher" in the logs.</strong> A bare <code>pip install ovos-core</code> ships with no
-pipeline matcher plugins at all — by design, so a minimal deployment isn't forced to pull in
-every intent engine. If <code>intents.pipeline</code> in <code>mycroft.conf</code> names a matcher (e.g.
-<code>adapt_high</code>, <code>ocp_high</code>) whose plugin package (<code>ovos-adapt-pipeline-plugin</code>,
-<code>ovos-ocp-pipeline-plugin</code>, …) isn't installed, the intent service logs "Unknown pipeline
-matcher" for it and skips it. Install the matcher plugin explicitly, or use the installer,
-which bundles a working default set — or, for a dev/test environment, <code>pip install
-"ovos-core[plugins]"</code> pulls in Adapt, Padatious, Padacioso and the M2V/OCP/common-query
-matchers together. Padatious itself carries no LGPL dependency (it's pure NumPy, Apache-2.0
-licensed) and lives in this same <code>[plugins]</code> extra, not a separate one.</p>
+<p>A request ends with an <code>ovos.utterance.handled</code> event. For a matched intent, it comes after the
+handler ends. On a stable install, some requests get no event of their own. Examples are a "stop"
+request that goes to one active skill, an utterance that answers a skill's <code>get_response</code> question,
+and a "stop" request or a general question that the Model2Vec matcher claims. The absence of the
+event can also mean that the handler still runs, or that the intent service crashed or hung.
+Jump back to <a href="#stage-1-is-the-service-even-running-and-is-the-bus-reachable">Stage 1</a>'s
+<code>systemctl --user status</code> check to confirm that <code>ovos-core</code> is alive. <code>ovos.utterance.cancelled</code>
+means that the utterance was cancelled before matching.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-core</code> 2.3.0a1 and later sends <code>ovos.intent.unmatched</code> when every pipeline plugin rejected
+the utterance. The stable <code>ovos-core</code> 2.1.1 sends <code>complete_intent_failure</code>. <code>ovos-core</code>
+2.3.0a1 and later limits the wait for a handler to <code>intents.handler_timeout</code> seconds (300 by
+default).</p>
+</div>
+<p><strong>"Unknown pipeline matcher" in the logs.</strong> A bare <code>pip install ovos-core</code> ships the converse,
+fallback and stop matchers. Its <code>ovos-workshop</code> dependency adds the Padacioso matcher, which the
+default pipeline does not list. It does not ship Adapt, Padatious, OCP or M2V — by design, so a
+minimal deployment isn't forced to pull in every intent engine. If <code>intents.pipeline</code> in
+<code>mycroft.conf</code> names a matcher (e.g. <code>adapt_high</code>, <code>ocp_high</code>) whose plugin package
+(<code>ovos-adapt-parser</code>, <code>ovos-ocp-pipeline-plugin</code>, …) isn't installed, the intent service logs
+"Unknown pipeline matcher" for it and skips it. Install the matcher plugin explicitly, or use the
+installer, which bundles a working default set. For a dev/test environment on the stable
+<code>ovos-core</code>, <code>pip install "ovos-core[plugins]"</code> installs Adapt, Padacioso and the M2V, OCP and
+common-query matchers. Padatious is in the <code>lgpl</code> extra.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>pip install -U --pre "ovos-core[plugins]"</code> installs Adapt, Padatious, Padacioso and the
+Model2Vec, OCP and Common Query matchers.</p>
+</div>
 <p>Before blaming the skill's vocabulary, rule out the two upstream causes of
 "installed but never matches":</p>
 <ol>
 <li><strong>Did the skill load at all?</strong> A skill that failed to load registers no intents, so it
-   can never match — check <code>skills.log</code> for <code>Failed to load skill: &lt;skill_id&gt;</code> /
-   <code>Load of skill &lt;skill_id&gt; failed!</code> (a traceback follows), or watch for the
-   <code>mycroft.skills.loading_failure</code> bus event; every healthy load announces
-   <code>mycroft.skills.loaded</code> (plural) instead — plugin-skill loads via the Skill Manager
-   also emit a singular <code>mycroft.skill.loaded</code>. See <a href="../skill-manager/">Skill Manager</a>. Note the
-   connectivity/<code>RuntimeRequirements</code> gate is <strong>off by default</strong> — on a stock install every
-   installed skill loads unconditionally, so don't chase network-requirement theories unless
-   <code>use_deferred_loading</code> was deliberately enabled.</li>
-<li><strong>Has the matcher retrained since the install?</strong> Registering intents fires an
-   asynchronous <code>mycroft.skills.train</code>, so a skill installed seconds ago may simply not be
-   trained yet. The Padatious pipeline answers with <code>mycroft.skills.trained</code> when its
+   can never match — check <code>skills.log</code> for <code>Load of skill &lt;skill_id&gt; failed!</code> (a traceback
+   follows) or <code>Skill &lt;skill_id&gt; failed to load</code> (the traceback is above it). The second line comes
+   with a <code>mycroft.skills.loading_failure</code> bus event. An installed skill whose module cannot be
+   imported logs one <code>Failed to load plugin entry point ...</code> line without a traceback and emits no
+   bus event. Every healthy load announces <code>mycroft.skills.loaded</code> (plural) — plugin-skill loads
+   via the Skill Manager also emit a singular <code>mycroft.skill.loaded</code>. See
+   <a href="../skill-manager/">Skill Manager</a>.</li>
+<li><strong>Has the matcher retrained since the install?</strong> The Skill Manager sends
+   <code>mycroft.skills.train</code> after it loads new skills, so a skill installed seconds ago may simply
+   not be trained yet. The Padatious pipeline answers with <code>mycroft.skills.trained</code> when its
    training round finishes — that is the deterministic signal to watch in <code>ovos-busmon</code>
    (other pipeline plugins, like Adapt, don't need training and emit nothing).</li>
 </ol>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-workshop</code> 7.0.7a1 and later catches an error from the skill constructor. <code>skills.log</code>
+then shows <code>Skill loading failed with</code> (a traceback follows) and
+<code>Skill &lt;skill_id&gt; failed to load</code>, and the bus carries <code>mycroft.skills.loading_failure</code>.
+The <code>ovos-core</code> 2.1.1 of the testing channel accepts only <code>ovos-workshop</code> versions below 8.0.0,
+so a testing install has <code>ovos-workshop</code> 7.0.6. There, an error in the skill's own <code>__init__</code> usually logs
+<code>Load of skill &lt;skill_id&gt; failed!</code> and emits no bus event. An error in <code>initialize()</code> logs
+<code>Skill __init__ failed with</code> (a traceback follows) and <code>Skill &lt;skill_id&gt; failed to load</code>, and
+emits <code>mycroft.skills.loading_failure</code>.</p>
+<p><code>ovos-core</code> 2.1.4a1 and later loads every installed skill with no connectivity check, unless
+<code>skills.use_deferred_loading</code> is <code>true</code>. The stable <code>ovos-core</code> 2.1.1 does not load a skill
+whose <code>RuntimeRequirements</code> ask for network or internet until that connection is up.</p>
+</div>
 <p>Only after both check out is a persistent no-match usually a vocabulary/training-data problem
 in the target skill, not a bug. See <a href="../layers/">Intent Layers</a> and the
-<a href="../pipelines-overview/">Pipelines Overview</a> for how to add or reorder matchers. And if the
-user reports a <em>beep</em> rather than silence, that is the <code>sounds.error</code> earcon confirming a
+<a href="../pipelines-overview/">Pipelines Overview</a> for how to add or reorder matchers. For a
+symptom-by-symptom guide to this stage, see <a href="../debugging-intent-matching/">Debugging Intent Matching</a>.
+And if the user reports a <em>beep</em> rather than silence, that is the <code>sounds.error</code> earcon confirming a
 complete intent failure — see <a href="../audio-service/#audio-feedback-cues-earcons">Audio feedback cues</a>.</p>
 <p>In <code>ovos-busmon</code>, filter by <code>ovos.intent.matched</code> (see which skill/intent name claimed it) or by
 <code>ovos.utterance.handled</code> (confirm the lifecycle closed at all). This reproduces the same
@@ -2211,12 +2303,12 @@ information as the log grep above but across the whole pipeline at a glance, and
 the full JSON payload of the match.</p>
 <hr />
 <h2 id="stage-5-did-the-skill-handler-raise">Stage 5: Did the skill handler raise?<a class="headerlink" href="#stage-5-did-the-skill-handler-raise" title="Permanent link">&para;</a></h2>
-<p><strong>Log:</strong> <code>skills.log</code>. <strong>Bus filter:</strong> <code>ovos.intent.handler.error</code> (legacy <code>mycroft.skill.handler.
-error</code>). Part of the handler-lifecycle trio <code>...handler.start</code> → <code>...complete</code> / <code>...error</code>
-described in <a href="../life-of-an-utterance/#5-skill-execution">The Life of an Utterance</a></p>
+<p><strong>Log:</strong> <code>skills.log</code>. <strong>Bus filter:</strong> <code>ovos.intent.handler.error</code> (legacy
+<code>mycroft.skill.handler.error</code>). Part of the handler-lifecycle trio <code>...handler.start</code> →
+<code>...complete</code> / <code>...error</code> described in <a href="../life-of-an-utterance/#5-skill-execution">The Life of an Utterance</a></p>
 <p>Once a skill's intent handler is invoked, any unhandled exception inside it is caught by the skill
 base class, logged, and (unless disabled) spoken back as a generic error dialog:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>ERROR - &lt;full traceback of the exception&gt;
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>ERROR - &lt;full traceback of the exception&gt;
 </span></code></pre></div>
 <p>and the corresponding <code>...error</code> bus message is emitted so the orchestrator knows the handler
 failed rather than silently returning nothing. Common failure signatures to grep for in
@@ -2230,7 +2322,7 @@ failed rather than silently returning nothing. Common failure signatures to grep
 </thead>
 <tbody>
 <tr>
-<td>A traceback right after <code>final intent match</code></td>
+<td><code>Error handling event '&lt;name&gt;'</code> followed by a traceback</td>
 <td>The skill's own handler code raised: read the traceback, it names the exact file/line.</td>
 </tr>
 <tr>
@@ -2243,6 +2335,12 @@ failed rather than silently returning nothing. Common failure signatures to grep
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-core</code> 2.3.0a1 and later logs <code>handler timeout for &lt;skill_id&gt;:&lt;intent_name&gt; after 300s</code>
+when the handler does not finish in <code>intents.handler_timeout</code> seconds (default 300). The
+<code>exception</code> key of the <code>ovos.intent.handler.error</code> payload says that the handler timed out.</p>
+</div>
 <p>In <code>ovos-busmon</code>, filter by <code>*handler.error</code> to catch any handler-lifecycle error message across
 every skill in one view, or filter by the specific skill's ID to isolate its traffic.</p>
 <hr />
@@ -2251,7 +2349,7 @@ every skill in one view, or filter by the specific skill's ID to isolate its tra
 <code>speak</code>), <code>ovos.utterance.handled</code></p>
 <p>Once a skill calls <code>self.speak()</code>, <code>ovos-audio</code> picks up the message. A healthy synthesis + playback
 cycle logs:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>INFO - Speak: what time is it, it&#39;s three o&#39;clock
+<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>INFO - Speak: what time is it, it&#39;s three o&#39;clock
 </span></code></pre></div>
 <p>Common failure signatures:</p>
 <table>
@@ -2263,12 +2361,16 @@ cycle logs:</p>
 </thead>
 <tbody>
 <tr>
-<td><code>EXCEPTION - TTS synth failed! ...</code></td>
+<td><code>ERROR - TTS synth failed! ...</code> followed by a traceback</td>
 <td>The <a href="../tts-plugins/">TTS plugin</a> itself errored (model missing, API failure for an online engine, bad voice config).</td>
 </tr>
 <tr>
 <td><code>ERROR - No fallback TTS available and main TTS failed!</code></td>
-<td>Both the primary and fallback TTS engines failed: check both are configured, or that the fallback exists at all.</td>
+<td>The primary engine failed and <code>tts.fallback_module</code> is not set.</td>
+</tr>
+<tr>
+<td><code>ERROR - TTS FAILURE! utterance : ...</code></td>
+<td>The primary and the fallback engine both failed.</td>
 </tr>
 <tr>
 <td>No <code>Speak:</code> line at all, despite the skill having matched</td>
@@ -2281,48 +2383,60 @@ cycle logs:</p>
 </tbody>
 </table>
 <p>To test synthesis in isolation, without going through STT or intent matching at all:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>ovos-speak<span class="w"> </span><span class="s2">&quot;testing one two three&quot;</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>ovos-speak<span class="w"> </span><span class="s2">&quot;testing one two three&quot;</span>
 </span></code></pre></div>
-<p>This emits a bare <code>speak</code> message directly, exercising exactly the dialog-transformer → TTS plugin →
-tts-transformer → playback path described in <a href="../life-of-an-utterance/#6-text-to-speech-tts">The Life of an Utterance</a>.
-If this command produces sound but a real skill interaction doesn't, the problem is upstream (Stages
-1-5), not in audio output.</p>
+<p>This emits a bare <code>speak</code> message directly, exercising the TTS plugin → tts-transformer → playback
+path described in <a href="../life-of-an-utterance/#6-text-to-speech-tts">The Life of an Utterance</a>. It skips
+the dialog transformers, which run only for speech from a skill. If this command produces sound but
+a real skill interaction doesn't, the problem is upstream: Stages 1-5 or a
+<a href="../dialog-transformers/">dialog transformer</a>.</p>
 <p>In <code>ovos-busmon</code>, filter by <code>ovos.utterance.speak</code>. Present with no sound points at the audio sink.
 Absent, with everything upstream present, points at a silent or failed skill handler (Stage 5).</p>
 <hr />
 <h2 id="stage-7-media-and-playback">Stage 7: Media and playback<a class="headerlink" href="#stage-7-media-and-playback" title="Permanent link">&para;</a></h2>
-<p><strong>Log:</strong> <code>audio.log</code> (service <code>ovos-audio</code>, or <code>ovos-media</code> if enabled). <strong>Bus filter:</strong>
-<code>ovos.common_play.query</code> / <code>ovos.common_play.query.response</code>, <code>ovos.common_play.status</code></p>
+<p><strong>Log:</strong> <code>audio.log</code> (service <code>ovos-audio</code>).
+<strong>Bus filter:</strong> <code>ovos.common_play.search.start</code> / <code>.end</code>, <code>ovos.common_play.query</code> /
+<code>ovos.common_play.query.response</code>, <code>ovos.common_play.status</code></p>
 <p>This stage only applies to media requests ("play some jazz", "next song"), not plain spoken
 answers. It starts once <a href="#stage-4-which-pipeline-stage-matched-or-didnt">Stage 4</a> has already
 matched the utterance to the <a href="../ocp-pipeline/">OCP pipeline</a> (<code>ovos-ocp-pipeline-plugin-high</code> /
 <code>-medium</code> / <code>-low</code>). If OCP never claims the utterance at all, that is a Stage 4 problem, not a
 Stage 7 one: check the pipeline miss log described there first.</p>
-<p><strong>What to check:</strong> three failure shapes, in order. (a) Search found nothing: is an OCP-enabled
-media skill installed at all (see <a href="../ocp-skills/">Media Skills (OCP)</a>)? (b) A result was found
-but the stream never starts: is the right <a href="../ocp-plugins/">stream extractor</a> plugin (e.g.
-<code>ovos-ocp-youtube-plugin</code>) installed for that source? &copy; Audio plays on the wrong output or not
-at all: run the hardware/mixer checks from <a href="#prove-the-microphone-and-speaker-work">Prove the microphone and speaker
-work</a> above, and check the OCP backend's
-<code>preferred_audio_services</code> order.</p>
+<p><strong>What to check:</strong> three failure shapes, in order. (a) Search found nothing: is a media source
+installed for that kind of media? A source is a
+<a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugin</a> or an installed
+<a href="../ocp-skills/">OCP skill</a>. (b) A result was found but the stream never starts: is the right
+<a href="../ocp-plugins/">stream extractor</a> plugin (e.g. <code>ovos-ocp-youtube-plugin</code>) installed for that
+source? &copy; Audio plays on the wrong output or not at all: run the hardware/mixer checks from
+<a href="#prove-the-microphone-and-speaker-work">Prove the microphone and speaker work</a> above, and check the
+OCP backend's <code>preferred_audio_services</code> order.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>MediaProvider plugins need a prerelease of <code>ovos-ocp-pipeline-plugin</code>. They run inside the OCP
+pipeline, so a provider search emits no <code>ovos.common_play.query</code>. An OCP skill answers that
+query. A stable install searches OCP skills only.</p>
+<p><code>ovos-media</code> has prerelease versions only. When it handles playback, read <code>media.log</code>.</p>
+</div>
 <p>See <strong><a href="../troubleshooting-audio/">Troubleshooting Media and Playback</a></strong> for the full breakdown of
 all three cases, the exact log lines and <code>ovos-busmon</code> filters for each, and links to the
 relevant OCP config pages.</p>
 <hr />
 <h2 id="turning-up-log-detail">Turning up log detail<a class="headerlink" href="#turning-up-log-detail" title="Permanent link">&para;</a></h2>
-<p>By default every service logs at <code>INFO</code>. To see the <code>DEBUG</code> lines quoted below
-(pipeline misses, hotword events, STT confidence filtering, etc.), raise the log level in the
-<a href="../config/">user configuration</a>.</p>
+<p>A service logs at <code>INFO</code> when the configuration sets no <code>log_level</code>. To see the <code>DEBUG</code> lines
+quoted in the stages above (pipeline misses, wake-word events, the STT result), raise the log level
+in the <a href="../config/">user configuration</a>.</p>
 <div class="admonition note">
 <p class="admonition-title"><code>ovos-config set</code> only edits keys that already exist somewhere</p>
 <p><code>ovos-config set -k log_level -v DEBUG</code> looks for <code>log_level</code> in the <em>merged</em>
-configuration first, and on a fresh install nothing ships that key by default. So the
-command fails with <code>Error: No key that fits the query</code> before you've ever set a log level.
-The reliable first-time path is to add the key directly to your user config file
-(<code>~/.config/mycroft/mycroft.conf</code>, creating it if it doesn't exist yet):</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="p">{</span>
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="w">  </span><span class="nt">&quot;log_level&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;DEBUG&quot;</span>
-</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="p">}</span>
+configuration first. The <code>ovos-config</code> defaults do not set this key, so on a plain <code>pip</code>
+install the command fails with <code>Error: No key that fits the query</code>. <code>ovos-installer</code> writes
+<code>"log_level": "INFO"</code> to your user configuration, and raspOVOS sets <code>DEBUG</code> in the system
+configuration. On those installs the command works. If no configuration file has the key,
+add it to your user config file (<code>~/.config/mycroft/mycroft.conf</code>, creating it if it doesn't
+exist yet):</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="p">{</span>
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="w">  </span><span class="nt">&quot;log_level&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;DEBUG&quot;</span>
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>Once the key exists anywhere in the merged configuration (including after you've added it
 this way once), <code>ovos-config set -k log_level -v DEBUG</code> will find it and write it to
@@ -2330,20 +2444,25 @@ this way once), <code>ovos-config set -k log_level -v DEBUG</code> will find it 
 layer order.</p>
 </div>
 <p>This applies to every service (they all watch the same configuration and pick up the change
-without a restart). To raise the level for only one service, add the nested <code>"logging"</code> section
+without a restart). If you created the file while OVOS ran, restart OVOS one time: on the stable
+and testing channels, the services watch only a file that existed when they started. To raise the level for only one service, add the nested <code>"logging"</code> section
 instead. The same first-time caveat applies, so add it directly to the user config file:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="p">{</span>
-</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="w">  </span><span class="nt">&quot;logging&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="w">    </span><span class="nt">&quot;voice&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;log_level&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;DEBUG&quot;</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="p">{</span>
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="w">  </span><span class="nt">&quot;logging&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a><span class="w">    </span><span class="nt">&quot;voice&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;log_level&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;DEBUG&quot;</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a><span class="p">}</span>
 </span></code></pre></div>
-<div class="admonition note">
-<p class="admonition-title"><code>log_level</code> only takes effect from user or system configuration</p>
-<p>This key is deliberately not honored in the bundled defaults or the remote/backend
-configuration layer. It must be set locally (user or system config) to take effect. See
-<a href="../config/">Configuration</a> for how the configuration layers are merged.</p>
-</div>
+<p>When a <code>logging</code> section exists, the services do not read the top-level <code>log_level</code>. A service with
+no entry of its own in that section reads <code>logging.log_level</code>, and uses <code>INFO</code> without it. To keep a
+global level, set it in the section too:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="p">{</span>
+</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="w">  </span><span class="nt">&quot;logging&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="w">    </span><span class="nt">&quot;log_level&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;DEBUG&quot;</span><span class="p">,</span>
+</span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a><span class="w">    </span><span class="nt">&quot;voice&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;log_level&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;DEBUG&quot;</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-23-5"><a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-23-6"><a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a><span class="p">}</span>
+</span></code></pre></div>
 <p>Two environment variables set the <em>starting</em> level and logger name before any configuration loads,
 mostly useful when running a service by hand: <code>OVOS_DEFAULT_LOG_LEVEL</code> and <code>OVOS_DEFAULT_LOG_NAME</code>.
 <code>OVOS_CONFIG_BASE_FOLDER</code> sets the XDG base folder name (default <code>mycroft</code>) that logging and
@@ -2354,17 +2473,19 @@ mostly useful when running a service by hand: <code>OVOS_DEFAULT_LOG_LEVEL</code
 replay it. <strong><a href="../ovoscope-overview/"><code>ovoscope</code></a></strong> runs an in-process, mocked assistant (<code>MiniCroft</code>)
 that loads real skills and the real intent-matching engines without any audio hardware, and its CLI
 can turn a live bus session into a fixture file:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="c1"># capture a fixture; --live records from a running OVOS instance</span>
-</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>ovoscope<span class="w"> </span>record<span class="w"> </span>--utterance<span class="w"> </span><span class="s2">&quot;what time is it&quot;</span><span class="w"> </span>--output<span class="w"> </span>fixture.json<span class="w"> </span>--live
-</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>
-</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="c1"># replay a fixture and exit non-zero on failure</span>
-</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>ovoscope<span class="w"> </span>run<span class="w"> </span>fixture.json
-</span><span id="__span-22-6"><a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>
-</span><span id="__span-22-7"><a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a><span class="c1"># compare two fixture files</span>
-</span><span id="__span-22-8"><a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a>ovoscope<span class="w"> </span>diff<span class="w"> </span>expected.json<span class="w"> </span>actual.json
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="c1"># capture a fixture; --live records from a running OVOS instance</span>
+</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>ovoscope<span class="w"> </span>record<span class="w"> </span>--utterance<span class="w"> </span><span class="s2">&quot;what time is it&quot;</span><span class="w"> </span>--skill-id<span class="w"> </span>ovos-skill-date-time.openvoiceos<span class="w"> </span>--output<span class="w"> </span>fixture.json<span class="w"> </span>--live
+</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>
+</span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a><span class="c1"># replay a fixture and exit non-zero on failure</span>
+</span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a>ovoscope<span class="w"> </span>run<span class="w"> </span>fixture.json
+</span><span id="__span-24-6"><a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a>
+</span><span id="__span-24-7"><a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="c1"># compare two fixture files</span>
+</span><span id="__span-24-8"><a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a>ovoscope<span class="w"> </span>diff<span class="w"> </span>expected.json<span class="w"> </span>actual.json
 </span></code></pre></div>
-<p><code>record</code> also takes <code>--skill-id</code> to choose which skills load, <code>--lang</code> (default <code>en-US</code>),
-<code>--pipeline</code> to restrict the stages, and <code>--bus-url</code> for a non-default bus address.</p>
+<p><code>record</code> also takes <code>--lang</code> (default <code>en-US</code>). Give <code>--skill-id</code> for the skill that answers: the
+replay loads only the skills that the fixture names. With <code>--live</code>, <code>--skill-id</code> takes one skill and
+<code>--bus-url</code> sets a non-default bus address. Without <code>--live</code>, <code>--skill-id</code> chooses which skills load
+and <code>--pipeline</code> restricts the stages.</p>
 <p>This turns "it happens sometimes on the device but I can't tell why" into a fixed, replayable test
 case. See the <a href="../ovoscope-overview/">ovoscope guide</a> for the full workflow, including
 <code>End2EndTest</code> for writing an assertion once the fixture is captured.</p>
@@ -2385,7 +2506,7 @@ sequence than with a description of the symptom alone.</p>
 <hr />
 <hr />
 <p><strong>Read next:</strong> <a href="../life-of-an-utterance/">The Life of an Utterance</a>
-<strong>Related:</strong> <a href="../cli-tools/">Command-line Tools</a> · <a href="../config/">Configuration</a> · <a href="../ovoscope-overview/">ovoscope Overview</a> · <a href="../bus-service/">Bus Service</a> · <a href="../raspovos-troubleshooting/">RaspOVOS Troubleshooting</a> · <a href="../troubleshooting-bus/">Watching the Bus: ovos-busmon</a> · <a href="../troubleshooting-audio/">Troubleshooting Media and Playback</a></p>
+<strong>Related:</strong> <a href="../debugging-intent-matching/">Debugging Intent Matching</a> · <a href="../cli-tools/">Command-line Tools</a> · <a href="../config/">Configuration</a> · <a href="../ovoscope-overview/">ovoscope Overview</a> · <a href="../bus-service/">Bus Service</a> · <a href="../raspovos-troubleshooting/">RaspOVOS Troubleshooting</a> · <a href="../troubleshooting-bus/">Watching the Bus: ovos-busmon</a> · <a href="../troubleshooting-audio/">Troubleshooting Media and Playback</a></p>
 
 
 

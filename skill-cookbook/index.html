@@ -1767,14 +1767,22 @@
 
 
 <h1 id="skill-cookbook">Skill Cookbook<a class="headerlink" href="#skill-cookbook" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: an index of the skill recipes and of the official skills and plugins that use each pattern
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/media_provider.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/messages.py, OpenVoiceOS/ovos-skill-alerts:util/alert_manager.py, OpenVoiceOS/ovos-skill-camera:__init__.py, OpenVoiceOS/ovos-skill-count:ovos_skill_count/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-structure.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>The rest of this manual documents individual building blocks (settings, scheduling, playback, a GUI) one at a time. The cookbook shows them <strong>combined</strong>, the way a real skill uses them: a complete, working file for each common job a skill needs to do. If you already know what <code>schedule_event</code> or <code>@ocp_search</code> does and just want to see it used correctly next to everything else it needs, start here. Newer skill authors are welcome too: the table below roughly progresses from simpler to more involved — the plain <code>OVOSSkill</code> recipes are approachable straight after <a href="../first-skill/">Your First Skill</a>, while the conversational-game, OCP, and MQTT recipes assume more (check the base-class column rather than relying strictly on row order).</p>
+<p>The rest of this manual documents individual building blocks (settings, scheduling, playback, a GUI) one at a time. The cookbook shows them <strong>combined</strong>, the way a real skill uses them. Each recipe covers one common job. Start here if you know what <code>schedule_event</code> or <code>get_response</code> does and want to see it next to the other code that it needs. The plain <code>OVOSSkill</code> recipes are easy to follow after <a href="../first-skill/">Your First Skill</a>. The conversational and game recipes use other <a href="../skill-classes/">skill classes</a>. The MQTT recipe also needs an MQTT broker and the <code>paho-mqtt</code> package.</p>
 </div>
-<p>Each recipe is a <strong>complete skill module</strong> (or a clearly-marked excerpt of one), with notes on the moving parts and links to the reference page that documents each API in full. None of these recipes invent new methods: every class, method signature, and bus event name was checked against the installed <code>ovos-workshop</code>, <code>ovos-bus-client</code>, and <code>ovos-utils</code> packages.</p>
+<p>Each recipe is a <strong>complete module</strong> (or a clearly-marked excerpt of one), with notes on the moving parts and links to the reference page that documents each API. The skill classes come from <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a>. The recipes also use <a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a> and <a href="https://github.com/OpenVoiceOS/ovos-utils"><code>ovos-utils</code></a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Scaffolding not shown</p>
-<p>To keep each recipe focused, <code>requirements.txt</code>, <code>manifest.yml</code>, <code>setup.py</code>/<code>pyproject.toml</code>, and the <code>__init__.py</code> boilerplate needed to actually publish a skill are omitted here. See <a href="../skill-structure/">Anatomy of a Skill</a> for those. Intent files (<code>.intent</code>, <code>.voc</code>) referenced below live under <code>locale/&lt;lang&gt;/</code>.</p>
+<p>The skill recipes do not show the packaging files. For <code>pyproject.toml</code> and the <code>opm.skill</code> entry point, see <a href="../skill-structure/#packaging-and-distribution">Packaging and Distribution</a>. The intent and vocabulary files (<code>.intent</code>, <code>.voc</code>) that the recipes use are in <code>locale/&lt;lang&gt;/</code>.</p>
 </div>
 <h2 id="recipe-index">Recipe index<a class="headerlink" href="#recipe-index" title="Permanent link">&para;</a></h2>
 <table>
@@ -1814,8 +1822,8 @@
 <tr>
 <td>5</td>
 <td><a href="../recipe-local-media-playlist/">Local media playlist</a></td>
-<td><code>OVOSCommonPlaybackSkill</code></td>
-<td><code>@ocp_search</code>, <code>MediaType</code>/<code>PlaybackType</code></td>
+<td><a href="../ocp-pipeline/#mediaprovider-plugins"><code>MediaProvider</code></a></td>
+<td><code>search</code>, <code>Release</code>/<code>Work</code></td>
 </tr>
 <tr>
 <td>6</td>
@@ -1833,7 +1841,7 @@
 <td>8</td>
 <td><a href="../recipe-ambient-bus-events/">Ambient bus-event behavior</a></td>
 <td><code>OVOSSkill</code></td>
-<td><code>add_event</code>, <code>recognizer_loop:*</code></td>
+<td><code>add_event</code>, <code>ovos.listener.record.*</code>, <code>ovos.audio.output.*</code></td>
 </tr>
 <tr>
 <td>9</td>
@@ -1851,33 +1859,39 @@
 <td>11</td>
 <td><a href="../recipe-mqtt-device-control/">Control an external device (MQTT)</a></td>
 <td><code>OVOSSkill</code></td>
-<td><code>paho.mqtt.client.Client</code>, <code>connect</code>, <code>publish</code>, <code>disconnect</code></td>
+<td><code>paho.mqtt.client.Client</code>, <code>connect_async</code>, <code>publish</code>, <code>disconnect</code></td>
 </tr>
 <tr>
 <td>12</td>
 <td><a href="../recipe-settings-ui/">A skill with a settings UI</a></td>
 <td><code>OVOSSkill</code></td>
-<td><code>settingsmeta.yaml</code>, <code>ovos-skill-config-tool</code>, <code>settings_change_callback</code></td>
+<td><code>settingsmeta.json</code>, <code>ovos-skill-config-tool</code>, <code>settings_change_callback</code></td>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>MediaProvider plugins need prerelease packages of <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a> and <a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin"><code>ovos-ocp-pipeline-plugin</code></a>. A stable install has no MediaProvider support.
+Recipe 9 needs prerelease packages of <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a> and <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a>. With stable packages, the game gets no free-form input.
+The <code>ovos.*</code> topics of recipe 8 also need prerelease packages. A stable listener and a stable <a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a> emit only the <code>recognizer_loop:*</code> names. See <a href="../release-channels/">Release Channels</a>.</p>
+</div>
 <h2 id="learn-from-the-official-skills">Learn from the official skills<a class="headerlink" href="#learn-from-the-official-skills" title="Permanent link">&para;</a></h2>
-<p>Every pattern in this cookbook also runs in a real, installable skill. Read the source when you need to see a full manifest, locale files, and edge cases this cookbook leaves out.</p>
+<p>Many patterns in this cookbook also run in an installable skill or plugin. Read the source when you need to see the package files, locale files and edge cases that this cookbook leaves out.</p>
 <table>
 <thead>
 <tr>
 <th>Pattern</th>
-<th>Official skill</th>
+<th>Official skill or plugin</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>ConversationalSkill</code> + scheduling + settings persistence</td>
+<td><code>ConversationalSkill</code>, scheduled events and its own persistent alert store</td>
 <td><a href="https://github.com/OpenVoiceOS/ovos-skill-alerts"><code>ovos-skill-alerts</code></a></td>
 </tr>
 <tr>
-<td>Full OCP (<code>@ocp_search</code>, <code>@ocp_featured_media</code>, <code>Playlist</code>/<code>MediaEntry</code>)</td>
-<td><a href="https://github.com/OpenVoiceOS/ovos-skill-somafm"><code>ovos-skill-somafm</code></a> (archived; source only, see <a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugins</a> for the current approach)</td>
+<td>Media catalog as a <a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugin</a></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-media-provider-somafm"><code>ovos-media-provider-somafm</code></a></td>
 </tr>
 <tr>
 <td><code>FallbackSkill</code> + <code>@common_query</code></td>
@@ -1890,10 +1904,6 @@
 <tr>
 <td>Minimal <code>converse</code></td>
 <td><a href="https://github.com/OpenVoiceOS/ovos-skill-parrot"><code>ovos-skill-parrot</code></a></td>
-</tr>
-<tr>
-<td>Converse-driven game (<code>ConversationalGameSkill</code>)</td>
-<td><code>skill-moon-game</code> (a VoiceGamez title, not public)</td>
 </tr>
 <tr>
 <td>GUI sequencing (<code>show_text</code> then <code>show_image</code>)</td>
@@ -1923,7 +1933,7 @@
 </table>
 <hr />
 <p><strong>Read next:</strong> <a href="../skill-structure/">Skill Structure</a> · <a href="../intents/">Intent Design</a>
-<strong>Related:</strong> <a href="../first-skill/">Your First Skill</a> · <a href="../skill-best-practices/">Skill Design Best Practices</a> · <a href="../ocp-skills/">OCP Skills</a> · <a href="../common-query/">Common Query Framework</a></p>
+<strong>Related:</strong> <a href="../first-skill/">Your First Skill</a> · <a href="../testing-your-skill/">Test Your Skill</a> · <a href="../skill-best-practices/">Skill Design Best Practices</a> · <a href="../ocp-skills/">OCP Skills</a> · <a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugins</a> · <a href="../common-query/">Common Query Framework</a></p>
 
 
 

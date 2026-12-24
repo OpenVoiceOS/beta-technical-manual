@@ -1162,6 +1162,15 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#guistatusrequest" class="md-nav__link">
+    <span class="md-ellipsis">
+      gui.status.request
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1707,6 +1716,15 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#guistatusrequest" class="md-nav__link">
+    <span class="md-ellipsis">
+      gui.status.request
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1787,6 +1805,14 @@
 
 
 <h1 id="gui-protocol">GUI Protocol<a class="headerlink" href="#gui-protocol" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the legacy GUI bus messages, how ovos-gui handles them, the status events it forwards, and the enclosure protocol
+source: OpenVoiceOS/ovos-gui:ovos_gui/namespace.py, OpenVoiceOS/ovos-gui:ovos_gui/gui1.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/apis/gui.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/phal.py, OpenVoiceOS/ovos-ui-enclosure-protocol:ovos_ui_enclosure_protocol/listener.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gui-protocol-messages.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>A developer reference for the <strong>legacy</strong>, deprecated way OVOS puts things on a screen. It lists the behind-the-scenes messages that a skill, the screen service, and the on-device display use to stay in sync about what to show. Think of it as the agreed "language" two parts of the system speak so the right page and data appear. OVOS has no generally usable screen. The protocol stays mainly for <strong>Mark 2</strong> devices and reference. For the replacement, which only alpha releases contain, see <a href="../gui-adapters/">GUI Adapter Plugins</a>. For terms, see the <a href="../glossary/">Glossary</a>.</p>
@@ -1794,14 +1820,20 @@
 <div class="admonition danger">
 <p class="admonition-title">The OVOS GUI is deprecated: see <a href="../gui-status/">Screens on OVOS</a> for the full picture</p>
 <p>The protocol below is legacy. OVOS has no generally usable GUI,
-and no stable release contains the replacement. Building a remote client? Skip this legacy protocol
-and see <a href="../gui-status/">Screens on OVOS</a> for the supported approach.</p>
+and no stable release contains the replacement. Building a remote client for a stable release?
+The protocol below is the only one that <code>ovos-gui</code> 1.3.x serves. Read
+<a href="../gui-status/">Screens on OVOS</a> before you start, because this protocol gets no new features.</p>
 </div>
 <details class="info">
 <summary>Formal specification</summary>
 <p>The <strong>forward</strong> model for the display subsystem is <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1: GUI Display Subsystem</a></strong> (a formal <a href="../architecture-specs/">architecture spec</a>). It replaces the legacy protocol below with a clean separation: an application declares <em>what</em> to show by naming a template from a <strong>closed <code>SYSTEM_*</code> vocabulary</strong> and pushing flat session-data. Interchangeable <strong>render backends (adapters)</strong> decide <em>how</em> to draw it, fanned out to every installed adapter. The wire messages stay <code>gui.value.set</code> / <code>gui.page.show</code> / <code>gui.clear.namespace</code>, but a <code>gui.page.show</code> whose first page is <strong>not</strong> a <code>SYSTEM_*</code> template is never dispatched to adapters as a template: the service may reject it or route it to a legacy path. A GUI message is routed <strong>solely by its <code>session_id</code></strong>. The sections below document the legacy Qt-WebSocket protocol that the OVOS-GUI-1 adapter model supersedes. Where they differ, the spec is the canonical target (see <a href="../gui-adapters/">GUI Adapter Plugins</a>).</p>
+<p>The spec also adds wire messages, for example <code>gui.value.replace</code> and <code>gui.page.focus</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-gui</code> 1.6.x handles <code>gui.page.focus</code>. It has no handler for <code>gui.value.replace</code>.</p>
+</div>
 </details>
-<p>The <code>ovos-gui</code> service exposes two communication channels:</p>
+<p>In <code>ovos-gui</code> versions below 1.6, the service exposes two communication channels:</p>
 <ol>
 <li>
 <p><strong>OVOS <a href="../bus-service/">messagebus</a></strong>: used by skills and core components to set GUI state.</p>
@@ -1812,13 +1844,23 @@ and see <a href="../gui-status/">Screens on OVOS</a> for the supported approach.
    back user interaction events.</p>
 </li>
 </ol>
-<p>The Qt WebSocket server runs inside <code>ovos-gui</code> (<code>ovos_gui/bus.py</code>, Tornado). The
-client-side transport is implemented in the
+<p>In <code>ovos-gui</code> versions below 1.6, the Qt WebSocket server runs inside <code>ovos-gui</code>
+(<code>ovos_gui/bus.py</code>, Tornado). The client-side transport is implemented in the
 <a href="https://github.com/OpenVoiceOS/mycroft-gui-qt5">mycroft-gui-qt5</a> library.</p>
-<p><img alt="Diagram of ovos-gui sitting between the bus (messages from OVOS) and a GUI websocket, fanning out over the GUI protocol to five client implementations: ovos-gnome-shell (GTK), ovos-shell (Qt5), ovos-gui-app (Qt6), ovos-tui (CLI), and ovos-react (web)" src="https://github.com/OpenVoiceOS/ovos-technical-manual/assets/33701864/92e73af7-f7d2-4aa3-a294-77f87aa22390" /></p>
+<p>Clients of this protocol:</p>
+<ul>
+<li><a href="https://github.com/OpenVoiceOS/mycroft-gui-qt5"><code>mycroft-gui-qt5</code></a> (<a href="../qt5-gui/">Qt5 GUI</a>) with
+  <a href="../ovos-shell/"><code>ovos-shell</code></a>: Qt5. Both repositories are archived.</li>
+<li><a href="https://github.com/OpenVoiceOS/mycroft-gui-qt6"><code>mycroft-gui-qt6</code></a>: Qt6.</li>
+<li><a href="https://github.com/OpenVoiceOS/pyhtmx-gui-client"><code>pyhtmx-gui-client</code></a>: web.</li>
+<li><code>ovos-gui-debug-tui</code>: a terminal client that is part of
+  <a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a>.</li>
+</ul>
 <hr />
 <h2 id="ovos-messagebus-messages">OVOS messagebus Messages<a class="headerlink" href="#ovos-messagebus-messages" title="Permanent link">&para;</a></h2>
 <h3 id="messages-emitted-by-skills-via-guiinterface">Messages emitted by skills (via <code>GUIInterface</code>)<a class="headerlink" href="#messages-emitted-by-skills-via-guiinterface" title="Permanent link">&para;</a></h3>
+<p>Skills use <code>GUIInterface</code> from <a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a>.
+See <a href="../skill-gui/">GUI Skills</a> for the Python API.</p>
 <h4 id="guivalueset"><code>gui.value.set</code><a class="headerlink" href="#guivalueset" title="Permanent link">&para;</a></h4>
 <p>Sent by <code>GUIInterface.__setitem__</code> / <code>_sync_data()</code> to write session variables into
 the skill's namespace.</p>
@@ -1849,9 +1891,24 @@ the skill's namespace.</p>
 </tr>
 </tbody>
 </table>
-<p><code>NamespaceManager</code> drops the reserved keys (<code>RESERVED_KEYS = ['__from', '__idle']</code>) before
-it stores the other keys in <code>namespace.data</code>, and it mirrors the stored values to clients as
-<code>mycroft.session.set</code>.</p>
+<p>In <code>ovos-gui</code> versions below 1.6, <code>NamespaceManager</code> drops the reserved keys
+(<code>RESERVED_KEYS = ['__from', '__idle']</code>). It stores the other keys in <code>namespace.data</code> and sends
+the stored values to clients as <code>mycroft.session.set</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-gui</code> 1.6.0a1 and later handle the GUI messages in a different way:</p>
+<ul>
+<li>The namespace of <code>gui.value.set</code>, <code>gui.page.show</code> and <code>gui.clear.namespace</code> is
+  <code>context.skill_id</code>. The service reads <code>data.__from</code> only when the context names no skill.
+  It ignores a message that has neither.</li>
+<li>The service routes each message by <code>context.session.session_id</code> (default <code>"default"</code>).</li>
+<li>In <code>gui.value.set</code>, a <code>null</code> value removes the key.</li>
+<li><code>gui.page.show</code> gives the persistence in <code>data.persist</code>. The service reads <code>__idle</code> only
+  when <code>persist</code> is absent.</li>
+<li><code>NamespaceManager</code> gives the data to the <a href="../gui-adapters/">adapters</a>, and the adapters send
+  it to clients.</li>
+</ul>
+</div>
 <hr />
 <h4 id="guipageshow"><code>gui.page.show</code><a class="headerlink" href="#guipageshow" title="Permanent link">&para;</a></h4>
 <p>Sent by <code>GUIInterface.show_page()</code> / <code>show_pages()</code> to request one or more pages be shown.</p>
@@ -1865,18 +1922,52 @@ it stores the other keys in <code>namespace.data</code>, and it mirrors the stor
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">}</span>
 </span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>page_names</code></td>
+<td>List of page names, without a file extension. Required</td>
+</tr>
+<tr>
+<td><code>index</code></td>
+<td>Position of the page to show. Default <code>0</code></td>
+</tr>
+<tr>
+<td><code>__from</code></td>
+<td>Skill ID (namespace owner). Required by <code>ovos-gui</code> versions below 1.6</td>
+</tr>
+<tr>
+<td><code>__idle</code></td>
+<td>How long the namespace stays. <code>true</code>: until removed. A number: that many seconds. <code>null</code>: 30 seconds. <code>ovos-gui</code> versions below 1.6 require the key</td>
+</tr>
+</tbody>
+</table>
+<p>In <code>ovos-gui</code> versions below 1.6, the namespace of the <code>gui.idle_display_skill</code> skill stays until
+removed, whatever <code>__idle</code> says.</p>
 <p><code>page_names</code> are page resource identifiers. The built-in pages use <code>SYSTEM_*</code> names (e.g.
 <code>SYSTEM_TextFrame</code>, <code>SYSTEM_ImageFrame</code>, <code>SYSTEM_Face</code>). Skills may also ship their own
 <code>.qml</code> pages and reference them by name. <code>NamespaceManager</code> records the page list against
 the namespace and mirrors it to clients as <code>mycroft.gui.list.insert</code> with the resolved
 page URIs.</p>
 <hr />
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-gui</code> 1.6.0a1 and later have no handler for <code>gui.page.delete</code>, <code>gui.page.delete.all</code> or
+<code>gui.event.send</code>. These messages have no effect on <code>ovos-gui</code> there. See
+<a href="../bus-events/">Bus Events</a>.</p>
+</div>
 <h4 id="guipagedelete"><code>gui.page.delete</code><a class="headerlink" href="#guipagedelete" title="Permanent link">&para;</a></h4>
 <p>Removes a specific page from a skill's namespace page list.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gui.page.delete&quot;</span><span class="p">,</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">&quot;page_names&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;Weather.qml&quot;</span><span class="p">],</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">&quot;page_names&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;Weather&quot;</span><span class="p">],</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">&quot;__from&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">}</span>
@@ -1887,10 +1978,12 @@ page URIs.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gui.page.delete.all&quot;</span><span class="p">,</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">&quot;__from&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p">}</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">&quot;except&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="nt">&quot;__from&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-skill-weather&quot;</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p">}</span>
 </span></code></pre></div>
+<p><code>except</code> is an optional list of page names to keep.</p>
 <hr />
 <h4 id="guieventsend"><code>gui.event.send</code><a class="headerlink" href="#guieventsend" title="Permanent link">&para;</a></h4>
 <p>Sends an arbitrary event into a skill's namespace. <code>NamespaceManager</code> forwards it to
@@ -1907,8 +2000,8 @@ clients as <code>mycroft.events.triggered</code> with <code>namespace = __from</
 <hr />
 <h3 id="messages-consumed-by-namespacemanager-from-skills-core">Messages consumed by <code>NamespaceManager</code> (from skills / core)<a class="headerlink" href="#messages-consumed-by-namespacemanager-from-skills-core" title="Permanent link">&para;</a></h3>
 <h4 id="guiclearnamespace"><code>gui.clear.namespace</code><a class="headerlink" href="#guiclearnamespace" title="Permanent link">&para;</a></h4>
-<p>Removes a skill's namespace from the active display stack and discards its
-<a href="../session/">Session</a> data.</p>
+<p>Removes a skill's namespace from the active display stack and discards its session data (the
+values that <code>gui.value.set</code> wrote).</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gui.clear.namespace&quot;</span><span class="p">,</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1918,17 +2011,38 @@ clients as <code>mycroft.events.triggered</code> with <code>namespace = __from</
 </span></code></pre></div>
 <hr />
 <h4 id="mycroftguiscreenclose"><code>mycroft.gui.screen.close</code><a class="headerlink" href="#mycroftguiscreenclose" title="Permanent link">&para;</a></h4>
-<p>A global "back" request. <code>NamespaceManager.handle_namespace_global_back()</code> removes the
-namespace at the top of the active stack. It carries no payload.</p>
+<p>A "back" request. With no payload, it is a global "back". <code>GUIInterface.release()</code> sends it with
+<code>data.skill_id</code>.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mycroft.gui.screen.close&quot;</span><span class="p">,</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
 </span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="p">}</span>
 </span></code></pre></div>
+<p>In <code>ovos-gui</code> versions below 1.6, this request does not remove a namespace, and the service does
+not read the payload. If the top namespace shows a page with an index above 0,
+<code>NamespaceManager.handle_namespace_global_back()</code> removes that page and focuses the page before
+it. If not, it emits <code>homescreen.manager.show_active</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>ovos-gui</code> 1.6.0a1 and later, the service removes the namespace at the top of the stack
+of the message's session. If <code>data.skill_id</code> is present, it removes that namespace instead.</p>
+</div>
+<hr />
+<h4 id="guistatusrequest"><code>gui.status.request</code><a class="headerlink" href="#guistatusrequest" title="Permanent link">&para;</a></h4>
+<p>Asks if a display client is connected. <code>ovos-gui</code> replies with <code>gui.status.request.response</code> and
+the payload <code>{"connected": true}</code> or <code>{"connected": false}</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>ovos-gui</code> 1.6.0a1 and later, the value is <code>true</code> when the <code>any_client_connected()</code>
+method of at least one adapter returns <code>True</code>. The <code>ovos-legacy-mycroft-gui-plugin</code> adapter
+has no such method
+(<a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin/issues/11">issue 11</a>). See
+<a href="../gui-adapters/#connection-status">Connection status</a>.</p>
+</div>
 <hr />
 <h3 id="messages-emitted-by-ovos-gui-service">Messages emitted by <code>ovos-gui</code> service<a class="headerlink" href="#messages-emitted-by-ovos-gui-service" title="Permanent link">&para;</a></h3>
 <h4 id="guinamespaceremoved"><code>gui.namespace.removed</code><a class="headerlink" href="#guinamespaceremoved" title="Permanent link">&para;</a></h4>
-<p>Emitted by <code>NamespaceManager</code> after a namespace has been deactivated and cleared.</p>
+<p>Emitted by <code>NamespaceManager</code> when it removes a namespace from the active display stack.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;gui.namespace.removed&quot;</span><span class="p">,</span>
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1947,9 +2061,9 @@ namespace at the top of the active stack. It carries no payload.</p>
 </span></code></pre></div>
 <hr />
 <h3 id="status-events-forwarded-to-gui-clients">Status events forwarded to GUI clients<a class="headerlink" href="#status-events-forwarded-to-gui-clients" title="Permanent link">&para;</a></h3>
-<p><code>NamespaceManager</code> subscribes to the following core bus messages and re-emits each to
-connected Qt clients (via <code>forward_to_gui</code> → <code>mycroft.events.triggered</code> in the <code>system</code>
-namespace), so the UI can react to listening/speaking state:</p>
+<p>In <code>ovos-gui</code> 1.3.x, <code>NamespaceManager</code> subscribes to the following core bus messages. It
+re-emits each one to connected Qt clients (via <code>forward_to_gui</code> → <code>mycroft.events.triggered</code> in
+the <code>system</code> namespace), so the UI can react to listening/speaking state:</p>
 <table>
 <thead>
 <tr>
@@ -2016,7 +2130,7 @@ namespace), so the UI can react to listening/speaking state:</p>
 </tr>
 <tr>
 <td><code>ovos.utterance.handled</code></td>
-<td>Intent matched and handled</td>
+<td>End of the utterance. Sent after a handler, after no match and after a cancel</td>
 </tr>
 <tr>
 <td><code>ovos.utterance.cancelled</code></td>
@@ -2026,23 +2140,60 @@ namespace), so the UI can react to listening/speaking state:</p>
 </table>
 <p><code>NamespaceManager</code> also forwards a set of legacy <code>enclosure.eyes.*</code> / <code>enclosure.mouth.*</code> /
 <code>enclosure.weather.display</code> messages, kept for <a href="../mark1/">Mark 1</a>-style enclosure animations.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The list is different in the alpha releases:</p>
+<ul>
+<li><code>ovos-gui</code> 1.4.0a1 to 1.5.x forward the record, sleep and awoken events as
+  <code>ovos.listener.record.started</code>, <code>ovos.listener.record.ended</code>, <code>ovos.listener.sleep</code> and
+  <code>ovos.listener.awoken</code>.</li>
+<li><code>ovos-gui</code> 1.6.0a1 and later give status events to the <code>on_status_event</code> method of each
+  adapter. They also forward the <code>ovos.*</code> status topics of OVOS-GUI-1 and the
+  <code>gui.ambient.*</code> topics.</li>
+<li><code>ovos-gui</code> 1.6.0a1 and later do not forward <code>recognizer_loop:sleep</code>, <code>mycroft.awoken</code> or
+  <code>recognizer_loop:recognition_unknown</code>. They forward
+  <code>recognizer_loop:speech.recognition.unknown</code>.</li>
+<li><code>ovos-gui</code> 1.6.0a2 and later also forward <code>ovos.notification.set</code> and
+  <code>ovos.notification.clear</code>.</li>
+</ul>
+<p>The full list is in
+<a href="https://github.com/OpenVoiceOS/ovos-gui/blob/dev/ovos_gui/gui1.py"><code>gui1.py</code></a> and
+<a href="https://github.com/OpenVoiceOS/ovos-gui/blob/dev/ovos_gui/namespace.py"><code>namespace.py</code></a>.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">Producer/consumer split for <code>enclosure.*</code></p>
 <p>The <code>enclosure.*</code> protocol has two independent halves in separate packages: <code>EnclosureAPI</code>
-(the skill-facing producer that emits <code>enclosure.*</code>, in <code>ovos-gui-api-client</code> alongside
+(the skill-facing producer that emits <code>enclosure.*</code>, in
+<a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a> alongside
 <code>GUIInterface</code>) and <code>EnclosureProtocolListener</code> (the consumer mix-in that wires those
 messages to overridable no-op handlers, in
 <a href="https://github.com/OpenVoiceOS/ovos-ui-enclosure-protocol"><code>ovos-ui-enclosure-protocol</code></a>).
 A hardware enclosure plugin can inherit <code>EnclosureProtocolListener</code> to receive the commands.
-<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1"><code>ovos-PHAL-plugin-mk1</code></a> does not use it:
-it subscribes to the <code>enclosure.*</code> topics itself.</p>
+<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1"><code>ovos-PHAL-plugin-mk1</code></a> does not use it.
+It is a <code>PHALPlugin</code>, and the <code>PHALPlugin</code> base class of
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a> subscribes to the
+<code>enclosure.*</code> topics. The plugin overrides the handler methods.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In <code>ovos-ui-enclosure-protocol</code> 1.0.0a1 and later, <code>EnclosureProtocolListener</code> is not a
+mix-in. A plugin creates an instance and passes it the bus and one callback for each event
+that it needs.</p>
+<p><code>ovos-workshop</code> 9.2.6a2 and later take <code>EnclosureAPI</code> from
+<a href="https://github.com/OpenVoiceOS/ovos-gui-api-client"><code>ovos-gui-api-client</code></a>. In
+<code>ovos-bus-client</code> 2.1.2a2 and later, the <code>EnclosureAPI</code> class is deprecated.</p>
 </div>
 <hr />
 <h2 id="qt-websocket-protocol-legacy-adapter">Qt WebSocket Protocol (Legacy Adapter)<a class="headerlink" href="#qt-websocket-protocol-legacy-adapter" title="Permanent link">&para;</a></h2>
 <blockquote>
-<p>In <code>ovos-gui</code> 1.3.x, <code>ovos-gui</code> itself serves this protocol on port 18181. In the GUI-1
-rework, the <code>ovos-legacy-mycroft-gui-plugin</code> adapter serves it.</p>
+<p>In <code>ovos-gui</code> versions below 1.6, <code>ovos-gui</code> itself serves this protocol on port 18181.</p>
 </blockquote>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-gui</code> 1.6.0a1 and later do not serve this protocol. The
+<code>ovos-legacy-mycroft-gui-plugin</code> adapter serves it. See
+<a href="../gui-adapters/#built-in-adapters">Built-in adapters</a> for how to install the adapter.</p>
+</div>
 <p>The messagebus messages above are mirrored to Qt clients as a separate set of
 <code>mycroft.session.*</code> / <code>mycroft.gui.list.*</code> / <code>mycroft.events.triggered</code> wire messages over a
 WebSocket connection. The full message catalog, with JSON examples for the connection
@@ -2050,7 +2201,7 @@ handshake, namespace stack management, session data sync, page management, and e
 in <strong><a href="../gui-protocol-messages/">GUI Protocol Messages</a></strong>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../gui-protocol-messages/">GUI Protocol Messages</a>
-<strong>Related:</strong> <a href="../gui-service/">GUI Service (legacy)</a> · <a href="../gui-status/">Screens on OVOS</a> · <a href="../gui-adapters/">GUI Adapters</a></p>
+<strong>Related:</strong> <a href="../gui-service/">GUI Service (legacy)</a> · <a href="../gui-status/">Screens on OVOS</a> · <a href="../gui-adapters/">GUI Adapters</a> · <a href="../skill-gui/">GUI Skills</a> · <a href="../bus-events/">Bus Events</a></p>
 
 
 

@@ -1780,6 +1780,14 @@
 
 
 <h1 id="ovos-release-channels-installation-options">OVOS Release Channels &amp; Installation Options<a class="headerlink" href="#ovos-release-channels-installation-options" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: Install methods, release channels, ovos-core extras, offline installs and the runtime skill installer constraints.
+source: OpenVoiceOS/ovos-releases:constraints-stable.txt, OpenVoiceOS/ovos-releases:constraints-testing.txt, OpenVoiceOS/ovos-releases:constraints-alpha.txt, OpenVoiceOS/ovos-releases:docs/release-channels.md, OpenVoiceOS/ovos-releases:docs/distro-packaging.md, OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-core:ovos_core/__main__.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-busmon:pyproject.toml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: release-rollback.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>OVOS is built from many small swappable pieces. You can install them in different ways, and you pick how new (or how stable) your version is. A "release channel" is like choosing between a tested, stable edition or an early-preview edition with the newest features but more rough edges. Most people should ignore the details and just use the guided <a href="../ovos-installer/"><code>ovos-installer</code></a>. The manual steps here are for tinkerers who want precise control (see the <a href="../glossary/">Glossary</a> for terms).</p>
@@ -1798,25 +1806,28 @@ people who want fine-grained control (custom/headless setups). Terms:
 <h2 id="installation-methods">Installation Methods<a class="headerlink" href="#installation-methods" title="Permanent link">&para;</a></h2>
 <p>Depending on your experience level and goals, you can choose one of the following methods:</p>
 <h3 id="1-the-ovos-installer-recommended">1. <a href="../ovos-installer/">The <code>ovos-installer</code></a> (Recommended)<a class="headerlink" href="#1-the-ovos-installer-recommended" title="Permanent link">&para;</a></h3>
-<p>The easiest way for most users. A guided TUI (Text User Interface) script that handles dependencies, environment setup, and service configuration for you.</p>
+<p>The easiest way for most users. A guided TUI (Text User Interface) script that handles dependencies, environment setup, and service configuration for you. Its source is the <a href="https://github.com/OpenVoiceOS/ovos-installer">ovos-installer repository</a>.</p>
 <h3 id="2-raspovos-pre-built-raspberry-pi-image">2. <a href="../install-raspovos/">raspOVOS</a>: pre-built Raspberry Pi image<a class="headerlink" href="#2-raspovos-pre-built-raspberry-pi-image" title="Permanent link">&para;</a></h3>
-<p>A pre-built flash-and-boot image for the Raspberry Pi. The images are in a maintenance
-pause and a refreshed release is on the roadmap, so check the
-<a href="https://github.com/OpenVoiceOS/raspOVOS">raspOVOS repository</a> status before choosing
-this path. The installer above is the recommended route on the Pi.</p>
+<p>A pre-built flash-and-boot image for the Raspberry Pi. The stable images do not receive
+updates. The DEV images are for developers. CI runs automated image checks on them, but no
+check on Pi hardware. Read the
+<a href="../install-raspovos/">raspOVOS status warning</a> and check the
+<a href="https://github.com/OpenVoiceOS/raspOVOS">raspOVOS repository</a> before you choose this
+path. The installer above is the recommended route on the Pi.</p>
 <h3 id="3-manual-installation-advanced">3. Manual Installation (Advanced)<a class="headerlink" href="#3-manual-installation-advanced" title="Permanent link">&para;</a></h3>
 <p>Install individual components via <code>pip</code> or <code>uv</code>. Best for developers or custom integration (e.g., headless nodes, Docker containers).</p>
 <hr />
 <h2 id="checking-what-you-have-installed">Checking what you have installed<a class="headerlink" href="#checking-what-you-have-installed" title="Permanent link">&para;</a></h2>
 <p>Before touching anything, find out what's actually on the machine:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>show<span class="w"> </span>ovos-core<span class="w">                  </span><span class="c1"># version, location, and dependencies of one package</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pip<span class="w"> </span>list<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>ovos<span class="w">                </span><span class="c1"># every installed ovos-* package and its version</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>ovos-core<span class="w"> </span>--version<span class="w">                 </span><span class="c1"># if the CLI entry point is available on this version</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>show<span class="w"> </span>ovos-core<span class="w">               </span><span class="c1"># version, location, and dependencies of one package</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>uv<span class="w"> </span>pip<span class="w"> </span>list<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>ovos<span class="w">             </span><span class="c1"># every installed ovos-* package and its version</span>
 </span></code></pre></div>
-<p><code>pip show</code> also lists a package's declared <code>Requires:</code>, which is a quick way to check
+<p>Run these commands with the virtual environment active.</p>
+<p><code>uv pip show</code> also lists a package's declared <code>Requires:</code>, which is a quick way to check
 whether a dependency bump you're considering is even compatible with what else is
-installed. If <code>ovos-core --version</code> isn't recognized, fall back to <code>pip show ovos-core</code>.
-Not every release exposes a <code>--version</code> flag on the CLI.</p>
+installed. <code>ovos-core</code> has no <code>--version</code> flag, so read its version with <code>uv pip show ovos-core</code>.
+Do not run <code>ovos-core --version</code>. On stable and testing releases it ignores the flag and
+starts a skills service.</p>
 <h2 id="before-you-upgrade-see-what-changed">Before you upgrade: see what changed<a class="headerlink" href="#before-you-upgrade-see-what-changed" title="Permanent link">&para;</a></h2>
 <p>Before upgrading, check the <strong>source of truth</strong> for what changed in the version you
 move to:</p>
@@ -1827,6 +1838,9 @@ move to:</p>
 <li>Its <code>CHANGELOG.md</code>, where the repository keeps one (generated from conventional
   commits — see <a href="https://semver.org/">Semantic Versioning</a>).</li>
 </ul>
+<p>For the upgrade procedure, see <a href="../updating-from-older-ovos/">Updating From Older OVOS</a> and
+<a href="../staged-upgrades/">Staged Upgrades and Rollback</a>. If you maintain a skill or a plugin, see
+<a href="../version-compat-guide/">Writing Version-Compatible Skills and Plugins</a>.</p>
 <h2 id="rolling-back-an-upgrade">Rolling back an upgrade<a class="headerlink" href="#rolling-back-an-upgrade" title="Permanent link">&para;</a></h2>
 <p>Freezing a known-good package set before an upgrade, rolling the whole stack back if it
 misbehaves, and pinning or rolling back just one regressed package instead of the whole
@@ -1861,7 +1875,13 @@ harden it.</p>
 exact pins. Use <strong>Testing</strong> as the recommended channel for most distros and users. This
 matches the guidance in <a href="https://github.com/OpenVoiceOS/ovos-releases">ovos-releases</a>.</p>
 </div>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>ovos-core<span class="o">[</span>mycroft<span class="o">]</span><span class="w"> </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
+<div class="admonition warning">
+<p class="admonition-title">Stable needs <code>setuptools&lt;82</code></p>
+<p>The stable channel installs <code>ovos-plugin-manager</code> 0.9, which imports <code>pkg_resources</code>.
+<code>setuptools</code> 82 and later do not contain <code>pkg_resources</code>, and the constraints file does
+not bound <code>setuptools</code>. Keep <code>"setuptools&lt;82"</code> in each stable-channel install command.</p>
+</div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span><span class="w"> </span><span class="s2">&quot;setuptools&lt;82&quot;</span><span class="w"> </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
 </span></code></pre></div>
 <h3 id="2-testing-channel-feature-updates">2. Testing Channel (Feature Updates)<a class="headerlink" href="#2-testing-channel-feature-updates" title="Permanent link">&para;</a></h3>
 <ul>
@@ -1869,7 +1889,7 @@ matches the guidance in <a href="https://github.com/OpenVoiceOS/ovos-releases">o
 <li>⚠️ Not as thoroughly tested as stable</li>
 <li>🧪 Best for early adopters or development environments</li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>ovos-core<span class="o">[</span>mycroft<span class="o">]</span><span class="w"> </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-testing.txt
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span><span class="w"> </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-testing.txt
 </span></code></pre></div>
 <h3 id="3-alpha-channel-bleeding-edge">3. Alpha Channel (Bleeding Edge)<a class="headerlink" href="#3-alpha-channel-bleeding-edge" title="Permanent link">&para;</a></h3>
 <ul>
@@ -1887,46 +1907,65 @@ name that flag and tell you what it does to the rest of the resolution. Read bot
 <p><code>--pre</code> tells <code>pip</code>/<code>uv</code> to allow pre-release versions of <strong>every</strong> dependency it
 resolves, not just the <code>ovos-*</code> packages. A transitive dependency you didn't expect
 can also jump to a pre-release. Use a dedicated virtual environment for alpha testing.</p>
+<p><code>--pre</code> alone does not upgrade an installed package that already satisfies the command.
+To upgrade the packages that the command names, add <code>-U</code>.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Omitting <code>--pre</code> silently downgrades transitive dependencies</p>
-<p>The reverse trap is worse. Installing without <code>--pre</code> still resolves a <strong>top-level</strong>
-package to a pre-release when its requested version pin names one, but every
-<strong>transitive</strong> dependency quietly falls back to its latest stable — so one service can
-end up on <code>ovos-bus-client</code> from a stable line years behind its siblings, with no
-warning at install time. After any alpha install, verify what you actually got, not
-what you asked for: <code>pip list | grep ovos</code> (or <code>uv pip list</code>) and check the key
-libraries carry the expected alpha suffix.</p>
+<p>The reverse trap is worse. Without <code>--pre</code>, <code>pip</code> and <code>uv</code> can select a pre-release only
+for a requirement or a constraint whose version bound names one, or when no stable
+version satisfies the bounds. Every other dependency, <strong>transitive</strong> ones included,
+resolves to a stable release, with no warning at install time. After any alpha
+install, verify what you actually got, not what you asked for: run
+<code>uv pip list | grep ovos</code> and check the key libraries carry the expected alpha suffix.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The constraints file pins alpha versions, so this command belongs to the
 prerelease channel and to no other.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>ovos-core<span class="o">[</span>mycroft<span class="o">]</span><span class="w"> </span>--pre<span class="w"> </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-alpha.txt
+<p>The latest alpha releases of <code>ovos-core</code> need Python 3.11 or later. On Python 3.10 this
+command fails, because the constraints file sets a minimum version of <code>ovos-audio</code> that
+also needs Python 3.11. Make the environment with <code>uv venv --python 3.11</code>.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span><span class="w"> </span>--pre<span class="w"> </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-alpha.txt
 </span></code></pre></div>
 </div>
 <hr />
+<p>The examples below use <code>constraints-stable.txt</code>. To follow the recommendation to use Testing,
+replace that file name with <code>constraints-testing.txt</code>.</p>
 <div class="admonition example">
 <p class="admonition-title">A minimal lab-ready manual install, start to finish</p>
 <p>Everything below assumes a Python virtual environment is already active and gets you from
 nothing to a talking assistant on one machine, no installer wizard involved:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># 1. Install the core services, the intent pipeline and a few skills</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1">#    (mycroft alone gives you the services but no matcher and nothing to ask)</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft,plugins,skills-essential]&quot;</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="c1"># 2. Launch each service (one terminal/tmux pane each, or use the systemd units</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="c1">#    in Production Operations for anything long-lived)</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>ovos-messagebus<span class="w"> </span><span class="p">&amp;</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>ovos_PHAL<span class="w"> </span><span class="p">&amp;</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>ovos-dinkum-listener<span class="w"> </span><span class="p">&amp;</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>ovos-audio<span class="w"> </span><span class="p">&amp;</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>ovos-core<span class="w"> </span><span class="p">&amp;</span>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="c1"># 3. Confirm the bus is up and services are talking to each other</span>
-</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>ovos-busmon
-</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>ovos-busmon
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1">#    (mycroft alone gives you the services but no skills. On testing and alpha the only</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1">#    matcher that it adds to the built-in stop, converse and fallback matchers is</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1">#    Padacioso, which the default pipeline does not use, so keep plugins and</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="c1">#    skills-essential)</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft,plugins,skills-essential]&quot;</span><span class="w"> </span><span class="s2">&quot;setuptools&lt;82&quot;</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="c1"># 2. Launch each service (one terminal/tmux pane each, or use the systemd units</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="c1">#    in Production Operations for anything long-lived)</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>ovos-messagebus<span class="w"> </span><span class="p">&amp;</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>ovos_PHAL<span class="w"> </span><span class="p">&amp;</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>ovos-dinkum-listener<span class="w"> </span><span class="p">&amp;</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>ovos-audio<span class="w"> </span><span class="p">&amp;</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>ovos-core<span class="w"> </span><span class="p">&amp;</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="c1"># 3. Watch the bus to confirm that the services talk to each other.</span>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="c1">#    ovos-busmon needs a prerelease ovos-bus-client, so it gets its own environment.</span>
+</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="c1">#    Install it from a clone, because the PyPI package has no web files.</span>
+</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/OpenVoiceOS/ovos-busmon
+</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a><span class="nb">cd</span><span class="w"> </span>ovos-busmon
+</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a>.venv/bin/pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>.venv/bin/ovos-busmon
 </span></code></pre></div>
+<p>Open <code>http://127.0.0.1:8005</code> in a browser on the same machine. A plain
+<code>pip install ovos-busmon</code> does not include the web files
+(<a href="https://github.com/OpenVoiceOS/ovos-busmon/issues/65">ovos-busmon#65</a>). See
+<a href="../troubleshooting-bus/">Watching the Bus: <code>ovos-busmon</code></a> and the
+<a href="https://github.com/OpenVoiceOS/ovos-busmon">ovos-busmon repository</a>.</p>
 <p>Say "Hey Mycroft, what time is it" once everything above has settled. If you get a spoken
 answer, the install is working end to end. See
 <a href="../production-operations/#keep-services-running-systemd-units">Production Operations</a> to
@@ -1940,14 +1979,14 @@ turn these into supervised systemd services instead of foreground processes.</p>
 <li><a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a>: skill handling</li>
 <li><a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a>: text-to-speech (<a href="../tts-plugins/">TTS</a>), audio playback</li>
 <li><a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a>: wake word, voice activation</li>
-<li><a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a>: GUI integration (warning: the legacy <a href="../gui-service/">GUI</a> is deprecated and not usable. A replacement is in progress, so you can omit this on most setups)</li>
+<li><a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a>: GUI integration. The <a href="../gui-service/">GUI</a> stack that it serves is legacy, so you can omit this on most setups. See <a href="../gui-status/">Screens on OVOS</a></li>
 <li><a href="https://github.com/OpenVoiceOS/ovos-PHAL"><code>ovos-PHAL</code></a>: hardware abstraction layer</li>
 </ul>
 <p>Media playback (music, podcasts, video) is a separate concern from the components above.
 By default it is handled by a bundled backend inside <code>ovos-audio</code>
 (<code>enable_old_audioservice: true</code>). See <a href="../ovos-media/">ovos-media</a> for the
 standalone player and how to opt into it.</p>
-<p>This is useful if you are building something like a <strong>Hivemind node</strong> or <strong>headless device</strong>, where you might not need audio output or a GUI.</p>
+<p>This is useful if you build a <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellite or a <strong>headless device</strong>, where you might not need audio output or a GUI.</p>
 <hr />
 <h2 id="what-are-ovos-extras">What Are OVOS Extras?<a class="headerlink" href="#what-are-ovos-extras" title="Permanent link">&para;</a></h2>
 <p>OVOS uses Python extras (e.g., <code>[mycroft]</code>) to let you install predefined groups of components based on your use case.</p>
@@ -1965,11 +2004,15 @@ standalone player and how to opt into it.</p>
 </tr>
 <tr>
 <td><code>plugins</code></td>
-<td>Includes various plugin interfaces and the <a href="../padatious-pipeline/">Padatious</a> intent pipeline</td>
+<td>Transformer plugins. On testing and alpha releases, also intent pipeline plugins. On alpha releases, also the <a href="../padatious-pipeline/">Padatious</a> intent pipeline</td>
+</tr>
+<tr>
+<td><code>lgpl</code></td>
+<td>Stable and testing releases only: the <a href="../padatious-pipeline/">Padatious</a> intent pipeline</td>
 </tr>
 <tr>
 <td><code>skills-essential</code></td>
-<td>Must-have skills (like system control, clock, weather)</td>
+<td>Must-have skills (for example alerts, date and time, personal questions)</td>
 </tr>
 <tr>
 <td><code>skills-audio</code></td>
@@ -1991,16 +2034,27 @@ standalone player and how to opt into it.</p>
 <td><code>skills-desktop</code></td>
 <td>Desktop environment integrations</td>
 </tr>
+<tr>
+<td><code>skills-extra</code></td>
+<td>More optional skills, for example jokes, Wordnet and camera</td>
+</tr>
+<tr>
+<td><code>skills-ca</code>, <code>skills-pt</code>, <code>skills-gl</code>, <code>skills-en</code></td>
+<td>Skills for one language. The stable releases have no <code>skills-gl</code></td>
+</tr>
 </tbody>
 </table>
+<p>The extras of the development branch are in the
+<a href="https://github.com/OpenVoiceOS/ovos-core/blob/dev/pyproject.toml">ovos-core <code>pyproject.toml</code></a>.
+The stable and testing releases have a different set, as the table shows.</p>
 <p>Extras and a release channel are independent choices. Combine them in one command by
 adding both the bracketed extras and a <code>-c</code> constraints file:</p>
 <h3 id="full-installation-example">Full Installation Example<a class="headerlink" href="#full-installation-example" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft,plugins,skills-essential,skills-audio,skills-gui,skills-internet,skills-media,skills-desktop]&quot;</span><span class="w"> </span><span class="se">\</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft,plugins,skills-essential,skills-audio,skills-gui,skills-internet,skills-media,skills-desktop]&quot;</span><span class="w"> </span><span class="s2">&quot;setuptools&lt;82&quot;</span><span class="w"> </span><span class="se">\</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
 </span></code></pre></div>
 <h3 id="minimal-installation-example">Minimal Installation Example<a class="headerlink" href="#minimal-installation-example" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft,plugins,skills-essential]&quot;</span><span class="w"> </span><span class="se">\</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft,plugins,skills-essential]&quot;</span><span class="w"> </span><span class="s2">&quot;setuptools&lt;82&quot;</span><span class="w"> </span><span class="se">\</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
 </span></code></pre></div>
 <hr />
@@ -2009,14 +2063,17 @@ adding both the bracketed extras and a <code>-c</code> constraints file:</p>
 time. On an isolated or bandwidth-constrained network, keep local copies instead.</p>
 <p><strong>1. Use a local constraints file.</strong> Download the channel file once on a connected machine, copy
 it across, and point <code>-c</code> at the path:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span><span class="w"> </span>-c<span class="w"> </span>/srv/ovos/constraints-stable.txt
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span><span class="w"> </span><span class="s2">&quot;setuptools&lt;82&quot;</span><span class="w"> </span>-c<span class="w"> </span>/srv/ovos/constraints-stable.txt
 </span></code></pre></div>
 <p><strong>2. Install from a local wheelhouse.</strong> Populate a directory of wheels on a connected machine,
-then install with the index disabled:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># connected machine (uv has no download subcommand, use pip here)</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>pip<span class="w"> </span>download<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span><span class="w"> </span>-c<span class="w"> </span>constraints-stable.txt<span class="w"> </span>-d<span class="w"> </span>./wheels
+then install with the index disabled. <code>pip wheel</code> collects or builds a wheel for each package,
+for the machine that runs it. Some dependencies publish no wheel, so <code>pip download</code> would
+also save source archives. Use a connected machine with the same operating system, CPU
+architecture and Python version as the isolated machine.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># connected machine (uv has no wheel subcommand, use pip here)</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>pip<span class="w"> </span>wheel<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span><span class="w"> </span><span class="s2">&quot;setuptools&lt;82&quot;</span><span class="w"> </span>-c<span class="w"> </span>constraints-stable.txt<span class="w"> </span>-w<span class="w"> </span>./wheels
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1"># isolated machine</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--no-index<span class="w"> </span>--find-links<span class="w"> </span>./wheels<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--no-index<span class="w"> </span>--find-links<span class="w"> </span>./wheels<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span><span class="w"> </span><span class="s2">&quot;setuptools&lt;82&quot;</span>
 </span></code></pre></div>
 <p><strong>3. Point the runtime skill installer at a local constraints file.</strong> Set
 <code>skills.installer.constraints</code> in <code>mycroft.conf</code> to a filesystem path so it does not try to
@@ -2024,44 +2081,52 @@ fetch the channel file on every operation:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">&quot;skills&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nt">&quot;installer&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">      </span><span class="nt">&quot;constraints&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/srv/ovos/constraints-stable.txt&quot;</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="p">}</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">      </span><span class="nt">&quot;allow_pip&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">      </span><span class="nt">&quot;constraints&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/srv/ovos/constraints-stable.txt&quot;</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="p">}</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Set the runtime installer to your channel</p>
+<p>The runtime skill installer is off until <code>skills.installer.allow_pip</code> is <code>true</code>. It uses
+<code>constraints-stable.txt</code> unless you set <code>skills.installer.constraints</code>, whichever channel
+you installed from. On testing or alpha, set <code>constraints</code> to the file of your channel.
+On alpha, also set <code>allow_alphas</code> to <code>true</code>.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">The runtime skill installer still needs GitHub</p>
-<p>Installing a skill <em>at runtime</em> over the bus resolves the skill repository through
-<code>api.github.com</code> and <code>raw.githubusercontent.com</code>. A local constraints file removes one
-network dependency, but runtime skill installation cannot work on a network where those
-endpoints are unreachable. Install skills as ordinary packages from your wheelhouse
-instead. See <a href="../skill-installer/">Skill Installer</a>.</p>
+<p>A skill install over the bus installs a <code>git+https://github.com/...</code> URL, so the device
+must reach <code>github.com</code>. A local constraints file removes the need for
+<code>raw.githubusercontent.com</code>. On a network without <code>github.com</code>, install skills as
+ordinary packages from your wheelhouse instead. See <a href="../skill-installer/">Skill Installer</a>.</p>
 </div>
 <hr />
 <h2 id="technical-notes">Technical Notes<a class="headerlink" href="#technical-notes" title="Permanent link">&para;</a></h2>
 <ul>
 <li>OVOS is <strong>fully modularized</strong>, with each major service in its own repository, so you install only what you need.</li>
 <li>All packages follow <a href="https://semver.org/">Semantic Versioning (SemVer)</a>, so you can rely on versioning to understand stability and compatibility.</li>
-<li>Constraints files hosted in <a href="https://github.com/OpenVoiceOS/ovos-releases">ovos-releases</a> are the current mechanism for bounding system versions across the channels. Formal codename releases are still pending. See the note under the Stable channel.</li>
+<li>Constraints files hosted in <a href="https://github.com/OpenVoiceOS/ovos-releases">ovos-releases</a> bound the system versions across the channels. Formal codename releases do not exist. Named releases are announced in <a href="https://github.com/OpenVoiceOS/ovos-releases/issues/5">ovos-releases#5</a>.</li>
 <li>Once <strong>codename releases</strong> begin, packagers should pin to the versioned (tagged) constraints file URL rather than the <code>main</code> branch. This way a package doesn't silently pick up constraint changes after its QA cycle is done.</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Channel constraints are ranges, not exact pins</p>
-<p>No entry in the published channel constraints files is an exact <code>==</code> pin. Each entry in
-the stable and testing files is a compatible <strong>range</strong> (<code>&gt;=x,&lt;y</code>). Each entry in the alpha
-file is a floor only (<code>&gt;=x</code>), with no upper bound. A channel therefore guarantees mutually compatible
+<p>No entry in the published channel constraints files is an exact <code>==</code> pin. The entries in
+the stable and testing files are compatible <strong>ranges</strong> (<code>&gt;=x,&lt;y</code>). The one exception is
+<code>ovos-classifiers&lt;0.1.0</code> in the stable file, which has only an upper bound. Each entry in
+the alpha file is a floor only (<code>&gt;=x</code>), with no upper bound. A channel therefore guarantees mutually compatible
 versions, not identical ones: installing the same channel on two machines, or on the same
 machine a month apart, can resolve to different versions.</p>
 <p>For a genuinely reproducible build, resolve once and install from your own frozen output:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span><span class="w"> </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span><span class="w"> </span><span class="s2">&quot;setuptools&lt;82&quot;</span><span class="w"> </span>-c<span class="w"> </span>https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>uv<span class="w"> </span>pip<span class="w"> </span>freeze<span class="w"> </span>&gt;<span class="w"> </span>my-constraints.txt
 </span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="c1"># every later install, on every machine:</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span><span class="w"> </span>-c<span class="w"> </span>my-constraints.txt
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;ovos-core[mycroft]&quot;</span><span class="w"> </span><span class="s2">&quot;setuptools&lt;82&quot;</span><span class="w"> </span>-c<span class="w"> </span>my-constraints.txt
 </span></code></pre></div>
 </div>
 <h2 id="tips-caveats">⚠️ Tips &amp; Caveats<a class="headerlink" href="#tips-caveats" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The alpha channel installs pre-releases of every dependency, not only the OVOS ones. Use it with caution.</li>
+<li>The alpha channel can install a pre-release of any dependency, not only of the OVOS ones. Use it with caution.</li>
 <li>You can mix and match extras based on your hardware or use case, e.g., omit GUI skills on a headless server.</li>
 <li>A constraints file only bounds packages it lists. Anything absent resolves freely. If you need an exact, repeatable set of versions, install from your own <code>uv pip freeze</code> output rather than from a channel file.</li>
 <li>After installing you need to launch the individual ovos services, either manually or by creating a systemd service</li>

@@ -1582,6 +1582,14 @@
 
 
 <h1 id="hierarchical-knn-intent-pipeline">Hierarchical KNN Intent Pipeline<a class="headerlink" href="#hierarchical-knn-intent-pipeline" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The Hierarchical KNN intent pipeline plugin, its match process, stages, configuration and requirements.
+source: OpenVoiceOS/ovos-hierarchical-knn-pipeline:ovos_hierarchical_knn_pipeline/__init__.py, OpenVoiceOS/ovos-hierarchical-knn-pipeline:ovos_hierarchical_knn_pipeline/classifier.py, OpenVoiceOS/ovos-hierarchical-knn-pipeline:ovos_hierarchical_knn_pipeline/encoders.py, OpenVoiceOS/ovos-hierarchical-knn-pipeline:train/preprocess_data.py, OpenVoiceOS/ovos-hierarchical-knn-pipeline:train/build_index.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/pipeline.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: pipelines-overview.md
+-->
+
 <div class="admonition note">
 <p class="admonition-title">Maturity: Beta ⬤⬤⬤◯◯</p>
 <p>In real use but still settling. Watch releases for the occasional breaking change. Rated by <a href="../maturity/">repository health</a>, not version.</p>
@@ -1595,11 +1603,27 @@ intent that is in the index and that your skills registered.
 It's the heavyweight option you reach for when the simpler, deterministic matchers
 (<a href="../adapt-pipeline/">Adapt</a>, <a href="../padatious-pipeline/">Padatious</a>) can't confidently decide.</p>
 </div>
-<p>Not in the default pipeline. Add its stage IDs to <code>intents.pipeline</code> explicitly to use it.</p>
+<p>Not in the default pipeline. To use it, add its stage IDs to <code>intents.pipeline</code>. The three IDs are
+<code>ovos-hierarchical-knn-pipeline-high</code>, <code>ovos-hierarchical-knn-pipeline-medium</code> and
+<code>ovos-hierarchical-knn-pipeline-low</code>. An <code>intents.pipeline</code> list in your configuration replaces
+the full default list. Add the stages to a copy of the
+<a href="../pipelines-overview/#available-pipeline-components">default pipeline</a>.</p>
+<div class="admonition note">
+<p class="admonition-title">The plugin loads when it is installed</p>
+<p><code>ovos-core</code> loads each installed pipeline plugin at startup, also when <code>intents.pipeline</code> does
+not name it. At the first load, this plugin downloads its index and encoder, unless <code>index_dir</code>
+is set. Later loads use the local Hugging Face cache. Each load reads the index into memory.
+To stop this, uninstall the package.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>ovos-core</code> 2.6.0a1 and later, you can keep the package installed and stop the load. Add
+<code>ovos-hierarchical-knn-pipeline</code> to <code>intents.blacklisted_pipelines</code>.</p>
+</div>
 <p>The sections below are for people who deploy or customize OVOS.</p>
 <details class="info">
 <summary>📐 Formal specification</summary>
-<p>Hierarchical KNN is a <strong>pipeline plugin</strong> under <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1: Utterance Lifecycle &amp; Pipeline</a></strong>. It fills the <strong>template-intent</strong> engine role of <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md">OVOS-INTENT-3 §5-§6</a></strong> over the <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md">OVOS-INTENT-1 grammar</a></strong>. Its embedding/k-NN matching is one of the engine-specific strategies INTENT-3 §8 leaves open. See the <a href="../architecture-specs/">spec index</a>.</p>
+<p>Hierarchical KNN is a <strong>pipeline plugin</strong> under <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1: Utterance Lifecycle &amp; Pipeline</a></strong>. It is not an intent engine as <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md">OVOS-INTENT-3 §6.2</a></strong> defines it, because it consumes no intent definitions. It classifies utterances against the labels of a pre-built index, and it uses the Adapt and Padatious manifests as a filter. See the <a href="../architecture-specs/">spec index</a>.</p>
 </details>
 <p><a href="https://github.com/OpenVoiceOS/ovos-hierarchical-knn-pipeline"><code>ovos-hierarchical-knn-pipeline</code></a>
 is an intent-matching <a href="../pipelines-overview/">pipeline plugin</a> (entry point <code>opm.pipeline</code>,
@@ -1609,17 +1633,17 @@ index.</p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart TD
     U[Utterance] --&gt; E[Encode with Granite embedding model]
-    E --&gt; D[Stage 1: narrow to likely domain]
-    D --&gt; N[Stage 2: k-NN search\nwithin that domain's FAISS index]
+    E --&gt; D[Stage 1: narrow to the likely domains]
+    D --&gt; N[Stage 2: k-NN search in the same FAISS index,\nonly the examples of those domains]
     N --&gt; F{Filter to labels\nregistered by loaded skills}
     F --&gt; B[Best surviving label + probability]
     B --&gt; C{Probability clears\nstage threshold?}
     C --&gt;|yes| I[Intent + confidence]
     C --&gt;|no| X[No match, try next stage]</code></pre>
-<p><em>Diagram: the utterance is embedded, narrowed to a likely domain, searched against that domain's k-NN index for the closest labeled example, filtered to intents the loaded skills actually registered, and accepted only if the winning label's probability clears the current stage's threshold.</em></p>
+<p><em>Diagram: the utterance is embedded, narrowed to the likely domains, compared with the labeled examples of those domains in the k-NN index, filtered to intents the loaded skills actually registered, and accepted only if the winning label's probability clears the current stage's threshold.</em></p>
 <ul>
-<li><strong>Two-stage search</strong>: it first narrows to the likely <strong>domain</strong>, then to the <strong>intent</strong> within
-  it, using Wu-Lin pairwise probability estimation. This keeps search fast as the intent set
+<li><strong>Two-stage search</strong>: it first narrows to the likely <strong>domains</strong>, then to the <strong>intent</strong> within
+  them, using Wu-Lin pairwise probability estimation. This keeps search fast as the intent set
   grows.</li>
 <li>It classifies utterances into the intent labels of its <strong>pre-built index</strong>, and <strong>ignores</strong> each
   label that no loaded skill registered. The pipeline reads the registered Adapt and
@@ -1630,9 +1654,20 @@ index.</p>
 <p>It works well as a <strong>high-recall semantic stage</strong> for cases where the deterministic engines
 fail to produce a high-confidence match. It is conceptually similar to
 <a href="../m2v-pipeline/">Model2Vec</a>, but uses a pre-built FAISS index and a hierarchical classifier.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A disabled intent can still match, if the labels of your index have no <code>.intent</code> suffix.
+Prerelease Padatious turns an intent off for one session on the <code>ovos.intent.disable</code> message
+(OVOS-INTENT-4 §8.5). This plugin does not read that message or <code>ovos.intent.enable</code>. The
+intent stays in the Padatious manifest, so the pipeline can still match it from such an index.
+The labels of the published index have the suffix, and release 0.0.1 matches none of them with
+<code>ovos-padatious</code> 2.0.1a1 and later. See
+<a href="https://github.com/OpenVoiceOS/architecture/issues/247">architecture issue 247</a>. To keep the
+pipeline from matching an intent, add its label to <code>ignore_intents</code>.</p>
+</div>
 <hr />
 <h2 id="worked-example">Worked example<a class="headerlink" href="#worked-example" title="Permanent link">&para;</a></h2>
-<p>Suppose a device ships this pipeline config:</p>
+<p>Suppose a device ships this pipeline config. The <code>pipeline</code> list is short for the example:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">&quot;ovos-hierarchical-knn-pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1670,13 +1705,17 @@ has registered the Padatious intent <code>ovos-skill-weather.openvoiceos:is_clea
    (<code>0.5</code>), and <code>match_medium</code> returns an <code>IntentHandlerMatch</code> for it.</li>
 </ol>
 <div class="admonition warning">
-<p class="admonition-title">The published index matches nothing with ovos-padatious 2.0.1a1 and later</p>
-<p>The filter compares exact names. Each intent label in the published index ends in <code>.intent</code>,
-for example <code>ovos-skill-weather.openvoiceos:is_clear.intent</code>. <code>ovos-padatious</code> 2.0.1a1 and later
-reports its intents without that suffix, so the filter drops every label and the pipeline never
-matches. An index that you train with <code>train/preprocess_data.py</code> has the same limit, because the
-script adds the suffix to each label.</p>
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>ovos-padatious</code> 2.0.1a1 and later, release 0.0.1 of this plugin matches nothing from the
+published index. Release 0.0.1, the latest on PyPI, compares exact names. Each intent label in
+the published index ends in <code>.intent</code>, for example
+<code>ovos-skill-weather.openvoiceos:is_clear.intent</code>. These Padatious releases report their
+intents without that suffix, so the filter drops each label.</p>
 </div>
+<p>An index that you train with
+<a href="https://github.com/OpenVoiceOS/ovos-hierarchical-knn-pipeline/blob/dev/train/preprocess_data.py"><code>train/preprocess_data.py</code></a>
+has labels without the <code>.intent</code> suffix. Release 0.0.1 compares exact names. From such an index,
+it does not match the intents that <code>ovos-padatious</code> 1.4.3 reports with the suffix.</p>
 <p>The plugin also allows three special labels that no skill registers: <code>ocp:play</code>,
 <code>common_query:common_query</code> and <code>stop:stop</code>. Each one needs its own pipeline plugin in
 <code>session.pipeline</code>: <code>ovos-ocp-pipeline-plugin</code>, <code>ovos-common-query-pipeline-plugin</code> or
@@ -1685,12 +1724,12 @@ script adds the suffix to each label.</p>
 <hr />
 <h2 id="when-to-use-it-and-when-not-to">When to use it, and when not to<a class="headerlink" href="#when-to-use-it-and-when-not-to" title="Permanent link">&para;</a></h2>
 <p>Use the Hierarchical KNN pipeline as a <strong>semantic safety net</strong> behind Adapt and
-Padatious, on hardware that can spare roughly 560 MB and an AVX2 CPU. It helps
+Padatious, on hardware that can spare roughly 360 MB of storage and an AVX2 CPU. It helps
 most when your skills see a lot of paraphrasing you did not anticipate and you
 already accept the cost of a heavier matcher.</p>
 <p>Do not reach for it first. It is not in the default pipeline, and for good reasons:</p>
 <ul>
-<li>It downloads and holds a ~94 MB embedding model plus a FAISS index in memory,
+<li>It downloads and holds a ~98 MB embedding model plus a FAISS index in memory,
   a real cost on a Raspberry Pi or similar constrained device.</li>
 <li>It only covers 11 languages. Outside those, it will not match anything useful.</li>
 <li>It needs an AVX2-capable CPU for the quantised encoder, which rules out some
@@ -1704,14 +1743,27 @@ lighter semantic alternative. If you need literal or fuzzy matching without any
 embedding model at all, see <a href="../padacioso/">Padacioso</a> or <a href="../nebulento/">Nebulento</a>.</p>
 <h2 id="requirements-footprint">Requirements &amp; footprint<a class="headerlink" href="#requirements-footprint" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Languages</strong>: en, pt, es, fr, it, de, nl, ca, gl, da, eu (11).</li>
-<li><strong>Model</strong>: IBM Granite Embedding 97M Multilingual R2 (quantised ONNX, ~94 MB).</li>
+<li><strong>Languages</strong>: en, pt, es, fr, it, de, nl, ca, gl, da, eu (11) in the
+  <a href="https://huggingface.co/fdemelo/ovos-hierarchical-knn-granite-97m-multilingual-r2">published index</a>.
+  The same list is the <code>--langs</code> default of
+  <a href="https://github.com/OpenVoiceOS/ovos-hierarchical-knn-pipeline/blob/dev/train/build_index.py"><code>train/build_index.py</code></a>.</li>
+<li><strong>Model</strong>: IBM Granite Embedding 97M Multilingual R2 (quantised ONNX, ~98 MB).</li>
 <li><strong>Index</strong>: FAISS IVF+PQ — fast and memory-efficient for edge devices.</li>
-<li>The quantised encoder (<code>model_quint8_avx2.onnx</code>) requires an <strong>AVX2-capable CPU</strong>. Total
-  footprint is ~560 MB (index + encoder).</li>
+<li>The quantised encoder (<code>model_quint8_avx2.onnx</code>) requires an <strong>AVX2-capable CPU</strong>. The
+  index (~233 MB) and the encoder are ~330 MB together. The full download is ~360 MB.</li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-hierarchical-knn-pipeline
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-hierarchical-knn-pipeline<span class="w"> </span><span class="s2">&quot;tokenizers&lt;1&quot;</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Keep <code>tokenizers</code> below 1.0</p>
+<p>Release 0.0.1, the latest on PyPI, cannot load its encoder with <code>tokenizers</code> 1.0, so its match
+calls fail.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Release 0.0.1 requires <code>ovos-workshop</code> below 9 and <code>ovos-plugin-manager</code> below 3. On a
+prerelease install, <code>pip</code> replaces later releases of these two packages with older ones.</p>
+</div>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
 <p>Settings live under <code>intents.ovos-hierarchical-knn-pipeline</code> in <code>mycroft.conf</code>:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
@@ -1722,11 +1774,10 @@ embedding model at all, see <a href="../padacioso/">Padacioso</a> or <a href="..
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">&quot;conf_medium&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="nt">&quot;conf_low&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.15</span><span class="p">,</span>
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">      </span><span class="nt">&quot;ignore_intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">      </span><span class="nt">&quot;timeout&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">      </span><span class="nt">&quot;match_timeout&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="p">}</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">      </span><span class="nt">&quot;timeout&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="p">}</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -1782,19 +1833,21 @@ embedding model at all, see <a href="../padacioso/">Padacioso</a> or <a href="..
 <td><code>1</code></td>
 <td>Seconds that the plugin waits for each of the Adapt and Padatious intent manifests on the bus, when the pipeline syncs the list of registered intents. It does not limit the match.</td>
 </tr>
-<tr>
-<td><code>match_timeout</code></td>
-<td><code>intents.match_timeout</code>, else <code>10</code></td>
-<td>Seconds that one match call can take before it counts as no match. The intent service reads this key, not the plugin, and only in <code>ovos-core</code> 3.7.0a1 and later. See <a href="../core/#intent-pipeline-limits">Intent pipeline limits</a>.</td>
-</tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-core</code> 3.7.0a1 and later also reads <code>match_timeout</code> from this section. It is the number of
+seconds that one match call can take before it counts as no match. The default is
+<code>intents.match_timeout</code>, else <code>10</code>. The intent service reads this key, not the plugin. See
+<a href="../core/#intent-pipeline-limits">Intent pipeline limits</a>.</p>
+</div>
 <p>See <a href="../pipelines-overview/">Pipelines Overview</a> for how to place it in your pipeline and how
 matchers are ordered. For lighter alternatives see <a href="../padacioso/">Padacioso</a> (literal),
 <a href="../nebulento/">Nebulento</a> (fuzzy), or <a href="../palavreado/">Palavreado</a> (keyword).</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../ocp-pipeline/">OCP Pipeline</a>
-<strong>Related:</strong> <a href="../m2v-pipeline/">Model2Vec Pipeline</a> · <a href="../padatious-pipeline/">Padatious Pipeline</a> · <a href="../adapt-pipeline/">Adapt Pipeline</a></p>
+<strong>Related:</strong> <a href="../m2v-pipeline/">Model2Vec Pipeline</a> · <a href="../padatious-pipeline/">Padatious Pipeline</a> · <a href="../adapt-pipeline/">Adapt Pipeline</a> · <a href="../debugging-intent-matching/">Debugging Intent Matching</a> · <a href="../building-your-pipeline/">Building Your Pipeline</a></p>
 
 
 

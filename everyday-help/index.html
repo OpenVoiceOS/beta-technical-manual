@@ -1639,7 +1639,7 @@
 <h1 id="its-not-working-quick-fixes">It's Not Working - Quick Fixes<a class="headerlink" href="#its-not-working-quick-fixes" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: quick fixes for listening, speaking and wrong answers
-source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-skill-volume:__init__.py
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-skill-volume:__init__.py, OpenVoiceOS/ovos-skill-naptime:__init__.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: troubleshooting.md
@@ -1667,9 +1667,12 @@ moments and take seconds to check. No terminal, no config file needed.</p>
   works.</li>
 <li><strong>Is it powered on?</strong> A dead device won't react to anything. Check the power light and cable
   before you assume a software problem.</li>
-<li><strong>Is it connected to the network?</strong> Most skills (weather, radio, trivia) need internet access.
-  Check your router or the device's Wi-Fi indicator or settings screen if answers about the outside
-  world fail while purely local things (time, volume) still work.</li>
+<li><strong>Is it connected to the network?</strong> By default, speech-to-text and text-to-speech use public
+  servers. Without internet access, the assistant cannot understand or answer a spoken request,
+  not even "what time is it". Check your router, or the device's Wi-Fi indicator or settings
+  screen. If your assistant uses local speech-to-text and text-to-speech plugins, time and volume
+  requests work offline. Skills that need the internet (weather, radio, trivia) still fail. See
+  <a href="../privacy-security/#network-surface-of-a-default-install">Privacy &amp; Security</a>.</li>
 </ul>
 <p>If all four check out and something's still wrong, the sections below cover the specific
 symptom.</p>
@@ -1686,10 +1689,16 @@ symptom.</p>
 <p><em>Diagram:</em> The flow starts at "something's wrong" and ends at Troubleshooting &amp; Debugging if still broken, branching on the basics check and then on which symptom applies.</p>
 <h2 id="its-not-listening-to-me">"It's not listening to me"<a class="headerlink" href="#its-not-listening-to-me" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Say the wake word clearly, with a short pause after it.</strong> OVOS listens for a wake word (by
-  default <em>"Hey Mycroft"</em>) before it pays attention to anything else. Say the wake word, wait
-  about one second, then say your request, for example "Hey Mycroft... what's the weather", instead of running the two
-  together.</li>
+<li><strong>Check that it is not asleep.</strong> After <em>"go to sleep"</em>, the assistant
+  acts on no spoken request. To wake it, say the wake word. Then say <em>"wake up"</em> within 10
+  seconds, for example "Hey Mycroft, wake up". This is the
+  <a href="../skill-examples-alerts-time/#naptime-snooze-the-assistant">Naptime skill</a>
+  (<a href="https://github.com/OpenVoiceOS/ovos-skill-naptime"><code>ovos-skill-naptime</code></a>).</li>
+<li><strong>Say the wake word clearly, then listen for the short sound.</strong> OVOS listens for a wake word
+  (by default <em>"Hey Mycroft"</em>) before it pays attention to anything else. By default, a sound
+  plays when it hears the wake word. If you hear the sound, the wake word works. You can say your
+  request at once, for example "Hey Mycroft, what's the weather". See
+  <a href="../audio-service/#audio-feedback-cues-earcons">Audio feedback cues</a>.</li>
 <li><strong>Check you're not muted.</strong> If a light or on-screen icon shows the microphone is muted, use
   the physical mute switch or button, or the on-screen control, if your device has one. A
   muted microphone cannot hear a voice command, so unmuting is always a button or screen
@@ -1705,8 +1714,7 @@ symptom.</p>
   adjust <code>sensitivity</code> and <code>trigger_level</code> in <code>mycroft.conf</code>, and pick a less noise-prone wake word
   if needed. Unlike the fixes above, this one needs opening a text config file, not just talking
   to the assistant. See <a href="../personalize/">Make It Yours</a> for the general edit-and-restart
-  routine, or <a href="../accessibility/#installing-without-fighting-a-screen-reader">Accessibility</a> if
-  editing that file interactively (for example with a screen reader) is itself the obstacle.</li>
+  routine.</li>
 </ul>
 <h2 id="its-not-talking-back-to-me-its-muted">"It's not talking back to me" / "It's muted"<a class="headerlink" href="#its-not-talking-back-to-me-its-muted" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1715,36 +1723,41 @@ symptom.</p>
 <li><strong>Say <em>"unmute"</em> or <em>"unmute volume"</em>.</strong> OVOS keeps mic-mute and speaker-mute separate. Muting
   the microphone does not silence the speaker, and the reverse is also true.</li>
 <li><strong>Say <em>"volume up"</em> or <em>"set volume to 80".</em></strong> These are handled by the built-in
-  <a href="../skill-examples-utilities/#volume">Volume skill</a> (<code>ovos-skill-volume</code>), which understands phrasing like
-  "volume up", "quieter volume", "mute", "unmute", "toggle mute", "set volume to 50", and
-  "what's the current volume".</li>
+  <a href="../skill-examples-utilities/#volume">Volume skill</a>
+  (<a href="https://github.com/OpenVoiceOS/ovos-skill-volume"><code>ovos-skill-volume</code></a>), which understands
+  phrasing like "volume up", "make the volume quieter", "mute", "unmute", "toggle mute",
+  "set volume to 50", and "what's the current volume".</li>
 <li><strong>Check the physical connections</strong> if voice control makes no difference at all. Check the speaker cable
   is fully seated, the powered speaker is turned on and its own volume dial is not at zero, and (on a Raspberry
   Pi or similar box) the audio output is routed to the jack, HDMI, or USB device you expect. See
-  <a href="../hardware-integrators/">Hardware Integrators</a> if you're building your own box and need to pick
-  an audio path.</li>
+  <a href="../i2c-sound/">i2c Sound &amp; Audio Setup</a> to set the default soundcard on raspOVOS, or
+  <a href="../raspovos-troubleshooting/#audio-issues">RaspOVOS Troubleshooting: Audio Issues</a>.</li>
 </ul>
 <h2 id="it-heard-me-but-got-it-wrong">"It heard me but got it wrong"<a class="headerlink" href="#it-heard-me-but-got-it-wrong" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Speak in short, plain sentences.</strong> Long, run-on requests are harder for both wake word and
   speech-to-text to parse than "what time is it" or "set a timer for ten minutes".</li>
-<li><strong>Check you're using words it actually understands.</strong> Every OVOS skill only reacts to specific
-  phrasings ("intents"). <a href="../skill-examples/">What can I say?</a> lists real, working example phrases
-  for every skill that ships with OVOS, grouped by what they do (jokes, timers, weather, and more).</li>
+<li><strong>Check you're using words it actually understands.</strong> Most OVOS skills react only to specific
+  phrasings ("intents"). <a href="../skill-examples/">What can I say?</a> lists example phrases for many
+  OVOS skills, grouped by what they do (jokes, timers, weather, and more).</li>
 <li><strong>If it keeps mishearing the same words</strong> (names, local places), that is a
   speech-to-text accuracy limit, not something you can fix from voice alone. See
   <a href="../stt-plugins/">STT Plugins</a> if you want to try a different recognizer.</li>
 </ul>
 <h2 id="i-dont-know-what-to-say-to-it">"I don't know what to say to it"<a class="headerlink" href="#i-dont-know-what-to-say-to-it" title="Permanent link">&para;</a></h2>
 <p>You don't need to memorize a command syntax. <a href="../skill-examples/">What can I say?</a> is a
-browsable list of every skill that ships with (or can be added to) OVOS. Each skill has real usage
-examples from its own vocabulary, for example "tell me a joke", "what's the weather in
-Lisbon", "set a timer for five minutes".</p>
+browsable list of many of the skills that ship with OVOS, or that you can add to it. It gives
+usage examples, such as "tell me a joke", "what's the weather in Lisbon" or "set a timer for
+five minutes".</p>
 <h2 id="can-it-be-quiet-at-night">"Can it be quiet at night?"<a class="headerlink" href="#can-it-be-quiet-at-night" title="Permanent link">&para;</a></h2>
-<p>There is no quiet-hours or do-not-disturb feature: no schedule lowers the volume, disables
-the wake word, or silences responses at certain times. The shell's "night mode" only dims
-the screen. What you can do is script it yourself, for example a nightly cron job that
-adjusts volume or stops the listener service, and restores things in the morning.</p>
+<p>There is no quiet-hours or do-not-disturb schedule: nothing lowers the volume, disables the
+wake word, or silences responses at set times. You can put the assistant to sleep by hand. Say
+<em>"go to sleep"</em>. It then acts on no spoken request until you say the wake word and then
+<em>"wake up"</em>. To also mute the speaker during sleep, set <code>mute</code> to <code>true</code> in the settings of the
+<a href="../skill-examples-alerts-time/#naptime-snooze-the-assistant">Naptime skill</a>.</p>
+<p>The "night mode" of <a href="../ovos-shell/">ovos-shell</a> changes only the screen: it dims the display and
+shows a dark clock. For a schedule, script it yourself. For example, a nightly cron job can adjust
+the volume or stop the listener service, and restore things in the morning.</p>
 <h2 id="still-broken">Still broken?<a class="headerlink" href="#still-broken" title="Permanent link">&para;</a></h2>
 <p>If none of the above fixes it, the problem needs more digging. You still don't need to
 be a programmer to follow along. <a href="../troubleshooting/">Troubleshooting &amp; Debugging</a> walks through

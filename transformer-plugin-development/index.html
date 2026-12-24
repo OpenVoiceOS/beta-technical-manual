@@ -1590,7 +1590,7 @@
 <h1 id="writing-a-transformer-plugin">Writing a Transformer Plugin<a class="headerlink" href="#writing-a-transformer-plugin" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: writing a transformer plugin
-source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-core:ovos_core/transformers.py, OpenVoiceOS/ovos-audio:ovos_audio/transformers.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/transformers.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/transformer-plugin-development.md
 see: transformer-plugins.md
@@ -1606,7 +1606,13 @@ plugin to use instead of writing one? Go to <a href="../transformer-plugins/">Tr
 <ol>
 <li>
 <p><strong>Inherit</strong> from the base class for your transformer type. All seven live in
-    <code>ovos_plugin_manager.templates.transformers</code>:</p>
+    <code>ovos_plugin_manager.templates.transformers</code>, in
+    <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>TypedSlotsTransformer</code> is not in a stable release. See
+<a href="#package-and-publish">Package and publish</a> for the versions that it needs.</p>
+</div>
 <table>
 <thead>
 <tr>
@@ -1617,45 +1623,46 @@ plugin to use instead of writing one? Go to <a href="../transformer-plugins/">Tr
 </thead>
 <tbody>
 <tr>
-<td><code>UtteranceTransformer</code></td>
+<td><a href="../utterance-transformers/"><code>UtteranceTransformer</code></a></td>
 <td>text, before intent matching</td>
 <td><code>opm.transformer.text</code></td>
 </tr>
 <tr>
-<td><code>MetadataTransformer</code></td>
+<td><a href="../transformer-plugins/#3-metadata-transformers"><code>MetadataTransformer</code></a></td>
 <td>message context, before intent matching</td>
 <td><code>opm.transformer.metadata</code></td>
 </tr>
 <tr>
-<td><code>IntentTransformer</code></td>
+<td><a href="../intent-transformers/"><code>IntentTransformer</code></a></td>
 <td>after a match, before the handler runs</td>
 <td><code>opm.transformer.intent</code></td>
 </tr>
 <tr>
-<td><code>DialogTransformer</code></td>
+<td><a href="../dialog-transformers/"><code>DialogTransformer</code></a></td>
 <td>spoken text, before TTS</td>
 <td><code>opm.transformer.dialog</code></td>
 </tr>
 <tr>
-<td><code>TTSTransformer</code></td>
+<td><a href="../tts-transformers/"><code>TTSTransformer</code></a></td>
 <td>synthesized audio, after TTS</td>
 <td><code>opm.transformer.tts</code></td>
 </tr>
 <tr>
-<td><code>AudioTransformer</code></td>
+<td><a href="../audio-transformers/"><code>AudioTransformer</code></a></td>
 <td>captured audio, before STT</td>
 <td><code>opm.transformer.audio</code></td>
 </tr>
 <tr>
 <td><code>TypedSlotsTransformer</code></td>
-<td>typed-slot spans, before the first matcher</td>
+<td><a href="../intents-padatious/#typed-slots">typed-slot</a> spans, before the first matcher</td>
 <td><code>opm.transformer.typed_slots</code></td>
 </tr>
 </tbody>
 </table>
 <p>Every one of them takes <code>__init__(self, name, priority=50, config=None)</code>, and <strong><code>name</code> is
 a required positional argument</strong>. Pass your plugin's name as the default, because that
-name is also the key the base class reads your settings under in <code>mycroft.conf</code>:</p>
+name is also the key the base class reads your settings under in <code>mycroft.conf</code>.
+The loader does not pass <code>name</code>, so a plugin without this default does not load.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.transformers</span> <span class="kn">import</span> <span class="n">UtteranceTransformer</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
@@ -1668,15 +1675,84 @@ name is also the key the base class reads your settings under in <code>mycroft.c
 </span></code></pre></div>
 </li>
 <li>
-<p><strong>Implement</strong> the <code>transform</code> method (or specific audio hooks). It returns a tuple of
-    <code>(utterances, context)</code> — return <code>{}</code> for the context if you add none.</p>
+<p><strong>Implement</strong> the <code>transform</code> method. The signature and the return value depend on the type:</p>
+<table>
+<thead>
+<tr>
+<th>Base class</th>
+<th>Method</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UtteranceTransformer</code></td>
+<td><code>transform(utterances, context=None)</code></td>
+<td><code>(utterances, extra_context)</code>. Return <code>{}</code> if you add no context.</td>
+</tr>
+<tr>
+<td><code>MetadataTransformer</code></td>
+<td><code>transform(context=None)</code></td>
+<td>A context dict.</td>
+</tr>
+<tr>
+<td><code>IntentTransformer</code></td>
+<td><code>transform(intent)</code></td>
+<td>The <code>IntentHandlerMatch</code>. Do not change <code>match_type</code> or <code>skill_id</code>.</td>
+</tr>
+<tr>
+<td><code>DialogTransformer</code></td>
+<td><code>transform(dialog, context=None)</code></td>
+<td><code>(dialog, context)</code></td>
+</tr>
+<tr>
+<td><code>TTSTransformer</code></td>
+<td><code>transform(wav_file, context=None)</code></td>
+<td><code>(wav_file, context)</code></td>
+</tr>
+<tr>
+<td><code>AudioTransformer</code></td>
+<td><code>transform(audio_data)</code></td>
+<td><code>(audio_data, extra_context)</code></td>
+</tr>
+<tr>
+<td><code>TypedSlotsTransformer</code></td>
+<td><code>transform(utterances, declared_types, session)</code></td>
+<td>A dict that maps each type name to a list of <code>{"span", "surface", "value"}</code> entries.</td>
+</tr>
+</tbody>
+</table>
+<p>For dialog and TTS transformers, the returned context replaces the message context. Return
+the context that you received, with your changes. If you return <code>{}</code>, you erase the message
+context.</p>
+<p>An audio transformer can also override the hooks <code>on_audio</code>, <code>on_hotword</code>, <code>on_speech</code> and
+<code>on_speech_end</code>. Each hook takes audio bytes and returns audio bytes. <code>transform</code> receives
+the audio that <code>on_speech_end</code> returns.</p>
+<div class="admonition note">
+<p class="admonition-title">Bus, setup and shutdown</p>
+<p><code>self.bus</code> is <code>None</code> in <code>__init__</code>. The runner calls <code>bind(bus)</code> after it creates the
+plugin, but only when it has a message bus. To subscribe to bus messages, override <code>bind</code>,
+call <code>super().bind(bus)</code>, then use <code>self.bus</code>. No runner calls <code>initialize()</code>, so put setup
+code in <code>__init__</code>.</p>
+<p>With the stable <code>ovos-core</code> 2.1.1, utterance and metadata transformers get no <code>bind</code>
+call, so their <code>self.bus</code> stays <code>None</code>.</p>
+<p>To release resources, define a <code>shutdown()</code> method. <code>ovos-core</code> calls it only for
+utterance and metadata transformers. <code>ovos-audio</code> and <code>ovos-dinkum-listener</code> do not
+call it.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-core</code> 2.5.5a2 or later calls <code>bind</code> for every transformer type that it runs.</p>
+<p><code>ovos-tts-server</code>, <code>ovos-stt-http-server</code> and <code>hivemind-core</code> run transformers without a
+message bus, so <code>self.bus</code> stays <code>None</code> there.</p>
+</div>
 </li>
 <li>
 <p><strong>Register</strong> the entry point in your <code>pyproject.toml</code>, using the group for your transformer type (here, an utterance transformer):</p>
 </li>
 </ol>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.transformer.text&quot;</span><span class="k">]</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">my-transformer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_package.module:MyTransformer&quot;</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">my-custom-transformer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_transformer_package:MyCustomTransformer&quot;</span>
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">The optional config-discovery entry point</p>
@@ -1685,9 +1761,10 @@ sample configurations for UI discovery. <code>PluginConfigTypes</code> defines o
 transformer type: append <code>.config</code> to the group, so <code>opm.transformer.text.config</code>,
 <code>opm.transformer.audio.config</code>, and so on.</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.transformer.text.config&quot;</span><span class="k">]</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">my-transformer</span><span class="p">.</span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_package.module:MY_CONFIGS&quot;</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="s2">&quot;my-custom-transformer.config&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_transformer_package:MY_CONFIGS&quot;</span>
 </span></code></pre></div>
-<p>The entry-point <strong>name</strong> needs the <code>.config</code> suffix too, and the target must be a plain
+<p>The entry-point <strong>name</strong> needs the <code>.config</code> suffix too. Put the name in quotes, because
+TOML reads an unquoted dot as a nested table. The target must be a plain
 dict — see <a href="../plugin-manager/#4-expose-language-configurations-optional">Plugin Manager: Expose language
 configurations</a>. This is
 optional; add it once the plugin has settings worth advertising.</p>
@@ -1697,7 +1774,17 @@ optional; add it once the plugin has settings worth advertising.</p>
 <ol>
 <li>
 <p><strong>Pin the dependency version.</strong> Put a floor on <code>ovos-plugin-manager</code> in <code>pyproject.toml</code>
-   at the release that has the template you use, for example <code>ovos-plugin-manager&gt;=3.1.0a1</code>.</p>
+   at the release that has the template you use. All templates except <code>TypedSlotsTransformer</code>
+   are in the stable release 2.2.0, so <code>ovos-plugin-manager&gt;=2.2.0</code> is enough for them. The
+   stable <code>ovos-core</code>, <code>ovos-audio</code> and <code>ovos-dinkum-listener</code> require a version below 3.0.0.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>TypedSlotsTransformer</code> needs <code>ovos-plugin-manager&gt;=2.12.0a1</code>, and <code>ovos-core</code> 3.3.0a1
+or later runs that stage. An intent transformer that reads <code>intent.lang</code> needs
+<code>ovos-plugin-manager&gt;=3.2.0a1</code>. The stable OVOS services do not accept that version.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-plugin-manager&gt;=2.12.0a1&quot;</span>
+</span></code></pre></div>
+</div>
 </li>
 <li>
 <p><strong>Install for local development.</strong> Run <code>pip install -e .</code> from the plugin's own repository.
@@ -1705,36 +1792,47 @@ optional; add it once the plugin has settings worth advertising.</p>
    check that confirms the plugin is discoverable.</p>
 </li>
 <li>
-<p><strong>Publish to PyPI.</strong> The Plugin Arena's benchmark sweep installs competitors from PyPI, so a
-   transformer plugin needs a PyPI release before it can be entered. See
-   <a href="../plugin-arena/#getting-your-plugin-ranked">Plugin Arena: Getting Your Plugin Ranked</a> and
+<p><strong>Publish to PyPI.</strong> Users can then install the plugin by name. The
+   <a href="../plugin-arena/">Plugin Arena</a> has no transformer league. An intent competitor can name an
+   intent transformer in the <code>intent_transformers</code> section of its config. That transformer must
+   be on PyPI. See
    <a href="../tts-plugin-development/#package-and-publish">TTS Plugins: Package and publish</a> for the shared steps.</p>
 </li>
 </ol>
 <h2 id="test-your-plugin-locally">Test your plugin locally<a class="headerlink" href="#test-your-plugin-locally" title="Permanent link">&para;</a></h2>
 <p>Instantiate the class directly and call <code>transform()</code> on it:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">my_transformer_package</span> <span class="kn">import</span> <span class="n">MyCustomTransformer</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">transformer</span> <span class="o">=</span> <span class="n">MyCustomTransformer</span><span class="p">()</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">utterances</span><span class="p">,</span> <span class="n">context</span> <span class="o">=</span> <span class="n">transformer</span><span class="o">.</span><span class="n">transform</span><span class="p">([</span><span class="s2">&quot;HELLO WORLD&quot;</span><span class="p">])</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">assert</span> <span class="n">utterances</span> <span class="o">==</span> <span class="p">[</span><span class="s2">&quot;hello world&quot;</span><span class="p">]</span>
-</span></code></pre></div>
-<p>The constructor above works only because the example gives <code>name</code> a default. Without one,
-<code>MyCustomTransformer()</code> raises <code>TypeError: __init__() missing 1 required positional
-argument: 'name'</code> — the base class does not supply it.</p>
-<p>Turn that into a pytest test that checks both return values:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">my_transformer_package</span> <span class="kn">import</span> <span class="n">MyCustomTransformer</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">def</span> <span class="nf">test_transform_lowercases_utterances</span><span class="p">():</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">transformer</span> <span class="o">=</span> <span class="n">MyCustomTransformer</span><span class="p">()</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">utterances</span><span class="p">,</span> <span class="n">context</span> <span class="o">=</span> <span class="n">transformer</span><span class="o">.</span><span class="n">transform</span><span class="p">([</span><span class="s2">&quot;HELLO WORLD&quot;</span><span class="p">],</span> <span class="n">context</span><span class="o">=</span><span class="p">{})</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="k">assert</span> <span class="n">utterances</span> <span class="o">==</span> <span class="p">[</span><span class="s2">&quot;hello world&quot;</span><span class="p">]</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">transformer</span> <span class="o">=</span> <span class="n">MyCustomTransformer</span><span class="p">()</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">utterances</span><span class="p">,</span> <span class="n">context</span> <span class="o">=</span> <span class="n">transformer</span><span class="o">.</span><span class="n">transform</span><span class="p">([</span><span class="s2">&quot;HELLO WORLD&quot;</span><span class="p">])</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">assert</span> <span class="n">utterances</span> <span class="o">==</span> <span class="p">[</span><span class="s2">&quot;hello world&quot;</span><span class="p">]</span>
 </span></code></pre></div>
-<p>To exercise the plugin inside a full OVOS install, <code>pip install -e .</code> it into the same virtual
-environment or container <code>ovos-core</code> runs in, then add its name under the matching section of
-<code>mycroft.conf</code> (for example <code>"utterance_transformers": {"my-custom-transformer": {}}</code>) and
-restart OVOS.</p>
+<p>The constructor above works only because the example gives <code>name</code> a default. Without one,
+<code>MyCustomTransformer()</code> raises a <code>TypeError</code> for the missing argument <code>name</code> — the base class
+does not supply it.</p>
+<p>Turn that into a pytest test that checks both return values:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">my_transformer_package</span> <span class="kn">import</span> <span class="n">MyCustomTransformer</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">def</span> <span class="nf">test_transform_lowercases_utterances</span><span class="p">():</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">transformer</span> <span class="o">=</span> <span class="n">MyCustomTransformer</span><span class="p">()</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">utterances</span><span class="p">,</span> <span class="n">context</span> <span class="o">=</span> <span class="n">transformer</span><span class="o">.</span><span class="n">transform</span><span class="p">([</span><span class="s2">&quot;HELLO WORLD&quot;</span><span class="p">],</span> <span class="n">context</span><span class="o">=</span><span class="p">{})</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="k">assert</span> <span class="n">utterances</span> <span class="o">==</span> <span class="p">[</span><span class="s2">&quot;hello world&quot;</span><span class="p">]</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span>
+</span></code></pre></div>
+<p>To exercise the plugin inside a full OVOS install, run <code>pip install -e .</code> in the virtual
+environment or container of the service that runs its stage:</p>
+<ul>
+<li><code>ovos-core</code>: utterance, metadata, intent and typed-slot transformers</li>
+<li><code>ovos-dinkum-listener</code>: audio transformers</li>
+<li><code>ovos-audio</code>: dialog and TTS transformers</li>
+</ul>
+<p>Then add the entry-point name under the matching section of <code>mycroft.conf</code>, for example
+<code>"utterance_transformers": {"my-custom-transformer": {}}</code>. Restart that service.</p>
+<p>The key in this section is the entry-point name from <code>pyproject.toml</code>, not the class name. Use
+the same string as the default <code>name</code> in <code>__init__</code>. The stable <code>ovos-dinkum-listener</code> 0.5.0
+loads only the plugins that have a block in <code>listener.audio_transformers</code>. The plugins read their
+settings from the top-level <code>audio_transformers</code> section. With this release, put the block in both
+sections. See <a href="../audio-transformers/#configuration">Audio Transformers</a>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../transformer-plugins/">Transformer Plugins</a>
 <strong>Related:</strong> <a href="../utterance-transformers/">Utterance Transformers</a> · <a href="../plugin-manager/">Plugin Manager</a> · <a href="../plugin-arena/">Plugin Arena</a></p>

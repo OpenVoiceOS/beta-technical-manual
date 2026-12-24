@@ -1961,6 +1961,14 @@
 
 
 <h1 id="configuration-management">Configuration Management<a class="headerlink" href="#configuration-management" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the config layer stack, the user config file, system constraints and the ovos-config CLI
+source: OpenVoiceOS/ovos-config:ovos_config/config.py, OpenVoiceOS/ovos-config:ovos_config/models.py, OpenVoiceOS/ovos-config:ovos_config/locations.py, OpenVoiceOS/ovos-config:ovos_config/__main__.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-utils:ovos_utils/json_helper.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/service.py, OpenVoiceOS/ovos-stt-server-plugin:ovos_stt_plugin_server/__init__.py, OpenVoiceOS/ovos-tts-server-plugin:ovos_tts_plugin_server/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: config-internals.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>You change OVOS's settings, such as your language, voice, and
@@ -1971,6 +1979,25 @@ printed form.</p>
 <p>The <code>ovos-config</code> command-line tool helps you view and edit those settings. For the
 full list of settings, see the <a href="../config-reference/">Configuration Reference</a>. For
 term definitions, see the <a href="../glossary/">Glossary</a>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the prerelease <code>ovos-config</code>. The stable release 2.1.1 is different:</p>
+<ul>
+<li>It has no <code>runtime.conf</code> layer, no <code>update_assistant_config()</code>, no
+  <code>protected_keys.assistant</code> and no <code>ovos-config show -a</code>.</li>
+<li>It keeps a remote layer (<code>~/.config/mycroft/web_cache.json</code>, shown by
+  <code>ovos-config show -r</code>). The merge order is default, remote, distribution, system, XDG user
+  files, patch.</li>
+<li>It merges <code>/etc/xdg/mycroft/mycroft.conf</code> after <code>~/.config/mycroft/mycroft.conf</code>, so the
+  <code>/etc/xdg</code> file wins.</li>
+<li>It names the user file class <code>MycroftUserConfig</code>, not <code>UserConfig</code>.</li>
+<li>A service watches only the configuration files that exist when it starts. After you create
+  <code>mycroft.conf</code> for the first time, restart the services.</li>
+<li><code>autoconfigure</code> has no <code>termux</code> platform, and the default configuration has no
+  stop-recording word.</li>
+<li><code>ovos-config telemetry</code> uses <code>https://metrics.tigregotico.pt/intents</code>.</li>
+</ul>
 </div>
 <p><code>ovos-config</code> is the configuration layer for the entire OVOS ecosystem. It provides a layered, merged <code>Configuration</code> singleton that all OVOS components read from, plus XDG-aware path helpers, a CLI tool, and meta-config support for custom distributions.</p>
 <p>For a detailed list of every available configuration option, see the <strong><a href="../config-reference/">Configuration Reference</a></strong>.</p>
@@ -1985,9 +2012,16 @@ file closest to <em>you</em> wins:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>bundled default  →  /usr/share/...  →  /etc/mycroft/...  →  runtime.conf  →  ~/.config/mycroft/mycroft.conf  →  runtime patch
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>     lowest priority  ─────────────────────────────────────────────────────────────────►  highest priority
 </span></code></pre></div>
-<p><strong><code>runtime.conf</code></strong> (<code>~/.config/mycroft/runtime.conf</code>) is where OVOS itself persists runtime
-changes — for example automatic location detection — without ever touching the file you edit
-by hand. Write to it programmatically with <code>update_assistant_config(config, bus)</code>.</p>
+<p><strong><code>runtime.conf</code></strong> (<code>~/.config/mycroft/runtime.conf</code>) is the file for the runtime changes that OVOS
+makes, for example automatic location detection. A write to it does not change the file that you
+edit by hand. Some components write to your file instead. Write to <code>runtime.conf</code> programmatically
+with <code>update_assistant_config(config, bus)</code>.</p>
+<p>With <code>bus</code>, the call also emits <code>configuration.patch</code>. Each process that listens keeps the
+value in its in-memory patch, which is above your <code>mycroft.conf</code>. In that process the value
+overrides your file until a <code>configuration.patch.clear</code> message or a restart. The message empties
+the patch, but a patched value inside a section can stay in the merged configuration after it. See
+<a href="../config-internals/#bus-integration">Configuration Internals</a>. Without <code>bus</code>, your file keeps its
+priority.</p>
 <p>It is not the file you edit. See the <a href="#config-layer-stack">Config Layer Stack</a> below.</p>
 <div class="admonition note">
 <p class="admonition-title">No remote configuration</p>
@@ -2002,17 +2036,24 @@ class.</p>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>dropped into <code>~/.config/mycroft/mycroft.conf</code>. Dicts are deep-merged, so this leaves
-every other setting untouched. This alone is enough: STT, TTS, and every other
-language-aware plugin follow the global <code>lang</code> automatically.</p>
-<p>A per-plugin <code>lang</code> setting only overrides that default for one plugin (for example, to
-keep a second voice speaking another language). <code>ovos-config autoconfigure</code> (below) is a
+every other setting untouched. This is enough for Speech-to-Text (STT), Text-to-Speech (TTS)
+and the other language-aware plugins that have no <code>lang</code>, <code>voice</code> or <code>model</code> of their own. A
+plugin section that names a <code>voice</code> or a <code>model</code> keeps it when <code>lang</code> changes.
+<code>ovos-config autoconfigure</code> writes these keys, so run it again for the other language, or remove
+the keys. The default Vosk
+fallbacks for the wake word, the wake-up word and the stop-recording word set
+<code>"lang": "en-US"</code>, so they do not change. See
+<a href="../change-wake-word-without-training/">Change the Wake Word</a>.</p>
+<p>A per-plugin <code>lang</code> setting only overrides that default for one plugin (for example, a Vosk
+wake word in another language). It does not change the language of a TTS request, which comes
+from the session. <code>ovos-config autoconfigure</code> (below) is a
 convenience that also swaps in the recommended plugins and voices for a language. It is
-not required just to switch languages. See <a href="../lang-support/">Language Support</a> for
-the full picture.</p>
+not required to switch languages when no plugin section names a voice or a model. See
+<a href="../lang-support/">Language Support</a> for the full picture.</p>
 <hr />
 <h2 id="config-layer-stack">Config Layer Stack<a class="headerlink" href="#config-layer-stack" title="Permanent link">&para;</a></h2>
 <p>Layers are merged in this order. Later layers override earlier ones:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>DefaultConfig      (bundled mycroft.conf — read-only to OVOS itself; admins edit the file)
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>DefaultConfig      (bundled mycroft.conf — do not edit; a package update replaces it)
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>DistributionConfig (/usr/share/mycroft/mycroft.conf — read-only to OVOS itself; admins edit the file)
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>SystemConfig       (/etc/mycroft/mycroft.conf — read-only to OVOS itself; admins edit the file)
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>AssistantConfig    (~/.config/mycroft/runtime.conf — OVOS&#39;s own runtime-write layer)
@@ -2036,11 +2077,14 @@ the full picture.</p>
 <p>Print the XDG config paths in merge order:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python3<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;from ovos_config.locations import get_xdg_config_locations as f; print(f())&quot;</span>
 </span></code></pre></div>
-<p>The last path printed is the one that wins. All layers are <code>LocalConf</code> dict subclasses backed by a file. Only the user</p>
+<p>The last path printed is the one that wins.</p>
 </div>
-<p>config (<code>~/.config/mycroft/mycroft.conf</code>) should be edited by users. The <strong><code>AssistantConfig</code></strong>
-layer (<code>runtime.conf</code>) is where OVOS itself persists runtime changes, kept separate from the
-user's own file so OVOS can never overwrite something the user authored by hand.</p>
+<p>All layers except the in-memory patch are <code>LocalConf</code> dictionaries backed by a file. Only the user
+config (<code>~/.config/mycroft/mycroft.conf</code>) should be edited by users. The <strong><code>AssistantConfig</code></strong>
+layer (<code>runtime.conf</code>) is where OVOS persists runtime changes that go through
+<code>update_assistant_config()</code>, kept separate from the user's own file. Some components write to the
+user file with the deprecated <code>update_mycroft_config()</code>. For example, <code>ovos-PHAL-plugin-system</code>
+writes <code>lang</code> there when it receives a request to change the language.</p>
 <blockquote>
 <p>The merge order in <code>load_all_configs()</code> is: default → distribution → system → assistant →
 xdg user configs → in-memory patch. The user/XDG layers are skipped when <code>disable_user_config</code>
@@ -2060,15 +2104,16 @@ is set.</p>
 </span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="n">user</span><span class="o">.</span><span class="n">merge</span><span class="p">({</span><span class="s2">&quot;lang&quot;</span><span class="p">:</span> <span class="s2">&quot;de-DE&quot;</span><span class="p">})</span>
 </span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">user</span><span class="o">.</span><span class="n">store</span><span class="p">()</span>
 </span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="c1"># Or write the assistant layer (runtime.conf) and emit configuration.patch for other processes</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="c1"># Or write the assistant layer (runtime.conf)</span>
 </span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="kn">from</span> <span class="nn">ovos_config.config</span> <span class="kn">import</span> <span class="n">update_assistant_config</span>
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="n">update_assistant_config</span><span class="p">({</span><span class="s2">&quot;lang&quot;</span><span class="p">:</span> <span class="s2">&quot;de-DE&quot;</span><span class="p">},</span> <span class="n">bus</span><span class="p">)</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="n">update_assistant_config</span><span class="p">({</span><span class="s2">&quot;lang&quot;</span><span class="p">:</span> <span class="s2">&quot;de-DE&quot;</span><span class="p">})</span>  <span class="c1"># pass bus=&lt;MessageBusClient&gt; to also emit configuration.patch</span>
 </span></code></pre></div>
 <p>Because <code>Configuration</code> is a singleton, all instances share the same merged view. The framework calls <code>Configuration.load_all_configs()</code> automatically on first access.</p>
 <hr />
 <h2 id="file-locations">File Locations<a class="headerlink" href="#file-locations" title="Permanent link">&para;</a></h2>
 <p>Config files stack from a bundled default up through distribution, system, and XDG user
-layers, all under the <code>OVOS_CONFIG_BASE_FOLDER</code> environment variable (default: <code>"mycroft"</code>).
+layers. The <code>OVOS_CONFIG_BASE_FOLDER</code> environment variable (default: <code>"mycroft"</code>) sets the folder
+name in the default path of every layer file except the bundled default.
 See <a href="../locations-ref/">Locations</a> for the full path-constant table and file-format details.</p>
 <div class="admonition warning">
 <p class="admonition-title">Secrets and permissions</p>
@@ -2086,6 +2131,13 @@ for the full guidance.</p>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>nano<span class="w"> </span>~/.config/mycroft/mycroft.conf
 </span></code></pre></div>
 <p>Add only the keys you want to override. Everything else falls back to defaults.</p>
+<div class="admonition warning">
+<p class="admonition-title">A syntax error disables the whole file</p>
+<p>If the file is not valid JSON, OVOS writes <code>Error loading configuration</code> to the log. A
+service that starts with that file ignores every key in it. Correct the file before you run
+<code>ovos-config set</code>, <code>telemetry</code> or <code>autoconfigure</code>. These commands save over the file, and
+the old content is lost.</p>
+</div>
 <p><strong>2. Override via environment variables (optional):</strong></p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OVOS_CONFIG_BASE_FOLDER</span><span class="o">=</span><span class="s2">&quot;myfolder&quot;</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OVOS_CONFIG_FILENAME</span><span class="o">=</span><span class="s2">&quot;myconfig.yaml&quot;</span>
@@ -2093,25 +2145,41 @@ for the full guidance.</p>
 <p><strong>3. Use the CLI:</strong></p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>ovos-config<span class="w"> </span>show<span class="w">                        </span><span class="c1"># full merged config</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>ovos-config<span class="w"> </span>get<span class="w"> </span>-k<span class="w"> </span>lang<span class="w">                 </span><span class="c1"># find all keys containing &quot;lang&quot;</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>ovos-config<span class="w"> </span>get<span class="w"> </span>-k<span class="w"> </span>/tts/module<span class="w">          </span><span class="c1"># get exact value at tts.module</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>ovos-config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>-k<span class="w"> </span>/tts/module<span class="w"> </span>-v<span class="w"> </span>ovos-tts-plugin-phoonnx
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>ovos-config<span class="w"> </span>get<span class="w"> </span>-k<span class="w"> </span>/tts/module<span class="w">          </span><span class="c1"># shows /tts/module and /tts/fallback_module</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>ovos-config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>-k<span class="w"> </span>/tts/module<span class="w"> </span>-v<span class="w"> </span>ovos-tts-plugin-phoonnx<span class="w">   </span><span class="c1"># asks which key: select /tts/module</span>
 </span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="c1"># if the key is a secret (llm.key, tokens), afterward: chmod 600 ~/.config/mycroft/mycroft.conf</span>
 </span></code></pre></div>
 <p>See the <strong>Secrets and permissions</strong> warning above. <code>ovos-config set</code> does not restrict the file's permissions itself.</p>
 <p><code>ovos-config set</code> writes to <code>~/.config/mycroft/mycroft.conf</code> (the User layer), and
 <code>ovos-config show -u</code>/<code>show -a</code> read the User/Assistant layers respectively.</p>
+<p><code>ovos-config set</code>, <code>telemetry</code>, <code>autoconfigure</code> and <code>LocalConf.store()</code> rewrite the whole
+file. All comments in the file are removed.</p>
 <p><strong>Restart and verify</strong></p>
-<p><code>ovos-config set</code> writes the change to disk. It does not restart the running services. They
-keep using the old value until you restart them:</p>
+<p><code>ovos-config set</code> writes the change to disk. The services watch the configuration files.
+<code>ovos-audio</code> reloads the text-to-speech engine without a restart. <code>ovos-dinkum-listener</code>
+reloads speech-to-text and wake words without a restart. After a change in the <code>listener</code>
+section, which includes the microphone and voice activity detection, restart
+<code>ovos-dinkum-listener</code>. Its reload does not read <code>listener.microphone</code>. It uses
+<code>ovos-microphone-plugin-alsa</code> until the restart. Other settings can need a restart.</p>
+<p>On the stable and testing channels, a change of <code>tts.module</code> alone needs a restart when
+neither plugin has a settings block. A running service also keeps a top-level key that you
+delete from a file, until you restart it. A deleted nested key, such as the <code>voice</code> of a plugin, can
+stay too. Restart the services after you delete a key.</p>
+<p>To restart all services on <a href="../install-raspovos/">raspOVOS</a> or on another systemd install:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># raspOVOS</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>ovos-restart
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># any other systemd-managed install</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># ovos-installer, virtualenv method on Linux</span>
 </span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="c1"># ovos-installer, virtualenv method with Raspberry Pi tuning (system units)</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class="w"> </span>ovos.service
 </span></code></pre></div>
-<p>Then confirm the new value took effect. For an STT or TTS server change, check the
-voice/audio logs, or watch live traffic with <a href="../bus-service/"><code>ovos-busmon</code></a>, to see which
-server actually receives the request. See <a href="../stt-server/#companion-plugin">STT server</a> and
+<p>Then make sure that the new value is in use. For an STT or TTS server change,
+<a href="../troubleshooting/#turning-up-log-detail">set <code>log_level</code> to <code>DEBUG</code></a>. Read the log of
+<code>ovos-dinkum-listener</code> for STT, or of <code>ovos-audio</code> for TTS. The STT plugin logs
+<code>chosen url ...</code> and the TTS plugin logs <code>Chosen TTS server ...</code>. See
+<a href="../stt-server/#companion-plugin">STT server</a> and
 <a href="../tts-server-deployment/#companion-plugin">TTS server</a> for the plugin-side config keys.</p>
 <hr />
 <h2 id="protected-keys-and-system-restrictions">Protected Keys and System Restrictions<a class="headerlink" href="#protected-keys-and-system-restrictions" title="Permanent link">&para;</a></h2>
@@ -2126,7 +2194,7 @@ server actually receives the request. See <a href="../stt-server/#companion-plug
 <tbody>
 <tr>
 <td><code>protected_keys</code></td>
-<td>Dict of <code>{"user": [...], "assistant": [...]}</code>: keys stripped from the matching layer before merging</td>
+<td>Dict of <code>{"user": [...], "assistant": [...]}</code>. OVOS removes the <code>user</code> keys from the user files, the distribution file and the runtime patch before the merge. It removes the <code>assistant</code> keys from <code>runtime.conf</code>.</td>
 </tr>
 <tr>
 <td><code>disable_user_config</code></td>
@@ -2155,7 +2223,12 @@ the filter keeps.</p>
 system config, then the <strong>bundled default</strong> — which does ship a <code>system</code> block, so on a stock
 install the constraints in force come from the default layer. A <code>system</code> section in a user
 config is ignored. Nested keys use <code>:</code> as the separator (for example, <code>"listener:sample_rate"</code>).</p>
-<p>Example: stop users from rebinding the messagebus host (must live in the <code>system</code> section of <code>/etc/mycroft/mycroft.conf</code>):</p>
+<p>OVOS uses only one <code>system</code> section: the first one that is not empty, in the order
+distribution, system, default. It does not merge the sections. If
+<code>/usr/share/mycroft/mycroft.conf</code> has a <code>system</code> section, OVOS ignores the one in
+<code>/etc/mycroft/mycroft.conf</code>.</p>
+<p>Example: stop users from rebinding the messagebus host. Put it in the <code>system</code> section of
+<code>/etc/mycroft/mycroft.conf</code>, on a device whose distribution file has no <code>system</code> section:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">&quot;system&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nt">&quot;protected_keys&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -2165,7 +2238,10 @@ config is ignored. Nested keys use <code>:</code> as the separator (for example,
 </span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="p">}</span>
 </span></code></pre></div>
 <blockquote>
-<p>Admin <a href="../phal/">PHAL</a> is a special service that runs as root. It can <strong>only</strong> access <code>/etc/mycroft/mycroft.conf</code>.</p>
+<p>Admin <a href="../phal/">PHAL</a> is a service that runs as root. It reads the merged configuration with
+the environment of its service, so the install decides whether it reads your
+<code>~/.config/mycroft/mycroft.conf</code>. Put the <code>PHAL.admin</code> settings in
+<code>/etc/mycroft/mycroft.conf</code>.</p>
 </blockquote>
 <hr />
 <h2 id="internals-patch-mechanism-config-models-env-overrides">Internals: Patch Mechanism, Config Models, Env Overrides<a class="headerlink" href="#internals-patch-mechanism-config-models-env-overrides" title="Permanent link">&para;</a></h2>
@@ -2182,17 +2258,30 @@ and XDG path helpers are covered on the
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>ovos-config<span class="w"> </span>show<span class="w"> </span>-s<span class="w"> </span>-l<span class="w">                  </span><span class="c1"># list sections of system config</span>
 </span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>ovos-config<span class="w"> </span>show<span class="w"> </span>-u<span class="w"> </span>--section<span class="w"> </span>base<span class="w">      </span><span class="c1"># user config, top-level scalar keys</span>
 </span></code></pre></div>
-<p>Merge priority displayed: <code>user &gt; assistant &gt; system &gt; default</code></p>
+<p>The help text of <code>show</code> gives the priority as <code>user &gt; assistant &gt; system &gt; default</code>. The
+merge also has the distribution layer, between <code>default</code> and <code>system</code>. <code>show</code> with no flag
+displays the merged result. There is no flag for the distribution layer alone.</p>
 <h3 id="get"><code>get</code><a class="headerlink" href="#get" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>ovos-config<span class="w"> </span>get<span class="w"> </span>-k<span class="w"> </span>lang<span class="w">                 </span><span class="c1"># find all keys containing &quot;lang&quot;</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>ovos-config<span class="w"> </span>get<span class="w"> </span>-k<span class="w"> </span>/tts/module<span class="w">          </span><span class="c1"># get exact value at tts.module (strict path)</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>ovos-config<span class="w"> </span>get<span class="w"> </span>-k<span class="w"> </span>/tts/module<span class="w">          </span><span class="c1"># shows /tts/module and /tts/fallback_module</span>
 </span></code></pre></div>
 <h3 id="set"><code>set</code><a class="headerlink" href="#set" title="Permanent link">&para;</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>ovos-config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>-k<span class="w"> </span>/tts/module<span class="w"> </span>-v<span class="w"> </span>ovos-tts-plugin-phoonnx
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>ovos-config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>-k<span class="w"> </span>blacklisted_skills<span class="w"> </span>-v<span class="w"> </span>my-bad-skill<span class="w">   </span><span class="c1"># append to list</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>ovos-config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>-k<span class="w"> </span>gui<span class="w">                  </span><span class="c1"># interactive: choose key and enter value</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>ovos-config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>-k<span class="w"> </span>/tts/module<span class="w"> </span>-v<span class="w"> </span>ovos-tts-plugin-phoonnx<span class="w">   </span><span class="c1"># asks which key: select /tts/module</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>ovos-config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>-k<span class="w"> </span>blacklisted_skills<span class="w"> </span>-v<span class="w"> </span>my-bad-skill<span class="w">   </span><span class="c1"># append to the list in your user file</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>ovos-config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>-k<span class="w"> </span>lang<span class="w">                 </span><span class="c1"># interactive: choose key and enter value</span>
 </span></code></pre></div>
-<p>Values are type-cast to match the existing value's type. List targets append rather than replace.</p>
+<p>A key path is not an exact match. Each part of the path matches any key that contains it,
+without regard to case. <code>/tts/module</code> also matches <code>/tts/fallback_module</code>, and <code>/stt/module</code>
+also matches <code>/stt/fallback_module</code>. When more than one key matches, <code>set</code> shows a table and
+asks which key to change, also when you give <code>-v</code>. In a script, edit <code>mycroft.conf</code> directly.</p>
+<p><code>set</code> changes only a key that exists in the merged configuration. When no key matches, it
+prints <code>No key that fits the query</code>. To add a key, for example an option of a plugin, edit
+<code>mycroft.conf</code>.</p>
+<p><code>set</code> casts the value to the type of the existing value. For a list, <code>set</code> appends to the list
+in your <code>mycroft.conf</code>. If your file does not have that list, <code>set</code> writes a list that contains
+only the new item, and that list replaces the default list. The default <code>blacklisted_skills</code>
+list contains <code>skill-ovos-stop.openvoiceos</code>. To keep that entry, add it first with the same
+command.</p>
 <h3 id="autoconfigure"><code>autoconfigure</code><a class="headerlink" href="#autoconfigure" title="Permanent link">&para;</a></h3>
 <p>Automatically configure language, <a href="../stt-plugins/">STT</a>, and <a href="../tts-plugins/">TTS</a> from a language code:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>ovos-config<span class="w"> </span>autoconfigure<span class="w"> </span>-l<span class="w"> </span>en-us<span class="w"> </span>--offline<span class="w"> </span>--female
@@ -2228,7 +2317,7 @@ and XDG path helpers are covered on the
 </tr>
 <tr>
 <td><code>-g, --gpu</code></td>
-<td>Configure plugins for GPU (only valid together with <code>--offline</code>)</td>
+<td>Configure plugins for a GPU. It selects <code>--offline</code>.</td>
 </tr>
 <tr>
 <td><code>-m, --male</code> / <code>-f, --female</code></td>
@@ -2236,27 +2325,46 @@ and XDG path helpers are covered on the
 </tr>
 </tbody>
 </table>
-<p><code>--male</code>/<code>--female</code> is enforced as a mutually exclusive pair — passing both is a usage error. Passing both <code>--online</code> and <code>--offline</code> is <strong>not</strong> an error: it silently selects the hybrid profile, so a provisioning script that passes both gets online STT while believing the command failed.
+<p><code>--male</code>/<code>--female</code> is enforced as a mutually exclusive pair — passing both is a usage error. Passing both <code>--online</code> and <code>--offline</code> is <strong>not</strong> an error. The command selects the hybrid profile and succeeds, so a provisioning script that passes both gets online STT with no warning. The only sign is the <code>online_stt</code> path in a <code>Merged config:</code> line and the printed <code>stt</code> section.
 <code>--gpu</code> cannot be combined with <code>--online</code>/<code>--hybrid</code> or a Raspberry Pi platform.</p>
+<div class="admonition warning">
+<p class="admonition-title"><code>autoconfigure</code> overwrites settings</p>
+<p>The command replaces the whole <code>tts</code> and <code>stt</code> sections of your <code>mycroft.conf</code>, also when
+you give neither <code>--male</code> nor <code>--female</code>. It also writes <code>lang</code> and the values of the
+language and platform profiles. Examples are the units, the date and time formats, and the
+wake-up and stop-recording words. Copy your file before you run it.</p>
+<p>The command does not install plugins. It prints a warning for each selected STT or TTS
+plugin that is not installed. This check needs <code>ovos-plugin-manager</code>. If there is no
+profile for a part of your language, the command prints an error for that part and saves
+the rest.</p>
+</div>
 <h3 id="telemetry"><code>telemetry</code><a class="headerlink" href="#telemetry" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>ovos-config<span class="w"> </span>telemetry<span class="w"> </span>--enable<span class="w">    </span><span class="c1"># opt in to intent telemetry upload</span>
 </span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>ovos-config<span class="w"> </span>telemetry<span class="w"> </span>--disable<span class="w">   </span><span class="c1"># opt out</span>
 </span></code></pre></div>
+<p><code>--enable</code> adds <code>https://metrics.openvoiceos.pt/intents</code> to <code>open_data.intent_urls</code> in your
+<code>mycroft.conf</code>, and <code>--disable</code> removes it. See
+<a href="../privacy-security/#install-time-telemetry-vs-ongoing-usage-telemetry">Privacy &amp; Security</a>.</p>
 <hr />
 <h2 id="tips">Tips<a class="headerlink" href="#tips" title="Permanent link">&para;</a></h2>
 <ul>
 <li>
-<p>Edit <code>~/.config/mycroft/mycroft.conf</code> (user layer). Never edit system or default files.</p>
+<p>As a user, edit <code>~/.config/mycroft/mycroft.conf</code>. Administrators use
+  <code>/etc/mycroft/mycroft.conf</code> for device-wide values. Do not edit the bundled default file: a
+  package update replaces it.</p>
 </li>
 <li>
-<p>JSON files support C-style <code>//</code> comments.</p>
+<p>A JSON configuration file can contain comments on their own lines, which start with <code>//</code>
+  or <code>#</code>. A comment after a value, a <code>/* */</code> comment or a trailing comma makes the file invalid.</p>
 </li>
 <li>
-<p><code>get_config_locations()</code> is a rough guide, not the load list: it includes the legacy
-  <code>~/.mycroft/mycroft.conf</code>, which is never loaded, omits <code>/etc/xdg/mycroft/mycroft.conf</code>,
-  which is, ignores the path environment variables, and lists the assistant layer in a different
-  position than the merge uses. For what is really in play, print
-  <code>get_xdg_config_locations()</code> and the layer paths on <code>Configuration</code>.</p>
+<p><code>get_config_locations()</code> is a rough guide, not the load list. It includes the legacy
+  <code>~/.mycroft/mycroft.conf</code>, which is never loaded. It also includes the old web cache file, which
+  is not a config layer. If that file exists, OVOS copies into <code>runtime.conf</code> the keys that
+  <code>runtime.conf</code> does not have. It omits
+  <code>/etc/xdg/mycroft/mycroft.conf</code>, which is loaded. It ignores <code>OVOS_DISTRIBUTION_CONFIG</code> and
+  <code>MYCROFT_SYSTEM_CONFIG</code>. To see what is loaded, print <code>get_xdg_config_locations()</code> and the
+  layer paths on <code>Configuration</code>.</p>
 </li>
 <li>
 <p>Use <code>disable_user_config</code> with caution. It silently skips the distribution layer and
@@ -2282,6 +2390,9 @@ and XDG path helpers are covered on the
 </li>
 <li>
 <p><a href="../config-internals/">Configuration Internals</a> — patch mechanism, config models, env overrides, package layout</p>
+</li>
+<li>
+<p><a href="../cli-tools/">CLI Tools</a> — <code>ovos-config</code> and the other commands</p>
 </li>
 </ul>
 <hr />

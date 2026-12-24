@@ -1876,20 +1876,40 @@
 
 
 <h1 id="skill-classes-reference">Skill Classes Reference<a class="headerlink" href="#skill-classes-reference" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the specialized skill base classes of ovos-workshop, the skill launcher and the skill decorators
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/active.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/fallback.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/auto_translatable.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/game_skill.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/app.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/fallback_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/converse_service.py, OpenVoiceOS/ovos-common-query-pipeline-plugin:ovos_commonqa/opm.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-classes.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>The per-class reference for every specialized skill base class in
+<p>The per-class reference for the specialized skill base classes in
 <code>ovos-workshop</code> beyond the universal <code>OVOSSkill</code>: converse-aware skills, fallback
-skills, media/game skills, auto-translating skills, and standalone applications,
+skills, game skills, auto-translating skills, and standalone applications,
 plus the skill launcher and the decorator quick reference. For <code>OVOSSkill</code> itself
 and guidance on which class to pick, see <a href="../skill-classes/">Skill Classes</a>.</p>
+</div>
+<p>Some classes have no section on this page. <code>IntentEngineSkill</code>
+(<code>ovos_workshop.skills.intent_provider</code>) is deprecated: write a <a href="../pipeline-plugin-authoring/">pipeline plugin</a> instead. For <code>IdleDisplaySkill</code>
+(<code>ovos_workshop.skills.idle_display_skill</code>), see <a href="../homescreen/">Homescreen</a>.
+To observe each utterance, use an <a href="../utterance-transformers/">utterance transformer plugin</a>, not <code>PassiveSkill</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Prerelease <code>ovos-workshop</code> marks <code>PassiveSkill</code> as deprecated. Stable <code>ovos-workshop</code> 8 gives no deprecation warning.</p>
 </div>
 <p><code>ovos-workshop</code> provides all base classes needed to write skills for OpenVoiceOS. Every skill ultimately inherits from <code>OVOSSkill</code>.</p>
 <p><strong>Package:</strong> <code>ovos-workshop</code> | <strong>Entry point group:</strong> <code>opm.skill</code></p>
 <hr />
 <h2 id="conversationalskill">ConversationalSkill<a class="headerlink" href="#conversationalskill" title="Permanent link">&para;</a></h2>
 <p><strong>Module:</strong> <code>ovos_workshop.skills.converse.ConversationalSkill</code></p>
-<p>Extends <code>OVOSSkill</code> with explicit converse support: <code>activate()</code>, <code>deactivate()</code>, and <code>@conversational_intent</code> decorated handlers. The skill registers itself in the active-skills list after handling an intent.</p>
+<p>Extends <code>OVOSSkill</code> with explicit <a href="../converse-pipeline/">converse</a> support: <code>activate()</code>, <code>deactivate()</code>, and <code>@conversational_intent</code> decorated handlers. <code>ovos-core</code> adds the skill to the converse candidates when it sends an intent to the skill. The skill stays there for <code>converse.timeout</code> seconds after the last activation (default <code>300</code>, section <code>skills</code>).</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The broadcast <code>ovos.converse.ping</code>, the <code>@conversational_intent</code> decorator and the <code>@converse_handler</code> decorator need prerelease <code>ovos-workshop</code>. On stable <code>ovos-workshop</code> 8, a skill that uses <code>@conversational_intent</code> fails to load. Stable <code>ovos-workshop</code> 8 answers only <code>{skill_id}.converse.ping</code>, and <code>@converse_handler</code> has no effect there. Stable <code>ovos-core</code> 2 keeps the candidates in <code>session.active_skills</code>.</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.converse</span> <span class="kn">import</span> <span class="n">ConversationalSkill</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">ConversationalSkill</span><span class="p">):</span>
@@ -1901,15 +1921,15 @@ and guidance on which class to pick, see <a href="../skill-classes/">Skill Class
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Here to help!&quot;</span><span class="p">)</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>        <span class="k">return</span> <span class="kc">True</span>
 </span></code></pre></div>
-<p><code>can_converse</code> is abstract on <code>ConversationalSkill</code> and is what the framework actually
-calls on the ping/pong broadcast that determines active-skill status; leaving it
-unimplemented raises <code>NotImplementedError</code> there, so <code>converse()</code> is never reached.
+<p><code>can_converse</code> is abstract on <code>ConversationalSkill</code>. The framework calls it in the
+converse poll, which decides if an active skill takes the utterance. A skill that does
+not implement it never takes the utterance, so <code>converse()</code> is never called.
 ovos-core stops the pipeline when <code>can_converse</code> returns <code>True</code>. It does not read the return
 value of <code>converse()</code>, so <code>return False</code> inside <code>converse()</code> does not pass the utterance on.</p>
 <p>Additional bus events registered:</p>
 <ul>
 <li>
-<p><code>{skill_id}.converse.ping</code>: capability advertisement (plus the broadcast <code>ovos.converse.ping</code>, answered only when the skill is named in the session's <code>converse_handlers</code>)</p>
+<p><code>{skill_id}.converse.ping</code>: the per-skill converse poll (plus the broadcast <code>ovos.converse.ping</code>, answered only when the skill is named in the session's <code>converse_handlers</code>)</p>
 </li>
 <li>
 <p><code>{skill_id}.converse.request</code>: converse request from pipeline</p>
@@ -1921,35 +1941,47 @@ value of <code>converse()</code>, so <code>return False</code> inside <code>conv
 <hr />
 <h2 id="activeskill">ActiveSkill<a class="headerlink" href="#activeskill" title="Permanent link">&para;</a></h2>
 <p><strong>Module:</strong> <code>ovos_workshop.skills.active.ActiveSkill</code></p>
-<p>Extends <code>ConversationalSkill</code>. Always present in the converse active-skills list. The skill never deactivates unless explicitly told to. Useful for always-on assistants or global command handlers.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.active</span> <span class="kn">import</span> <span class="n">ActiveSkill</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">class</span> <span class="nc">AlwaysListeningSkill</span><span class="p">(</span><span class="n">ActiveSkill</span><span class="p">):</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>        <span class="k">return</span> <span class="kc">True</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="n">utterance</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;utterances&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="c1"># handle every utterance fully: no other skill sees it</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="k">return</span> <span class="kc">True</span>
+<p>Extends <code>ConversationalSkill</code>. It calls <code>self.activate()</code> once, when the skill binds to the bus. This does not keep the skill active. <code>ovos-core</code> removes it from the converse candidates when <code>converse.timeout</code> (default <code>300</code> seconds, section <code>skills</code>) passes with no new activation. The activation at load applies to the <code>default</code> session only.</p>
+<p>To keep the skill active longer, raise its timeout. See <a href="../converse/#active-skill-list">Active Skill List</a> for the config section that <code>ovos-core</code> reads.</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span><span class="nt">&quot;skills&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;converse&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;skill_timeouts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;my-skill-id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">86400</span><span class="p">}}}}</span>
+</span></code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.active</span> <span class="kn">import</span> <span class="n">ActiveSkill</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="k">class</span> <span class="nc">AlwaysListeningSkill</span><span class="p">(</span><span class="n">ActiveSkill</span><span class="p">):</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="k">def</span> <span class="nf">can_converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>        <span class="k">return</span> <span class="kc">True</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="k">def</span> <span class="nf">converse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>        <span class="n">utterance</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;utterances&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>        <span class="c1"># this skill was chosen: handle the utterance fully</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>        <span class="k">return</span> <span class="kc">True</span>
 </span></code></pre></div>
 <hr />
 <h2 id="fallbackskill">FallbackSkill<a class="headerlink" href="#fallbackskill" title="Permanent link">&para;</a></h2>
 <p><strong>Module:</strong> <code>ovos_workshop.skills.fallback.FallbackSkill</code></p>
 <p>Handles utterances that matched no intent. Must implement <code>can_answer()</code> and provide one <code>@fallback_handler</code>. A skill has one fallback handler: when more than one method is decorated, the one with the lowest priority value is registered and the others are refused with an error log.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.fallback</span> <span class="kn">import</span> <span class="n">FallbackSkill</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">fallback_handler</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">class</span> <span class="nc">MyFallback</span><span class="p">(</span><span class="n">FallbackSkill</span><span class="p">):</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="k">def</span> <span class="nf">can_answer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>        <span class="c1"># utterances are read from the message internally</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>        <span class="k">return</span> <span class="kc">True</span>   <span class="c1"># always willing to try</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="nd">@fallback_handler</span><span class="p">(</span><span class="n">priority</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="k">def</span> <span class="nf">handle_fallback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;I don&#39;t know, but I tried.&quot;</span><span class="p">)</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>        <span class="k">return</span> <span class="kc">True</span>   <span class="c1"># consumed: stop checking other fallbacks</span>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The one-handler limit is in prerelease <code>ovos-workshop</code>. Stable <code>ovos-workshop</code> 8 runs every decorated handler of the skill in priority order, until one returns <code>True</code>.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.fallback</span> <span class="kn">import</span> <span class="n">FallbackSkill</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">fallback_handler</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">class</span> <span class="nc">MyFallback</span><span class="p">(</span><span class="n">FallbackSkill</span><span class="p">):</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="k">def</span> <span class="nf">can_answer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>        <span class="c1"># utterances are read from the message internally</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>        <span class="k">return</span> <span class="kc">True</span>   <span class="c1"># always willing to try</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="nd">@fallback_handler</span><span class="p">(</span><span class="n">priority</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="k">def</span> <span class="nf">handle_fallback</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;I don&#39;t know, but I tried.&quot;</span><span class="p">)</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>        <span class="k">return</span> <span class="kc">True</span>   <span class="c1"># the skill handled the utterance</span>
 </span></code></pre></div>
+<p><code>can_answer()</code> makes the decision. <code>ovos-core</code> sends the utterance to the willing skill with
+the lowest priority value, then stops the pipeline. If the handler returns <code>False</code>, no other
+fallback skill runs. Return <code>False</code> from <code>can_answer()</code> for an utterance that the skill
+cannot answer.</p>
 <p>Priority determines which internal pipeline stage checks the fallback first (lower runs
 earlier). These are the dispatch stage boundaries, verified in <code>FallbackService</code>
 (<code>ovos_core/intent_services/fallback_service.py</code>). This is a separate fact from <em>which</em> priority
@@ -1977,26 +2009,37 @@ you should actually pick for a handler, covered in <a href="../fallbacks/#order-
 </tbody>
 </table>
 <p>A priority of exactly <code>5</code> lands in <code>fallback_high</code>, and exactly <code>90</code> lands in <code>fallback_medium</code>,
-since the stage boundary itself is included in the lower stage.</p>
+since the stage boundary itself is included in the lower stage.
+A priority below <code>0</code>, or above <code>101</code>, is outside every stage, so the handler never runs.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In prerelease <code>ovos-core</code>, priority <code>0</code> is also outside every stage, so a handler at <code>0</code> never runs. Stable <code>ovos-core</code> 2 registers a handler priority of <code>0</code> as <code>101</code>, in the <code>fallback_low</code> stage.</p>
+</div>
 <p>Priority can be overridden in config:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="nt">&quot;skills&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;fallbacks&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;fallback_priorities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;my-skill-id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">}}}}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span><span class="nt">&quot;skills&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;fallbacks&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;fallback_priorities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;my-skill-id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">}}}}</span>
 </span></code></pre></div>
 <hr />
 <h2 id="commonquery-common_query-on-ovosskill">CommonQuery: <code>@common_query</code> on <code>OVOSSkill</code><a class="headerlink" href="#commonquery-common_query-on-ovosskill" title="Permanent link">&para;</a></h2>
-<p>There is no dedicated <code>CommonQuerySkill</code> base class. Decorate a method on a
+<p>Do not use a <code>CommonQuerySkill</code> base class. Decorate a method on a
 regular <code>OVOSSkill</code> with <code>@common_query()</code> to join the <code>question:query</code> /
 <code>ovos-common-query-pipeline-plugin</code> pipeline. The handler answers a natural language question and returns
-a confidence score. The pipeline collects responses from all skills and speaks
-the highest-confidence answer.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.ovos</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">common_query</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="k">class</span> <span class="nc">MyQuerySkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="nd">@common_query</span><span class="p">()</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="k">def</span> <span class="nf">handle_query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">phrase</span><span class="p">,</span> <span class="n">lang</span><span class="p">):</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>        <span class="k">if</span> <span class="s2">&quot;capital of france&quot;</span> <span class="ow">in</span> <span class="n">phrase</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>            <span class="k">return</span> <span class="s2">&quot;Paris&quot;</span><span class="p">,</span> <span class="mf">0.9</span>   <span class="c1"># (answer, confidence)</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">0</span>
+a confidence score. The pipeline ignores an answer with a confidence below <code>0.5</code>.
+Without a re-ranker plugin, the answer with the highest confidence wins. When a re-ranker
+plugin is installed (<code>ovos-flashrank-reranker-plugin</code> by default), the re-ranker picks
+the answer. See <a href="../common-query/">Common Query Framework</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Prerelease <code>ovos-workshop</code> has no <code>CommonQuerySkill</code> class. Stable <code>ovos-workshop</code> 8 has <code>ovos_workshop.skills.common_query_skill.CommonQuerySkill</code>, which is deprecated.</p>
+</div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.ovos</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">common_query</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">class</span> <span class="nc">MyQuerySkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="nd">@common_query</span><span class="p">()</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="k">def</span> <span class="nf">handle_query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">phrase</span><span class="p">,</span> <span class="n">lang</span><span class="p">):</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>        <span class="k">if</span> <span class="s2">&quot;capital of france&quot;</span> <span class="ow">in</span> <span class="n">phrase</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>            <span class="k">return</span> <span class="s2">&quot;Paris&quot;</span><span class="p">,</span> <span class="mf">0.9</span>   <span class="c1"># (answer, confidence)</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>        <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">0</span>
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Under the hood</p>
@@ -2007,39 +2050,18 @@ automatically. Only one such handler per skill is supported.</p>
 <hr />
 <h2 id="ovoscommonplaybackskill">OVOSCommonPlaybackSkill<a class="headerlink" href="#ovoscommonplaybackskill" title="Permanent link">&para;</a></h2>
 <p><strong>Module:</strong> <code>ovos_workshop.skills.common_play.OVOSCommonPlaybackSkill</code></p>
-<p>Integrates with OCP (OpenVoiceOS <a href="../ocp-pipeline/">Common Play</a>) for media playback. Uses <code>@ocp_search</code>, <code>@ocp_play</code>, and related decorators to respond to play requests and appear in the OCP media browser.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.common_play</span> <span class="kn">import</span> <span class="n">OVOSCommonPlaybackSkill</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators.ocp</span> <span class="kn">import</span> <span class="n">ocp_search</span><span class="p">,</span> <span class="n">ocp_featured_media</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span> <span class="nn">ovos_utils.ocp</span> <span class="kn">import</span> <span class="n">MediaType</span><span class="p">,</span> <span class="n">PlaybackType</span><span class="p">,</span> <span class="n">MediaEntry</span><span class="p">,</span> <span class="n">Playlist</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">class</span> <span class="nc">MyMusicSkill</span><span class="p">(</span><span class="n">OVOSCommonPlaybackSkill</span><span class="p">):</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="nd">@ocp_search</span><span class="p">()</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="k">def</span> <span class="nf">search_music</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">phrase</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">media_type</span><span class="p">:</span> <span class="n">MediaType</span><span class="p">):</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>        <span class="k">if</span> <span class="n">media_type</span> <span class="o">==</span> <span class="n">MediaType</span><span class="o">.</span><span class="n">MUSIC</span><span class="p">:</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>            <span class="k">yield</span> <span class="n">MediaEntry</span><span class="p">(</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>                <span class="n">title</span><span class="o">=</span><span class="s2">&quot;My Song&quot;</span><span class="p">,</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>                <span class="n">uri</span><span class="o">=</span><span class="s2">&quot;https://example.com/song.mp3&quot;</span><span class="p">,</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>                <span class="n">playback</span><span class="o">=</span><span class="n">PlaybackType</span><span class="o">.</span><span class="n">AUDIO</span><span class="p">,</span>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>                <span class="n">media_type</span><span class="o">=</span><span class="n">MediaType</span><span class="o">.</span><span class="n">MUSIC</span><span class="p">,</span>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>                <span class="n">match_confidence</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span>
-</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>            <span class="p">)</span>
-</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>
-</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>    <span class="nd">@ocp_featured_media</span><span class="p">()</span>
-</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>    <span class="k">def</span> <span class="nf">featured</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Playlist</span><span class="p">:</span>
-</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>        <span class="n">pl</span> <span class="o">=</span> <span class="n">Playlist</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">&quot;My Playlist&quot;</span><span class="p">,</span> <span class="n">playback</span><span class="o">=</span><span class="n">PlaybackType</span><span class="o">.</span><span class="n">AUDIO</span><span class="p">,</span>
-</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>                      <span class="n">media_type</span><span class="o">=</span><span class="n">MediaType</span><span class="o">.</span><span class="n">MUSIC</span><span class="p">,</span> <span class="n">match_confidence</span><span class="o">=</span><span class="mi">90</span><span class="p">)</span>
-</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>        <span class="n">pl</span><span class="o">.</span><span class="n">add_entry</span><span class="p">(</span><span class="n">MediaEntry</span><span class="p">(</span><span class="n">uri</span><span class="o">=</span><span class="s2">&quot;https://example.com/song.mp3&quot;</span><span class="p">,</span>
-</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>                                <span class="n">title</span><span class="o">=</span><span class="s2">&quot;My Song&quot;</span><span class="p">,</span>
-</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a>                                <span class="n">playback</span><span class="o">=</span><span class="n">PlaybackType</span><span class="o">.</span><span class="n">AUDIO</span><span class="p">,</span>
-</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>                                <span class="n">media_type</span><span class="o">=</span><span class="n">MediaType</span><span class="o">.</span><span class="n">MUSIC</span><span class="p">,</span>
-</span><span id="__span-5-25"><a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a>                                <span class="n">match_confidence</span><span class="o">=</span><span class="mi">90</span><span class="p">))</span>
-</span><span id="__span-5-26"><a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a>        <span class="k">return</span> <span class="n">pl</span>
-</span></code></pre></div>
+<p><code>OVOSCommonPlaybackSkill</code> is the base class of <a href="#ovosgameskill">OVOSGameSkill</a>. It connects a skill to OCP (OpenVoiceOS <a href="../ocp-pipeline/">Common Play</a>).</p>
+<p>Do not write a new skill on this class for music, radio or podcasts. Write a <a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugin</a> (entry point group <code>opm.media.provider</code>). For existing OCP skills, see <a href="../ocp-skills/">OCP Skills</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>opm.media.provider</code> needs prerelease <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>. Stable <code>ovos-plugin-manager</code> 2 does not define this entry point group.</p>
+</div>
 <hr />
 <h2 id="ovosgameskill">OVOSGameSkill<a class="headerlink" href="#ovosgameskill" title="Permanent link">&para;</a></h2>
 <p><strong>Module:</strong> <code>ovos_workshop.skills.game_skill.OVOSGameSkill</code>
 <strong>Source:</strong> <code>ovos_workshop/skills/game_skill.py</code></p>
 <p>Extends <code>OVOSCommonPlaybackSkill</code>. Structured base for OCP-integrated voice games. Subclasses must implement all six abstract methods: <code>on_play_game</code>, <code>on_pause_game</code>, <code>on_resume_game</code>, <code>on_stop_game</code>, <code>on_save_game</code>, <code>on_load_game</code>.</p>
+<p><code>skill_voc_filename</code> is mandatory. It names a <code>.voc</code> file (<code>locale/&lt;lang&gt;/trivia_game.voc</code> in the example) that lists the names of the game. OCP matches the play request against these names.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.game_skill</span> <span class="kn">import</span> <span class="n">OVOSGameSkill</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="k">class</span> <span class="nc">TriviaGameSkill</span><span class="p">(</span><span class="n">OVOSGameSkill</span><span class="p">):</span>
@@ -2051,24 +2073,36 @@ automatically. Only one such handler per skill is supported.</p>
 </span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
 </span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    <span class="k">def</span> <span class="nf">on_pause_game</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 </span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_paused</span><span class="o">.</span><span class="n">set</span><span class="p">()</span>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>    <span class="k">def</span> <span class="nf">on_resume_game</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_paused</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>    <span class="k">def</span> <span class="nf">on_stop_game</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Game over.&quot;</span><span class="p">)</span>
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>
-</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>    <span class="k">def</span> <span class="nf">on_save_game</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Save is not supported.&quot;</span><span class="p">)</span>
-</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>
-</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>    <span class="k">def</span> <span class="nf">on_load_game</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Load is not supported.&quot;</span><span class="p">)</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>        <span class="k">return</span> <span class="kc">True</span>   <span class="c1"># True makes the skill emit the PAUSED player state</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>    <span class="k">def</span> <span class="nf">on_resume_game</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_paused</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>        <span class="k">return</span> <span class="kc">True</span>   <span class="c1"># True makes the skill emit the PLAYING player state</span>
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>    <span class="k">def</span> <span class="nf">on_stop_game</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Game over.&quot;</span><span class="p">)</span>
+</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>
+</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>    <span class="k">def</span> <span class="nf">can_stop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>        <span class="c1"># OVOSGameSkill implements stop(), so the skill must implement can_stop()</span>
+</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_playing</span>
+</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>
+</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>    <span class="k">def</span> <span class="nf">on_save_game</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-6-26"><a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Save is not supported.&quot;</span><span class="p">)</span>
+</span><span id="__span-6-27"><a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a>
+</span><span id="__span-6-28"><a id="__codelineno-6-28" name="__codelineno-6-28" href="#__codelineno-6-28"></a>    <span class="k">def</span> <span class="nf">on_load_game</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-6-29"><a id="__codelineno-6-29" name="__codelineno-6-29" href="#__codelineno-6-29"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Load is not supported.&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <hr />
 <h2 id="conversationalgameskill">ConversationalGameSkill<a class="headerlink" href="#conversationalgameskill" title="Permanent link">&para;</a></h2>
 <p><strong>Module:</strong> <code>ovos_workshop.skills.game_skill.ConversationalGameSkill</code>
 <strong>Source:</strong> <code>ovos_workshop/skills/game_skill.py</code></p>
 <p>Extends <code>OVOSGameSkill</code>. It also extends <code>ConversationalSkill</code> and adds a <strong>converse loop</strong>: while the game plays and is not paused, <code>can_converse</code> claims each utterance that none of the skill's own intents match, and <code>converse()</code> sends it to <code>on_game_command()</code>. The own-intent probe skips the stages in <code>PROBE_EXCLUDED_STAGES</code> (converse, common query and fallback) and waits at most <code>PROBE_TIMEOUT</code> seconds. Also adds auto-save support, default pause/resume dialogs, and <code>on_abandon_game()</code>.</p>
+<p>Auto-save is off by default. To use it, set <code>auto_save</code> to <code>true</code> in the skill settings, and implement <code>on_save_game</code>.</p>
+<p>Implement <code>can_stop()</code>: the class implements <code>stop()</code> but not <code>can_stop()</code>. Call <code>self.activate()</code> in <code>on_play_game()</code>, or <code>ovos-core</code> does not poll the game in converse (<a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/837">ovos-workshop#837</a>). In a session other than <code>default</code>, the call does not take effect. There, the game gets free-form input only after one of its own intents runs (<a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/845">ovos-workshop#845</a>).</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This converse loop needs prerelease <code>ovos-workshop</code>. In stable <code>ovos-workshop</code> 8, <code>ConversationalGameSkill</code> does not extend <code>ConversationalSkill</code> and has no <code>can_converse</code>. It also has no <code>activate()</code>: on a stable install, remove the <code>self.activate()</code> line from the example. The own-intent probe also needs prerelease <code>ovos-core</code> (<code>2.2.0a1</code> or later): stable <code>ovos-core</code> 2 does not read <code>exclude_pipeline</code>, so the probe does not skip the excluded stages.</p>
+</div>
 <p>Remaining abstract methods (you must implement these): <code>on_play_game</code>, <code>on_stop_game</code>,
 <code>on_game_command</code>. <code>on_save_game</code> and <code>on_load_game</code> get a default implementation that just
 speaks a "can't save/load" dialog. Override them if your game supports saving. <code>on_pause_game</code>,
@@ -2082,61 +2116,102 @@ override.</p>
 </span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">skill_voc_filename</span><span class="o">=</span><span class="s2">&quot;adventure_game&quot;</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 </span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
 </span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="k">def</span> <span class="nf">on_play_game</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;You enter a dark room. What do you do?&quot;</span><span class="p">)</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    <span class="k">def</span> <span class="nf">on_stop_game</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Adventure ends.&quot;</span><span class="p">)</span>
-</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>
-</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>    <span class="k">def</span> <span class="nf">on_game_command</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterance</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>        <span class="k">if</span> <span class="s2">&quot;north&quot;</span> <span class="ow">in</span> <span class="n">utterance</span><span class="p">:</span>
-</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;You walk north.&quot;</span><span class="p">)</span>
-</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>        <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;I don&#39;t understand that command.&quot;</span><span class="p">)</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">activate</span><span class="p">()</span>  <span class="c1"># &quot;play&quot; goes to OCP, so the game adds itself to converse</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;You enter a dark room. What do you do?&quot;</span><span class="p">)</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>    <span class="k">def</span> <span class="nf">on_stop_game</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Adventure ends.&quot;</span><span class="p">)</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>
+</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>    <span class="k">def</span> <span class="nf">can_stop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_playing</span>
+</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>
+</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>    <span class="k">def</span> <span class="nf">on_game_command</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterance</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>        <span class="k">if</span> <span class="s2">&quot;north&quot;</span> <span class="ow">in</span> <span class="n">utterance</span><span class="p">:</span>
+</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;You walk north.&quot;</span><span class="p">)</span>
+</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>        <span class="k">else</span><span class="p">:</span>
+</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>            <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;I don&#39;t understand that command.&quot;</span><span class="p">)</span>
 </span></code></pre></div>
 <hr />
 <h2 id="universalskill">UniversalSkill<a class="headerlink" href="#universalskill" title="Permanent link">&para;</a></h2>
 <p><strong>Module:</strong> <code>ovos_workshop.skills.auto_translatable.UniversalSkill</code>
 <strong>Source:</strong> <code>ovos_workshop/skills/auto_translatable.py</code></p>
-<p>Extends <code>OVOSSkill</code>. Automatically translates incoming utterances to <code>self.internal_language</code> before the intent handler runs, and translates <code>self.speak()</code> output back to the user's language. Requires a translator plugin to be configured.</p>
+<p>Extends <code>OVOSSkill</code>. It translates incoming utterances to <code>self.internal_language</code> before the intent handler runs. It requires a translator plugin. See <a href="../universal-skills/">Universal Skills</a>.</p>
+<div class="admonition bug">
+<p class="admonition-title">Known faults</p>
+<p><code>self.speak()</code> does not translate the reply to the user's language.
+<code>UniversalSkill.speak()</code> gives the translator the source and target languages in reverse
+order. <code>speak_dialog()</code> calls <code>speak()</code>, so it has the same fault. To reply in the user's
+language, translate the text and call <code>OVOSSkill.speak</code>, as the examples here do.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>@intent_handler</code> form in this example needs prerelease <code>ovos-workshop</code>. Stable
+<code>ovos-workshop</code> 8 raises <code>TypeError</code> when the skill loads
+(<a href="https://github.com/OpenVoiceOS/ovos-workshop/issues/745">ovos-workshop#745</a>).
+<code>register_intent()</code> with an <code>.intent</code> file name raises the same error there. On a stable
+install, remove the <code>@intent_handler</code> line, call
+<code>self.register_intent_file("ask_weather.intent", self.handle_weather)</code> in <code>initialize()</code>,
+and pass <code>translate_tags=False</code> to <code>super().__init__()</code>.</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.auto_translatable</span> <span class="kn">import</span> <span class="n">UniversalSkill</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">UniversalSkill</span><span class="p">):</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>        <span class="c1"># All handlers receive utterances in English regardless of user&#39;s language.</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">internal_language</span><span class="o">=</span><span class="s2">&quot;en-US&quot;</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;ask_weather.intent&quot;</span><span class="p">)</span>
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="k">def</span> <span class="nf">handle_weather</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>        <span class="c1"># Utterance is already in en-US here.</span>
-</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;The weather is sunny.&quot;</span><span class="p">)</span>  <span class="c1"># auto-translated back to user&#39;s lang</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.ovos</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="k">class</span> <span class="nc">MySkill</span><span class="p">(</span><span class="n">UniversalSkill</span><span class="p">):</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>        <span class="c1"># All handlers receive utterances in English regardless of user&#39;s language.</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">internal_language</span><span class="o">=</span><span class="s2">&quot;en-US&quot;</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s2">&quot;ask_weather.intent&quot;</span><span class="p">)</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="k">def</span> <span class="nf">handle_weather</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>        <span class="c1"># Utterance is already in en-US here.</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>        <span class="n">text</span> <span class="o">=</span> <span class="s2">&quot;The weather is sunny.&quot;</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">lang</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">internal_language</span><span class="p">:</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>            <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">translate_utterance</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">target_lang</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">lang</span><span class="p">,</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>                                            <span class="n">sauce_lang</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">internal_language</span><span class="p">)</span>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>        <span class="n">OVOSSkill</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
 </span></code></pre></div>
 <hr />
 <h2 id="universalfallback">UniversalFallback<a class="headerlink" href="#universalfallback" title="Permanent link">&para;</a></h2>
 <p><strong>Module:</strong> <code>ovos_workshop.skills.auto_translatable.UniversalFallback</code>
 <strong>Source:</strong> <code>ovos_workshop/skills/auto_translatable.py</code></p>
-<p>Combines <code>UniversalSkill</code> and <code>FallbackSkill</code>. <a href="../fallback-pipeline/">Fallback</a> handlers receive utterances in <code>self.internal_language</code>. <code>self.speak()</code> translates output back to the user's language.</p>
+<p>Combines <code>UniversalSkill</code> and <code>FallbackSkill</code>. <a href="../fallback-pipeline/">Fallback</a> handlers receive utterances in <code>self.internal_language</code>. <code>self.speak()</code> has the fault described under <a href="#universalskill">UniversalSkill</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Stable <code>ovos-workshop</code> 8 raises <code>KeyError</code> when it translates a fallback message that has
+no <code>__tags__</code> key. On a stable install, pass <code>translate_tags=False</code> to
+<code>super().__init__()</code>.</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.auto_translatable</span> <span class="kn">import</span> <span class="n">UniversalFallback</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">fallback_handler</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="k">class</span> <span class="nc">MyUniversalFallback</span><span class="p">(</span><span class="n">UniversalFallback</span><span class="p">):</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">internal_language</span><span class="o">=</span><span class="s2">&quot;en-US&quot;</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
-</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    <span class="k">def</span> <span class="nf">can_answer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>        <span class="k">return</span> <span class="kc">True</span>
-</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>
-</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>    <span class="nd">@fallback_handler</span><span class="p">(</span><span class="n">priority</span><span class="o">=</span><span class="mi">75</span><span class="p">)</span>
-</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>    <span class="k">def</span> <span class="nf">handle_unknown</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>        <span class="n">utterance</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;utterances&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
-</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;I heard: </span><span class="si">{</span><span class="n">utterance</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>        <span class="k">return</span> <span class="kc">True</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills.ovos</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">fallback_handler</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="k">class</span> <span class="nc">MyUniversalFallback</span><span class="p">(</span><span class="n">UniversalFallback</span><span class="p">):</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">internal_language</span><span class="o">=</span><span class="s2">&quot;en-US&quot;</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    <span class="k">def</span> <span class="nf">can_answer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>        <span class="k">return</span> <span class="kc">True</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>    <span class="nd">@fallback_handler</span><span class="p">(</span><span class="n">priority</span><span class="o">=</span><span class="mi">75</span><span class="p">)</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>    <span class="k">def</span> <span class="nf">handle_unknown</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>        <span class="n">message</span> <span class="o">=</span> <span class="n">args</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>        <span class="n">utterance</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;utterances&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>        <span class="n">text</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;I heard: </span><span class="si">{</span><span class="n">utterance</span><span class="si">}</span><span class="s2">&quot;</span>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">lang</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">internal_language</span><span class="p">:</span>
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>            <span class="n">text</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">translate_utterance</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">target_lang</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">lang</span><span class="p">,</span>
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a>                                            <span class="n">sauce_lang</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">internal_language</span><span class="p">)</span>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>        <span class="n">OVOSSkill</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
+</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a>        <span class="k">return</span> <span class="kc">True</span>
 </span></code></pre></div>
+<p><code>UniversalFallback</code> calls the handler with one extra argument (the skill object) before the
+message. Declare the handler with <code>*args</code> and read the last one. <code>can_answer()</code> receives the
+utterance in the user's language, not in <code>self.internal_language</code>.</p>
 <hr />
 <h2 id="ovosabstractapplication">OVOSAbstractApplication<a class="headerlink" href="#ovosabstractapplication" title="Permanent link">&para;</a></h2>
 <p><strong>Module:</strong> <code>ovos_workshop.app.OVOSAbstractApplication</code>
 <strong>Source:</strong> <code>ovos_workshop/app.py</code></p>
-<p>Like <code>OVOSSkill</code> but designed to run <strong>without</strong> an intent service. Suitable for standalone GUI apps, <a href="../hivemind-agents/">HiveMind</a>-attached services, or any program that needs <a href="../tts-plugins/">TTS</a>/messagebus/settings but does not register intents with <code>ovos-core</code>. Creates its own bus connection if none is provided. Settings stored under <code>apps/&lt;id&gt;/</code> instead of <code>skills/&lt;id&gt;/</code>.</p>
+<p>Like <code>OVOSSkill</code> but designed to run <strong>without</strong> an intent service. Suitable for standalone GUI apps, services attached to <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> (see <a href="../hivemind-agents/">HiveMind agents</a>), or any program that needs <a href="../tts-plugins/">TTS</a>/messagebus/settings but does not register intents with <code>ovos-core</code>. Creates its own bus connection if none is provided. Settings stored under <code>apps/&lt;id&gt;/</code> instead of <code>skills/&lt;id&gt;/</code>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.app</span> <span class="kn">import</span> <span class="n">OVOSAbstractApplication</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="k">class</span> <span class="nc">MyApp</span><span class="p">(</span><span class="n">OVOSAbstractApplication</span><span class="p">):</span>
@@ -2158,8 +2233,17 @@ override.</p>
 </span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">loader</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">MySkillClass</span><span class="p">)</span>   <span class="c1"># instantiates and calls _startup</span>
 </span></code></pre></div>
 <p>Skills can also be run as standalone processes:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>ovos-skill-launcher<span class="w"> </span>my_skill_package_name
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>ovos-skill-launcher<span class="w"> </span>my-skill.author<span class="w">                      </span><span class="c1"># by skill_id</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>ovos-skill-launcher<span class="w"> </span>my-skill.author<span class="w"> </span>/path/to/skill_dir<span class="w">   </span><span class="c1"># from a directory</span>
 </span></code></pre></div>
+<p>The first form runs an installed skill plugin. A folder with the name of the <code>skill_id</code> in a
+skills directory takes priority over the plugin. The launcher needs a running messagebus and
+<code>ovos-core</code>: it loads the skill only when <code>ovos-core</code> reports that it is ready.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With no argument, prerelease <code>ovos-workshop</code> reads the <code>SKILL_ID</code> environment variable.
+Stable <code>ovos-workshop</code> 8 needs the argument.</p>
+</div>
 <p>This is the recommended approach for running skills in Docker containers.</p>
 <hr />
 <h2 id="decorators-quick-reference">Decorators Quick Reference<a class="headerlink" href="#decorators-quick-reference" title="Permanent link">&para;</a></h2>
@@ -2178,7 +2262,7 @@ override.</p>
 </tr>
 <tr>
 <td><code>@conversational_intent("file.intent")</code></td>
-<td>Register converse-only Padatious handler</td>
+<td>Register a converse-only <a href="../padacioso/">padacioso</a> handler (<code>ConversationalSkill</code> subclasses only). Needs prerelease <code>ovos-workshop</code>: see <a href="#conversationalskill">ConversationalSkill</a></td>
 </tr>
 <tr>
 <td><code>@fallback_handler(priority=50)</code></td>
@@ -2190,7 +2274,7 @@ override.</p>
 </tr>
 <tr>
 <td><code>@converse_handler</code></td>
-<td>Alias method as the skill's <code>converse</code> handler. The skill must also define <code>can_converse</code></td>
+<td>Use the method as the skill's <code>converse</code> handler. The class must extend <code>ConversationalSkill</code> and define <code>can_converse</code>. Needs prerelease <code>ovos-workshop</code>: see <a href="#conversationalskill">ConversationalSkill</a></td>
 </tr>
 <tr>
 <td><code>@adds_context("Context")</code></td>
@@ -2214,15 +2298,15 @@ override.</p>
 </tr>
 <tr>
 <td><code>@ocp_search()</code></td>
-<td>Search for playable content</td>
+<td>Search for playable content (game skills)</td>
 </tr>
 <tr>
 <td><code>@ocp_featured_media()</code></td>
-<td>Provide featured media for OCP GUI</td>
+<td>Provide featured media for OCP GUI (game skills)</td>
 </tr>
 <tr>
 <td><code>@layer_intent(intent, layer_name)</code></td>
-<td>Intent belonging to a named layer</td>
+<td>Intent belonging to a named <a href="../layers/">intent layer</a></td>
 </tr>
 <tr>
 <td><code>@enables_layer("layer")</code></td>
@@ -2235,7 +2319,7 @@ override.</p>
 </tbody>
 </table>
 <hr />
-<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>.</em></p>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a>, <a href="https://github.com/OpenVoiceOS/ovos-core">OpenVoiceOS/ovos-core</a>, <a href="https://github.com/OpenVoiceOS/ovos-common-query-pipeline-plugin">OpenVoiceOS/ovos-common-query-pipeline-plugin</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../skill-classes/">Skill Classes</a> · <a href="../decorators/">Decorators</a>
 <strong>Related:</strong> <a href="../ovos-skill/">OVOSSkill</a> · <a href="../fallbacks/">Fallback Skill</a> · <a href="../common-query/">Common Query Framework</a> · <a href="../ocp-skills/">OCP Skills</a></p>

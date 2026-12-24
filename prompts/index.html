@@ -1798,6 +1798,14 @@
 
 
 <h1 id="asking-the-user-for-responses-in-ovos-skills">Asking the User for Responses in OVOS Skills<a class="headerlink" href="#asking-the-user-for-responses-in-ovos-skills" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: speak(expect_response=True), get_response, ask_yesno, ask_selection, retries, timeouts, and a stop during a question
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-YesNo-plugin:ovos_yes_no/__init__.py, OpenVoiceOS/ovos-option-matcher-fuzzy-plugin:ovos_option_matcher_fuzzy/__init__.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/converse_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: converse.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Sometimes a skill needs to ask the user something back: "which flavor?", "are you sure?",
@@ -1825,17 +1833,16 @@ the <a href="../skill-design-guidelines/">Skill Design Guidelines</a>.</p>
 <hr />
 <h2 id="usage-guide">Usage Guide<a class="headerlink" href="#usage-guide" title="Permanent link">&para;</a></h2>
 <p>Here's how to ask the user for different kinds of input in your OVOS skills:</p>
+<p><code>get_response</code>, <code>ask_yesno</code> and <code>ask_selection</code> are methods of <code>OVOSSkill</code> in <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a>.</p>
 <h3 id="1-open-ended-questions">1. Open-Ended Questions<a class="headerlink" href="#1-open-ended-questions" title="Permanent link">&para;</a></h3>
 <p>Let the user respond freely, either to trigger another skill or to handle the response with a custom intent.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.decorators</span> <span class="kn">import</span> <span class="n">intent_handler</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">import</span> <span class="nn">random</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">class</span> <span class="nc">AskMeSkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s1">&#39;ask_me_something.intent&#39;</span><span class="p">)</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="k">def</span> <span class="nf">handle_set_favorite</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="n">question</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">question_list</span><span class="p">)</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="n">question</span><span class="p">,</span> <span class="n">expect_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">class</span> <span class="nc">AskMeSkill</span><span class="p">(</span><span class="n">OVOSSkill</span><span class="p">):</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s1">&#39;ask_me_something.intent&#39;</span><span class="p">)</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="k">def</span> <span class="nf">handle_ask_me</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;what.would.you.like&#39;</span><span class="p">,</span> <span class="n">expect_response</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 <blockquote>
 <p><code>expect_response=True</code> keeps the mic open after speaking, so the response can be handled by OVOS's intent pipeline.</p>
@@ -1850,7 +1857,9 @@ the <a href="../skill-design-guidelines/">Skill Design Guidelines</a>.</p>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="nd">@intent_handler</span><span class="p">(</span><span class="s1">&#39;set.favorite.intent&#39;</span><span class="p">)</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="k">def</span> <span class="nf">handle_set_favorite</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>        <span class="n">favorite_flavor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_response</span><span class="p">(</span><span class="s1">&#39;what.is.your.favorite.flavor&#39;</span><span class="p">)</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;confirm.favorite.flavor&#39;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;flavor&#39;</span><span class="p">:</span> <span class="n">favorite_flavor</span><span class="p">})</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="k">if</span> <span class="n">favorite_flavor</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>            <span class="k">return</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;confirm.favorite.flavor&#39;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;flavor&#39;</span><span class="p">:</span> <span class="n">favorite_flavor</span><span class="p">})</span>
 </span></code></pre></div>
 <p><strong>Optional <code>get_response()</code> arguments:</strong></p>
 <ul>
@@ -1864,25 +1873,53 @@ the <a href="../skill-design-guidelines/">Skill Design Guidelines</a>.</p>
 <p><code>on_fail</code>: A fallback string to say if validation fails, or a callable that receives the list of transcriptions and returns that string</p>
 </li>
 <li>
-<p><code>num_retries</code>: How many consecutive silent answers stop the question (default <code>-1</code>, which means that silence never stops the question). An answer that fails validation causes a reprompt and sets the count to zero. A time limit of <code>(skills.get_response_timeout + 15)</code> seconds × (<code>num_retries + 1</code>, or <code>2</code> for <code>-1</code>) stops the question, and <code>get_response()</code> then returns <code>None</code>.</p>
+<p><code>num_retries</code>: How many silent answers in a row stop the question (default <code>-1</code>). With <code>0</code> or <code>1</code>, the first silent answer stops it. A silent answer opens the microphone again and does not repeat the question. An answer that fails validation causes a reprompt and sets the count to zero.</p>
 </li>
 </ul>
-<p>Each prompt of one call opens a fresh response window. A reprompt after a rejected or missing answer sets a new expiry for the skill, so a late answer in the same call still reaches <code>get_response()</code> (OVOS-CONVERSE-1 §5.2).</p>
-<p><code>get_response()</code> returns the matched utterance as a <code>str</code>, or <code>None</code> if no valid response
-was captured. The first argument is the dialog to speak.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>num_retries=-1</code>, the prerelease of <code>ovos-workshop</code> stops the question after two silent
+answers. In the stable <code>ovos-workshop</code>, silence never stops the question with <code>-1</code>.</p>
+</div>
+<p>Each prompt waits <code>skills.get_response_timeout</code> seconds (default <code>20</code>) for an answer. The wait
+starts again when the listener starts or ends a recording. An answer that fails validation has no
+limit. The skill asks again until the answer is valid, the user says a cancel phrase, the silent
+answers reach the <code>num_retries</code> limit, or a stop or a <code>mycroft.skills.abort_question</code> message
+arrives.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In the prerelease of <code>ovos-workshop</code>, each prompt of one call opens a fresh response window. A
+reprompt after a rejected or missing answer sets a new expiry for the skill, so a late answer
+in the same call still reaches <code>get_response()</code> (OVOS-CONVERSE-1 §5.2).</p>
+</div>
+<p><code>get_response()</code> returns the matched utterance as a <code>str</code>. If the <code>validator</code> returns a true
+value other than <code>True</code>, for example a parsed number, <code>get_response()</code> returns that value. It
+returns <code>None</code> when it captures no valid answer. It also returns <code>None</code> when the user says a
+cancel phrase from <code>cancel.voc</code>. In English, the phrases are "cancel", "nevermind" and "forget
+it".</p>
+<p>The first argument is the dialog to speak. If you give no dialog, the skill starts to listen at
+once.</p>
 <p><code>get_response()</code> suspends the converse channel for this skill until the user responds or a
-timeout is hit. Raise <code>AbortQuestion</code> to cancel gracefully.</p>
+timeout is hit. To end a pending question from outside the handler, emit
+<code>mycroft.skills.abort_question</code> in the same session. The data key <code>skill_id</code> is optional.
+<code>get_response()</code> then returns <code>None</code>. Do not raise
+<a href="../decorators-advanced/#killable-abortable-decorators"><code>AbortQuestion</code></a> in a <code>validator</code> or
+<code>on_fail</code> function, because <code>get_response()</code> then does not return <code>None</code> to the handler.</p>
 <div class="admonition warning">
 <p class="admonition-title">A stop cancels a pending <code>get_response()</code></p>
-<p>Calling <code>get_response()</code> sets <code>session.response_mode</code> for this skill, the same field
-<a href="../stop-pipeline/">Stop</a> checks. If the user says "stop" while a question is pending and the
-skill's <code>stop()</code> (or <code>stop_session()</code>) reports it handled the stop, <code>get_response()</code> returns
-<code>None</code> right away instead of waiting out its timeout or retry count. Treat a <code>None</code> return as
-"no answer", whether it came from a stop, a timeout, or the user asking to cancel — the three
-are not distinguishable from the return value alone, and a handler that only expects a
-timeout will otherwise treat a stop as an empty reply and keep going with a flavor, a
-confirmation, or a slot it was never given.</p>
+<p>Calling <code>get_response()</code> puts this skill in response mode for the session, the same state
+<a href="../stop-pipeline/">Stop</a> checks. When a stop for this skill arrives in the same session,
+<code>get_response()</code> returns <code>None</code> at once. The return value of <code>stop()</code> and <code>stop_session()</code>
+has no effect on this. Treat a <code>None</code> return as "no answer", whether it came from a stop,
+silence, or a cancel phrase. The return value alone does not show which one it was.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>In the prerelease of <code>ovos-workshop</code>, a global stop (<code>ovos.stop</code>) in the same session also ends
+a pending <code>get_response()</code>.</p>
+</div>
+<p>For a full example with a <code>validator</code>, see
+<a href="../recipe-validated-get-response/">Validated slot collection</a>.</p>
 <hr />
 <h3 id="3-yesno-questions-with-ask_yesno">3. Yes/No Questions with <code>ask_yesno()</code><a class="headerlink" href="#3-yesno-questions-with-ask_yesno" title="Permanent link">&para;</a></h3>
 <p>Detects affirmations or negations from user responses.</p>
@@ -1914,16 +1951,14 @@ confirmation, or a slot it was never given.</p>
 </ul>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>The <code>ask_yesno_plugin</code> setting needs the prerelease of <code>ovos-workshop</code>. The stable
-<code>ovos-workshop</code> always uses <code>ovos-solver-yes-no-plugin</code>.</p>
+<p>The stable <code>ovos-workshop</code> always uses <code>ovos-solver-yes-no-plugin</code>. In the prerelease of
+<code>ovos-workshop</code>, yes/no detection is a pluggable OPM <a href="../agent-plugins/">agent plugin</a>
+(group <code>opm.agents.yesno</code>). Set the <code>ask_yesno_plugin</code> setting for one skill, or
+<code>skills.ask_yesno_plugin</code> in <code>mycroft.conf</code> for all skills. The default is
+<a href="https://github.com/OpenVoiceOS/ovos-YesNo-plugin"><code>ovos-yes-no-plugin</code></a>. When the plugin
+does not load, the skill uses the bundled <code>HeuristicYesNoEngine</code>, a heuristic engine that
+understands complex affirmations and denials, even double negations.</p>
 </div>
-<blockquote>
-<p>Yes/No detection is a pluggable OPM agent plugin (group <code>opm.agents.yesno</code>). Override
-it per skill via the <code>ask_yesno_plugin</code> setting, or for all skills via
-<code>skills.ask_yesno_plugin</code> in <code>mycroft.conf</code>. The default is <code>ovos-yes-no-plugin</code>. When the
-plugin does not load, the skill uses the bundled <code>HeuristicYesNoEngine</code>, a heuristic
-engine that understands complex affirmations and denials, even double negations.</p>
-</blockquote>
 <p>Example mappings:</p>
 <table>
 <thead>
@@ -1963,12 +1998,12 @@ engine that understands complex affirmations and denials, even double negations.
 </tr>
 <tr>
 <td>"beans"</td>
-<td>None</td>
+<td>no match: <code>ask_yesno()</code> returns "beans"</td>
 </tr>
 </tbody>
 </table>
 <details class="example">
-<summary>More mappings: the plugin handles double negatives, sarcasm cues, and indirection</summary>
+<summary>More mappings: the plugin handles double negatives and indirect answers</summary>
 <table>
 <thead>
 <tr>
@@ -2082,7 +2117,9 @@ engine that understands complex affirmations and denials, even double negations.
 </span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="k">def</span> <span class="nf">handle_request_icecream</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
 </span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;welcome&#39;</span><span class="p">)</span>
 </span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>        <span class="n">selection</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ask_selection</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">flavors</span><span class="p">,</span> <span class="s1">&#39;what.flavor&#39;</span><span class="p">)</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;coming_right_up&#39;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;flavor&#39;</span><span class="p">:</span> <span class="n">selection</span><span class="p">})</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>        <span class="k">if</span> <span class="n">selection</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>            <span class="k">return</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak_dialog</span><span class="p">(</span><span class="s1">&#39;coming_right_up&#39;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;flavor&#39;</span><span class="p">:</span> <span class="n">selection</span><span class="p">})</span>
 </span></code></pre></div>
 <p><strong>Optional arguments:</strong></p>
 <ul>
@@ -2093,11 +2130,26 @@ engine that understands complex affirmations and denials, even double negations.
 <p><code>numeric</code> (bool): If <code>True</code>, speak the list with numbered options (default <code>False</code>)</p>
 </li>
 <li>
-<p><code>num_retries</code> (int): How many times to re-ask on no match (default <code>-1</code>)</p>
+<p><code>num_retries</code> (int): How many silent answers in a row stop the question, as in <code>get_response()</code> (default <code>-1</code>). If a reply matches no option, <code>ask_selection()</code> does not ask again. It returns <code>None</code>.</p>
+</li>
+<li>
+<p><code>data</code> (dict): Fills the dialog, as in <code>get_response()</code> (default <code>None</code>)</p>
 </li>
 </ul>
-<p>Returns the selected list element, or <code>None</code> if nothing matched. User responses like
-"chocolate", "the second one", or "option three" are all supported.</p>
+<p>The skill speaks the options first and the dialog after them. <code>ask_selection()</code> returns the
+selected list element, or <code>None</code> if nothing matched. User responses like "chocolate", "the second
+one", or "option three" are all supported.</p>
+<p>A list with one item returns that item with no question. An empty list returns <code>None</code>. A value
+that is not a <code>list</code> raises <code>ValueError</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease of <code>ovos-workshop</code> matches the reply with a pluggable OPM
+<a href="../agent-plugins/">agent plugin</a> (group <code>opm.agents.option_matcher</code>). Set the
+<code>ask_selection_plugin</code> setting for one skill, or <code>skills.ask_selection_plugin</code> in
+<code>mycroft.conf</code> for all skills. The default is
+<a href="https://github.com/OpenVoiceOS/ovos-option-matcher-fuzzy-plugin"><code>ovos-option-matcher-fuzzy-plugin</code></a>.
+The stable <code>ovos-workshop</code> loads no plugin for this.</p>
+</div>
 <hr />
 <h2 id="technical-notes">Technical Notes<a class="headerlink" href="#technical-notes" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2126,7 +2178,7 @@ engine that understands complex affirmations and denials, even double negations.
 </ul>
 <hr />
 <p><strong>Read next:</strong> <a href="../converse/">Continuous Conversation</a>
-<strong>Related:</strong> <a href="../intents/">Intent Design</a> · <a href="../converse/">Converse</a> · <a href="../session/">Session Aware Skills</a> · <a href="../statements/">Statements</a></p>
+<strong>Related:</strong> <a href="../intents/">Intent Design</a> · <a href="../converse/">Converse</a> · <a href="../session/">Session Aware Skills</a> · <a href="../statements/">Statements</a> · <a href="../recipe-multi-turn-conversation/">Continuous conversation recipe</a></p>
 
 
 

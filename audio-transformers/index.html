@@ -1828,13 +1828,21 @@
 
 
 <h1 id="audio-transformers">Audio Transformers<a class="headerlink" href="#audio-transformers" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the audio transformer chain, its configuration, the GGWave, SpeechBrain and band-pass plugins, and how to write an audio transformer
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-audio-transformer-plugin-ggwave:ovos_audio_transformer_plugin_ggwave/__init__.py, OpenVoiceOS/ovos-audio-transformer-plugin-speechbrain-langdetect:ovos_audio_transformer_plugin_speechbrain_langdetect/__init__.py, OpenVoiceOS/ovos-audio-transformer-plugin-bandpass:ovos_bandpass_transformer/__init__.py, OpenVoiceOS/ovos-skill-ggwave:ovos_skill_ggwave/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: transformer-plugins.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>Audio transformers clean up and inspect the sound from your microphone <em>before</em> the assistant tries to turn it into words. Like a sound engineer adjusting a recording, they can do things such as reduce background noise or detect which language is being spoken, which helps the assistant understand you more reliably. See <a href="../transformer-plugins/">Transformer Plugins</a> for the wider family and the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
 <details class="info">
 <summary>📐 Formal specification</summary>
-<p>Audio transformers are the <strong><code>audio</code> chain</strong> of <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1 — Transformer Plugins</a> §3.1</strong> (a formal <a href="../architecture-specs/">architecture spec</a>). The spec's pre-STT injection point takes a raw audio chunk plus an audio-format metadata object (sample rate, width, channels) and an optional <code>lang</code>, and returns a (possibly rewritten) chunk, updated metadata, and <code>lang</code>. This is the natural place to set <code>session.detected_lang</code> from acoustic features (§7.1). A transformer that changes the audio's physical format <strong>MUST</strong> update the metadata to match. <strong>Ordering:</strong> the chain runs by <strong>ascending</strong> <code>priority</code> (lowest first), matching the spec.</p>
+<p>Audio transformers are the <strong><code>audio</code> chain</strong> of <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1 — Transformer Plugins</a> §3.1</strong> (a formal <a href="../architecture-specs/">architecture spec</a>). The spec's pre-STT injection point takes a raw audio chunk, an optional <code>lang</code>, an audio-format metadata object (sample rate, width, channels) and <code>Message.context</code>. It returns the same four parts. This is the natural place to set <code>session.detected_lang</code> from acoustic features (§7.1). A transformer that changes the audio's physical format <strong>MUST</strong> update the metadata to match. <strong>Ordering:</strong> the spec runs the chain by <strong>ascending</strong> <code>priority</code> (lowest first). The method in <code>ovos-plugin-manager</code> is simpler than the spec tuple: <code>transform(audio_data)</code> returns <code>(audio_data, context)</code>.</p>
 </details>
 <p><strong>Audio Transformers</strong> in OpenVoiceOS (OVOS) are plugins designed to process raw audio input before it reaches the <a href="../stt-plugins/">Speech-to-Text</a> (<a href="../stt-plugins/">STT</a>) engine. They enable functions such as noise reduction, language detection, and data transmission over sound.</p>
 <hr />
@@ -1855,17 +1863,34 @@
 </li>
 </ol>
 <p>Audio Transformers operate in step 2, allowing for enhancements and modifications to the audio signal before transcription.</p>
-<p>They run inside the <strong>listener</strong> (e.g. <code>ovos-dinkum-listener</code>), driven by the voice loop. As audio is captured, the loop feeds chunks to each loaded transformer (<code>feed_hotword</code>/<code>feed_speech</code> populate internal buffers). Just before STT, the service calls each transformer's <code>transform(audio_data)</code>, which returns <code>(audio_data, context)</code>. Any returned context is merged into the <code>recognize_loop:utterance</code> message. Transformers run in <strong>ascending priority</strong> order (lower <code>priority</code> first), and <code>reset()</code> clears the buffers at the end of each cycle.</p>
+<p>They run inside the <a href="../speech-service/">listener</a> (<a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener">ovos-dinkum-listener</a>), driven by the voice loop. As audio is captured, the loop feeds chunks to each loaded transformer (<code>feed_audio</code>/<code>feed_hotword</code>/<code>feed_speech</code> populate internal buffers). Just before STT, the service calls each transformer's <code>transform(audio_data)</code>, which returns <code>(audio_data, context)</code>. Any returned context is merged into the context of the <code>ovos.utterance.handle</code> message (legacy name: <code>recognizer_loop:utterance</code>). The <code>priority</code> of each transformer sets the order (see <a href="#priority">Priority</a>). The listener finds the installed plugins through <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>.</p>
+<p>With the stable <code>ovos-dinkum-listener</code> 0.5.0, <code>transform()</code> receives only the one microphone chunk that follows the end of the command, and the listener discards the changed audio.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Changed audio reaches STT with <code>ovos-dinkum-listener</code> 0.11.4a1 or later:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-dinkum-listener&gt;=0.11.4a1&quot;</span>
+</span></code></pre></div>
+<p>Only an STT plugin that does not stream transcribes the changed audio. A plugin built on the <code>StreamingSTT</code> class transcribes its own stream and does not read the changed audio. The listener gives the language in <code>stt_lang</code> to both types of STT plugin. A streaming plugin gets it only after the end of the command, and its stream starts in the configured language.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <a href="../stt-server/">STT server</a> (<code>ovos-stt-http-server</code> 0.25.1a3 or later) and the <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> audio binary protocol (<code>hivemind-audio-binary-protocol</code> 2.2.0a1 or later) also run this chain. They call only <code>feed_speech_utterance()</code> and <code>transform()</code> on complete audio. A plugin that works on microphone chunks, such as GGWave, does nothing there.</p>
+</div>
 <hr />
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
 <p>To enable Audio Transformers, add them to your <code>mycroft.conf</code> under the <code>audio_transformers</code> section:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>&quot;audio_transformers&quot;: {
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  &quot;plugin_name&quot;: {
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    // plugin-specific configuration
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>  }
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>&quot;audio_transformers&quot;: {
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  &quot;plugin_name&quot;: {
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    // plugin-specific configuration
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>  }
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>}
 </span></code></pre></div>
 <p>Replace <code>"plugin_name"</code> with the identifier of the desired plugin and provide any necessary configuration parameters.</p>
+<p>The place of the section depends on the listener release. The stable <code>ovos-dinkum-listener</code> 0.5.0 loads only the plugins that have a block in <code>listener.audio_transformers</code>. The plugins then read their settings from the top-level <code>audio_transformers</code> section. With this release, put the plugin block in both sections.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>ovos-dinkum-listener</code> 0.10.1a1 or later, put the section at the top level of the file, as in the example. The listener ignores a <code>listener.audio_transformers</code> block without a warning.</p>
+</div>
 <hr />
 <h2 id="available-audio-transformer-plugins">Available Audio <a href="../transformer-plugins/">Transformer</a> Plugins<a class="headerlink" href="#available-audio-transformer-plugins" title="Permanent link">&para;</a></h2>
 <h3 id="ovos-ggwave-audio-transformer"><strong>OVOS GGWave Audio Transformer</strong><a class="headerlink" href="#ovos-ggwave-audio-transformer" title="Permanent link">&para;</a></h3>
@@ -1880,35 +1905,87 @@
 <p>Transmit data such as Wi-Fi credentials, URLs, or commands via sound.</p>
 </li>
 <li>
-<p>Integrates with the <code>ovos-skill-ggwave</code> for voice-controlled activation.</p>
+<p>Integrates with the <a href="https://github.com/OpenVoiceOS/ovos-skill-ggwave">ovos-skill-ggwave</a> for voice-controlled activation.</p>
 </li>
 </ul>
 </li>
-<li>
-<p><strong>Installation</strong>:</p>
-</li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="w">  </span>pip<span class="w"> </span>install<span class="w"> </span>ovos-audio-transformer-plugin-ggwave
+<p>The skill enables the listener by voice, but it cannot disable it by voice. The skill waits for <code>ggwave.enabled</code>, and the plugin emits <code>ovos.ggwave.enabled</code>. To disable the listener, send <code>ovos.ggwave.disable</code> on the bus.</p>
+<ul>
+<li><strong>Installation</strong>:</li>
+</ul>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="w">  </span>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-audio-transformer-plugin-ggwave
 </span></code></pre></div>
 <ul>
 <li><strong>Configuration Example</strong>:</li>
 </ul>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>  &quot;audio_transformers&quot;: {
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    &quot;ovos-audio-transformer-plugin-ggwave&quot;: {
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>      &quot;start_enabled&quot;: true
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    }
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>  }
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>  &quot;audio_transformers&quot;: {
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    &quot;ovos-audio-transformer-plugin-ggwave&quot;: {
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>      &quot;start_enabled&quot;: false,
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>      &quot;listen_timeout&quot;: 300
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    }
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>  }
 </span></code></pre></div>
+<div class="admonition danger">
+<p class="admonition-title">An enabled listener obeys any sound</p>
+<p>While the listener is enabled, a sound that the microphone hears can do these things:</p>
+<ul>
+<li>inject an utterance (<code>UTT:</code>) or make the device speak (<code>SPEAK:</code>)</li>
+<li>send any bus message (<code>BUS:</code>, <code>JSON:</code>)</li>
+<li>ask <code>ovos-core</code> to install a skill (<code>GHS:</code>), or to install or remove a Python package (<code>PIP:</code>, <code>RMPIP:</code>)</li>
+<li>join a Wi-Fi network (<code>SSID:</code>, <code>PSWD:</code>)</li>
+</ul>
+<p>The plugin does not ask for confirmation. <code>start_enabled: true</code> enables the listener at start, with no timeout. If no <code>ovos.ggwave.enable</code> message follows, it stays enabled until <code>ovos.ggwave.disable</code>. <code>ovos-core</code> runs the install and remove commands only when <code>skills.installer.allow_pip</code> is <code>true</code> (see the <a href="../security-model/">security model</a>). The Wi-Fi commands need <a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager">ovos-PHAL-plugin-network-manager</a>.</p>
+</div>
+<p>The plugin uses these bus topics:</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Direction</th>
+<th>Data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ovos.ggwave.enable</code></td>
+<td>to the plugin</td>
+<td>none required</td>
+</tr>
+<tr>
+<td><code>ovos.ggwave.disable</code></td>
+<td>to the plugin</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>ovos.ggwave.enabled</code></td>
+<td>from the plugin</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>ovos.ggwave.disabled</code></td>
+<td>from the plugin</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>listen_timeout</code> key and the <code>timeout</code> field need <code>ovos-audio-transformer-plugin-ggwave</code> 1.1.0a1 or later. The stable release 0.0.5 has no timeout. It also requires <code>ovos-plugin-manager&lt;2.0.0</code>, which is too old for a prerelease listener.</p>
 <p>A <code>listen_timeout</code> key (seconds, default <code>300</code>) auto-disables the listener after it has
 been enabled over the bus with <code>ovos.ggwave.enable</code>, so a stray or forgotten enable does
 not leave data-over-sound listening on forever. Set it to <code>0</code> or negative to listen
 indefinitely once enabled. It has no effect on <code>start_enabled</code>: enabling the listener via
-config is an explicit operator decision to run always-on, and does not arm the timer.</p>
+config is an explicit operator decision to run always-on, and does not arm the timer.
+A later <code>ovos.ggwave.enable</code> message does arm the timer, also with <code>start_enabled: true</code>.
+The plugin then disables the listener at the end of that timeout.</p>
+<p>The <code>ovos.ggwave.enable</code> message accepts an optional <code>timeout</code> field in seconds. The plugin limits it to <code>listen_timeout</code>. After a timeout, the plugin emits <code>ovos.ggwave.disabled</code>.</p>
+</div>
 <p>For more information, visit the <a href="https://github.com/OpenVoiceOS/ovos-audio-transformer-plugin-ggwave">GitHub repository</a>.</p>
 <h3 id="ovos-speechbrain-language-detection-transformer"><strong>OVOS SpeechBrain Language Detection Transformer</strong><a class="headerlink" href="#ovos-speechbrain-language-detection-transformer" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
-<p><strong>Purpose</strong>: Automatically detects the language of spoken input to route it to the appropriate STT engine.</p>
+<p><strong>Purpose</strong>: Automatically detects the language of spoken input, so that the STT plugin transcribes in that language.</p>
 </li>
 <li>
 <p><strong>Features</strong>:</p>
@@ -1920,23 +1997,50 @@ config is an explicit operator decision to run always-on, and does not arm the t
 <p>Uses SpeechBrain models for language identification.</p>
 </li>
 <li>
-<p>Adds multilingual support by dynamically selecting the correct language model.</p>
+<p>Adds multilingual support: the listener gives the detected language to the STT plugin when its base language matches an entry of <code>secondary_langs</code> and differs from the base language of <code>lang</code>. In all other cases, the STT plugin gets <code>lang</code>.</p>
 </li>
 </ul>
 </li>
-<li>
-<p><strong>Installation</strong>:</p>
-</li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="w">  </span>pip<span class="w"> </span>install<span class="w"> </span>ovos-audio-transformer-plugin-speechbrain-langdetect
+<div class="admonition warning">
+<p class="admonition-title">Configure two or more languages</p>
+<p>The plugin needs <code>lang</code> and at least one different language in <code>secondary_langs</code>. <code>secondary_langs</code> is empty by default. With one language, the plugin puts a wrong value in <code>stt_lang</code> and the listener stops on the first command (<a href="https://github.com/OpenVoiceOS/ovos-audio-transformer-plugin-speechbrain-langdetect/issues/33">issue #33</a>).</p>
+</div>
+<ul>
+<li><strong>Installation</strong>:</li>
+</ul>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="w">  </span>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-audio-transformer-plugin-speechbrain-langdetect
 </span></code></pre></div>
+<p>The stable release 0.0.1 requires <code>ovos-plugin-manager&lt;3.0.0</code>, which excludes the 3.x releases of the plugin manager.</p>
 <ul>
 <li><strong>Configuration Example</strong>:</li>
 </ul>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>  &quot;audio_transformers&quot;: {
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    &quot;ovos-audio-transformer-plugin-speechbrain-langdetect&quot;: {}
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>  }
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>  &quot;audio_transformers&quot;: {
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    &quot;ovos-audio-transformer-plugin-speechbrain-langdetect&quot;: {}
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>  }
 </span></code></pre></div>
+<p>The plugin reads these keys:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td><code>speechbrain/lang-id-commonlanguage_ecapa</code></td>
+<td>SpeechBrain language identification model. It must give the same labels as the default model.</td>
+</tr>
+<tr>
+<td><code>use_cuda</code></td>
+<td><code>false</code></td>
+<td>Run the model on a CUDA GPU.</td>
+</tr>
+</tbody>
+</table>
 <p>For more information, visit the <a href="https://github.com/OpenVoiceOS/ovos-audio-transformer-plugin-speechbrain-langdetect">GitHub repository</a>.</p>
 <h3 id="ovos-band-pass-audio-transformer"><strong>OVOS Band-pass Audio Transformer</strong><a class="headerlink" href="#ovos-band-pass-audio-transformer" title="Permanent link">&para;</a></h3>
 <ul>
@@ -1950,7 +2054,7 @@ config is an explicit operator decision to run always-on, and does not arm the t
 <p>Defaults to the 300–3400 Hz telephone speech band.</p>
 </li>
 <li>
-<p>Configurable Butterworth filter order and sample rate; band edges are clamped below Nyquist so an aggressive band on a low sample rate degrades gracefully instead of failing.</p>
+<p>Configurable Butterworth filter order and sample rate. The upper band edge is clamped below Nyquist, so a <code>high_hz</code> that is too high for the sample rate does not cause a failure. <code>low_hz</code> must be below half the sample rate.</p>
 </li>
 </ul>
 </li>
@@ -1958,66 +2062,77 @@ config is an explicit operator decision to run always-on, and does not arm the t
 <p>In practice this reduces the STT engine's sensitivity to out-of-band noise (traffic, fans,
 hum) that falls outside the speech band, at the cost of also discarding whatever spectral
 content of the voice itself sits outside that range.</p>
+<p>The audio chain applies this filter two times to each utterance. The roll-off is thus steeper than one pass of the configured <code>order</code>.</p>
 <ul>
 <li><strong>Installation</strong>:</li>
 </ul>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="w">  </span>pip<span class="w"> </span>install<span class="w"> </span>ovos-audio-transformer-plugin-bandpass
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="w">  </span>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-audio-transformer-plugin-bandpass
 </span></code></pre></div>
+<p>The stable release 0.0.1 requires <code>ovos-plugin-manager&lt;3.0.0</code>, which excludes the 3.x releases of the plugin manager.</p>
 <ul>
 <li><strong>Configuration Example</strong>:</li>
 </ul>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>  &quot;audio_transformers&quot;: {
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    &quot;ovos-audio-transformer-plugin-bandpass&quot;: {
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>      &quot;low_hz&quot;: 300,
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>      &quot;high_hz&quot;: 3400,
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>      &quot;order&quot;: 4,
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>      &quot;sample_rate&quot;: 16000
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    }
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>  }
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>  &quot;audio_transformers&quot;: {
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    &quot;ovos-audio-transformer-plugin-bandpass&quot;: {
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>      &quot;low_hz&quot;: 300,
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>      &quot;high_hz&quot;: 3400,
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>      &quot;order&quot;: 4,
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>      &quot;sample_rate&quot;: 16000
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    }
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>  }
 </span></code></pre></div>
 <p>For more information, visit the <a href="https://github.com/OpenVoiceOS/ovos-audio-transformer-plugin-bandpass">GitHub repository</a>.</p>
 <hr />
 <h2 id="writing-your-own-audio-transformer">Writing your own Audio Transformer<a class="headerlink" href="#writing-your-own-audio-transformer" title="Permanent link">&para;</a></h2>
 <p>Subclass <code>AudioTransformer</code> (<code>ovos_plugin_manager.templates.transformers</code>) and
-override <code>transform(audio_data) -&gt; Tuple[bytes, dict]</code>, the single method the STT
-stage calls. Register the class under the <code>opm.transformer.audio</code> entry-point group.
-The base class also offers optional hooks (<code>on_audio</code>, <code>on_hotword</code>, <code>on_speech</code>,
-<code>on_speech_end</code>) that let you inspect audio earlier in the voice loop. Override only
-the ones you need.</p>
+override <code>transform(audio_data) -&gt; Tuple[bytes, dict]</code>. Register the class under the
+<code>opm.transformer.audio</code> entry-point group.</p>
+<p>Just before STT, the service calls <code>feed_speech_utterance()</code>, which calls
+<code>on_speech_end()</code>. Then it calls <code>transform()</code> on the result. Both methods can change
+the audio. With the stable <code>ovos-dinkum-listener</code> 0.5.0, this audio is one microphone
+chunk, and the listener discards the change.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>ovos-dinkum-listener</code> 0.11.4a1 or later, this audio is the full utterance. An STT plugin that does not stream transcribes the changed audio.</p>
+</div>
+<p>The optional hooks <code>on_audio</code>, <code>on_hotword</code> and <code>on_speech</code> receive single microphone
+chunks. The base class writes what they return to the plugin's own buffers. They do not
+change the audio that STT receives. Override only the methods that you need.</p>
 <p>This class allows you to process raw audio chunks at various stages before the Speech-to-Text (STT) engine processes the audio.</p>
+<p>For packaging and tests, see <a href="../transformer-plugin-development/">Writing a Transformer Plugin</a>.</p>
 <h3 id="base-class-overview">Base Class Overview<a class="headerlink" href="#base-class-overview" title="Permanent link">&para;</a></h3>
 <p>Your custom transformer should subclass:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.transformers</span> <span class="kn">import</span> <span class="n">AudioTransformer</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="k">class</span> <span class="nc">MyCustomAudioTransformer</span><span class="p">(</span><span class="n">AudioTransformer</span><span class="p">):</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;my-custom-audio-transformer&quot;</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">priority</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="k">def</span> <span class="nf">on_audio</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>        <span class="c1"># Process non-speech audio chunks (e.g., noise)</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>        <span class="k">return</span> <span class="n">audio_data</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
-</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>    <span class="k">def</span> <span class="nf">on_hotword</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
-</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>        <span class="c1"># Process full hotword/wakeword audio chunks</span>
-</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>        <span class="k">return</span> <span class="n">audio_data</span>
-</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>
-</span><span id="__span-7-15"><a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>    <span class="k">def</span> <span class="nf">on_speech</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
-</span><span id="__span-7-16"><a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>        <span class="c1"># Process speech audio chunks during recording (not full utterance)</span>
-</span><span id="__span-7-17"><a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>        <span class="k">return</span> <span class="n">audio_data</span>
-</span><span id="__span-7-18"><a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>
-</span><span id="__span-7-19"><a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>    <span class="k">def</span> <span class="nf">on_speech_end</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
-</span><span id="__span-7-20"><a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>        <span class="c1"># Process full speech utterance audio chunk</span>
-</span><span id="__span-7-21"><a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>        <span class="k">return</span> <span class="n">audio_data</span>
-</span><span id="__span-7-22"><a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a>
-</span><span id="__span-7-23"><a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a>    <span class="k">def</span> <span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
-</span><span id="__span-7-24"><a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a>        <span class="c1"># Optionally perform final transformation before STT stage</span>
-</span><span id="__span-7-25"><a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a>        <span class="c1"># Return tuple (transformed_audio_data, optional_message_context)</span>
-</span><span id="__span-7-26"><a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a>        <span class="k">return</span> <span class="n">audio_data</span><span class="p">,</span> <span class="p">{}</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.transformers</span> <span class="kn">import</span> <span class="n">AudioTransformer</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="k">class</span> <span class="nc">MyCustomAudioTransformer</span><span class="p">(</span><span class="n">AudioTransformer</span><span class="p">):</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;my-custom-audio-transformer&quot;</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">priority</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>    <span class="k">def</span> <span class="nf">on_audio</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>        <span class="c1"># Process non-speech audio chunks (e.g., noise)</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>        <span class="k">return</span> <span class="n">audio_data</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="k">def</span> <span class="nf">on_hotword</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>        <span class="c1"># Process the one chunk in which a hotword or wake word was found</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>        <span class="k">return</span> <span class="n">audio_data</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>    <span class="k">def</span> <span class="nf">on_speech</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>        <span class="c1"># Process speech audio chunks during recording (not full utterance)</span>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>        <span class="k">return</span> <span class="n">audio_data</span>
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>    <span class="k">def</span> <span class="nf">on_speech_end</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>        <span class="c1"># Process full speech utterance audio chunk</span>
+</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a>        <span class="k">return</span> <span class="n">audio_data</span>
+</span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a>
+</span><span id="__span-8-23"><a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a>    <span class="k">def</span> <span class="nf">transform</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_data</span><span class="p">):</span>
+</span><span id="__span-8-24"><a id="__codelineno-8-24" name="__codelineno-8-24" href="#__codelineno-8-24"></a>        <span class="c1"># Optionally perform final transformation before STT stage</span>
+</span><span id="__span-8-25"><a id="__codelineno-8-25" name="__codelineno-8-25" href="#__codelineno-8-25"></a>        <span class="c1"># Return a tuple (audio, context); the context dictionary can be empty</span>
+</span><span id="__span-8-26"><a id="__codelineno-8-26" name="__codelineno-8-26" href="#__codelineno-8-26"></a>        <span class="k">return</span> <span class="n">audio_data</span><span class="p">,</span> <span class="p">{}</span>
 </span></code></pre></div>
 <h3 id="lifecycle-methods">Lifecycle &amp; Methods<a class="headerlink" href="#lifecycle-methods" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
-<p><strong>Initialization</strong>: Override <code>initialize()</code> for setup steps.</p>
+<p><strong>Initialization</strong>: Do the setup in <code>__init__</code>, after <code>super().__init__()</code>. To subscribe to bus topics, override <code>bind(bus)</code> and call <code>super().bind(bus)</code> first. The service calls <code>bind()</code> only when it has a messagebus. The loader does not call <code>initialize()</code>.</p>
 </li>
 <li>
 <p><strong>Audio Feed Handlers</strong>:</p>
@@ -2039,26 +2154,38 @@ the ones you need.</p>
 <li>
 <p><strong>Final Transformation</strong>:</p>
 <ul>
-<li><code>transform</code>: Return the final processed audio and optionally a dictionary of additional metadata/context that will be passed along with the <code>recognize_loop:utterance</code> message.</li>
+<li><code>transform</code>: Return a tuple of the final audio and a dictionary of context. The dictionary can be empty. The listener puts it in the context of the <code>ovos.utterance.handle</code> message (legacy name: <code>recognizer_loop:utterance</code>).</li>
 </ul>
 </li>
 <li>
-<p><strong>Reset</strong>: The <code>reset()</code> method clears internal audio buffers, called after STT completes.</p>
+<p><strong>Reset</strong>: <code>reset()</code> clears the three audio buffers, but no service calls it. A plugin that reads <code>noise_feed</code>, <code>hotword_feed</code> or <code>speech_feed</code> must call <code>self.reset()</code> itself, for example at the end of <code>transform()</code>. At 16 kHz, 16-bit mono, the noise and hotword buffers keep the last 3 seconds at most. The speech buffer keeps the last 10 seconds at most.</p>
 </li>
 </ul>
 <h3 id="priority">Priority<a class="headerlink" href="#priority" title="Permanent link">&para;</a></h3>
-<p>Transformers run in <strong>ascending priority</strong> order (lower <code>priority</code> first). The default
-is 50. Pick a low priority for early-stage cleanup (noise reduction) that later
-transformers should see, and a high priority for anything that should run last.</p>
+<p>The default priority is 50. The stable <code>ovos-dinkum-listener</code> 0.5.0 runs the highest
+<code>priority</code> first. With this release, pick a high priority for early-stage cleanup
+(noise reduction) that later transformers should see.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With <code>ovos-dinkum-listener</code> 0.8.1a1 or later, transformers run in <strong>ascending priority</strong> order (lower <code>priority</code> first). Pick a low priority for early-stage cleanup, and a high priority for anything that should run last.</p>
+</div>
+<p>The GGWave, SpeechBrain and band-pass plugins use priority 10. The order of equal
+priorities is not specified. To disable one plugin, set <code>"active": false</code> in its block.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>To set the order, add an <code>order</code> list of plugin names to <code>audio_transformers</code>. Only the listed plugins run. See <a href="../transformer-plugins/#config-shape-the-six-chained-types">the config rules</a>.</p>
+</div>
+<p>The stable <code>ovos-dinkum-listener</code> 0.5.0 reads no <code>order</code> list. See
+<a href="../migration-audio-transformer-order/">Migrating Audio-Transformer Priority Values</a>.</p>
 <h3 id="plugin-registration">Plugin Registration<a class="headerlink" href="#plugin-registration" title="Permanent link">&para;</a></h3>
 <p>A full <code>pyproject.toml</code> for a standalone plugin package:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[project]</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-audio-transformer-mycustom&quot;</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-plugin-manager&quot;</span><span class="p">]</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.transformer.audio&quot;</span><span class="k">]</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="s2">&quot;my-custom-audio-transformer&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_module:MyCustomAudioTransformer&quot;</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">[project]</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-audio-transformer-mycustom&quot;</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-plugin-manager&quot;</span><span class="p">]</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="k">[project.entry-points.</span><span class="s2">&quot;opm.transformer.audio&quot;</span><span class="k">]</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="s2">&quot;my-custom-audio-transformer&quot;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;my_module:MyCustomAudioTransformer&quot;</span>
 </span></code></pre></div>
 <p>An <code>opm.transformer.audio.config</code> group is also available, for a dict of config
 metadata an installer or GUI can read. It is optional. Add it once the plugin has
@@ -2067,28 +2194,28 @@ for the entry-point group by the plugin loader. Plugins you write must use
 <code>opm.transformer.audio</code>, as the GGWave and SpeechBrain transformers above do.</p>
 <h3 id="configuration-example">Configuration Example<a class="headerlink" href="#configuration-example" title="Permanent link">&para;</a></h3>
 <p>Add your transformer to <code>mycroft.conf</code>:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>&quot;audio_transformers&quot;: {
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>  &quot;my-custom-audio-transformer&quot;: {
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>    // plugin-specific config options here
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>  }
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>&quot;audio_transformers&quot;: {
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  &quot;my-custom-audio-transformer&quot;: {
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    // plugin-specific config options here
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  }
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>}
 </span></code></pre></div>
 <h3 id="test-it-without-ovos">Test it without OVOS<a class="headerlink" href="#test-it-without-ovos" title="Permanent link">&para;</a></h3>
 <p><code>AudioTransformer</code> subclasses are plain classes, so a unit test needs no bus. Pass an
 explicit <code>config</code> though: when it is omitted, the base <code>__init__</code> reads the plugin's section
 from the <code>Configuration()</code> singleton, which touches the on-disk config layers:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span> <span class="nn">my_module</span> <span class="kn">import</span> <span class="n">MyCustomAudioTransformer</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">transformer</span> <span class="o">=</span> <span class="n">MyCustomAudioTransformer</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;sample_rate&quot;</span><span class="p">:</span> <span class="mi">16000</span><span class="p">})</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">audio_data</span><span class="p">,</span> <span class="n">context</span> <span class="o">=</span> <span class="n">transformer</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;</span><span class="se">\x00\x01</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="k">assert</span> <span class="n">audio_data</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">&quot;</span><span class="se">\x00\x01</span><span class="s2">&quot;</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span> <span class="nn">my_module</span> <span class="kn">import</span> <span class="n">MyCustomAudioTransformer</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">transformer</span> <span class="o">=</span> <span class="n">MyCustomAudioTransformer</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;sample_rate&quot;</span><span class="p">:</span> <span class="mi">16000</span><span class="p">})</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">audio_data</span><span class="p">,</span> <span class="n">context</span> <span class="o">=</span> <span class="n">transformer</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="sa">b</span><span class="s2">&quot;</span><span class="se">\x00\x01</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="k">assert</span> <span class="n">audio_data</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">&quot;</span><span class="se">\x00\x01</span><span class="s2">&quot;</span>
 </span></code></pre></div>
 <h3 id="verify-discovery">Verify discovery<a class="headerlink" href="#verify-discovery" title="Permanent link">&para;</a></h3>
 <p>After <code>pip install -e .</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.audio_transformers</span> <span class="kn">import</span> <span class="n">find_audio_transformer_plugins</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">find_audio_transformer_plugins</span><span class="p">())</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># {&#39;my-custom-audio-transformer&#39;: &lt;class &#39;my_module.MyCustomAudioTransformer&#39;&gt;}</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.audio_transformers</span> <span class="kn">import</span> <span class="n">find_audio_transformer_plugins</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">find_audio_transformer_plugins</span><span class="p">())</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="c1"># {&#39;my-custom-audio-transformer&#39;: &lt;class &#39;my_module.MyCustomAudioTransformer&#39;&gt;}</span>
 </span></code></pre></div>
 <h3 id="checklist-before-you-publish">Checklist before you publish<a class="headerlink" href="#checklist-before-you-publish" title="Permanent link">&para;</a></h3>
 <ol>

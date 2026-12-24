@@ -1032,6 +1032,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#chat-retrieval-and-adapter-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      Chat, retrieval, and adapter types
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#reranker-opmagentsreranker" class="md-nav__link">
     <span class="md-ellipsis">
       ReRanker: opm.agents.reranker
@@ -1525,6 +1534,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#chat-retrieval-and-adapter-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      Chat, retrieval, and adapter types
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#reranker-opmagentsreranker" class="md-nav__link">
     <span class="md-ellipsis">
       ReRanker: opm.agents.reranker
@@ -1680,14 +1698,23 @@
 
 
 <h1 id="agent-plugins">Agent Plugins<a class="headerlink" href="#agent-plugins" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The opm.agents.* engine types, their method contracts and consumers, the deprecated solver types, and the agent plugin catalog.
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agents.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/agents.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/solvers.py, OpenVoiceOS/ovos-persona:ovos_persona/memory.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-common-query-pipeline-plugin:ovos_commonqa/opm.py, OpenVoiceOS/ovos-option-matcher-fuzzy-plugin:ovos_option_matcher_fuzzy/__init__.py, OpenVoiceOS/ovos-YesNo-plugin:ovos_yes_no/__init__.py, OpenVoiceOS/ovos-wikipedia-plugin:ovos_wikipedia/__init__.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/longterm.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/summarizer.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: building-agent-plugins.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Agent plugins are the swappable "brains" your assistant can use to do thinking work: holding a conversation, answering a factual question, summarizing a document, picking the best of several answers, remembering what was said earlier, or figuring out who "she" refers to. You don't run them yourself. You list the ones you want in a <a href="../personas/">persona</a>, and OVOS loads them. Think of it like choosing which browser extensions to install, except each "extension" is a different reasoning skill. See <a href="../personas/">Agents &amp; Personas</a> or the <a href="../glossary/">Glossary</a> for related terms.</p>
+<p>Agent plugins are the swappable "brains" your assistant can use to do thinking work: holding a conversation, answering a factual question, summarizing a document, picking the best of several answers, remembering what was said earlier, or figuring out who "she" refers to. You don't run them yourself. OVOS loads them when a config names them. For example, a <a href="../personas/">persona</a> names the chat engines and the memory plugin that it uses. Think of it like choosing which browser extensions to install, except each "extension" is a different reasoning skill. See <a href="../personas/">Agents &amp; Personas</a> or the <a href="../glossary/">Glossary</a> for related terms.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The agent engine classes and most of the <code>opm.agents.*</code> groups need the prerelease of the
-plugin manager:</p>
+<a href="../plugin-manager/">plugin manager</a>
+(<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a>):</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-plugin-manager
 </span></code></pre></div>
 <p>The stable <code>ovos-plugin-manager</code> has two of these groups: <code>opm.agents.memory</code> and
@@ -1698,10 +1725,23 @@ types</a> instead.</p>
 in their requirements. A plain <code>pip install</code> of such a plugin also installs that prerelease.
 Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
 </div>
-<p><strong>For beginners:</strong> agent plugins are the installable building blocks that let a persona think,
-answer, rank, summarize, remember, or resolve pronouns. You don't call them directly. You list
-them in a <a href="../personas/">persona</a> and the <a href="../personas/#personaservice-pipeline-plugin">PersonaService</a>
-loads them. Each plugin advertises itself to OVOS through an OPM entry-point group.</p>
+<p><strong>For beginners:</strong> agent plugins are the installable building blocks that let an assistant think,
+answer, rank, summarize, remember, or resolve pronouns. The <code>handlers</code> list of a
+<a href="../personas/">persona</a> takes chat and retrieval engines. Its <code>memory_module</code> key takes one memory
+plugin. The <a href="../personas/#personaservice-pipeline-plugin">PersonaService</a> loads those. A persona
+that names another agent type in <code>handlers</code> fails to load with <code>'&lt;name&gt;' not installed</code>.</p>
+<p>The component that uses another type loads it from its own config. A skill loads the yes/no and
+option matcher engines. The <a href="../agent-plugins-reference/#ovos-wikipedia-plugin">Wikipedia plugin</a>
+loads the extractive QA and reranker engines. Each plugin advertises itself to OVOS through an OPM
+entry-point group.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>handlers</code> and <code>memory_module</code> keys need the prerelease of <code>ovos-persona</code>
+(<code>pip install -U --pre ovos-persona</code>). The stable release reads only the <code>solvers</code> key and
+loads only the deprecated solver plugins. A skill loads the yes/no and option matcher engines
+only with the prerelease of <code>ovos-workshop</code> (<code>pip install -U --pre ovos-workshop</code>).
+<code>ovos-wikipedia-plugin</code> has only prereleases (<code>pip install -U --pre ovos-wikipedia-plugin</code>).</p>
+</div>
 <p><strong>For advanced users:</strong> every agent engine subclasses an abstract base in
 <code>ovos_plugin_manager.templates.agents</code> and registers under one <code>opm.agents.*</code> group (each with a
 parallel <code>*.config</code> group for config metadata). The discovery helpers live in
@@ -1778,7 +1818,7 @@ parallel <code>*.config</code> group for config metadata). The discovery helpers
 <tr>
 <td><code>opm.agents.retrieval</code></td>
 <td><code>RetrievalEngine</code></td>
-<td>Retrieval-augmented generation</td>
+<td>Query a knowledge base and return scored passages</td>
 </tr>
 <tr>
 <td><code>opm.agents.retrieval.documents</code></td>
@@ -1797,8 +1837,11 @@ parallel <code>*.config</code> group for config metadata). The discovery helpers
 </tr>
 </tbody>
 </table>
+<p><a href="../plugin-types-reference/">Plugin Types Reference</a> lists the entry-point groups of every plugin
+type.</p>
 <p>To write your own engine, see <a href="../building-agent-plugins/">Building Agent Plugins</a> for
-the base-class decision guide, method contracts, packaging walkthroughs, and the solver
+the base-class decision guide and the method contracts.
+<a href="../agent-plugin-walkthroughs/">Agent Plugin Walkthroughs</a> has worked examples and the solver
 migration path.</p>
 <p>The legacy <code>opm.solver.*</code> groups (and the <code>QuestionSolver</code> family in
 <code>ovos_plugin_manager.templates.solvers</code>) are deprecated. See <a href="#deprecated-solver-types">Deprecated Solver
@@ -1813,22 +1856,61 @@ discoverable, configurable, and usable together with other engine types on its o
 <p>All base classes live in <code>ovos_plugin_manager.templates.agents</code>. The deprecated solver API
 (<code>opm.solver.*</code>) is covered in <a href="#deprecated-solver-types">Deprecated Solver Types</a> below. Use
 <code>opm.agents.*</code> for every plugin you write.</p>
+<h3 id="chat-retrieval-and-adapter-types">Chat, retrieval, and adapter types<a class="headerlink" href="#chat-retrieval-and-adapter-types" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Base class</th>
+<th>Methods that a plugin implements</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ChatEngine</code></td>
+<td><code>continue_chat(messages, session_id="default", lang=None, units=None, tools=None) -&gt; AgentMessage</code></td>
+</tr>
+<tr>
+<td><code>RetrievalEngine</code></td>
+<td><code>query(query, lang=None, k=3) -&gt; List[Tuple[str, float]]</code></td>
+</tr>
+<tr>
+<td><code>DocumentIndexerEngine</code></td>
+<td><code>ingest_corpus(corpus: List[str])</code> and <code>query(query, lang=None, k=3)</code></td>
+</tr>
+<tr>
+<td><code>QAIndexerEngine</code></td>
+<td><code>ingest_corpus(corpus: Dict[str, str])</code> and <code>query(query, lang=None, k=3)</code></td>
+</tr>
+<tr>
+<td><code>MultimodalAdapter</code></td>
+<td><code>convert(message: MultimodalAgentMessage) -&gt; AgentMessage</code></td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="../agentic-loop/">agentic loop</a> plugins of
+<a href="https://github.com/OpenVoiceOS/ovos-agentic-loop"><code>ovos-agentic-loop</code></a> are <code>ChatEngine</code> plugins
+that reason in several steps. For <code>ToolBox</code>, see <a href="../tool-plugins/">Agent Tool Plugins</a>.</p>
+<hr />
 <h3 id="reranker-opmagentsreranker">ReRanker: <code>opm.agents.reranker</code><a class="headerlink" href="#reranker-opmagentsreranker" title="Permanent link">&para;</a></h3>
 <p><strong>Base class:</strong> <code>ReRankerEngine</code></p>
 <p>Scores a list of candidate answers by relevance to a query and returns them ranked highest-first.
-Used internally by the <a href="../cq-pipeline/">Common Query pipeline</a>.</p>
+The <a href="../agent-plugins-reference/#ovos-wikipedia-plugin">Wikipedia plugin</a> loads the engine that its
+<code>reranker</code> config key names. The <a href="../cq-pipeline/">Common Query pipeline</a> does not load this type.
+See the note below.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">ReRankerEngine</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># Returns: List[Tuple[float, str]] sorted descending</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">ranked</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">rerank</span><span class="p">(</span><span class="s2">&quot;play bohemian rhapsody&quot;</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;Bohemian Rhapsody by Queen&quot;</span><span class="p">,</span> <span class="s2">&quot;Bohemian Groove Mix&quot;</span><span class="p">])</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">best</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">select_answer</span><span class="p">(</span><span class="s2">&quot;play bohemian rhapsody&quot;</span><span class="p">,</span> <span class="n">candidates</span><span class="p">)</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">candidates</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;Bohemian Rhapsody by Queen&quot;</span><span class="p">,</span> <span class="s2">&quot;Bohemian Groove Mix&quot;</span><span class="p">]</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># Returns: List[Tuple[float, str]] sorted descending</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">ranked</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">rerank</span><span class="p">(</span><span class="s2">&quot;play bohemian rhapsody&quot;</span><span class="p">,</span> <span class="n">candidates</span><span class="p">)</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">best</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">select_answer</span><span class="p">(</span><span class="s2">&quot;play bohemian rhapsody&quot;</span><span class="p">,</span> <span class="n">candidates</span><span class="p">)</span>
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Score semantics</p>
 <p><code>ReRankerEngine.rerank()</code> returns <code>(score, option)</code> pairs, but the base class does
 <strong>not</strong> fix the score's scale. It is whatever the underlying model produces. No
 OpenVoiceOS-org repository ships a <code>ReRankerEngine</code> implementation. The reranker in
-use, <code>ovos-flashrank-reranker-plugin</code>, registers three legacy groups
+use, <a href="https://github.com/OpenVoiceOS/ovos-flashrank-reranker-plugin"><code>ovos-flashrank-reranker-plugin</code></a>, registers three legacy groups
 (<code>opm.solver.multiple_choice</code>, <code>opm.solver.reading_comprehension</code> and
 <code>opm.solver.summarization</code>) and no <code>opm.agents.*</code> group. The Common Query pipeline loads
 its <code>opm.solver.multiple_choice</code> plugin, a <code>MultipleChoiceSolver</code>. Its scores land in <strong><code>[0, 1]</code></strong> because
@@ -1850,13 +1932,15 @@ reusing the same threshold.</p>
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>The <code>reranker</code> key names an installed legacy <code>opm.solver.multiple_choice</code> plugin (see the
-note above).</p>
+note above). The default is <code>ovos-flashrank-reranker-plugin</code>, which loads only when it is
+installed. See <a href="../cq-pipeline/">Common Query pipeline</a> for the other keys.</p>
 <hr />
 <h3 id="extractive-qa-opmagentsextractive_qa">Extractive QA: <code>opm.agents.extractive_qa</code><a class="headerlink" href="#extractive-qa-opmagentsextractive_qa" title="Permanent link">&para;</a></h3>
 <p><strong>Base class:</strong> <code>ExtractiveQAEngine</code></p>
 <p>Given a paragraph of evidence text and a question, returns the exact sentence(s) that answer
-the question. Used by knowledge-retrieval skills (Wikipedia, news reader) to avoid speaking
-entire documents.</p>
+the question. The <a href="../agent-plugins-reference/#ovos-wikipedia-plugin">Wikipedia plugin</a> uses this
+type when its <code>extractive_qa</code> config key names an installed plugin. Without the key, it does not
+load one.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">evidence</span> <span class="o">=</span> <span class="p">(</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="s2">&quot;The Eiffel Tower stands 330 metres tall. &quot;</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="s2">&quot;It was constructed from 1887 to 1889 as the centrepiece of the 1889 World&#39;s Fair.&quot;</span>
@@ -1869,15 +1953,24 @@ entire documents.</p>
 <hr />
 <h3 id="summarizer-opmagentssummarizer">Summarizer: <code>opm.agents.summarizer</code><a class="headerlink" href="#summarizer-opmagentssummarizer" title="Permanent link">&para;</a></h3>
 <p><strong>Base class:</strong> <code>SummarizerEngine</code></p>
-<p>Condenses a plain-text document into one to three sentences. Used by solvers and skills before passing
-text to <a href="../tts-plugins/">TTS</a> to avoid overwhelming the user with long responses.</p>
+<p>Condenses a plain-text document into a shorter summary. The base class sets no length: the plugin
+and its prompt decide it. A skill can use it to shorten a long text before <a href="../tts-plugins/">TTS</a>
+speaks it. No OpenVoiceOS skill or pipeline loads this type. Your code gets the plugin class with
+<code>load_summarizer_plugin()</code> from <code>ovos_plugin_manager.agents</code>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">summarize</span><span class="p">(</span><span class="n">long_article_text</span><span class="p">)</span>
 </span></code></pre></div>
-<p>Implementations: <code>OpenAISummarizer</code>, and <code>GGUFSummarizer</code> from the <a href="../gguf-plugin/">GGUF plugin</a> (entry point <code>ovos-summarizer-gguf-plugin</code>).</p>
+<p>Implementations: <code>OpenAISummarizer</code> from the <a href="../openai-plugin/">OpenAI plugin</a> (entry point <code>ovos-summarizer-openai-plugin</code>), and <code>GGUFSummarizer</code> from the <a href="../gguf-plugin/">GGUF plugin</a> (entry point <code>ovos-summarizer-gguf-plugin</code>).</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>OpenAISummarizer</code> implements this type only in the prerelease of <code>ovos-openai-plugin</code>
+(<code>pip install -U --pre ovos-openai-plugin</code>). The stable release registers it in the deprecated
+<code>opm.solver.summarization</code> group. <code>ovos-gguf-plugin</code> has only prereleases
+(<code>pip install -U --pre ovos-gguf-plugin</code>).</p>
+</div>
 <hr />
 <h3 id="chat-summarizer-opmagentssummarizerchat">Chat Summarizer: <code>opm.agents.summarizer.chat</code><a class="headerlink" href="#chat-summarizer-opmagentssummarizerchat" title="Permanent link">&para;</a></h3>
 <p>Converts a structured <code>List[AgentMessage]</code> chat history into a concise narrative summary. A memory plugin can use one to compress history
-when it exceeds <code>max_history</code> turns, keeping the context window manageable.</p>
+when it exceeds <code>max_history</code> messages, keeping the context window manageable.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">AgentMessage</span><span class="p">,</span> <span class="n">MessageRole</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">messages</span> <span class="o">=</span> <span class="p">[</span>
@@ -1890,8 +1983,9 @@ when it exceeds <code>max_history</code> turns, keeping the context window manag
 <hr />
 <h3 id="nli-opmagentsnli">NLI: <code>opm.agents.nli</code><a class="headerlink" href="#nli-opmagentsnli" title="Permanent link">&para;</a></h3>
 <p><strong>Base class:</strong> <code>NaturalLanguageInferenceEngine</code></p>
-<p>Predicts whether a <em>premise</em> logically entails a <em>hypothesis</em>. Used for reasoning chains, intent
-conflict detection, and condition evaluation in skills.</p>
+<p>Predicts whether a <em>premise</em> logically entails a <em>hypothesis</em>. A skill can use it for reasoning
+chains, intent conflict detection, and condition evaluation. No OpenVoiceOS component loads this
+type.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">predict_entailment</span><span class="p">(</span><span class="s2">&quot;It is raining heavily.&quot;</span><span class="p">,</span> <span class="s2">&quot;The weather is wet.&quot;</span><span class="p">))</span>  <span class="c1"># True</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">predict_entailment</span><span class="p">(</span><span class="s2">&quot;It is sunny.&quot;</span><span class="p">,</span> <span class="s2">&quot;You need an umbrella.&quot;</span><span class="p">))</span>           <span class="c1"># False</span>
 </span></code></pre></div>
@@ -1903,7 +1997,16 @@ conflict detection, and condition evaluation in skills.</p>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">yes_or_no</span><span class="p">(</span><span class="s2">&quot;Shall I call John?&quot;</span><span class="p">,</span> <span class="s2">&quot;no, not now&quot;</span><span class="p">))</span>                  <span class="c1"># False</span>
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">yes_or_no</span><span class="p">(</span><span class="s2">&quot;Ready?&quot;</span><span class="p">,</span> <span class="s2">&quot;what do you mean?&quot;</span><span class="p">))</span>                        <span class="c1"># None</span>
 </span></code></pre></div>
-<p>Use this in skills when <code>ask_yesno()</code> receives uncertain phrasing like "I guess" or "maybe".</p>
+<p><code>OVOSSkill.ask_yesno()</code> returns <code>"yes"</code> or <code>"no"</code>. When the reply is neither, it returns the user's
+reply unchanged, so a skill must handle that case.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ask_yesno()</code> loads an engine of this type only in the prerelease of <code>ovos-workshop</code>
+(<code>pip install -U --pre ovos-workshop</code>). It loads the engine that the <code>ask_yesno_plugin</code> key of
+the skill's <code>settings.json</code> names, then <code>skills.ask_yesno_plugin</code> in <code>mycroft.conf</code>. It uses
+<code>ovos-yes-no-plugin</code> when neither is set. The stable release calls <code>YesNoSolver</code> from
+<code>ovos-solver-YesNo-plugin</code>, and the <code>ask_yesno_plugin</code> key has no effect there.</p>
+</div>
 <p><a href="https://github.com/OpenVoiceOS/ovos-YesNo-plugin"><code>ovos-YesNo-plugin</code></a> (PyPI <code>ovos-yes-no-plugin</code>) implements this type with <code>HeuristicYesNoEngine</code>. To write another one, see <a href="../building-agent-plugins/">Building Agent Plugins</a>.</p>
 <hr />
 <h3 id="option-matcher-opmagentsoption_matcher">Option Matcher: <code>opm.agents.option_matcher</code><a class="headerlink" href="#option-matcher-opmagentsoption_matcher" title="Permanent link">&para;</a></h3>
@@ -1913,19 +2016,31 @@ skill's <code>ask_selection()</code>.</p>
 <p>The reference implementation,
 <a href="https://github.com/OpenVoiceOS/ovos-option-matcher-fuzzy-plugin"><code>ovos-option-matcher-fuzzy-plugin</code></a>
 (<code>FuzzyOptionMatcherPlugin</code>), resolves in this order: fuzzy match via ovos-utils <code>match_one</code> (difflib <code>SequenceMatcher</code> ratio) when the score
-reaches <code>min_conf</code> (config key, default <code>0.65</code>), then locale-aware "last option" vocab, then the first ordinal or cardinal number from 1 to
-the number of options that <code>numtag</code> finds, in reading order.
+reaches <code>min_conf</code> (default <code>0.65</code>), then locale-aware "last option" vocab, then a spoken position from 1 to
+the number of options.
 It returns <code>None</code> if nothing matches.</p>
-<p><code>OVOSSkill.ask_selection()</code> loads the engine named by the top-level <code>ask_selection_plugin</code> key of the skill's
-<code>settings.json</code>, then by <code>skills.ask_selection_plugin</code> in <code>mycroft.conf</code>, defaulting to
-<code>ovos-option-matcher-fuzzy-plugin</code> when neither is set.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>OVOSSkill.ask_selection()</code> loads an engine of this type only in the prerelease of
+<code>ovos-workshop</code> (<code>pip install -U --pre ovos-workshop</code>). It loads the engine named by the
+top-level <code>ask_selection_plugin</code> key of the skill's <code>settings.json</code>, then by
+<code>skills.ask_selection_plugin</code> in <code>mycroft.conf</code>, defaulting to
+<code>ovos-option-matcher-fuzzy-plugin</code> when neither is set. It passes its own <code>min_conf</code> argument to
+the engine on each call. A skill sets <code>min_conf</code> in code, and a <code>min_conf</code> value in settings has
+no effect. The stable release matches the reply in its own code, and the <code>ask_selection_plugin</code>
+key has no effect there.</p>
+<p>The prerelease of <code>ovos-option-matcher-fuzzy-plugin</code>
+(<code>pip install -U --pre ovos-option-matcher-fuzzy-plugin</code>) reads the position with <code>numtag</code>: the
+first ordinal or cardinal number from 1 to the number of options, in reading order. The stable
+release of the plugin does not use <code>numtag</code>.</p>
+</div>
 <hr />
 <h3 id="coreference-resolution-opmagentscoref">Coreference Resolution: <code>opm.agents.coref</code><a class="headerlink" href="#coreference-resolution-opmagentscoref" title="Permanent link">&para;</a></h3>
 <p><strong>Base class:</strong> <code>CoreferenceEngine</code></p>
 <p>Resolves pronouns and ambiguous references in voice commands against recent conversation context.
 The base class owns the <em>state</em> (a per-language context vault). The plugin subclass provides the
-<em>intelligence</em> (the NLP that rewrites the text). <code>resolve()</code> first calls <code>contains_corefs()</code> to
-skip expensive work when no pronouns are present.</p>
+<em>intelligence</em> (the NLP that rewrites the text). <code>resolve()</code> calls <code>contains_corefs()</code> before
+<code>solve_corefs()</code>, to skip expensive work when no pronouns are present.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Stateless one-shot resolution:</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">result</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="s2">&quot;Turn it off&quot;</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s2">&quot;en&quot;</span><span class="p">)</span>
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
@@ -1944,43 +2059,59 @@ valid before it is pruned.</p>
 <h3 id="memory-context-manager-opmagentsmemory">Memory / Context Manager: <code>opm.agents.memory</code><a class="headerlink" href="#memory-context-manager-opmagentsmemory" title="Permanent link">&para;</a></h3>
 <p><strong>Base class:</strong> <code>AgentContextManager</code></p>
 <p>Manages per-session conversation history. The default implementation (<code>BasicShortTermMemory</code>
-from <code>ovos-persona</code>) stores history in RAM with <code>max_history</code> truncation. An LLM-powered
-implementation can also compress old history into a SYSTEM summary message when the history
-exceeds a configurable threshold; the config below is the shape such a plugin reads.</p>
+from <a href="https://github.com/OpenVoiceOS/ovos-persona"><code>ovos-persona</code></a>) stores history in RAM with
+<code>max_history</code> truncation.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Only the prerelease of <code>ovos-persona</code> includes <code>BasicShortTermMemory</code> and reads <code>memory_module</code>
+(<code>pip install -U --pre ovos-persona</code>). The stable release does neither. <code>ovos-memory-plugins</code>
+has only prereleases.</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">AgentContextManager</span><span class="p">,</span> <span class="n">AgentMessage</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1"># Abstract interface</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">ctx</span> <span class="o">=</span> <span class="n">manager</span><span class="o">.</span><span class="n">build_conversation_context</span><span class="p">(</span><span class="n">utterance</span><span class="p">,</span> <span class="n">session_id</span><span class="p">)</span>  <span class="c1"># List[AgentMessage]</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">manager</span><span class="o">.</span><span class="n">update_history</span><span class="p">([</span><span class="n">user_msg</span><span class="p">,</span> <span class="n">assistant_msg</span><span class="p">],</span> <span class="n">session_id</span><span class="p">)</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1"># Abstract interface: a plugin implements all three methods</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">history</span> <span class="o">=</span> <span class="n">manager</span><span class="o">.</span><span class="n">get_history</span><span class="p">(</span><span class="n">session_id</span><span class="p">)</span>  <span class="c1"># List[AgentMessage]</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">ctx</span> <span class="o">=</span> <span class="n">manager</span><span class="o">.</span><span class="n">build_conversation_context</span><span class="p">(</span><span class="n">utterance</span><span class="p">,</span> <span class="n">session_id</span><span class="p">)</span>  <span class="c1"># List[AgentMessage]</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">manager</span><span class="o">.</span><span class="n">update_history</span><span class="p">([</span><span class="n">user_msg</span><span class="p">,</span> <span class="n">assistant_msg</span><span class="p">],</span> <span class="n">session_id</span><span class="p">)</span>
 </span></code></pre></div>
-<p>Compression config:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">&quot;&lt;your-memory-plugin&gt;&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;You are a helpful assistant.&quot;</span><span class="p">,</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">    </span><span class="nt">&quot;max_history&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="nt">&quot;compress&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="p">}</span>
+<p><code>ovos-memory-plugin-longterm</code> also folds older turns into a rolling summary. It comes from
+<a href="https://github.com/OpenVoiceOS/ovos-memory-plugins"><code>ovos-memory-plugins</code></a>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-memory-plugins
 </span></code></pre></div>
+<p>A persona selects it with these keys:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">{</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="nt">&quot;memory_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-longterm&quot;</span><span class="p">,</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="nt">&quot;ovos-memory-plugin-longterm&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:8000/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">    </span><span class="nt">&quot;summarize_every&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">    </span><span class="nt">&quot;recent_window&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The plugin sends no API key, so the endpoint must accept requests without one. The summary reaches
+the chat engine as a <code>system</code> message. The
+<a href="https://github.com/OpenVoiceOS/ovos-openai-plugin"><code>ovos-openai-plugin</code></a> chat engine drops that
+message unless its config sets <code>allow_system_prompts</code> to <code>true</code>. See
+<a href="../persona-memory/">Persona Memory</a> for all memory plugins and their keys.</p>
 <p>The default no-LLM memory plugin <code>ovos-agents-short-term-memory-plugin</code> (<code>BasicShortTermMemory</code>)
-needs no API key and is always available when <code>ovos-persona</code> is installed.</p>
+needs no API key.</p>
 <hr />
 <h3 id="multimodal-chat-opmagentschatmultimodal">Multimodal Chat: <code>opm.agents.chat.multimodal</code><a class="headerlink" href="#multimodal-chat-opmagentschatmultimodal" title="Permanent link">&para;</a></h3>
 <p>Extends <code>ChatEngine</code> with image input. Images are passed as base64-encoded strings in
 <code>MultimodalAgentMessage.image_content</code>. OPM does not strip data-URI headers, so the plugin
 handles them.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">MultimodalAgentMessage</span><span class="p">,</span> <span class="n">MessageRole</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">messages</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    <span class="n">MultimodalAgentMessage</span><span class="p">(</span>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>        <span class="n">role</span><span class="o">=</span><span class="n">MessageRole</span><span class="o">.</span><span class="n">USER</span><span class="p">,</span>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>        <span class="n">content</span><span class="o">=</span><span class="s2">&quot;What is in this image?&quot;</span><span class="p">,</span>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>        <span class="n">image_content</span><span class="o">=</span><span class="p">[</span><span class="n">b64_string</span><span class="p">],</span>
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>    <span class="p">)</span>
-</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="p">]</span>
-</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="n">reply</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">continue_chat</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">MultimodalAgentMessage</span><span class="p">,</span> <span class="n">MessageRole</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">messages</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="n">MultimodalAgentMessage</span><span class="p">(</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>        <span class="n">role</span><span class="o">=</span><span class="n">MessageRole</span><span class="o">.</span><span class="n">USER</span><span class="p">,</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>        <span class="n">content</span><span class="o">=</span><span class="s2">&quot;What is in this image?&quot;</span><span class="p">,</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>        <span class="n">image_content</span><span class="o">=</span><span class="p">[</span><span class="n">b64_string</span><span class="p">],</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>    <span class="p">)</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="p">]</span>
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="n">reply</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">continue_chat</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span>
 </span></code></pre></div>
-<p>Provided by any installed <code>opm.agents.chat.multimodal</code> plugin.</p>
+<p>No OVOS org plugin implements this type. The base class and entry-point group exist so a plugin can provide one. See <a href="../building-agent-plugins/">Building Agent Plugins</a>.</p>
 <hr />
 <h2 id="deprecated-solver-types">Deprecated Solver Types<a class="headerlink" href="#deprecated-solver-types" title="Permanent link">&para;</a></h2>
 <p>The legacy <code>opm.solver.*</code> entry points are deprecated. Migrate existing plugins to the
@@ -2005,9 +2136,19 @@ corresponding <code>opm.agents.*</code> types.</p>
 <td>Same engine type as above. The two deprecated solvers converge on one replacement.</td>
 </tr>
 <tr>
+<td><code>opm.solver.question</code> (<code>CorpusSolver</code>)</td>
+<td><code>opm.agents.retrieval.documents</code> (<code>DocumentIndexerEngine</code>)</td>
+<td>The engine indexes a list of texts with <code>ingest_corpus</code>.</td>
+</tr>
+<tr>
+<td><code>opm.solver.question</code> (<code>QACorpusSolver</code>)</td>
+<td><code>opm.agents.retrieval.qa</code> (<code>QAIndexerEngine</code>)</td>
+<td>The engine indexes question and answer pairs with <code>ingest_corpus</code>.</td>
+</tr>
+<tr>
 <td><code>opm.solver.summarization</code> (<code>TldrSolver</code>)</td>
 <td><code>opm.agents.summarizer</code> (<code>SummarizerEngine</code>)</td>
-<td>Renamed for clarity. Behavior is otherwise equivalent.</td>
+<td>Renamed for clarity. The method is <code>summarize()</code> instead of <code>get_tldr()</code>. The engine does not translate the document, but <code>TldrSolver</code> can when its <code>enable_tx</code> argument is true.</td>
 </tr>
 <tr>
 <td><code>opm.solver.reading_comprehension</code> (<code>EvidenceSolver</code>)</td>
@@ -2031,8 +2172,12 @@ corresponding <code>opm.agents.*</code> types.</p>
 </tr>
 </tbody>
 </table>
-<p>The deprecated classes remain in <code>ovos_plugin_manager.templates.solvers</code> and are still loaded
-by <code>PersonaService</code> and <code>QuestionSolversService</code>. Do not use them in a plugin you write.</p>
+<p>A <code>QuestionSolver</code> that only looks up knowledge can port to <code>RetrievalEngine</code>
+(<code>opm.agents.retrieval</code>) instead of <code>ChatEngine</code>.</p>
+<p>The deprecated solver classes remain in <code>ovos_plugin_manager.templates.solvers</code>. The deprecated
+coreference class is in <code>ovos_plugin_manager.templates.coreference</code>. <code>PersonaService</code> still loads
+<code>QuestionSolver</code> and <code>ChatMessageSolver</code> plugins. The Common Query pipeline still loads
+<code>MultipleChoiceSolver</code> plugins. Do not use a deprecated class in a plugin that you write.</p>
 <hr />
 <h2 id="plugin-catalog">Plugin catalog<a class="headerlink" href="#plugin-catalog" title="Permanent link">&para;</a></h2>
 <table>
@@ -2108,7 +2253,7 @@ by <code>PersonaService</code> and <code>QuestionSolversService</code>. Do not u
 <tr>
 <td><a href="../agent-plugins-reference/#ovos-solver-yesno-plugin">ovos-solver-YesNo-plugin</a></td>
 <td>A simple tool to indicate whether a user answered "yes" or "no" to a yes/no prompt.</td>
-<td>Apache-2.0</td>
+<td>MIT</td>
 <td>Deprecated</td>
 </tr>
 <tr>

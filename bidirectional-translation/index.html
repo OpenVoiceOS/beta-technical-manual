@@ -1491,7 +1491,7 @@
 <h1 id="bidirectional-translation">Bidirectional Translation<a class="headerlink" href="#bidirectional-translation" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: the utterance and dialog translation plugins, their options, a tested setup and its limits
-source: OpenVoiceOS/ovos-bidirectional-translation-plugin:ovos_bidirectional_translation_plugin/__init__.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py
+source: OpenVoiceOS/ovos-bidirectional-translation-plugin:ovos_bidirectional_translation_plugin/__init__.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/plugins.py, OpenVoiceOS/ovos-lang-detector-classics-plugin:ovos_lang_detector_classics_plugin/__init__.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: translation-plugins.md, utterance-transformers.md, dialog-transformers.md
@@ -1522,14 +1522,14 @@ matching), outbound translation as a <strong>dialog-transformer</strong> (after 
 responds, before speech synthesis). For the full set see the
 <strong><a href="../architecture-specs/">spec index</a></strong>.</p>
 </details>
-<p>The <strong>Bidirectional Translation Plugin</strong> (<code>ovos-bidirectional-translation-plugin</code>) lets OpenVoiceOS interact in <strong>many languages</strong>, even if the installed skills are only available in a single primary language, like English.</p>
+<p>The <strong>Bidirectional Translation Plugin</strong> (<a href="https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin"><code>ovos-bidirectional-translation-plugin</code></a>) lets OpenVoiceOS interact in <strong>many languages</strong>, even if the installed skills are only available in a single primary language, like English.</p>
 <p>It translates user utterances into the primary language of the system (<code>lang</code> in <code>mycroft.conf</code>) before intent matching. Then it translates the spoken responses back into the user's language.</p>
 <hr />
 <h2 id="how-it-works">How it Works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <p>The plugin consists of two main components:</p>
 <ol>
-<li><strong>Utterance Transformer</strong>: Reads the language of the <a href="../session/">session</a>. If the system does not handle that language, it translates the utterance into the primary language. With <code>verify_lang</code>, it also detects the language of the text, and the detected language wins.</li>
-<li><strong>Dialog Transformer</strong>: Gets the dialog of a skill and translates it into the language that the utterance transformer recorded.</li>
+<li><strong><a href="../utterance-transformers/">Utterance Transformer</a></strong>: Reads the language of the <a href="../session/">session</a>. If the system does not handle that language, it translates the utterance into the primary language. With <code>verify_lang</code>, it also detects the language of the text, and the detected language wins.</li>
+<li><strong><a href="../dialog-transformers/">Dialog Transformer</a></strong>: Gets the dialog of a skill and translates it into the language that the utterance transformer recorded.</li>
 </ol>
 <h3 id="interaction-flow">Interaction Flow<a class="headerlink" href="#interaction-flow" title="Permanent link">&para;</a></h3>
 <pre class="mermaid"><code>sequenceDiagram
@@ -1566,7 +1566,7 @@ itself. See <a href="#set-up-a-text-client">Set up a text client</a>.</p>
 </div>
 <hr />
 <h2 id="set-it-up">Set it up<a class="headerlink" href="#set-it-up" title="Permanent link">&para;</a></h2>
-<p>This plugin does not translate anything itself. A language <strong>detection</strong> plugin and a <strong>translation</strong> plugin do the work (see <a href="../translation-plugins/">Translation Plugins</a>). The utterance transformer <a href="https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin/issues/31">needs both, even when <code>verify_lang</code> is off</a>. The dialog transformer needs only the translation plugin.</p>
+<p>This plugin does not translate anything itself. A language <strong>detection</strong> plugin and a <strong>translation</strong> plugin do the work (see <a href="../translation-plugins/">Translation Plugins</a>). The utterance transformer <a href="https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin/issues/31">needs both, even when <code>verify_lang</code> is off</a>. The dialog transformer needs only the translation plugin. This setup uses the <a href="../linguonnx-plugins/">LinguONNX</a> detector and the NLLB translator.</p>
 <p>This section is for a voice device, which also needs <a href="#hear-spanish-on-a-device-with-a-microphone">a speech detector</a> and <a href="#give-the-reply-a-spanish-voice">a voice in the user's language</a>.</p>
 <p>Translation runs offline after the first use, which downloads the models. The translator needs about 600 MB of disk space. The speech detector also installs PyTorch, which is several GB on an x86 PC.</p>
 <div class="admonition danger">
@@ -1577,7 +1577,7 @@ server. Select offline plugins, or set <code>host</code> to your own server for
 <a href="../translation-plugins/#configuring-ovos-translate-plugin-server">both plugins</a>.</p>
 </div>
 <p>Run the command in the environment of OVOS. For an install by the <a href="../ovos-installer/"><code>ovos-installer</code></a>, use <code>~/.venvs/ovos/bin/pip</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>-U<span class="w"> </span>ovos-bidirectional-translation-plugin<span class="w"> </span>ovos-translate-plugin-nllb<span class="w"> </span>ovos-plugin-linguonnx
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-bidirectional-translation-plugin<span class="w"> </span>ovos-translate-plugin-nllb<span class="w"> </span>ovos-plugin-linguonnx
 </span></code></pre></div>
 <p>Merge this into <a href="../config/"><code>~/.config/mycroft/mycroft.conf</code></a>, then restart OVOS. If the file already has one of these keys, change that key and do not add it a second time. This configuration lets an English-only skill answer in Spanish:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
@@ -1613,7 +1613,7 @@ server. Select offline plugins, or set <code>host</code> to your own server for
 <p><strong><code>verify_lang</code></strong>: the listener does not write the spoken language into the session. The plugin must detect it from the text.</p>
 </li>
 <li>
-<p><strong><code>multilingual_matching</code></strong>: <code>ovos-core</code> matches the translated text <a href="https://github.com/OpenVoiceOS/ovos-core/issues/1151">in the user's language first</a>. This key makes it try the other enabled languages next, English included. Without it, this configuration does not match an English-only skill. The key also adds work to each command that does not match at once.</p>
+<p><strong><code>multilingual_matching</code></strong>: <code>ovos-core</code> matches the translated text <a href="https://github.com/OpenVoiceOS/ovos-core/issues/1151">in the user's language first</a>. This key makes it <a href="../lang-selection/">try the other enabled languages</a> next, English included. Without it, this configuration does not match an English-only skill. The key also adds work to each command that does not match at once.</p>
 </li>
 </ul>
 <p>The configuration names each transformer by its <strong>entry point</strong>. Both come from the package <code>ovos-bidirectional-translation-plugin</code>:</p>
@@ -1639,8 +1639,8 @@ server. Select offline plugins, or set <code>host</code> to your own server for
 </tbody>
 </table>
 <h3 id="hear-spanish-on-a-device-with-a-microphone">Hear Spanish on a device with a microphone<a class="headerlink" href="#hear-spanish-on-a-device-with-a-microphone" title="Permanent link">&para;</a></h3>
-<p>The Speech-to-Text (STT) plugin must transcribe Spanish as Spanish before anything can translate it. By default, it transcribes in the primary language, here English. An audio transformer that detects the language of the speech corrects this:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-audio-transformer-plugin-speechbrain-langdetect
+<p>The Speech-to-Text (STT) plugin must transcribe Spanish as Spanish before anything can translate it. By default, it transcribes in the primary language, here English. An <a href="../audio-transformers/">audio transformer</a> that detects the language of the speech corrects this:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-audio-transformer-plugin-speechbrain-langdetect
 </span></code></pre></div>
 <p>Add this section to the same <code>mycroft.conf</code>:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
@@ -1653,7 +1653,7 @@ server. Select offline plugins, or set <code>host</code> to your own server for
 <p>Two other settings look right but do not help:</p>
 <ul>
 <li>
-<p>The <code>lang</code> key in the config block of an STT plugin <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener/issues/293">has no effect</a> unless the plugin streams. The same key directly in the <code>stt</code> section stops the listener.</p>
+<p>The <code>lang</code> key in the config block of an STT plugin <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener/issues/293">has no effect</a> unless the plugin streams. The same key directly in the <code>stt</code> section stops the listener, unless its value is exactly the primary <code>lang</code>.</p>
 </li>
 <li>
 <p>The <code>stt_lang</code> key of a wake word <a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener/issues/292">does not reach the STT plugin</a>.</p>
@@ -1662,7 +1662,7 @@ server. Select offline plugins, or set <code>host</code> to your own server for
 <h3 id="give-the-reply-a-spanish-voice">Give the reply a Spanish voice<a class="headerlink" href="#give-the-reply-a-spanish-voice" title="Permanent link">&para;</a></h3>
 <p><code>ovos-audio</code> translates the text of the reply. The Text-to-Speech (TTS) plugin then <a href="https://github.com/OpenVoiceOS/ovos-audio/issues/284">gets the wrong language</a>, the primary one. A plugin that selects a voice by language then reads the Spanish text with an English voice.</p>
 <p>Set a fixed voice in the TTS plugin to prevent this. This example uses <a href="../tts-plugins-reference/#ovos-tts-plugin-phoonnx">phoonnx</a>, and its Spanish voice needs the <code>espeak</code> extra:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;phoonnx[espeak]&quot;</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;phoonnx[espeak]&quot;</span>
 </span></code></pre></div>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;tts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1710,7 +1710,9 @@ server. Select offline plugins, or set <code>host</code> to your own server for
 <p><strong>fastText detector</strong>: <code>ovos-lang-detector-fasttext-plugin</code> <a href="https://github.com/OpenVoiceOS/ovos-lang-detector-fasttext-plugin/issues/33">fails with NumPy 2</a>, so it needs <code>"numpy&lt;2"</code> and Python 3.11 or 3.12. The NLLB plugin <a href="https://github.com/OpenVoiceOS/ovos-translate-plugin-nllb/issues/24">refuses its tags for ten languages</a>, Arabic and Swahili among them.</p>
 </li>
 <li>
-<p><strong>Voter detector</strong>: <code>ovos-lang-detector-plugin-voter</code> <a href="https://github.com/OpenVoiceOS/ovos-lang-detector-classics-plugin/issues/30">often names the wrong language for a short sentence</a>, so it is a poor match for <code>verify_lang</code>.</p>
+<p><strong>Voter detector</strong>: <code>ovos-lang-detector-plugin-voter</code> <a href="https://github.com/OpenVoiceOS/ovos-lang-detector-classics-plugin/issues/30">often names the wrong language for a short sentence</a>, so it is a poor match for <code>verify_lang</code>. The voter needs three packages that it does not install, and it fails to load without them:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-lang-detector-classics-plugin<span class="w"> </span>pycld2<span class="w"> </span>langdetect<span class="w"> </span>fastlang
+</span></code></pre></div>
 </li>
 <li>
 <p><strong>Remote</strong>: <code>ovos-translate-plugin-server</code> for translation and <code>ovos-lang-detector-plugin-server</code> for detection. Both come from <code>ovos-translate-server-plugin</code> and use an <a href="https://github.com/OpenVoiceOS/ovos-translate-server">ovos-translate-server</a>.</p>
@@ -1753,25 +1755,25 @@ server. Select offline plugins, or set <code>host</code> to your own server for
 <hr />
 <h2 id="set-up-a-text-client">Set up a text client<a class="headerlink" href="#set-up-a-text-client" title="Permanent link">&para;</a></h2>
 <p>A client that sends the correct language needs less. It needs no <code>verify_lang</code>, no <code>secondary_langs</code> and no speech detector. The detection plugin <a href="https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin/issues/31">must still be installed</a>.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">&quot;multilingual_matching&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">  </span><span class="nt">&quot;language&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="nt">&quot;detection_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-lang-detect-plugin-linguonnx&quot;</span><span class="p">,</span>
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="nt">&quot;translation_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-translate-plugin-nllb&quot;</span>
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">  </span><span class="nt">&quot;utterance_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">    </span><span class="nt">&quot;ovos-utterance-translation-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
-</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="nt">&quot;multilingual_matching&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span><span class="nt">&quot;language&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">    </span><span class="nt">&quot;detection_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-lang-detect-plugin-linguonnx&quot;</span><span class="p">,</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">    </span><span class="nt">&quot;translation_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-translate-plugin-nllb&quot;</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">  </span><span class="nt">&quot;utterance_transformers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">    </span><span class="nt">&quot;ovos-utterance-translation-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>Set the language in the session of each message. The plugin does not read <code>data.lang</code>:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;recognizer_loop:utterance&quot;</span><span class="p">,</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;utterances&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;Wie spät ist es?&quot;</span><span class="p">]},</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="nt">&quot;context&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;session&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;session_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;user-1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;de-DE&quot;</span><span class="p">}}</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;recognizer_loop:utterance&quot;</span><span class="p">,</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="nt">&quot;data&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;utterances&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;Wie spät ist es?&quot;</span><span class="p">]},</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">  </span><span class="nt">&quot;context&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;session&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;session_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;user-1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;de-DE&quot;</span><span class="p">}}</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>The reply has the primary language. Translate it in the client, for example with <a href="../translation-plugins/#standalone-usage">a translation plugin</a>.</p>
 <hr />
@@ -1826,7 +1828,7 @@ server. Select offline plugins, or set <code>host</code> to your own server for
 </ul>
 <hr />
 <p><strong>Read next:</strong> <a href="../ovos-localize-tutorial/">Contributing Translations</a>
-<strong>Related:</strong> <a href="../translation-plugins/">Translation Plugins</a> · <a href="../lang-customization/">Customizing Language Resources</a> · <a href="../dialog-transformers/">Dialog Transformers</a></p>
+<strong>Related:</strong> <a href="../translation-plugins/">Translation Plugins</a> · <a href="../linguonnx-plugins/">LinguONNX Plugins</a> · <a href="../utterance-transformers/">Utterance Transformers</a> · <a href="../dialog-transformers/">Dialog Transformers</a> · <a href="../audio-transformers/">Audio Transformers</a> · <a href="../lang-selection/">Language Selection</a> · <a href="../lang-customization/">Customizing Language Resources</a></p>
 
 
 

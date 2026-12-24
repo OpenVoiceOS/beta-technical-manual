@@ -954,6 +954,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-removes-a-match" class="md-nav__link">
+    <span class="md-ellipsis">
+      What removes a match
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -996,6 +1011,15 @@
   <a href="#gotcha-ordering-against-the-deterministic-engines" class="md-nav__link">
     <span class="md-ellipsis">
       Gotcha: ordering against the deterministic engines
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#text-embeddings-plugin" class="md-nav__link">
+    <span class="md-ellipsis">
+      Text embeddings plugin
     </span>
   </a>
   
@@ -1552,6 +1576,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-removes-a-match" class="md-nav__link">
+    <span class="md-ellipsis">
+      What removes a match
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1599,6 +1638,15 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#text-embeddings-plugin" class="md-nav__link">
+    <span class="md-ellipsis">
+      Text embeddings plugin
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1618,6 +1666,14 @@
 
 
 <h1 id="model2vec-intent-pipeline">Model2Vec Intent Pipeline<a class="headerlink" href="#model2vec-intent-pipeline" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the Model2Vec intent pipeline plugins, their modes, configuration keys, models, training and embeddings plugin
+source: OpenVoiceOS/ovos-m2v-pipeline:ovos_m2v_pipeline/__init__.py, OpenVoiceOS/ovos-m2v-pipeline:ovos_m2v_pipeline/model.py, OpenVoiceOS/ovos-m2v-pipeline:ovos_m2v_pipeline/matching.py, OpenVoiceOS/ovos-m2v-pipeline:ovos_m2v_pipeline/registration.py, OpenVoiceOS/ovos-m2v-pipeline:ovos_m2v_pipeline/intent4.py, OpenVoiceOS/ovos-m2v-pipeline:ovos_m2v_pipeline/strategies.py, OpenVoiceOS/ovos-m2v-pipeline:ovos_m2v_pipeline/embeddings.py, OpenVoiceOS/ovos-m2v-pipeline:pyproject.toml, OpenVoiceOS/ovos-m2v-pipeline:train/sources.yaml, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: pipelines-overview.md
+-->
+
 <div class="admonition note">
 <p class="admonition-title">Maturity — Beta ⬤⬤⬤◯◯</p>
 <p>In real use but still settling — watch releases for the occasional breaking change. Rated by <a href="../maturity/">repository health</a>, not version.</p>
@@ -1626,49 +1682,77 @@
 <p class="admonition-title">In a nutshell</p>
 <p>This is another tool that figures out which skill should handle what you said. Instead of matching exact keywords or memorized examples, it compares the <em>meaning</em> of your words to the commands it knows. This means it can still understand you when you phrase things differently than expected. Think of it as recognizing that "turn the music down" and "lower the volume" are asking for the same thing. It is meant to work alongside the keyword-based <a href="../adapt-pipeline/">Adapt</a> and example-based <a href="../padatious-pipeline/">Padatious</a> tools, not replace them. See the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
-<p>Shipped in the default pipeline.</p>
+<p>Shipped in the <a href="../pipelines-overview/">default pipeline</a>.</p>
 <p>The sections below are for people who deploy or customize OVOS.</p>
 <details class="info">
 <summary>📐 Formal specification</summary>
-<p>Model2Vec is a <strong>pipeline plugin</strong> under <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1 — Utterance Lifecycle &amp; Pipeline</a></strong>. It serves the same <strong>template-intent</strong> role as Padatious in <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md">OVOS-INTENT-3 — Intent Definition §5</a></strong>: a classifier paired with a slot extractor (INTENT-3 §6.2). Only the matching strategy (static embeddings) differs, and INTENT-3 §8 leaves that strategy unconstrained. Skill resources are written in the <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md">OVOS-INTENT-1 grammar</a></strong>. See the <a href="../architecture-specs/">spec index</a>.</p>
+<p>Model2Vec is a <strong>pipeline plugin</strong> under <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1 — Utterance Lifecycle &amp; Pipeline</a></strong>. It serves the same <strong>template-intent</strong> role as Padatious in <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md">OVOS-INTENT-3 — Intent Definition §5</a></strong>. It classifies the utterance, but it does not extract slot values from the text (see below). Its matching strategy is static embeddings, and INTENT-3 §8 leaves that strategy unconstrained. Skill resources are written in the <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md">OVOS-INTENT-1 grammar</a></strong>. See the <a href="../architecture-specs/">spec index</a>.</p>
 </details>
-<p>The <strong>Model2Vec Intent Pipeline</strong> matches utterances to skill intents using
+<p>The <strong><a href="https://github.com/OpenVoiceOS/ovos-m2v-pipeline">Model2Vec Intent Pipeline</a></strong> matches utterances to skill intents using
 <a href="https://github.com/MinishLab/model2vec">Model2Vec</a> static embeddings instead of
 deterministic parsers. Where Adapt looks for keywords and Padatious learns from
 example sentences, this pipeline embeds the utterance as a vector and picks the
 closest known intent. That makes it more forgiving of paraphrases and word order,
 and it works across languages when a multilingual model is used.</p>
 <p>It is meant to <strong>augment</strong> Adapt and Padatious, not replace them. Put a Model2Vec
-matcher in your pipeline alongside the others and let confidence ordering decide.</p>
+matcher in your pipeline alongside the others and let confidence ordering decide.
+The Padatious plugin is legacy. For a fresh installation, its maintainers recommend
+Model2Vec or <a href="../nebulento/">Nebulento</a>.</p>
 <hr />
 <h2 id="quick-start">Quick start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h2>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the prerelease of <code>ovos-m2v-pipeline</code>. The stable release on PyPI
+has no prototype mode and no <code>models</code> key. <code>pip</code> needs <code>--pre</code> to install the prerelease.
+The <code>plugins</code> extra of the prerelease <code>ovos-core</code> also installs it.</p>
+</div>
 <p>Install the plugin:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>ovos-m2v-pipeline
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-m2v-pipeline
 </span></code></pre></div>
-<p>Add a matcher to your pipeline in <code>mycroft.conf</code>:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;ovos-m2v-pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Jarbas/ovos-model2vec-intents-LaBSE&quot;</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="p">},</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">      </span><span class="s2">&quot;ovos-m2v-pipeline-high&quot;</span><span class="p">,</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-low&quot;</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">    </span><span class="p">]</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="p">}</span>
-</span></code></pre></div>
-<p>That is enough to get going. The model is downloaded from Hugging Face on first
-run. The sections below cover how matching works and how to tune it.</p>
+<p>The default <code>intents.pipeline</code> in <code>mycroft.conf</code> already contains <code>ovos-m2v-pipeline-high</code>.
+After the install, no configuration is necessary. The default list of a prerelease
+<code>ovos-config</code> is:</p>
+<p><code>ovos-stop-pipeline-plugin-high</code>, <code>ovos-converse-pipeline-plugin</code>, <code>ovos-ocp-pipeline-plugin-high</code>,
+<code>ovos-padatious-pipeline-plugin-high</code>, <code>ovos-adapt-pipeline-plugin-high</code>, <code>ovos-m2v-pipeline-high</code>,
+<code>ovos-ocp-pipeline-plugin-medium</code>, <code>ovos-fallback-pipeline-plugin-high</code>,
+<code>ovos-stop-pipeline-plugin-medium</code>, <code>ovos-padatious-pipeline-plugin-medium</code>,
+<code>ovos-adapt-pipeline-plugin-medium</code>,
+<code>ovos-fallback-pipeline-plugin-medium</code>, <code>ovos-fallback-pipeline-plugin-low</code></p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This list is the default of the prerelease <code>ovos-config</code>. The default of <code>ovos-config</code> 2.1.1 has no
+<code>ovos-padatious-pipeline-plugin-medium</code> entry. The default of <code>ovos-config</code> 1.2.2 uses short ids, such as
+<code>adapt_high</code>. It includes <code>adapt_low</code> and <code>common_qa</code>. It has no Model2Vec entry and no
+Padatious medium entry.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The default list of the stable <code>ovos-config</code> does not have
+<code>ovos-padatious-pipeline-plugin-medium</code>.</p>
+</div>
+<p><code>intents.pipeline</code> replaces the whole list. To add <code>ovos-m2v-pipeline-medium</code> or
+<code>ovos-m2v-pipeline-low</code>, copy the full default list and insert the new entry. Do not write
+a list that has only some of the entries. See <a href="../building-your-pipeline/">Building your pipeline</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title"><code>ovos-config autoconfigure</code> sets a model</p>
+<p>The recommended configurations that <code>ovos-config autoconfigure</code> merges can set
+<code>intents.ovos-m2v-pipeline.model</code> to an older <code>Jarbas/ovos-model2vec-intents-*</code> model.
+To use the default model, delete the <code>model</code> key from your user <code>mycroft.conf</code>.</p>
+</div>
+<p>The plugin downloads and loads the model at first use, not at startup. A match waits
+<code>model_load_budget</code> seconds (default <code>0.5</code>) for the load. If the load takes longer, the
+utterance gets no Model2Vec match and goes to the next pipeline stage. To load the model at
+startup, set <code>"preload_model": true</code> in <code>intents.ovos-m2v-pipeline</code>.</p>
+<p>The sections below cover how matching works and how to tune it.</p>
 <hr />
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <p>The plugin (<code>Model2VecIntentPipeline</code>) is a <code>ConfidenceMatcherPipeline</code>, so it
 exposes three confidence tiers, <code>match_high</code>, <code>match_medium</code>, and <code>match_low</code>, that
 become the pipeline matcher IDs <code>ovos-m2v-pipeline-high</code> / <code>-medium</code> / <code>-low</code>.</p>
-<p>For an utterance it:</p>
+<p>By default, <code>ovos-m2v-pipeline-high</code> and <code>-medium</code> use the trained classifier.
+<code>ovos-m2v-pipeline-low</code> uses a prototype stage built from the templates of the loaded
+skills, so it can match a skill that the model was not trained on.</p>
+<p>For an utterance, the classifier:</p>
 <ol>
 <li>Embeds the text with the configured Model2Vec model.</li>
 <li>Scores every label the model knows about.</li>
@@ -1684,20 +1768,33 @@ become the pipeline matcher IDs <code>ovos-m2v-pipeline-high</code> / <code>-med
 <li>Returns the highest-scoring label as an <code>IntentHandlerMatch</code> if its score
    clears the tier threshold (<code>conf_high</code> / <code>conf_medium</code> / <code>conf_low</code>).</li>
 </ol>
+<p>The pipeline also reads the OVOS-INTENT-4 topics <code>ovos.intent.register.template</code>,
+<code>ovos.entity.register</code>, <code>ovos.intent.deregister</code>, <code>ovos.entity.deregister</code>,
+<code>ovos.skill.deregister</code>, <code>ovos.intent.enable</code> and <code>ovos.intent.disable</code>. It does not read
+<code>ovos.intent.register.keyword</code>.</p>
 <p>Because matching is restricted to intents that are actually loaded, the model can
 ship knowledge of many skills without firing for skills you do not have installed.</p>
-<p>A label registered with <code>requires_context</code> or <code>excludes_context</code> is gated the same way
-whether it came from a padatious registration or an INTENT-4 template: the pipeline checks
-the declared context before accepting the label as a match, not just the confidence score.</p>
+<p><code>requires_context</code> and <code>excludes_context</code> gate a label: the pipeline checks them before it
+accepts the match. The classifier reads them from the <code>ovos.intent.register.template</code> message
+only. A prototype stage also reads them from <code>padatious:register_intent</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease <code>ovos-workshop</code> sends both messages. The stable <code>ovos-workshop</code> sends only
+<code>padatious:register_intent</code>, without these two fields.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">Model2Vec classifies; it does not extract <code>{slot}</code> values from the utterance</p>
-<p>A <code>.intent</code> sample can declare <code>{slot}</code> placeholders, but Model2Vec never parses them out
-of the spoken utterance the way Padatious and Padacioso do. It only fills a label's
-declared <code>{slot}</code> placeholders from <code>session.intent_context</code> (OVOS-CONTEXT-1 §7). A skill
-whose <code>.intent</code> files rely on <code>{slot}</code> extraction from the utterance itself still needs
-Padatious or Padacioso in the pipeline ahead of Model2Vec to populate those values.
-Model2Vec alone matches the intent but leaves any unfilled placeholder as a literal
-<code>{slot}</code> string.</p>
+<p>A <code>.intent</code> sample can declare <code>{slot}</code> placeholders, but Model2Vec does not read slot
+values from the utterance text as Padatious and Padacioso do. A declared slot gets a value
+from two sources only:</p>
+<ul>
+<li><code>session.intent_context</code> (OVOS-CONTEXT-1 §7)</li>
+<li>for a typed slot such as <code>{number:amount}</code>, the <code>typed_slots</code> map of the utterance
+  (OVOS-INTENT-1 §5.6)</li>
+</ul>
+<p>A slot without a value is not in the match data. Model2Vec also does not check required
+slots. A skill that needs slot values from free text needs Padatious or Padacioso before
+Model2Vec in the pipeline.</p>
 </div>
 <pre class="mermaid"><code>flowchart TD
     U[Utterance] --&gt; E[Embed with Model2Vec model]
@@ -1709,40 +1806,62 @@ Model2Vec alone matches the intent but leaves any unfilled placeholder as a lite
     C --&gt;|yes| I[Intent + confidence]
     C --&gt;|no| N[No match, try next stage]</code></pre>
 <p><em>Diagram: the utterance is embedded, scored against every label the model knows, filtered down to labels that are actually registered by loaded skills, and the best surviving label is accepted only if it clears the current stage's threshold.</em></p>
+<h3 id="what-removes-a-match">What removes a match<a class="headerlink" href="#what-removes-a-match" title="Permanent link">&para;</a></h3>
+<p>The pipeline drops an intent before the threshold test when one of these is true:</p>
+<ul>
+<li>The utterance contains a phrase from the intent's <code>.blacklist</code> file.</li>
+<li>The intent has a <code>.required</code> file, and the utterance contains none of its keywords.</li>
+<li>The session lists the intent in <code>blacklisted_intents</code>, or its skill in <code>blacklisted_skills</code>.</li>
+<li><code>ovos.intent.disable</code> disabled the intent for the session.</li>
+<li>The context gate of the intent is not satisfied.</li>
+<li><code>ignore_intents</code> lists the intent.</li>
+</ul>
+<p>The <code>.blacklist</code> and <code>.required</code> content comes from the <code>ovos.intent.register.template</code>
+message. For more help, see <a href="../debugging-intent-matching/">Debugging intent matching</a>.</p>
 <hr />
 <h2 id="two-operating-modes">Two operating modes<a class="headerlink" href="#two-operating-modes" title="Permanent link">&para;</a></h2>
 <p>The pipeline has a <code>mode</code> config key:</p>
 <ul>
 <li><strong><code>classifier</code></strong> (default): loads a <code>StaticModelPipeline</code> (embedding model plus
   a trained linear classifier head). Scores are softmax probabilities. This is the
-  mode used by the published <code>Jarbas/ovos-model2vec-intents-*</code> models.</li>
+  mode that the published <code>OpenVoiceOS/ovos-m2v-intents-*</code> models use.</li>
 <li><strong><code>prototype</code></strong>: loads a bare <code>StaticModel</code> (embeddings only, no trained head)
-  and builds a prototype store from the example utterances skills provide when
-  they register Padatious intents. Scores are cosine similarities. Adapt intents
+  and builds a prototype store from the example utterances that skills provide when
+  they register template intents (<code>padatious:register_intent</code> or
+  <code>ovos.intent.register.template</code>). Scores are cosine similarities. Adapt intents
   (which have no example sentences) are tracked by name but not matched in this
   mode. An unchanged registration is loaded from an on-disk cache instead of
-  re-encoded on every boot; the cache clears itself when a skill or intent
-  detaches (see <code>prototype_cache</code> below).</li>
+  re-encoded on every boot; when a skill or intent detaches, the plugin deletes
+  only the cache entries of that skill or intent (see <code>prototype_cache</code> below).</li>
 </ul>
 <p>A second entry point, <code>ovos-m2v-prototype-pipeline</code>
 (<code>Model2VecPrototypePipeline</code>), is the prototype mode exposed as a standalone
 plugin so it can run alongside the classifier one. It reads its config from
 <code>intents.ovos-m2v-prototype-pipeline</code>.</p>
+<p>Its pipeline IDs are <code>ovos-m2v-prototype-pipeline-high</code>, <code>-medium</code> and <code>-low</code>. When its
+section has no <code>model</code> and no <code>models</code>, it uses the model of the classifier plugin. Put each
+classifier tier before the prototype tier of the same name. The prototype store has only the
+labels registered at runtime. Thus a prototype tier that runs first can take an utterance
+that the classifier matches correctly. A skill can have exact template lines that the model
+does not know. To match those lines, put <code>ovos-padacioso-pipeline-plugin-high</code> before the
+classifier tiers. See
+<a href="https://github.com/OpenVoiceOS/ovos-m2v-pipeline/blob/dev/docs/ovos_pipeline.md">pipeline order</a>.</p>
 <hr />
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;ovos-m2v-pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Jarbas/ovos-model2vec-intents-LaBSE&quot;</span><span class="p">,</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">&quot;mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;classifier&quot;</span><span class="p">,</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">&quot;conf_high&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.7</span><span class="p">,</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="nt">&quot;conf_medium&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">      </span><span class="nt">&quot;conf_low&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.15</span><span class="p">,</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">      </span><span class="nt">&quot;ignore_intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">&quot;ovos-m2v-pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;OpenVoiceOS/ovos-m2v-intents-multilingual&quot;</span><span class="p">,</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">      </span><span class="nt">&quot;mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;classifier&quot;</span><span class="p">,</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">      </span><span class="nt">&quot;conf_high&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.7</span><span class="p">,</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">      </span><span class="nt">&quot;conf_medium&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">      </span><span class="nt">&quot;conf_low&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.15</span><span class="p">,</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">      </span><span class="nt">&quot;ignore_intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="p">}</span>
 </span></code></pre></div>
+<p>The <code>model</code> value in this example is the default. Set <code>model</code> only to load a different model.</p>
 <table>
 <thead>
 <tr>
@@ -1755,12 +1874,22 @@ plugin so it can run alongside the classifier one. It reads its config from
 <tr>
 <td><code>model</code></td>
 <td><code>OpenVoiceOS/ovos-m2v-intents-multilingual</code> (<code>DEFAULT_MULTILINGUAL</code>, used when no <code>models</code> entry matches the language)</td>
-<td>Local path or Hugging Face repo of the Model2Vec model; an explicit value always wins over any per-language default. See <code>models</code> below for a per-language override map.</td>
+<td>Local path or Hugging Face repo of the Model2Vec model. When it is set, the plugin loads this model and ignores <code>models</code>.</td>
 </tr>
 <tr>
 <td><code>models</code></td>
 <td><em>(unset)</em></td>
-<td><code>{locale_or_lang: repo_id}</code> map, matched first against the full locale (<code>"pt-BR"</code>), then against the primary subtag (<code>"pt"</code>); case-insensitive. Falls back to a built-in per-language default table, then to <code>model</code>/<code>DEFAULT_MULTILINGUAL</code> if no entry matches.</td>
+<td><code>{locale_or_lang: repo_id}</code> map. It is matched against the <code>lang</code> of the install: first the full locale (<code>"pt-BR"</code>), then the primary subtag (<code>"pt"</code>), case-insensitive. A value can also be <code>{"model": repo_id, "subfolder": folder}</code>. The plugin loads one model.</td>
+</tr>
+<tr>
+<td><code>subfolder</code></td>
+<td><code>int8</code> for the two OpenVoiceOS model repos without a <code>revision</code>, else unset</td>
+<td>Folder of the model repo or local directory to load. <code>""</code> loads the root.</td>
+</tr>
+<tr>
+<td><code>revision</code></td>
+<td>unset</td>
+<td>Git revision of the model repo.</td>
 </tr>
 <tr>
 <td><code>mode</code></td>
@@ -1769,23 +1898,43 @@ plugin so it can run alongside the classifier one. It reads its config from
 </tr>
 <tr>
 <td><code>conf_high</code></td>
-<td><code>0.7</code></td>
+<td><code>0.7</code> classifier, <code>0.85</code> prototype</td>
 <td>Threshold for <code>match_high</code>.</td>
 </tr>
 <tr>
 <td><code>conf_medium</code></td>
-<td><code>0.5</code></td>
+<td><code>0.5</code> classifier, <code>0.7</code> prototype</td>
 <td>Threshold for <code>match_medium</code>.</td>
 </tr>
 <tr>
 <td><code>conf_low</code></td>
-<td><code>0.15</code></td>
-<td>Threshold for <code>match_low</code>.</td>
+<td><code>0.15</code> classifier, <code>0.56</code> prototype</td>
+<td>Threshold for <code>match_low</code>. In classifier mode, it applies only when <code>low_tier</code> is <code>classifier</code>.</td>
+</tr>
+<tr>
+<td><code>low_tier</code></td>
+<td><code>prototype</code></td>
+<td>Classifier mode: the engine behind <code>ovos-m2v-pipeline-low</code>. <code>prototype</code> uses the templates of the loaded skills. <code>classifier</code> uses the trained head.</td>
+</tr>
+<tr>
+<td><code>low_prototype</code></td>
+<td><code>{}</code></td>
+<td>Keys for the <code>-low</code> prototype stage, for example <code>conf_low</code> (default <code>0.56</code>). This stage always uses the model of the plugin.</td>
 </tr>
 <tr>
 <td><code>ignore_intents</code></td>
 <td><code>[]</code></td>
 <td>Intent labels to never match.</td>
+</tr>
+<tr>
+<td><code>label_map</code></td>
+<td><code>{}</code></td>
+<td>Changes a model label into another <code>skill_id:intent</code> label.</td>
+</tr>
+<tr>
+<td><code>valid_labels</code></td>
+<td>from the model <code>labels.json</code></td>
+<td>Classifier mode: model labels that can match.</td>
 </tr>
 <tr>
 <td><code>renormalize</code></td>
@@ -1795,11 +1944,22 @@ plugin so it can run alongside the classifier one. It reads its config from
 <tr>
 <td><code>timeout</code></td>
 <td><code>1</code></td>
-<td>Seconds to wait for the Adapt/Padatious manifest sync at startup.</td>
+<td>Seconds to wait for each Adapt or Padatious manifest response.</td>
+</tr>
+<tr>
+<td><code>preload_model</code></td>
+<td><code>false</code></td>
+<td>Load the model at startup, not at first use.</td>
+</tr>
+<tr>
+<td><code>model_load_budget</code></td>
+<td><code>0.5</code></td>
+<td>Seconds that a match waits for the model load before it gives no result.</td>
 </tr>
 </tbody>
 </table>
-<p>Prototype mode adds six more keys controlling how prototype embeddings are
+<p>The prototype thresholds are set for the default model. Another model needs its own values.</p>
+<p>Prototype mode has these additional keys. They control how prototype embeddings are
 selected per label and cached on disk:</p>
 <table>
 <thead>
@@ -1812,98 +1972,125 @@ selected per label and cached on disk:</p>
 <tbody>
 <tr>
 <td><code>prototype_k</code></td>
-<td>unlimited</td>
-<td>Cap on stored prototype embeddings per label (subsample/cluster via <code>prototype_strategy</code>).</td>
+<td>unset</td>
+<td>Cap on stored prototype embeddings per label and language. The <code>top_k_mean</code> and <code>softmax_weighted</code> strategies ignore it. With or without this key, the plugin uses at most 2000 examples for each label and language.</td>
 </tr>
 <tr>
 <td><code>prototype_strategy</code></td>
 <td><code>max_over_all</code></td>
-<td>How utterance embeddings are reduced to per-label prototypes.</td>
+<td>How the examples of a label become stored prototypes and a score. See <a href="https://github.com/OpenVoiceOS/ovos-m2v-pipeline/blob/dev/docs/ovos_pipeline.md#prototype-strategies">the strategy list</a>.</td>
 </tr>
 <tr>
 <td><code>prototype_top_k</code></td>
 <td><code>3</code></td>
-<td>Number of best prototype matches aggregated per label.</td>
+<td>Number of best scores that the <code>top_k_mean</code> strategy averages.</td>
 </tr>
 <tr>
 <td><code>prototype_tau</code></td>
 <td><code>0.1</code></td>
-<td>Softmax temperature for prototype score aggregation.</td>
+<td>Softmax temperature of the <code>softmax_weighted</code> strategy.</td>
 </tr>
 <tr>
 <td><code>prototype_cache</code></td>
 <td><code>true</code></td>
-<td>Cache encoded prototypes on disk per skill, keyed on the registration's example utterances, instead of re-encoding on every boot.</td>
+<td>Cache the encoded prototypes of each intent on disk, instead of re-encoding on every boot.</td>
 </tr>
 <tr>
 <td><code>prototype_cache_dir</code></td>
 <td><code>{XDG_DATA_HOME}/mycroft/m2v_prototypes/</code></td>
-<td>Where the per-skill cache files live.</td>
+<td>Where the cache files live, in one folder per skill.</td>
+</tr>
+<tr>
+<td><code>prebuilt_prototypes</code></td>
+<td>unset</td>
+<td>Directory or Hugging Face repo with prototypes made by <code>ovos-m2v-prototypes export</code>.</td>
 </tr>
 </tbody>
 </table>
+<p>All keys are also in the
+<a href="https://github.com/OpenVoiceOS/ovos-m2v-pipeline/blob/dev/docs/configuration.md">configuration reference of the plugin</a>.</p>
 <blockquote>
-<p>The model is <strong>pretrained</strong>. It does not learn new skills at runtime. The
-registered-intent filter just decides which of the model's known labels are
-eligible. In prototype mode the store is rebuilt at runtime, but only from the
-example utterances Padatious skills provide.</p>
+<p>The classifier is <strong>pretrained</strong>. It does not learn new skills at runtime. The
+registered-intent filter only decides which of its labels are eligible. A prototype
+stage (prototype mode and the default <code>-low</code> tier) builds its store at runtime, from the
+example utterances of the template intents that skills register.</p>
 </blockquote>
 <hr />
 <h2 id="models">Models<a class="headerlink" href="#models" title="Permanent link">&para;</a></h2>
-<p>Two families are published on Hugging Face:</p>
+<p>These two Hugging Face repositories hold trained intent classifiers for the plugin:</p>
 <ul>
-<li><strong>Multilingual</strong>: distilled from LaBSE, larger, supports many languages and
-  partially translated skills (as long as their <strong>dialogs</strong> are localized).</li>
-<li><strong>Language-specific</strong>: roughly 10x smaller and nearly as accurate for a single
-  language, well suited to constrained hardware (e.g. Raspberry Pi).</li>
+<li><a href="https://huggingface.co/OpenVoiceOS/ovos-m2v-intents-multilingual">OpenVoiceOS/ovos-m2v-intents-multilingual</a>:
+  the default for every language. It supports many languages. A skill registers a template
+  intent only if it has the <code>.intent</code> file for a language of the install (<code>lang</code> or
+  <code>secondary_langs</code>). Localized dialogs alone are not sufficient. The repository also has
+  one smaller folder for each of several languages, for devices with little memory. To load
+  one, use a <code>models</code> entry that has a <code>subfolder</code>.</li>
+<li><a href="https://huggingface.co/OpenVoiceOS/ovos-m2v-intents-en">OpenVoiceOS/ovos-m2v-intents-en</a>:
+  English only, smaller. Select it with <code>models</code>.</li>
 </ul>
-<p>Browse them here:
-<a href="https://huggingface.co/collections/Jarbas/ovos-model2vec-intents-681c478aecb9979e659b17f8">OVOS Model2Vec Models on Hugging Face</a></p>
-<p>The models are trained on aggregated intent examples: LLM-augmented OVOS
-utterances, music-query templates, and per-language skill intents.</p>
+<p>Without a <code>revision</code>, the plugin loads the <code>int8</code> copy of both. Set <code>subfolder</code> to <code>""</code> to
+load the full-precision root. The model cards give the sizes and the accuracy. See also
+<a href="https://github.com/OpenVoiceOS/ovos-m2v-pipeline/blob/dev/docs/models.md">the models page of the plugin</a>.</p>
+<p>Both models are trained on the
+<a href="https://huggingface.co/datasets/OpenVoiceOS/ovos-intents">OpenVoiceOS/ovos-intents</a> dataset.
+Its training rows are the expanded <code>.intent</code> templates of the skills. Slot values come from
+the <code>.entity</code> files of each skill and, for typed slots, from the OVOS parsers. An untyped slot
+without values stays as <code>{slot}</code>. A template that needs a typed slot has no rows in a language
+that the parser of that type does not support.</p>
 <hr />
 <h2 id="training-your-own-model">Training your own model<a class="headerlink" href="#training-your-own-model" title="Permanent link">&para;</a></h2>
-<div class="admonition warning">
-<p class="admonition-title">Training is on hold</p>
-<p>Upstream <code>.intent</code>-scheme refactors (renamed/merged intents across the
-default skills) mean a classifier's frozen label head goes stale the day
-those land. Build the dataset and read the manifest freely. Run <code>train.py</code>
-only once the refactors are merged and <code>sources.yaml</code>'s pins are
-regenerated against them.</p>
+<div class="admonition note">
+<p class="admonition-title">A classifier has a fixed label set</p>
+<p>A classifier can only return the labels that it learned. When a skill renames or merges
+an intent, the next corpus build reads the change. Train the model again before you rely
+on the labels of that skill.</p>
 </div>
-<p>The published <code>Jarbas/ovos-model2vec-intents-*</code> models are built from a
-<code>train/</code> toolchain shipped inside the <code>ovos-m2v-pipeline</code> source repository
-(it is not part of the installed pip package):</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>train/
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>├── sources.yaml        # every source, pinned to an immutable revision
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>├── build_dataset.py    # resolve, normalise, dedup, split, write the manifest
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>├── train.py            # fit a classifier on the built corpus
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>├── distill.py          # distill a Sentence Transformer into a Model2Vec base
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>└── predict.py           # inference smoke test
+<p>The <code>ovos-m2v-pipeline</code> source repository has a <code>train/</code> toolchain (it is not part of the
+installed pip package). The corpus of the two models above comes from its
+<code>build_from_skills.py</code> script, which reads only the skill repositories. The steps below use
+<code>build_dataset.py</code>. It takes its training rows from the other sources in <code>sources.yaml</code> and
+from the golden utterance files of the skills:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>train/
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>├── sources.yaml        # every source: a git branch or a dataset revision
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>├── build_dataset.py    # resolve, normalise, dedup, split, write the manifest
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>├── train.py            # fit a classifier on the built corpus
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>├── distill.py          # distill a Sentence Transformer into a Model2Vec base
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>└── predict.py           # inference smoke test
 </span></code></pre></div>
+<p>Clone <a href="https://github.com/OpenVoiceOS/ovos-m2v-pipeline">ovos-m2v-pipeline</a> and make local
+clones of the source repositories. In the plugin clone, install the plugin and the build
+packages:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.<span class="w"> </span>pandas<span class="w"> </span>pyarrow<span class="w"> </span>pyyaml<span class="w"> </span>huggingface_hub<span class="w"> </span>scikit-learn<span class="w"> </span><span class="s2">&quot;model2vec[train]&quot;</span>
+</span></code></pre></div>
+<p><code>distill.py</code> also needs <code>model2vec[distill]</code>.</p>
 <ol>
 <li><strong>Build the dataset</strong>: <code>python train/build_dataset.py --workspace &lt;repos&gt; --out train/dataset</code>
-   resolves every pinned source in <code>sources.yaml</code>, deduplicates rows, and
-   writes <code>train.parquet</code>/<code>test.parquet</code> (plus JSONL twins), <code>labels.json</code>,
-   and <code>manifest.json</code>. Labels are <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code>, exactly as the
-   pipeline registers them at runtime. A pinned revision that has moved fails
-   the build rather than quietly changing the corpus.</li>
+   reads each git source in <code>sources.yaml</code> at its branch head. <code>&lt;repos&gt;</code> is the folder with
+   your local clones. Put each clone at the relative path that <code>sources.yaml</code> gives for it,
+   for example <code>&lt;repos&gt;/ovos/skills/ovos-skill-alerts</code>. The script removes duplicate rows,
+   and writes
+   <code>train.parquet</code>/<code>test.parquet</code> (plus JSONL copies), <code>labels.json</code> and <code>manifest.json</code>.
+   Labels are <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code>, as the pipeline registers them at runtime. The
+   manifest records each commit that the build used. A branch that does not exist stops the
+   build. The Hugging Face sources keep a fixed dataset revision.</li>
 <li><strong>Train</strong>: <code>python train/train.py --dataset train/dataset --base-model &lt;model&gt;</code>
    fits a classifier on the built corpus.</li>
 <li><strong>Optional distillation</strong>: <code>distill.py</code> turns a Sentence Transformer that
    has no Model2Vec distillate into a usable base model.</li>
-<li><strong>Smoke-test</strong>: <code>predict.py</code> runs inference against a saved model before
-   publishing it.</li>
+<li><strong>Smoke test</strong>: <code>predict.py</code> runs one prediction and prints the five best labels. It
+   has no command-line options. Change the model path in the file before you run it.</li>
 </ol>
 <p>Point the plugin's <code>model</code> config key at your own Hugging Face repo or a local
-path to the saved pipeline directory once you are happy with it. See the
-<code>ovos-m2v-pipeline</code> repository's own <code>docs/training.md</code> and <code>docs/labels.md</code>
-for the full dataset schema, label scheme, and script options.</p>
+path to the saved pipeline directory once you are happy with it. For the dataset schema, the
+label scheme and the script options, see
+<a href="https://github.com/OpenVoiceOS/ovos-m2v-pipeline/blob/dev/docs/training.md">training</a> and
+<a href="https://github.com/OpenVoiceOS/ovos-m2v-pipeline/blob/dev/docs/labels.md">label scheme</a>
+in the plugin repository.</p>
 <p>A separate, exploratory notebook trio covers the same ground interactively:
 benchmarking, monolingual, and multilingual classifier training. It is in
-<a href="https://github.com/TigreGotico/ml-notebooks"><code>m2v/</code></a> under <code>TigreGotico/ml-notebooks</code>.
+<a href="https://github.com/TigreGotico/ml-notebooks/tree/dev/m2v"><code>m2v/</code></a> under <code>TigreGotico/ml-notebooks</code>.
 It is not the canonical <code>train/</code> toolchain above. Use it for experimentation, not
-for producing the published <code>Jarbas/ovos-model2vec-intents-*</code> models.</p>
+for production of the published <code>OpenVoiceOS/ovos-m2v-intents-*</code> models.</p>
 <hr />
 <h2 id="gotcha-ordering-against-the-deterministic-engines">Gotcha: ordering against the deterministic engines<a class="headerlink" href="#gotcha-ordering-against-the-deterministic-engines" title="Permanent link">&para;</a></h2>
 <p>Model2Vec generalizes well. This also means it can claim an utterance a more
@@ -1911,15 +2098,22 @@ precise parser would have nailed. The usual setup is to place
 <code>ovos-m2v-pipeline-high</code> after the high tiers of Padatious/Adapt (or interleaved by
 confidence) so exact matches win first and Model2Vec catches the paraphrases the
 others miss. Tune <code>conf_high</code>/<code>conf_medium</code>/<code>conf_low</code> to control how aggressive it
-is.</p>
+is. With the default <code>low_tier</code>, set the threshold of the <code>-low</code> stage in
+<code>low_prototype.conf_low</code>.</p>
 <p>Do not copy Padatious's confidence thresholds over verbatim. The two engines score
 completely differently, and the two Model2Vec modes also score differently from each
 other. <code>classifier</code> mode's scores are softmax probabilities out of a trained head.
 <code>prototype</code> mode's scores are raw cosine similarities against stored example embeddings.
 Retune <code>conf_high</code>, <code>conf_medium</code>, and <code>conf_low</code> for whichever mode you run.</p>
 <hr />
+<h2 id="text-embeddings-plugin">Text embeddings plugin<a class="headerlink" href="#text-embeddings-plugin" title="Permanent link">&para;</a></h2>
+<p>The package also has the text embeddings plugin <code>ovos-m2v-embeddings-plugin</code> (entry point
+group <code>opm.embeddings.text</code>). It gives one vector for each text. Its keys are <code>model</code>
+(default <code>minishlab/potion-multilingual-128M</code>) and <code>normalize</code> (default <code>true</code>). See
+<a href="https://github.com/OpenVoiceOS/ovos-m2v-pipeline/blob/dev/docs/embeddings.md">text embeddings</a>.</p>
+<hr />
 <p><strong>Read next:</strong> <a href="../padacioso/">Padacioso</a>
-<strong>Related:</strong> <a href="../padatious-pipeline/">Padatious Pipeline</a> · <a href="../adapt-pipeline/">Adapt Pipeline</a> · <a href="../transformer-plugins/">Transformers Overview</a></p>
+<strong>Related:</strong> <a href="../padatious-pipeline/">Padatious Pipeline</a> · <a href="../adapt-pipeline/">Adapt Pipeline</a> · <a href="../knn-pipeline/">KNN Pipeline</a> · <a href="../transformer-plugins/">Transformers Overview</a></p>
 
 
 

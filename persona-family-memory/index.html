@@ -1356,7 +1356,7 @@ everything.</p>
 <ol>
 <li>
 <p>Install the packages:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-persona-server<span class="w"> </span>ovos-openai-plugin
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-persona-server<span class="w"> </span>ovos-openai-plugin
 </span></code></pre></div>
 </li>
 <li>
@@ -1405,7 +1405,7 @@ everything.</p>
 <p>The <code>lexical</code> and <code>local-rag</code> memories store the exchanges of all sessions in one index. Their default <code>scope</code> is <code>global</code>, which recalls documents from every session. Set <code>scope</code> to <code>session</code> when several people share the assistant.</p>
 <p>With <code>scope: session</code>, these two memories rank the exchanges of all sessions first. They take the best matches, four times <code>max_num_results</code> in the <code>retrieval</code> block (20 by default), and then keep only those of the caller. If the exchanges of other users fill that list, the search does not return a lower-ranked match of the caller. A larger <code>max_num_results</code> makes the list longer, and can also add more recalled text to each prompt.</p>
 <p>This script needs no chat server. It shows the difference between the two values:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-memory-plugins
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-memory-plugins
 </span></code></pre></div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">AgentMessage</span><span class="p">,</span> <span class="n">MessageRole</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span> <span class="nn">ovos_memory_plugins.lexical</span> <span class="kn">import</span> <span class="n">LexicalMemory</span>

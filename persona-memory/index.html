@@ -1063,6 +1063,15 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#recall-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      Recall scope
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1566,6 +1575,15 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#recall-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      Recall scope
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1677,6 +1695,14 @@
 
 
 <h1 id="persona-memory-plugins">Persona Memory Plugins<a class="headerlink" href="#persona-memory-plugins" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The persona memory interface and the ovos-memory-plugins backends, with their config keys and limits.
+source: OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/base.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/longterm.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/local_rag.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/lexical.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/recency.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/entity.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/composite.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/common.py, OpenVoiceOS/ovos-memory-plugins:pyproject.toml, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/memory.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agents.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/chat.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/persona.py, OpenVoiceOS/ovos-chromadb-embeddings-plugin:ovos_chromadb_embeddings/__init__.py, OpenVoiceOS/ovos-qdrant-embeddings-plugin:ovos_qdrant_embeddings/__init__.py, OpenVoiceOS/ovos-gguf-plugin:ovos_gguf_plugin/embeddings.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: personas-and-memory.md
+-->
+
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The prerelease channel carries this content. A stable or testing install
@@ -1690,28 +1716,30 @@ stable release of a package, and that release can lack this content.</p>
 <p>This controls what your assistant's persona <em>remembers</em> from earlier in a conversation. Rather than always carrying the whole chat along, a memory plugin decides which past messages, or short summaries of them, to bring back into the next reply, like a notepad that keeps the bits worth keeping. It also decides whether those notes survive between separate conversations. See <a href="../personas/">AI Agents &amp; Personas</a> for the bigger picture and the <a href="../glossary/">Glossary</a> for unfamiliar terms.</p>
 </div>
 <p><strong>What this is:</strong> a pluggable way to control what an OVOS persona "remembers". Instead of a fixed conversation buffer, a memory plugin decides which past messages (and any summaries or retrieved snippets) get prepended to the LLM call on each turn. It also decides how that history is persisted across turns and sessions.</p>
-<p>Persona memory is managed through the <code>AgentContextManager</code> interface (OPM <code>opm.agents.memory</code>), which <code>ovos-persona</code> loads for each persona. The persona owns the chat engine and tools. The memory plugin owns <strong>conversation state and context assembly</strong>, composing with any chat backend instead of generating answers itself.</p>
-<p><code>ovos-memory-plugins</code> is <strong>local-first</strong>: most backends need no external service at all. Only <code>longterm</code> and <code>entity</code> call an OpenAI-compatible chat endpoint, and that endpoint can be your own local LLM, never a hosted provider.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-memory-plugins
+<p>Persona memory is managed through the <code>AgentContextManager</code> interface (entry-point group <code>opm.agents.memory</code> of the <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">OVOS Plugin Manager</a>, OPM). <a href="https://github.com/OpenVoiceOS/ovos-persona"><code>ovos-persona</code></a> loads it for each persona. The persona owns the chat engine and tools. The memory plugin owns <strong>conversation state and context assembly</strong>, composing with any chat backend instead of generating answers itself.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-memory-plugins"><code>ovos-memory-plugins</code></a> is <strong>local-first</strong>: most backends need no external service at all. Only <code>longterm</code> and <code>entity</code> call an OpenAI-compatible chat endpoint. They send no API key and have no key setting. The endpoint must therefore accept requests without authentication, for example your own local LLM server.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-memory-plugins
 </span></code></pre></div>
 <hr />
 <h2 id="interface">Interface<a class="headerlink" href="#interface" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">AgentContextManager</span><span class="p">,</span> <span class="n">AgentMessage</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">List</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">class</span> <span class="nc">MyMemory</span><span class="p">(</span><span class="n">AgentContextManager</span><span class="p">):</span>  <span class="c1"># all three methods are abstract</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="k">def</span> <span class="nf">get_history</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">AgentMessage</span><span class="p">]:</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the stored history for a session (plugins may trim/summarize here).&quot;&quot;&quot;</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>        <span class="o">...</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="k">def</span> <span class="nf">update_history</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">new_messages</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">AgentMessage</span><span class="p">],</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Append new turns after each interaction. Takes a list of messages,</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="sd">        not a single exchange tuple.&quot;&quot;&quot;</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>        <span class="o">...</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="k">def</span> <span class="nf">build_conversation_context</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterance</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">AgentMessage</span><span class="p">]:</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Messages to prepend before the current utterance (system prompt,</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="sd">        summaries, retrieved history, tool definitions).&quot;&quot;&quot;</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>        <span class="o">...</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span> <span class="nn">ovos_plugin_manager.templates.agents</span> <span class="kn">import</span> <span class="n">AgentContextManager</span><span class="p">,</span> <span class="n">AgentMessage</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">class</span> <span class="nc">MyMemory</span><span class="p">(</span><span class="n">AgentContextManager</span><span class="p">):</span>  <span class="c1"># all three methods are abstract</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="k">def</span> <span class="nf">get_history</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">AgentMessage</span><span class="p">]:</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Return the stored history for a session (plugins may trim/summarize here).&quot;&quot;&quot;</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="o">...</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="k">def</span> <span class="nf">update_history</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">new_messages</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">AgentMessage</span><span class="p">],</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Append new turns after each interaction. Takes a list of messages,</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="sd">        not a single exchange tuple.&quot;&quot;&quot;</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="o">...</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="k">def</span> <span class="nf">build_conversation_context</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">utterance</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">AgentMessage</span><span class="p">]:</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Messages to prepend before the current utterance (system prompt,</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="sd">        summaries, retrieved history, tool definitions).&quot;&quot;&quot;</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>        <span class="o">...</span>
 </span></code></pre></div>
 <p><code>AgentMessage</code> (<code>role</code>, <code>content</code>, optional <code>tool_calls</code> / <code>tool_call_id</code> / <code>name</code>) is the canonical message type, from <code>ovos_plugin_manager.templates.agents</code>. The persona calls <code>build_conversation_context</code> before each turn and <code>update_history</code> after each exchange.</p>
 <pre class="mermaid"><code>flowchart TD
@@ -1724,37 +1752,50 @@ stable release of a package, and that release can lack this content.</p>
 <p><em>Diagram:</em> The flow starts at the utterance plus stored history and memory, builds a message list via build_conversation_context, and ends at update_history appending the new turns after the chat engine replies.</p>
 <p>Two rules hold for every backend in this package:</p>
 <ul>
-<li>The <strong>first</strong> message MAY be a <code>system</code> message carrying the persona's <code>system_prompt</code>.</li>
+<li>The <strong>first</strong> message MAY be a <code>system</code> message. It carries the <code>system_prompt</code> of the memory config block, the recalled text (a summary, facts or retrieved context), or both. A <code>system_prompt</code> at the top level of the persona file does not reach the memory backend.</li>
 <li>The <strong>last</strong> message is ALWAYS the current user utterance.</li>
 </ul>
 <p>Short-term memory is a plugin under this interface like any other strategy, so all of them are composable.</p>
-<p>The longterm backend normalizes what <code>update_history</code> gives it: it drops a previous user message that has no reply, and merges consecutive assistant messages. The other backends store the messages as given.</p>
+<p>The <code>longterm</code> backend normalizes what <code>update_history</code> gives it: it drops a previous user message that has no reply, and merges consecutive assistant messages. The <code>recency</code> backend stores the messages as given. <code>local-rag</code> and <code>lexical</code> also keep them as given, and index each answer with its question as one document. They keep the recent messages in RAM, so a restart clears them. <code>entity</code> stores no message, only the facts that it extracts.</p>
 <hr />
 <h2 id="per-session-persona-tracking">Per-Session Persona Tracking<a class="headerlink" href="#per-session-persona-tracking" title="Permanent link">&para;</a></h2>
-<p>Persona management is session-isolated:</p>
+<p>The persona choice belongs to the session:</p>
 <ul>
-<li>Each <code>Session</code> can activate a different persona.</li>
-<li>Conversation history is tracked per session, not globally.</li>
-<li>Enables: different persona per wake word, different TTS voice per persona, distinct persona for each HiveMind satellite.</li>
+<li>Each <code>Session</code> can activate a different persona, for example one persona for each <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellite. See <a href="../persona-per-device/">Use a persona per device</a>.</li>
+<li>Each backend keys its data by session id. The <code>local-rag</code> and <code>lexical</code> backends recall from all sessions by default. Set <code>scope</code> to <code>session</code> when several people or devices share the persona. See <a href="#recall-scope">Recall scope</a>.</li>
 </ul>
-<p>The active persona travels in the session's <code>persona_id</code> field and is switched through the
-pipeline's <code>persona:summon</code> / <code>persona:release</code> matches. Independently, <code>ovos.persona.query</code>
-lets any caller ask a <strong>named</strong> persona a one-off, stateless question without touching
-<code>session.persona_id</code>.</p>
+<p>The active persona travels in the session field <code>persona_id</code> (OVOS-PERSONA-1 §3, see <a href="../persona-pipeline/">Persona Pipeline</a>).
+The <code>persona:summon</code> and <code>persona:release</code> matches of the pipeline set and clear it.
+A client can also set it in the session that it sends.
+There is no <code>ovos.persona.set</code> message.</p>
+<p>Independently, <code>ovos.persona.query</code> lets any caller ask a <strong>named</strong> persona a one-off question.
+The query does not change <code>session.persona_id</code>.
+The persona answers with the memory of the caller's session, and it does not record the exchange.</p>
 <hr />
 <h2 id="plugin-wiring">Plugin Wiring<a class="headerlink" href="#plugin-wiring" title="Permanent link">&para;</a></h2>
-<p>In a persona JSON or YAML file, set <code>memory_module</code> to the plugin entry point, and give that entry point its own config block:</p>
+<p>In a persona JSON file, set <code>memory_module</code> to the plugin entry point, and give that entry point its own config block:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;MyAssistant&quot;</span><span class="p">,</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">],</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">&quot;memory_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-longterm&quot;</span><span class="p">,</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="nt">&quot;ovos-memory-plugin-longterm&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:8000/v1&quot;</span><span class="p">,</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">&quot;summarize_every&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="nt">&quot;recent_window&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="p">}</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:8000/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;qwen2.5:7b&quot;</span><span class="p">,</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">&quot;allow_system_prompts&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;You are a helpful assistant.&quot;</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="nt">&quot;memory_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-longterm&quot;</span><span class="p">,</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="nt">&quot;ovos-memory-plugin-longterm&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:8000/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">    </span><span class="nt">&quot;summarize_every&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">    </span><span class="nt">&quot;recent_window&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="p">}</span>
 </span></code></pre></div>
+<p>Set <code>api_url</code> and <code>model</code> to your own server. The chat engine needs <code>allow_system_prompts: true</code>, or it removes the summary (see <a href="#inject-modes">Inject modes</a>). Install the persona service and the chat engine too:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-persona<span class="w"> </span>ovos-openai-plugin
+</span></code></pre></div>
+<p>The default storage paths and the default collection are the same for each persona. <code>ovos-persona</code> keys the memory by session id only. Give each persona its own <code>db_path</code> (<code>longterm</code>, <code>entity</code>, <code>lexical</code>) or <code>collection</code> (<code>local-rag</code>). Without this, the personas share facts, summaries and recalled exchanges.</p>
+<p><a href="../persona-server/">Persona Server</a> applies <code>memory_module</code> only when the environment variable <code>CHAT_MEMORY</code> is <code>transparent</code>. The default is <code>off</code>. The OpenAI <code>user</code> field then selects the session.</p>
 <p>A persona selects exactly <strong>one</strong> backend, but that one may be <code>ovos-memory-plugin-composite</code>, which loads and consolidates several of the others.</p>
 <p>If a persona sets no <code>memory_module</code> at all, <code>ovos-persona</code> falls back to its own bundled backend, <code>ovos-agents-short-term-memory-plugin</code> (class <code>BasicShortTermMemory</code>). It keeps a plain verbatim window, defaulting to <code>max_history: 5</code> and <code>system_prompt: ""</code>.</p>
 <hr />
@@ -1797,7 +1838,7 @@ keys) are in the <a href="#backends">per-backend sections</a> below.</p>
 <p>Rules of thumb:</p>
 <ul>
 <li>Private/offline assistant needing specifics → <strong>local-rag</strong> (semantic) and/or <strong>lexical</strong> (keywords). Combine them with <strong>composite</strong> for hybrid recall.</li>
-<li>Remember <em>who the user is</em> across sessions → <strong>entity</strong>.</li>
+<li>Remember <em>who the user is</em> after a restart → <strong>entity</strong>.</li>
 <li>Just the last few turns → <strong>recency</strong>.</li>
 <li>A running gist of very long chats and you have an LLM endpoint → <strong>longterm</strong>.</li>
 </ul>
@@ -1816,7 +1857,7 @@ keys) are in the <a href="#backends">per-backend sections</a> below.</p>
 <tbody>
 <tr>
 <td><code>system</code> (default)</td>
-<td>Retrieved context goes in a <strong>separate</strong> <code>system</code> message; the persona's <code>system_prompt</code> stays its own message</td>
+<td>Retrieved context goes in a <strong>separate</strong> <code>system</code> message; the <code>system_prompt</code> of the memory block stays its own message</td>
 <td>Keeps the base prompt stable and cacheable, but see the warning below before relying on it</td>
 </tr>
 <tr>
@@ -1826,7 +1867,7 @@ keys) are in the <a href="#backends">per-backend sections</a> below.</p>
 </tr>
 <tr>
 <td><code>system_prompt</code></td>
-<td>Context folded into the persona's system prompt (one combined <code>system</code> message)</td>
+<td>Context folded into the <code>system_prompt</code> of the memory block (one combined <code>system</code> message)</td>
 <td>Backends that only honour a single system message</td>
 </tr>
 <tr>
@@ -1843,7 +1884,7 @@ keys) are in the <a href="#backends">per-backend sections</a> below.</p>
 </table>
 <div class="admonition warning">
 <p class="admonition-title">The default mode loses the context on an OpenAI chat engine</p>
-<p><code>ovos-openai-plugin</code> removes every <code>system</code> message from a request unless
+<p><a href="https://github.com/OpenVoiceOS/ovos-openai-plugin"><code>ovos-openai-plugin</code></a> removes every <code>system</code> message from a request unless
 <code>allow_system_prompts</code> is set, and that setting is off by default. The
 <code>entity</code> and <code>longterm</code> backends always hand their recalled text over as a
 <code>system</code> message. The retrieval backends <code>local-rag</code>, <code>lexical</code> and
@@ -1852,7 +1893,7 @@ the message before the request is sent. The modes <code>system</code> and
 <code>system_prompt</code> both lose the text this way.</p>
 <p>The engine logs one warning for each engine instance, the first time it
 drops a <code>system</code> message:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>dropped 1 system message(s) before the request: &#39;allow_system_prompts&#39; is off. Context a memory plugin injects as a system message is discarded with it; set &#39;allow_system_prompts&#39;, or, for a retrieval memory (lexical, local-rag, the passages of a composite, or ovos-openai-rag-memory-plugin), set its &#39;inject_mode&#39; to &#39;user&#39; and move its &#39;system_prompt&#39; to this engine&#39;s &#39;system_prompt&#39;.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>dropped 1 system message(s) before the request: &#39;allow_system_prompts&#39; is off. Context a memory plugin injects as a system message is discarded with it; set &#39;allow_system_prompts&#39;, or, for a retrieval memory (lexical, local-rag, the passages of a composite, or ovos-openai-rag-memory-plugin), set its &#39;inject_mode&#39; to &#39;user&#39; and move its &#39;system_prompt&#39; to this engine&#39;s &#39;system_prompt&#39;.
 </span></code></pre></div>
 <p>The reply still comes back fluent, and the persona answers as though it
 recalled nothing. Read the log to tell this case from a memory plugin that
@@ -1860,14 +1901,15 @@ found nothing.</p>
 <p>Set <code>allow_system_prompts</code> to <code>true</code>. This works for every backend. The
 <code>entity</code> and <code>longterm</code> backends do not read <code>inject_mode</code>, so this is the
 only fix for them. For <code>local-rag</code>, <code>lexical</code> and <code>composite</code>, you can
-instead set <code>inject_mode</code> to <code>user</code>.
+instead set <code>inject_mode</code> to <code>user</code>. Then move the <code>system_prompt</code> of the
+memory block to the <code>system_prompt</code> of the chat engine.
 In a <code>composite</code>, this moves only the retrieved passages. The blocks of
 <code>entity</code> and <code>longterm</code> members stay <code>system</code> messages and still need
 <code>allow_system_prompts</code>. The <code>user</code> mode needs no change to the
 system-message policy: it adds the text to the user message, and the engine
-keeps that message. The <code>allow_system_prompts</code> setting also lets the
-caller's own system message through the chat API, which is what the
-setting exists to prevent.</p>
+keeps that message. The <code>allow_system_prompts</code> setting also keeps a system
+message that the caller sends to the engine. The default blocks such
+messages.</p>
 <p>The engine keeps <code>developer</code> and <code>tool</code> messages, so no warning appears for
 them. A model can still ignore them. On the public demo server with the
 <code>qwen2.5:7b</code> model, the <code>developer</code> mode delivered no context, and the
@@ -1881,6 +1923,63 @@ your own model before you rely on them.</p>
 <li><code>min_score</code> (default <code>null</code>): drop hits below this score. <code>null</code> keeps all. Scale is backend specific: <code>local-rag</code> is <code>1 - cosine_distance</code> (~0..1), <code>lexical</code> is <code>-bm25</code>.</li>
 <li><code>query_mode</code> (default <code>utterance</code>): <code>utterance</code> searches on the current turn. <code>history</code> folds the last <code>query_history_turns</code> (default <code>3</code>) user turns into the search query for follow-up questions.</li>
 </ul>
+<p>In a <code>composite</code>, set <code>min_score</code> in the <code>config</code> of each member. The composite ignores its own <code>min_score</code>. A <code>max_num_results</code> at the top level of its block sets the size of the final list.</p>
+<p>The <code>context</code> block sets how recalled chunks look:</p>
+<table>
+<thead>
+<tr>
+<th><code>context</code> key</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>header</code></td>
+<td>a sentence that tells the model to use the recalled context</td>
+</tr>
+<tr>
+<td><code>chunk_prefix</code></td>
+<td><code>-</code></td>
+</tr>
+<tr>
+<td><code>chunk_separator</code></td>
+<td>a blank line</td>
+</tr>
+<tr>
+<td><code>include_sources</code></td>
+<td><code>false</code>; <code>true</code> adds the document id to each chunk</td>
+</tr>
+<tr>
+<td><code>tool_name</code></td>
+<td><code>search_memory</code>, the tool name of the <code>tool</code> mode</td>
+</tr>
+</tbody>
+</table>
+<p><code>system_prompt_template</code> sets the text of the <code>system_prompt</code> mode, with <code>{system}</code>, <code>{header}</code> and <code>{context}</code>. <code>user_template</code> sets the text of the <code>user</code> mode, with <code>{header}</code>, <code>{context}</code> and <code>{utterance}</code>.</p>
+<h3 id="recall-scope">Recall scope<a class="headerlink" href="#recall-scope" title="Permanent link">&para;</a></h3>
+<p>The <code>local-rag</code> and <code>lexical</code> backends store the exchanges of all sessions in one index. The <code>scope</code> key decides what a search returns.</p>
+<table>
+<thead>
+<tr>
+<th><code>scope</code></th>
+<th>A search returns</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>global</code> (default)</td>
+<td>documents from every session</td>
+<td>one user, or documents that all users share</td>
+</tr>
+<tr>
+<td><code>session</code></td>
+<td>only the documents of the caller's session</td>
+<td>several users or satellites share the memory</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>global</code>, one user can receive the past exchanges of another user. With <code>session</code>, the backend searches all sessions for four times the number of results that it needs. It then keeps the results of the caller's session. It can therefore return fewer results than <code>max_num_results</code>. A <code>composite</code> passes its <code>scope</code> to each member that sets none.</p>
 <hr />
 <h2 id="backends">Backends<a class="headerlink" href="#backends" title="Permanent link">&para;</a></h2>
 <h3 id="ovos-memory-plugin-longterm">ovos-memory-plugin-longterm<a class="headerlink" href="#ovos-memory-plugin-longterm" title="Permanent link">&para;</a></h3>
@@ -1943,10 +2042,10 @@ your own model before you rely on them.</p>
 </tbody>
 </table>
 <h3 id="ovos-memory-plugin-local-rag">ovos-memory-plugin-local-rag<a class="headerlink" href="#ovos-memory-plugin-local-rag" title="Permanent link">&para;</a></h3>
-<p>Class <code>LocalRAGMemory</code>. Runs Retrieval-Augmented Generation <strong>entirely in-process</strong>. It loads an OVOS text-embeddings plugin (<code>opm.embeddings.text</code>) and an <code>EmbeddingsDB</code> plugin directly, with no HTTP and no cloud key. It embeds every exchange and retrieves the top-k <strong>semantically</strong> similar past turns at query time. This is the local-first replacement for any server- or OpenAI-coupled RAG. Server-coupled RAG lives in <a href="../openai-plugin/"><code>ovos-openai-plugin</code></a> instead.</p>
+<p>Class <code>LocalRAGMemory</code>. Runs Retrieval-Augmented Generation <strong>entirely in-process</strong>. It loads an OVOS text-embeddings plugin (<code>opm.embeddings.text</code>) and an <code>EmbeddingsDB</code> plugin directly, with no embeddings server and no cloud key. It embeds every exchange and retrieves the top-k <strong>semantically</strong> similar past turns at query time. This is the local-first replacement for any server- or OpenAI-coupled RAG. Server-coupled RAG lives in <a href="../openai-plugin/"><code>ovos-openai-plugin</code></a> instead.</p>
 <p><strong>Use it when</strong> a private/offline assistant needs exact semantic recall of past detail.</p>
-<p>Install the known-good offline stack with the extra:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-memory-plugins[local-rag]&#39;</span>
+<p>Install the known-good local stack with the extra:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-memory-plugins[local-rag]&#39;</span>
 </span></code></pre></div>
 <p>which pulls <code>ovos-gguf-plugin</code> (whose <code>ovos-gguf-embeddings-plugin</code> entry point provides labse
 gguf embeddings) + <code>ovos-chromadb-embeddings-plugin</code> (persistent local vector store). Any
@@ -1979,7 +2078,7 @@ embeddings + <code>EmbeddingsDB</code> pair works (e.g. point <code>embeddings_d
 <tr>
 <td><code>embeddings_db_config</code></td>
 <td><code>{}</code></td>
-<td>forwarded to the DB constructor (chromadb takes <code>path</code>)</td>
+<td>forwarded to the DB constructor. chromadb takes <code>path</code>, default <code>./chromadb_storage</code> in the working directory</td>
 </tr>
 <tr>
 <td><code>collection</code></td>
@@ -2000,6 +2099,11 @@ embeddings + <code>EmbeddingsDB</code> pair works (e.g. point <code>embeddings_d
 <td><code>retrieval.query_mode</code> / <code>query_history_turns</code></td>
 <td><code>utterance</code> / <code>3</code></td>
 <td>fold recent user turns into the query</td>
+</tr>
+<tr>
+<td><code>scope</code></td>
+<td><code>global</code></td>
+<td><code>global</code> or <code>session</code>, see <a href="#recall-scope">Recall scope</a></td>
 </tr>
 <tr>
 <td><code>context.*</code></td>
@@ -2023,7 +2127,17 @@ embeddings + <code>EmbeddingsDB</code> pair works (e.g. point <code>embeddings_d
 </tr>
 </tbody>
 </table>
+<p>For chromadb, set <code>path</code> to an absolute directory, for example <code>"embeddings_db_config": {"path": "/home/me/.local/share/ovos/local_rag_db"}</code>. The chromadb plugin does not expand <code>~</code> in this path. The default embeddings plugin downloads the <code>labse</code> model from Hugging Face on first use. It also asks Hugging Face for the file list each time it loads the model, so it needs a network connection at each start. To run with no network, set a model file on disk: <code>"embeddings_config": {"model": "/path/to/model.gguf"}</code>.</p>
+<p>The Qdrant plugin also needs <code>vector_size</code> in <code>embeddings_db_config</code>, the length of the embedding vectors. The <code>score = 1 - distance</code> formula assumes that the store returns a distance, as chromadb does. Check what your store returns before you set <code>min_score</code>.</p>
 <p>Document ids are stable and deterministic (<code>"&lt;session_id&gt;_&lt;n&gt;"</code>), so storage and tests are reproducible.</p>
+<div class="admonition warning">
+<p class="admonition-title">A restart overwrites stored exchanges</p>
+<p><code>local-rag</code> numbers the documents of a session from 0 after each restart.
+The vector store replaces the entry that has the same id. Later exchanges
+therefore overwrite stored exchanges of that session, from id 0 upward. A
+<code>local-rag</code> member of a <code>composite</code> does the same. <code>lexical</code> adds a row for
+each exchange and keeps the old rows.</p>
+</div>
 <h3 id="ovos-memory-plugin-lexical">ovos-memory-plugin-lexical<a class="headerlink" href="#ovos-memory-plugin-lexical" title="Permanent link">&para;</a></h3>
 <p>Class <code>LexicalMemory</code>. Recalls prior exchanges by <strong>keyword</strong> match using SQLite's built-in FTS5 full-text index and its <code>bm25()</code> ranking. It needs <strong>no extra dependencies</strong> (<code>sqlite3</code> is stdlib, FTS5 ships with CPython's bundled SQLite), runs fully offline, and persists to a single <code>.db</code> file. It is a retriever (exposes <code>search()</code>), so it works standalone <em>and</em> as a composite member.</p>
 <p><strong>Use it when</strong> you need exact-term recall (names, codes, IDs, rare words) that dense embeddings blur. Pair it with <code>local-rag</code> through the composite for hybrid recall.</p>
@@ -2060,6 +2174,11 @@ embeddings + <code>EmbeddingsDB</code> pair works (e.g. point <code>embeddings_d
 <td><code>retrieval.query_mode</code> / <code>query_history_turns</code></td>
 <td><code>utterance</code> / <code>3</code></td>
 <td>Fold recent user turns into the query</td>
+</tr>
+<tr>
+<td><code>scope</code></td>
+<td><code>global</code></td>
+<td><code>global</code> or <code>session</code>, see <a href="#recall-scope">Recall scope</a></td>
 </tr>
 <tr>
 <td><code>context.*</code></td>
@@ -2123,8 +2242,9 @@ embeddings + <code>EmbeddingsDB</code> pair works (e.g. point <code>embeddings_d
 </table>
 <p><code>build_conversation_context</code> returns <code>[system?] + recent window + [USER utterance]</code>. JSON persistence stores message role and content; tool-call structure (<code>tool_calls</code>, <code>tool_call_id</code>) is not persisted across restarts.</p>
 <h3 id="ovos-memory-plugin-entity">ovos-memory-plugin-entity<a class="headerlink" href="#ovos-memory-plugin-entity" title="Permanent link">&para;</a></h3>
-<p>Class <code>EntityMemory</code>. Distills <strong>durable facts</strong> about the user (name, preferences, relationships, constraints, goals) and re-injects them into every turn. After each exchange it asks a <strong>local</strong> OpenAI-compatible endpoint to extract short fact lines, then merges them (deduplicated) into a per-session fact store. Local-first, same kind of endpoint <code>longterm</code> uses. If the endpoint is unreachable, extraction simply no-ops and the turn proceeds.</p>
-<p><strong>Use it when</strong> you want the assistant to remember <em>who the user is</em> across sessions, no matter how long ago a fact was said, without embeddings or a vector store.</p>
+<p>Class <code>EntityMemory</code>. Distills <strong>durable facts</strong> about the user (name, preferences, relationships, constraints, goals) and re-injects them into every turn. After each exchange it asks an OpenAI-compatible endpoint for the facts as a JSON array of short strings. It then merges them (deduplicated) into a per-session fact store. Local-first, same kind of endpoint <code>longterm</code> uses. If the endpoint is unreachable, extraction simply no-ops and the turn proceeds.</p>
+<p><code>entity</code> keeps facts only, not conversation turns. A persona that uses it alone does not see the previous question or answer. To keep both, use a <a href="#ovos-memory-plugin-composite">composite</a> with <code>recency</code> as <code>primary</code> and <code>entity</code> as a member.</p>
+<p><strong>Use it when</strong> you want the assistant to remember <em>who the user is</em> after a restart, no matter how long ago a fact was said, without embeddings or a vector store. The facts belong to one session id. Another session id does not see them.</p>
 <table>
 <thead>
 <tr>
@@ -2172,7 +2292,7 @@ embeddings + <code>EmbeddingsDB</code> pair works (e.g. point <code>embeddings_d
 <tr>
 <td><code>extraction_prompt</code></td>
 <td>built-in</td>
-<td>Override the extraction template (must contain <code>{exchange}</code>)</td>
+<td>Override the extraction template. It must contain <code>{exchange}</code> and must ask for a JSON array of strings. A reply with no JSON array stores nothing</td>
 </tr>
 <tr>
 <td><code>facts_header</code></td>
@@ -2209,7 +2329,7 @@ embeddings + <code>EmbeddingsDB</code> pair works (e.g. point <code>embeddings_d
 <tr>
 <td><code>members</code></td>
 <td><code>[]</code></td>
-<td>Ordered list of <code>{module, config, weight}</code>. Each member gets <strong>only</strong> its own <code>config</code> block</td>
+<td>Ordered list of <code>{module, config, weight}</code>. Each member gets its own <code>config</code> block. A <code>scope</code> set on the composite also reaches each member that sets none</td>
 </tr>
 <tr>
 <td><code>primary</code></td>
@@ -2242,6 +2362,11 @@ embeddings + <code>EmbeddingsDB</code> pair works (e.g. point <code>embeddings_d
 <td>Deduplicate by content (for <code>merge</code> / <code>interleave</code>)</td>
 </tr>
 <tr>
+<td><code>scope</code></td>
+<td>unset</td>
+<td><code>global</code> or <code>session</code>, passed to the members, see <a href="#recall-scope">Recall scope</a></td>
+</tr>
+<tr>
 <td><code>inject_mode</code></td>
 <td><code>system</code></td>
 <td>How the fused context is injected (same modes as the retrievers)</td>
@@ -2253,20 +2378,20 @@ embeddings + <code>EmbeddingsDB</code> pair works (e.g. point <code>embeddings_d
 </tr>
 </tbody>
 </table>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>{
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  &quot;memory_module&quot;: &quot;ovos-memory-plugin-composite&quot;,
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>  &quot;ovos-memory-plugin-composite&quot;: {
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    &quot;members&quot;: [
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>      {&quot;module&quot;: &quot;ovos-memory-plugin-local-rag&quot;, &quot;weight&quot;: 1.0, &quot;config&quot;: { /* its block */ }},
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>      {&quot;module&quot;: &quot;ovos-memory-plugin-lexical&quot;,   &quot;weight&quot;: 1.0, &quot;config&quot;: { /* its block */ }},
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>      {&quot;module&quot;: &quot;ovos-memory-plugin-entity&quot;,    &quot;config&quot;: { /* its block */ }}
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    ],
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    &quot;primary&quot;: &quot;ovos-memory-plugin-local-rag&quot;,
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    &quot;fusion&quot;: &quot;rrf&quot;,
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>    &quot;max_num_results&quot;: 5,
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    &quot;inject_mode&quot;: &quot;system&quot;
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>  }
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>{
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>  &quot;memory_module&quot;: &quot;ovos-memory-plugin-composite&quot;,
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>  &quot;ovos-memory-plugin-composite&quot;: {
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    &quot;members&quot;: [
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>      {&quot;module&quot;: &quot;ovos-memory-plugin-local-rag&quot;, &quot;weight&quot;: 1.0, &quot;config&quot;: { /* its block */ }},
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>      {&quot;module&quot;: &quot;ovos-memory-plugin-lexical&quot;,   &quot;weight&quot;: 1.0, &quot;config&quot;: { /* its block */ }},
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>      {&quot;module&quot;: &quot;ovos-memory-plugin-entity&quot;,    &quot;config&quot;: { /* its block */ }}
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    ],
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    &quot;primary&quot;: &quot;ovos-memory-plugin-local-rag&quot;,
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    &quot;fusion&quot;: &quot;rrf&quot;,
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    &quot;max_num_results&quot;: 5,
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>    &quot;inject_mode&quot;: &quot;system&quot;
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>  }
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>}
 </span></code></pre></div>
 <p><strong>Why RRF is the default.</strong> Different retrievers score on incompatible scales: semantic cosine similarity is ~0..1, lexical BM25 is unbounded. Summing raw scores would let the larger-magnitude scale dominate. RRF (<code>score(d) = Σ weight · 1/(k + rank)</code>) throws magnitudes away and fuses on <strong>rank position</strong> only, so a semantic top-1 and a lexical top-1 count equally. This is the standard hybrid-search fusion. Give each retriever member a <strong>distinct</strong> storage path/collection so they don't collide, and leave <code>system_prompt</code> to the composite.</p>
 <hr />
@@ -2311,20 +2436,20 @@ embeddings + <code>EmbeddingsDB</code> pair works (e.g. point <code>embeddings_d
 <p>A memory backend is an <code>AgentContextManager</code>. There are two starting points:</p>
 <ul>
 <li><strong>A retrieval backend</strong> (stores items, recalls them by search): subclass <code>BaseRetrievalMemory</code> and implement <code>_store_document</code> and <code>_query_backend</code> (returning ranked <code>MemoryHit</code>s). You inherit history handling, the five inject modes, the context renderer, and a <code>search()</code> that lets the composite fuse you with other retrievers.</li>
-<li><strong>Anything else</strong> (a summary, a fact store, a custom rule): subclass <code>AgentContextManager</code> and implement the three contract methods directly. Add a <code>search()</code> method to also be fusable as a composite retriever.</li>
+<li><strong>Anything else</strong> (a summary, a fact store, a custom rule): subclass <code>AgentContextManager</code> and implement the three contract methods directly. Add a <code>search(query, session_id=None, top_k=None)</code> method that returns <code>MemoryHit</code>s to also be fusable as a composite retriever.</li>
 </ul>
+<p>Import <code>BaseRetrievalMemory</code> from <code>ovos_memory_plugins.base</code> and <code>MemoryHit</code> from <code>ovos_memory_plugins.common</code>. The two hooks of a retrieval backend are:</p>
+<ul>
+<li><code>_store_document(self, doc_id, text, session_id, metadata)</code></li>
+<li><code>_query_backend(self, query, top_k)</code>, which returns a list of <code>MemoryHit</code></li>
+</ul>
+<p>See <a href="https://github.com/OpenVoiceOS/ovos-memory-plugins/blob/dev/docs/writing-a-backend.md">Writing a backend</a> for a full example.</p>
 <p>Register the class under the <code>opm.agents.memory</code> entry-point group in your package's <code>pyproject.toml</code>, then select it from a persona with <code>memory_module</code>.</p>
-<p>The active persona is carried on the session as <code>Session.persona_id</code> (OVOS-PERSONA-1 §3), the
-same field <a href="../persona-pipeline/">Persona Pipeline</a> documents. There is no <code>active_persona</code>
-field and no <code>ovos.persona.set</code> message: the persona is switched through the pipeline's
-<code>persona:summon</code> / <code>persona:release</code> matches only. The <code>ovos.persona.query</code> bus message is
-unrelated to switching: it is a stateless one-shot question to a named persona that never
-mutates <code>session.persona_id</code>.</p>
 <hr />
 <p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-memory-plugins">OpenVoiceOS/ovos-memory-plugins</a>.</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../persona-server/">Persona Server</a>
-<strong>Related:</strong> <a href="../personas/">Personas &amp; PersonaService</a> · <a href="../agent-plugins/">Agent Engine Types</a> · <a href="../tool-plugins/">Agent Tool Plugins</a> · <a href="../ai-agents/">AI Agents</a></p>
+<strong>Related:</strong> <a href="../personas/">Personas &amp; PersonaService</a> · <a href="../agent-plugins/">Agent Engine Types</a> · <a href="../tool-plugins/">Agent Tool Plugins</a> · <a href="../ai-agents/">AI Agents</a> · <a href="../personas-and-memory/">Personas and Memory</a> · <a href="../persona-remember/">Make a persona remember</a> · <a href="../persona-family-memory/">Give each person their own memory</a> · <a href="../persona-local-documents/">Answer from your own documents</a></p>
 
 
 

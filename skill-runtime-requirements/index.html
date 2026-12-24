@@ -1990,16 +1990,29 @@
 
 
 <h1 id="runtime-requirements-in-ovos">Runtime Requirements in OVOS<a class="headerlink" href="#runtime-requirements-in-ovos" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: RuntimeRequirements fields and defaults, deferred skill loading, and the ready_settings of ovos-skill-boot-finished
+source: OpenVoiceOS/ovos-utils:ovos_utils/process_utils.py, OpenVoiceOS/ovos-utils:ovos_utils/network_utils.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-skill-boot-finished:__init__.py, OpenVoiceOS/ovos-PHAL-plugin-connectivity-events:ovos_phal_plugin_connectivity_events/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-manager.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>Some skills only make sense under certain conditions. A weather skill needs internet, a smart-home skill needs the local network, a picture skill needs a screen. "Runtime requirements" is how a skill states what it needs, so OVOS can optionally defer loading it until those things are available. For where this fits in a skill's lifecycle, see <a href="../skill-classes/">Skill Classes</a>. For term definitions, see the <a href="../glossary/">Glossary</a>.</p>
+<p>Some skills only make sense under certain conditions. A weather skill needs internet, a smart-home skill needs the local network, a picture skill needs a screen. "Runtime requirements" is how a skill states what it needs, so OVOS can optionally defer loading it until the network or internet is available. For where this fits in a skill's lifecycle, see <a href="../skill-classes/">Skill Classes</a>. For term definitions, see the <a href="../glossary/">Glossary</a>.</p>
 </div>
-<p><code>RuntimeRequirements</code> lets a skill declare, up front, what conditions (internet, network, GUI) it needs. Override the <code>runtime_requirements</code> classproperty on your skill to declare them; <code>ovos-core</code> reads it to defer loading a skill until the system is ready for it. It also skips premature activation on offline, headless, or GUI-enabled setups.</p>
+<p><code>RuntimeRequirements</code> lets a skill declare, up front, what conditions (internet, network, GUI) it needs. Override the <code>runtime_requirements</code> classproperty on your skill to declare them. <a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> applies it only when <code>skills.use_deferred_loading</code> is <code>true</code> (the default is <code>false</code>). Then it loads the skill only after the connection that <code>network_before_load</code> or <code>internet_before_load</code> asks for is available. There is no load gate for a GUI.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>skills.use_deferred_loading</code> option needs a prerelease of <code>ovos-core</code> (<code>pip install -U --pre ovos-core</code>). The stable <code>ovos-core</code> has no such option. It always waits for the connection that <code>network_before_load</code> and <code>internet_before_load</code> ask for. For a stable <code>ovos-core</code>, read each statement on this page about <code>skills.use_deferred_loading: true</code> as the only behaviour.</p>
+</div>
 <hr />
 <h2 id="usage-guide">Usage Guide<a class="headerlink" href="#usage-guide" title="Permanent link">&para;</a></h2>
 <h3 id="step-1-customize-ready_settings-boot-finished-skill">Step 1: Customize <code>ready_settings</code> (boot-finished skill)<a class="headerlink" href="#step-1-customize-ready_settings-boot-finished-skill" title="Permanent link">&para;</a></h3>
 <p>The <code>mycroft.ready</code> message, which signals that the device has finished booting, is
-not emitted by <code>ovos-core</code> itself. It comes from the <code>ovos-skill-boot-finished</code>
+not emitted by <code>ovos-core</code> itself. It comes from the
+<a href="https://github.com/OpenVoiceOS/ovos-skill-boot-finished"><code>ovos-skill-boot-finished</code></a>
 skill, which polls the other services and emits <code>mycroft.ready</code> once they all
 report ready. Configure what it waits for through <strong>that skill's own settings</strong>
 (<code>ready_settings</code>), not a global core config key:</p>
@@ -2013,7 +2026,9 @@ report ready. Configure what it waits for through <strong>that skill's own setti
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="p">]</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>This is the skill's <code>settings.json</code> (see <a href="../skill-settings/">Skill Settings</a>),
+<p>This is the skill's <code>settings.json</code>, by default
+<code>~/.config/mycroft/skills/ovos-skill-boot-finished.openvoiceos/settings.json</code>
+(see <a href="../skill-settings/">Skill Settings</a>),
 not <code>mycroft.conf</code>. In this example, boot-finished is configured to wait for
 network and internet connectivity, plus the audio and voice services, before
 emitting <code>mycroft.ready</code>. (The listener reports readiness under <code>voice</code>, not
@@ -2022,9 +2037,11 @@ resolve.) Each setup can customize this list based on its
 needs. An offline install will not want to wait on internet-dependent skills, and a
 headless server will not want to wait on an audio stack. If <code>ready_settings</code>
 is not set, the skill defaults to waiting for <code>skills</code> plus every
-installed skill_id that is not in <code>skills.blacklisted_skills</code>.</p>
+installed skill_id.</p>
+<p>The <code>network_skills</code> and <code>internet_skills</code> entries of this example can stay
+unresolved. See <a href="#ready_settings"><code>ready_settings</code></a> before you use them.</p>
 <h3 id="step-2-define-runtimerequirements-in-your-skill">Step 2: Define <code>RuntimeRequirements</code> in your skill<a class="headerlink" href="#step-2-define-runtimerequirements-in-your-skill" title="Permanent link">&para;</a></h3>
-<p>Use the <code>runtime_requirements</code> class property to control when and how your skill should load based on system resources like internet, network, or GUI.</p>
+<p>Use the <code>runtime_requirements</code> class property to declare what your skill needs: internet, network or GUI. With deferred loading, the network and internet declarations control when the skill loads.</p>
 <p>Example:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_utils</span> <span class="kn">import</span> <span class="n">classproperty</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
@@ -2053,7 +2070,11 @@ installed skill_id that is not in <code>skills.blacklisted_skills</code>.</p>
 <p><strong>"internet_skills"</strong> / <strong>"internet"</strong>: Waits for an internet connection (<code>mycroft.internet.connected</code>).</p>
 </li>
 <li>
-<p><strong>"gui_connected"</strong>: Waits for a GUI client to connect over the GUI socket.</p>
+<p><strong>"gui_connected"</strong>: Waits for a <code>mycroft.gui.available</code> message that arrives after the skill loads. With the default GUI extension, the stable <code>ovos-gui</code> sends this message when a GUI client connects. To wait for the GUI service, use <code>"gui_service"</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-gui</code> (<code>pip install -U --pre ovos-gui</code>), 1.6.0a1 and later, does not send this message. With such a version, this entry does not resolve in <code>ovos-skill-boot-finished</code> before 0.9.5a1, and the skill does not emit <code>mycroft.ready</code>. Version 0.9.5a1 and later also ask <code>ovos-gui</code> if a client is connected. The entry then resolves only when a GUI adapter reports its clients. The Qt adapter <code>ovos-legacy-mycroft-gui-plugin</code> does not report them (see <a href="../gui-adapters/#connection-status">Connection status</a>).</p>
+</div>
 </li>
 <li>
 <p><strong>"voice"</strong>: Waits for <code>ovos-dinkum-listener</code> to report ready.</p>
@@ -2072,9 +2093,23 @@ installed skill_id that is not in <code>skills.blacklisted_skills</code>.</p>
 </li>
 </ul>
 <p>Any other name is treated generically: the skill waits for a <code>mycroft.&lt;name&gt;.is_ready</code> response, so third-party services can plug into the same mechanism.</p>
+<p>The network and internet entries count only a <code>mycroft.network.connected</code> or
+<code>mycroft.internet.connected</code> message that arrives after the skill loads. The skill does not ask for
+the current state.
+<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-connectivity-events"><code>ovos-PHAL-plugin-connectivity-events</code></a>
+sends these messages only when the connection state changes. <code>ovos-core</code> also sends one when
+<code>skills.use_deferred_loading</code> is <code>true</code>, but it does so before it loads this skill. If no message
+arrives after the skill loads, a network or internet entry does not resolve, and the skill does not
+emit <code>mycroft.ready</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-skill-boot-finished</code> 0.9.5a1 and later ask for the current state with
+<code>ovos.PHAL.internet_check</code>. If no plugin answers, the skill checks the connection itself. A
+network or internet entry then resolves when the device is connected.</p>
+</div>
 <blockquote>
 <p>⚠️ <strong>Note</strong>: If <code>ready_settings</code> is not configured, the skill defaults to
-waiting for <code>skills</code> plus every installed skill_id that is not blacklisted. Because OVOS
+waiting for <code>skills</code> plus every installed skill_id. Because OVOS
 supports dynamic skill loading (skills can load and unload after startup),
 timing can impact anything that depends on the <code>mycroft.ready</code> message.</p>
 <p>⚠️ <strong>Troubleshooting</strong>: A readiness check polls every 3s and gives up after
@@ -2092,15 +2127,32 @@ connection event fires, and likewise for <code>network_before_load</code>. This 
 it only applies when <code>skills.use_deferred_loading</code> is set to <code>true</code> in config. With the
 default configuration (<code>use_deferred_loading</code> unset/<code>false</code>), all installed skills load
 unconditionally at startup regardless of their declared requirements.</p>
+<p>This gate applies only to skills that <code>ovos-core</code> loads. The skill launcher does not check the
+requirements of a skill that runs standalone.</p>
 <p><code>gui_before_load</code> exists on the same dataclass but is declared-only: no consumer in
-<code>ovos-core</code> reads it, so setting it has no effect. A GUI connecting triggers a
-load sweep for all pending skills, not a per-skill gate.</p>
+<code>ovos-core</code> reads it, so setting it has no effect. <code>ovos-core</code> has no load gate for a GUI. With
+deferred loading on, it runs a load sweep when it receives <code>mycroft.gui.available</code>. With the
+default GUI extension, the stable <code>ovos-gui</code> sends that message when a GUI client connects.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A prerelease <code>ovos-gui</code> (<code>pip install -U --pre ovos-gui</code>), 1.6.0a1 and later, does not send
+<code>mycroft.gui.available</code>.</p>
+</div>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;skills&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;use_deferred_loading&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="p">}</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title"><code>mycroft.ready</code> needs internet when deferred loading is on</p>
+<p><code>ovos-skill-boot-finished</code> keeps the default <code>RuntimeRequirements</code>, which include
+<code>internet_before_load=True</code>. With <code>skills.use_deferred_loading: true</code>, <code>ovos-core</code> does not
+load it until the internet is available. An offline device therefore does not emit
+<code>mycroft.ready</code>. The prerelease versions 0.9.5a1 and later load without a connection, but by
+default they wait for each installed skill. If one of those skills waits for the internet, an
+offline device still does not emit <code>mycroft.ready</code>. To prevent this, set <code>ready_settings</code>.</p>
+</div>
 <h3 id="benefits-when-deferred-loading-is-enabled">Benefits (when deferred loading is enabled):<a class="headerlink" href="#benefits-when-deferred-loading-is-enabled" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
@@ -2119,50 +2171,61 @@ connection-loss handlers exist as no-op placeholders, so a running skill is <str
 when a required resource disappears. Only the before-load gate above is active.</p>
 <hr />
 <h2 id="runtimerequirements-classproperty">RuntimeRequirements (<code>@classproperty</code>)<a class="headerlink" href="#runtimerequirements-classproperty" title="Permanent link">&para;</a></h2>
-<p>The <code>RuntimeRequirements</code> class property lets a skill declare its connectivity/GUI needs.</p>
+<p>The <code>runtime_requirements</code> class property returns a <code>RuntimeRequirements</code> object, which declares the connectivity and GUI needs of the skill.</p>
 <h3 id="key-fields">Key fields:<a class="headerlink" href="#key-fields" title="Permanent link">&para;</a></h3>
+<p>Each field that you do not pass keeps its default.</p>
 <table>
 <thead>
 <tr>
 <th>Field</th>
+<th>Default</th>
 <th>Description</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>internet_before_load</code></td>
+<td><code>True</code></td>
 <td>Wait for internet before loading (requires <code>skills.use_deferred_loading: true</code>)</td>
 </tr>
 <tr>
 <td><code>requires_internet</code></td>
+<td><code>True</code></td>
 <td>Declares the skill needs internet to work</td>
 </tr>
 <tr>
 <td><code>no_internet_fallback</code></td>
+<td><code>False</code></td>
 <td>Declares the skill can keep working without internet</td>
 </tr>
 <tr>
 <td><code>network_before_load</code></td>
+<td><code>True</code></td>
 <td>Wait for network before loading (requires <code>skills.use_deferred_loading: true</code>)</td>
 </tr>
 <tr>
 <td><code>requires_network</code></td>
+<td><code>True</code></td>
 <td>Declares the skill needs network to work</td>
 </tr>
 <tr>
 <td><code>no_network_fallback</code></td>
+<td><code>False</code></td>
 <td>Declares the skill can keep working without network</td>
 </tr>
 <tr>
 <td><code>gui_before_load</code></td>
+<td><code>False</code></td>
 <td>Declared, but not read by any consumer in <code>ovos-core</code> — setting it has no effect</td>
 </tr>
 <tr>
 <td><code>requires_gui</code></td>
+<td><code>False</code></td>
 <td>Declares the skill needs a GUI to work</td>
 </tr>
 <tr>
 <td><code>no_gui_fallback</code></td>
+<td><code>True</code></td>
 <td>Declares the skill can keep working without a GUI</td>
 </tr>
 </tbody>
@@ -2237,22 +2300,29 @@ resources on initialization.</p>
 </span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="nd">@classproperty</span>
 </span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="k">def</span> <span class="nf">runtime_requirements</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 </span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>        <span class="k">return</span> <span class="n">RuntimeRequirements</span><span class="p">(</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>            <span class="n">network_before_load</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># only load once network available (needs deferred loading)</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>            <span class="n">requires_network</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># we need network to work</span>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>            <span class="n">no_network_fallback</span><span class="o">=</span><span class="kc">False</span>  <span class="c1"># documents that no fallback exists without network</span>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>        <span class="p">)</span>
-</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>
-</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>        <span class="o">...</span>  <span class="c1"># do something that needs LAN connectivity</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>            <span class="n">internet_before_load</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>  <span class="c1"># LAN only: do not wait for internet</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>            <span class="n">network_before_load</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># only load once network available (needs deferred loading)</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>            <span class="n">requires_internet</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>  <span class="c1"># the skill does not use the internet</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>            <span class="n">requires_network</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># we need network to work</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>            <span class="n">no_network_fallback</span><span class="o">=</span><span class="kc">False</span>  <span class="c1"># documents that no fallback exists without network</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>        <span class="p">)</span>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>    <span class="k">def</span> <span class="nf">initialize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>        <span class="o">...</span>  <span class="c1"># do something that needs LAN connectivity</span>
 </span></code></pre></div>
-With <code>skills.use_deferred_loading: true</code>, loads once the local network is connected.</p>
+With <code>skills.use_deferred_loading: true</code>, loads once <code>ovos-core</code> detects a network connection.</p>
+<p><code>ovos-PHAL-plugin-connectivity-events</code> detects the network with a connection to port 53 of a public
+DNS server (<code>1.1.1.1</code> or <code>8.8.8.8</code>). A LAN with no internet fails this check. For such a LAN, set
+<code>network_tests.dns_primary</code> in <code>mycroft.conf</code> to a DNS server on the LAN. Without the plugin,
+<code>ovos-core</code> does one HTTP check at startup. With the default configuration, that check fails on a
+LAN with no internet.</p>
 <hr />
 <h3 id="4-gui-internet-skill">4. GUI + Internet Skill<a class="headerlink" href="#4-gui-internet-skill" title="Permanent link">&para;</a></h3>
 <p>Consider a skill with both graphical user interface (GUI) and internet dependencies.</p>
 <p>The skill declares both GUI and internet requirements. With <code>skills.use_deferred_loading: true</code>,
 loading waits until internet is available. <code>gui_before_load</code> has no effect (see the note
 above); GUI-readiness gating is not possible this way.</p>
-<p>If the user asks "show me the picture of the day" and we have both internet and a GUI, our skill will match the intent. If we do not have internet but have a GUI, the skill can still operate using a cached picture. That is what <code>no_internet_fallback=True</code> documents.</p>
+<p>If the user asks "show me the picture of the day" and we have both internet and a GUI, our skill will match the intent. If the internet drops after the skill loads, the skill can still show a cached picture. That is what <code>no_internet_fallback=True</code> documents. With <code>skills.use_deferred_loading: true</code>, a device that starts offline does not load this skill until the internet is available, because <code>internet_before_load=True</code>.</p>
 <p><div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_utils</span> <span class="kn">import</span> <span class="n">classproperty</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span> <span class="nn">ovos_workshop.skills</span> <span class="kn">import</span> <span class="n">OVOSSkill</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span> <span class="nn">ovos_utils.process_utils</span> <span class="kn">import</span> <span class="n">RuntimeRequirements</span>
@@ -2289,10 +2359,10 @@ With <code>skills.use_deferred_loading: true</code>, requires internet to load.<
 </li>
 </ul>
 <hr />
-<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-utils">OpenVoiceOS/ovos-utils</a>.</em></p>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-utils">OpenVoiceOS/ovos-utils</a> (<code>RuntimeRequirements</code>), <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a> (<code>runtime_requirements</code>), <a href="https://github.com/OpenVoiceOS/ovos-core">OpenVoiceOS/ovos-core</a> (<code>SkillManager</code>), <a href="https://github.com/OpenVoiceOS/ovos-skill-boot-finished">OpenVoiceOS/ovos-skill-boot-finished</a> (<code>mycroft.ready</code>).</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../testing-your-skill/">Test Your Skill</a>
-<strong>Related:</strong> <a href="../skill-gui/">GUI Skills (GUIInterface)</a> · <a href="../version-compat-guide/">Writing Version-Compatible Skills and Plugins</a> · <a href="../skill-json/">Skill Metadata File</a> · <a href="../plugin-manager/">OVOS Plugin Manager (OPM)</a></p>
+<strong>Related:</strong> <a href="../skill-gui/">GUI Skills (GUIInterface)</a> · <a href="../version-compat-guide/">Writing Version-Compatible Skills and Plugins</a> · <a href="../skill-json/">Skill Metadata File</a> · <a href="../plugin-manager/">OVOS Plugin Manager (OPM)</a> · <a href="../production-operations/#knowing-when-the-assistant-is-actually-ready">Readiness probes</a> · <a href="../skill-manager/">Skill Manager</a> · <a href="../ovos-skill/#runtimerequirements">OVOSSkill</a> · <a href="../skill-examples-utilities/#boot-finished">Boot Finished skill</a></p>
 
 
 

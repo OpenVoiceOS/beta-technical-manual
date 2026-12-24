@@ -1426,6 +1426,15 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#find-color-names-in-a-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      Find color names in a text
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1437,6 +1446,21 @@
       Language support
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Language support">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#palettes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Palettes
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1867,6 +1891,15 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#find-color-names-in-a-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      Find color names in a text
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1878,6 +1911,21 @@
       Language support
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Language support">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#palettes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Palettes
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1919,17 +1967,26 @@ see: lang-parser.md
 
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
-<p>This is a small library that turns everyday color descriptions into exact color values a computer can use. Say "make the lamp a bright, slightly warm muted blue" and it figures out the actual red/green/blue numbers. This is handy for voice-controlled smart lights. It knows nearly 15,000 English color names plus words like "bright", "warm", and "muted". See the <a href="../glossary/">Glossary</a> for related terms.</p>
+<p>This is a small library that turns everyday color descriptions into exact color values a computer can use. Say "make the lamp a bright, slightly warm muted blue" and it figures out the actual red/green/blue numbers. This is handy for voice-controlled smart lights. It has nearly 15,000 English color-name entries (about 6,500 different names), plus words like "bright", "warm", and "muted". See the <a href="../glossary/">Glossary</a> for related terms.</p>
 </div>
-<p>OpenVoiceOS's multilingual color parsing and color-space conversion library. It turns natural-language color descriptions ("bright, slightly warm muted blue") into concrete RGB/HLS/HSV values, and provides color-space utilities needed for smart-light control and similar voice-driven color applications.</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-color-parser"><code>ovos-color-parser</code></a> is OpenVoiceOS's multilingual color parsing and color-space conversion library. It turns natural-language color descriptions ("bright, slightly warm muted blue") into concrete RGB/HLS/HSV values, and provides color-space utilities needed for smart-light control and similar voice-driven color applications.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-color-parser
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>--pre</code> flag selects the prerelease, which this page describes. The stable release of
+<code>ovos-color-parser</code> has no <code>extract_color_spans</code> or <code>ColorSpan</code>. Its <code>closest_color</code> has no
+<code>name</code> parameter, so <code>cast_to_palette=True</code> does not prefer a color by name. Its <code>HLSColor</code>
+and <code>HSVColor</code> hue is a whole number.</p>
+</div>
 <p><strong>What you get in 30 seconds:</strong></p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">color_from_description</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">color</span> <span class="o">=</span> <span class="n">color_from_description</span><span class="p">(</span><span class="s2">&quot;bright vibrant green&quot;</span><span class="p">)</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">color</span><span class="o">.</span><span class="n">hex_str</span><span class="p">,</span> <span class="n">color</span><span class="o">.</span><span class="n">r</span><span class="p">,</span> <span class="n">color</span><span class="o">.</span><span class="n">g</span><span class="p">,</span> <span class="n">color</span><span class="o">.</span><span class="n">b</span><span class="p">)</span>   <span class="c1"># an sRGBAColor, or None if nothing matched</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">color_from_description</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">color</span> <span class="o">=</span> <span class="n">color_from_description</span><span class="p">(</span><span class="s2">&quot;bright vibrant green&quot;</span><span class="p">)</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">color</span><span class="o">.</span><span class="n">hex_str</span><span class="p">,</span> <span class="n">color</span><span class="o">.</span><span class="n">r</span><span class="p">,</span> <span class="n">color</span><span class="o">.</span><span class="n">g</span><span class="p">,</span> <span class="n">color</span><span class="o">.</span><span class="n">b</span><span class="p">)</span>   <span class="c1"># an sRGBAColor, or None if nothing matched</span>
 </span></code></pre></div>
 <blockquote>
-<p><strong>Import note:</strong> the top-level <code>ovos_color_parser</code> package re-exports most of the API, including <code>palette_from_description</code>, <code>lookup_name</code>, <code>rgb_to_cmyk</code>, <code>cmyk_to_rgb</code>, and <code>is_hex_code_valid</code>. Import them directly from <code>ovos_color_parser</code> (see <a href="#api-reference">API reference</a>). Only the less common pre-built spectral/language palette constants still need a submodule import from <code>ovos_color_parser.models</code>.</p>
+<p><strong>Import note:</strong> the top-level <code>ovos_color_parser</code> package re-exports most of the API, including <code>palette_from_description</code>, <code>lookup_name</code>, <code>rgb_to_cmyk</code>, <code>cmyk_to_rgb</code>, and <code>is_hex_code_valid</code>. Import them directly from <code>ovos_color_parser</code> (see <a href="#api-reference">API reference</a>). The less common pre-built spectral/language palette constants and the type aliases <code>Color</code> and <code>ColorPalette</code> need an import from <code>ovos_color_parser.models</code>. <code>LinearRGB</code> needs an import from <code>ovos_color_parser.core</code>.</p>
 </blockquote>
 <h2 id="why-it-exists">Why it exists<a class="headerlink" href="#why-it-exists" title="Permanent link">&para;</a></h2>
 <p>Voice assistants frequently need to interpret color commands: "change the lamp to moss green", "make it darker", "a bit more saturated". Standard CSS/X11 color name lookups only cover exact matches. <code>ovos-color-parser</code> layers on top of a multilingual color-name database (nearly 15,000 English name-to-hex mappings across its bundled catalogs) and a language-keyed adjective/modifier system. This resolves fuzzy descriptions and modifier words ("bright", "warm", "muted") to a real sRGB value.</p>
@@ -1974,16 +2031,16 @@ see: lang-parser.md
 </tr>
 </tbody>
 </table>
-<p>Dependencies: <code>ovos-utils</code> (fuzzy matching via <code>MatchStrategy</code>). Color-name matching and CIEDE2000 distance are implemented in-house, with no third-party <code>ahocorasick</code> or <code>colorspacious</code> dependency.</p>
+<p>Dependencies: <code>ovos-utils</code> (<code>fuzzy_match</code> and <code>MatchStrategy</code>) and <code>rapidfuzz</code> (the similarity scores). Color-name matching and CIEDE2000 distance are implemented in-house, with no third-party <code>ahocorasick</code> or <code>colorspacious</code> dependency.</p>
 <hr />
 <h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
 <h3 id="color-space-model-modelspy">Color space model (<code>models.py</code>)<a class="headerlink" href="#color-space-model-modelspy" title="Permanent link">&para;</a></h3>
-<p>All color representations are Python <code>@dataclass</code> objects. Internal operations are performed in HLS space. Conversions between spaces are implemented as properties.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>sRGBAColor  ──as_hls──►  HLSColor  ──as_hsv──►  HSVColor
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>     │                      │                       │
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>     │◄──────as_rgb─────────│◄──────as_rgb──────────│
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>     │                                               │
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>     └──as_spectral_color──► SpectralColor ◄─────────┘
+<p>All color representations are Python <code>@dataclass</code> objects. Saturation and brightness modifiers apply in HLS space. Blending uses linear-light sRGB, and color distance uses CIELAB. Opacity and temperature modifiers change the alpha and RGB values. Conversions between spaces are implemented as properties.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>sRGBAColor  ──as_hls──►  HLSColor  ──as_hsv──►  HSVColor
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>     │                      │                       │
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>     │◄──────as_rgb─────────│◄──────as_rgb──────────│
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>     │                                               │
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>     └──as_spectral_color──► SpectralColor ◄─────────┘
 </span></code></pre></div>
 <p>The <code>HueRange</code> dataclass bridges the hue angle (0-360°) to the physical wavelength domain using <code>ISCCNBSSpectralColorTerms</code> as the default mapping table.</p>
 <h3 id="matching-pipeline-matchingpy">Matching pipeline (<code>matching.py</code>)<a class="headerlink" href="#matching-pipeline-matchingpy" title="Permanent link">&para;</a></h3>
@@ -1993,7 +2050,7 @@ see: lang-parser.md
 <p><strong>Exact / substring lookup</strong>: loads a language-specific <code>SubstringMatcher</code> automaton (<code>ovos_color_parser.match.automaton</code>) built from the per-language JSON word lists. The automaton is built once per language and cached thread-safely in <code>ColorMatcher._color_automatons</code>.</p>
 </li>
 <li>
-<p><strong>Fuzzy fallback</strong>: when <code>fuzzy=True</code>, iterates all color names with <code>fuzzy_match()</code> using <code>TOKEN_SET_RATIO</code> pre-screening and the requested <code>MatchStrategy</code>.</p>
+<p><strong>Fuzzy pass</strong>: when <code>fuzzy=True</code> (the default of <code>color_from_description</code>), it also scores the color names with <code>fuzzy_match()</code>. A fixed <code>TOKEN_SET_RATIO</code> pre-screen comes first, then the requested <code>MatchStrategy</code>. These matches join the exact matches.</p>
 </li>
 <li>
 <p><strong>Object-color lookup</strong>: checks <code>object_colors.json</code> for object-to-color mappings (e.g. "sky" → #87CEEB).</p>
@@ -2005,9 +2062,9 @@ see: lang-parser.md
 <p>Weighted linear-light blending (<code>average_colors()</code>) avoids the darkening/desaturation artefact of averaging directly in gamma-encoded HLS space.</p>
 <hr />
 <h2 id="api-reference">API reference<a class="headerlink" href="#api-reference" title="Permanent link">&para;</a></h2>
-<p><strong>Importable from the top-level <code>ovos_color_parser</code>:</strong> <code>color_from_description</code>, <code>color_distance</code>, <code>closest_color</code>, <code>average_colors</code>, <code>convert_K_to_RGB</code>, <code>get_contrasting_black_or_white</code>, <code>ColorMatcher</code>, <code>palette_from_description</code>, <code>lookup_name</code>, <code>rgb_to_cmyk</code>, <code>cmyk_to_rgb</code>, <code>is_hex_code_valid</code>, <code>srgb8_distance</code>, <code>load_palettes</code>, <code>load_locale_palettes</code>, <code>load_shared_palettes</code>, <code>palette_names</code>, the gamut
+<p><strong>Importable from the top-level <code>ovos_color_parser</code>:</strong> <code>color_from_description</code>, <code>color_distance</code>, <code>closest_color</code>, <code>average_colors</code>, <code>convert_K_to_RGB</code>, <code>get_contrasting_black_or_white</code>, <code>ColorMatcher</code>, <code>palette_from_description</code>, <code>lookup_name</code>, <code>rgb_to_cmyk</code>, <code>cmyk_to_rgb</code>, <code>is_hex_code_valid</code>, <code>srgb8_distance</code>, <code>load_palettes</code>, <code>load_locale_palettes</code>, <code>load_shared_palettes</code>, <code>palette_names</code>, <code>extract_color_spans</code>, <code>ColorSpan</code>, <code>VISIBLE_MIN_NM</code>, <code>VISIBLE_MAX_NM</code>, the gamut
 helpers <code>GamutPolicy</code>, <code>in_gamut</code>, <code>fit_to_gamut</code>, and the model classes <code>sRGBAColor</code>, <code>HLSColor</code>, <code>HSVColor</code>, <code>SpectralColor</code>, <code>HueRange</code>, <code>ColorTerm</code>, <code>LanguageColorVocabulary</code>, <code>sRGBAColorPalette</code>, <code>HSVColorPalette</code>, <code>HLSColorPalette</code>, <code>SpectralColorPalette</code>, <code>NewtonSpectralColorTerms</code>, <code>ISCCNBSSpectralColorTerms</code>, <code>EnglishColorTerms</code>.</p>
-<p>Only the pre-built spectral/language palette <strong>constants</strong> below (e.g. <code>MalacaraSpectralColorTerms</code>, <code>CRCHandbookSpectralColorTerms</code>, <code>IRSpectralColors</code>, <code>UVSpectralColors</code>, <code>ElectroMagneticSpectrum</code>, <code>OtjihereroColorTerms</code>) are <strong>not</strong> re-exported and must be imported from their submodule (<code>ovos_color_parser.models</code>).</p>
+<p>The names that follow are <strong>not</strong> re-exported. Import the palette constants <code>MalacaraSpectralColorTerms</code>, <code>CRCHandbookSpectralColorTerms</code>, <code>IRSpectralColors</code>, <code>UVSpectralColors</code>, <code>ElectroMagneticSpectrum</code> and <code>OtjihereroColorTerms</code>, and the type aliases <code>Color</code> and <code>ColorPalette</code>, from <code>ovos_color_parser.models</code>. Import <code>LinearRGB</code> from <code>ovos_color_parser.core</code>.</p>
 <h3 id="color-model-classes-ovos_color_parsermodelspy">Color model classes (<code>ovos_color_parser/models.py</code>)<a class="headerlink" href="#color-model-classes-ovos_color_parsermodelspy" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2025,12 +2082,12 @@ helpers <code>GamutPolicy</code>, <code>in_gamut</code>, <code>fit_to_gamut</cod
 </tr>
 <tr>
 <td><code>HLSColor</code></td>
-<td><code>h</code> (0-360 int), <code>l</code> (0-1 float), <code>s</code> (0-1 float), <code>name</code>, <code>description</code></td>
+<td><code>h</code> (0-360 float), <code>l</code> (0-1 float), <code>s</code> (0-1 float), <code>name</code>, <code>description</code></td>
 <td><code>.as_rgb</code>, <code>.as_hsv</code>, <code>.as_spectral_color</code>, <code>.hex_str</code>, <code>from_hex_str(hex_str)</code></td>
 </tr>
 <tr>
 <td><code>HSVColor</code></td>
-<td><code>h</code> (0-360 int), <code>s</code> (0-1 float), <code>v</code> (0-1 float), <code>name</code>, <code>description</code></td>
+<td><code>h</code> (0-360 float), <code>s</code> (0-1 float), <code>v</code> (0-1 float), <code>name</code>, <code>description</code></td>
 <td><code>.as_rgb</code>, <code>.as_hls</code>, <code>.as_spectral_color</code>, <code>.hex_str</code>, <code>from_hex_str(hex_str)</code></td>
 </tr>
 <tr>
@@ -2156,7 +2213,7 @@ helpers <code>GamutPolicy</code>, <code>in_gamut</code>, <code>fit_to_gamut</cod
 <td><code>color_from_description</code></td>
 <td><code>(description: str, lang: str = "en", strategy: MatchStrategy = DAMERAU_LEVENSHTEIN_SIMILARITY, cast_to_palette: bool = False, fuzzy: bool = True, gamut: GamutPolicy = GamutPolicy.CLAMP) -&gt; Optional[sRGBAColor]</code></td>
 <td><code>sRGBAColor</code> or <code>None</code></td>
-<td>Main entry point. Resolves a natural-language description to an RGB color. Returns <code>None</code> if no color candidates are found. When <code>cast_to_palette=True</code>, snaps the result to the nearest matched candidate instead of returning an averaged value. <code>gamut</code> picks how out-of-sRGB results (extreme color temperatures, pure spectral wavelengths) are resolved: <code>CLAMP</code> clips per channel, <code>MAP</code> fits perceptually, <code>REJECT</code> refuses (<code>ovos_color_parser/core/gamut.py</code>).</td>
+<td>Main entry point. Resolves a natural-language description to an RGB color. Returns <code>None</code> if no color candidates are found. When <code>cast_to_palette=True</code>, returns one of the matched catalog colors instead of the average. A color that has the whole description as its name wins. If no matched color has that name, the color nearest to the adjusted average wins. <code>gamut</code> takes a <code>GamutPolicy</code> (<code>CLAMP</code>, <code>MAP</code> or <code>REJECT</code>). It has no effect in this function: each value that reaches the gamut step is inside sRGB, so <code>REJECT</code> does not raise. To apply a policy to your own out-of-range values, call <code>fit_to_gamut()</code> on a <code>LinearRGB</code> from <code>ovos_color_parser.core</code>.</td>
 </tr>
 <tr>
 <td><code>color_distance</code></td>
@@ -2166,9 +2223,9 @@ helpers <code>GamutPolicy</code>, <code>in_gamut</code>, <code>fit_to_gamut</cod
 </tr>
 <tr>
 <td><code>closest_color</code></td>
-<td><code>(color: Color, color_opts: List[Color]) -&gt; Color</code></td>
-<td><code>Color</code></td>
-<td>Returns the element of <code>color_opts</code> with the smallest <code>color_distance</code> to <code>color</code>.</td>
+<td><code>(color: Color, color_opts: List[Color], name: Optional[str] = None) -&gt; Color</code></td>
+<td><code>sRGBAColor</code></td>
+<td>Returns the color of <code>color_opts</code> with the smallest <code>color_distance</code> to <code>color</code>, converted to <code>sRGBAColor</code>. With <code>name</code>, the first option that has that whole name wins before any distance comparison.</td>
 </tr>
 <tr>
 <td><code>average_colors</code></td>
@@ -2239,7 +2296,7 @@ helpers <code>GamutPolicy</code>, <code>in_gamut</code>, <code>fit_to_gamut</cod
 <tr>
 <td><code>match_colors</code></td>
 <td><code>(description: str, strategy: MatchStrategy = DAMERAU_LEVENSHTEIN_SIMILARITY, fuzzy: bool = False) -&gt; List[Tuple[HLSColor, float]]</code></td>
-<td>Instance method: match <code>description</code> against this instance's color vocabulary. Tries an exact match first. The fuzzy scan runs only when <code>fuzzy=True</code> and exact spotting finds nothing.</td>
+<td>Instance method: match <code>description</code> against this instance's color vocabulary. With <code>fuzzy=False</code>, returns exact whole-word matches only. With <code>fuzzy=True</code>, also runs the fuzzy scan and merges the two result sets, even when the exact pass found a name.</td>
 </tr>
 <tr>
 <td><code>match_objects</code></td>
@@ -2276,76 +2333,91 @@ helpers <code>GamutPolicy</code>, <code>in_gamut</code>, <code>fit_to_gamut</cod
 <hr />
 <h2 id="usage-examples">Usage examples<a class="headerlink" href="#usage-examples" title="Permanent link">&para;</a></h2>
 <h3 id="resolve-a-description-to-rgb">Resolve a description to RGB<a class="headerlink" href="#resolve-a-description-to-rgb" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">color_from_description</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">color</span> <span class="o">=</span> <span class="n">color_from_description</span><span class="p">(</span><span class="s2">&quot;bright vibrant green&quot;</span><span class="p">)</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">color</span><span class="o">.</span><span class="n">hex_str</span><span class="p">)</span>        <span class="c1"># e.g. &quot;#4CBF31&quot;</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">color</span><span class="o">.</span><span class="n">r</span><span class="p">,</span> <span class="n">color</span><span class="o">.</span><span class="n">g</span><span class="p">,</span> <span class="n">color</span><span class="o">.</span><span class="n">b</span><span class="p">)</span>
-</span></code></pre></div>
-<h3 id="average-vs-snapped-result">Average vs. snapped result<a class="headerlink" href="#average-vs-snapped-result" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">color_from_description</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1"># Averaged across all &quot;red&quot; entries in the database</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">averaged</span> <span class="o">=</span> <span class="n">color_from_description</span><span class="p">(</span><span class="s2">&quot;Red&quot;</span><span class="p">)</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">averaged</span><span class="o">.</span><span class="n">hex_str</span><span class="p">)</span>   <span class="c1"># e.g. &quot;#B84D54&quot; — averaged over the catalogs, drifts as they grow</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># Snapped to the nearest exact palette entry</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">snapped</span> <span class="o">=</span> <span class="n">color_from_description</span><span class="p">(</span><span class="s2">&quot;Red&quot;</span><span class="p">,</span> <span class="n">cast_to_palette</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">snapped</span><span class="o">.</span><span class="n">hex_str</span><span class="p">)</span>    <span class="c1"># e.g. &quot;#B9484E&quot; — snapped to the nearest palette entry</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">color</span> <span class="o">=</span> <span class="n">color_from_description</span><span class="p">(</span><span class="s2">&quot;bright vibrant green&quot;</span><span class="p">)</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">color</span><span class="o">.</span><span class="n">hex_str</span><span class="p">)</span>        <span class="c1"># e.g. &quot;#4CBF31&quot;</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">color</span><span class="o">.</span><span class="n">r</span><span class="p">,</span> <span class="n">color</span><span class="o">.</span><span class="n">g</span><span class="p">,</span> <span class="n">color</span><span class="o">.</span><span class="n">b</span><span class="p">)</span>
+</span></code></pre></div>
+<h3 id="average-vs-snapped-result">Average vs. snapped result<a class="headerlink" href="#average-vs-snapped-result" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">color_from_description</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1"># Averaged across all &quot;red&quot; entries in the database</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">averaged</span> <span class="o">=</span> <span class="n">color_from_description</span><span class="p">(</span><span class="s2">&quot;Red&quot;</span><span class="p">)</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">averaged</span><span class="o">.</span><span class="n">hex_str</span><span class="p">)</span>   <span class="c1"># e.g. &quot;#B84D54&quot; — averaged over the catalogs, drifts as they grow</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># Snapped to one catalog color: a color named &quot;Red&quot; wins</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">snapped</span> <span class="o">=</span> <span class="n">color_from_description</span><span class="p">(</span><span class="s2">&quot;Red&quot;</span><span class="p">,</span> <span class="n">cast_to_palette</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">snapped</span><span class="o">.</span><span class="n">hex_str</span><span class="p">)</span>    <span class="c1"># &quot;#FF0000&quot;, the &quot;Red&quot; entry</span>
 </span></code></pre></div>
 <h3 id="perceptual-distance">Perceptual distance<a class="headerlink" href="#perceptual-distance" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">color_distance</span><span class="p">,</span> <span class="n">color_from_description</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">a</span> <span class="o">=</span> <span class="n">color_from_description</span><span class="p">(</span><span class="s2">&quot;green&quot;</span><span class="p">)</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">b</span> <span class="o">=</span> <span class="n">color_from_description</span><span class="p">(</span><span class="s2">&quot;purple&quot;</span><span class="p">)</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">color_distance</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">))</span>   <span class="c1"># 66.80788537927624 with ovos-color-parser 0.12.8a3</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">color_distance</span><span class="p">,</span> <span class="n">color_from_description</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">a</span> <span class="o">=</span> <span class="n">color_from_description</span><span class="p">(</span><span class="s2">&quot;green&quot;</span><span class="p">)</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">b</span> <span class="o">=</span> <span class="n">color_from_description</span><span class="p">(</span><span class="s2">&quot;purple&quot;</span><span class="p">)</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">color_distance</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">))</span>   <span class="c1"># 66.80788537927624 with ovos-color-parser 0.12.8a3</span>
 </span></code></pre></div>
 <h3 id="closest-color-from-a-custom-palette">Closest color from a custom palette<a class="headerlink" href="#closest-color-from-a-custom-palette" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">sRGBAColor</span><span class="p">,</span> <span class="n">sRGBAColorPalette</span><span class="p">,</span> <span class="n">closest_color</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">palette</span> <span class="o">=</span> <span class="n">sRGBAColorPalette</span><span class="p">(</span><span class="n">colors</span><span class="o">=</span><span class="p">[</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">sRGBAColor</span><span class="p">(</span><span class="n">r</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>   <span class="n">g</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Teal&quot;</span><span class="p">),</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">sRGBAColor</span><span class="p">(</span><span class="n">r</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>   <span class="n">g</span><span class="o">=</span><span class="mi">255</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">255</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Cyan&quot;</span><span class="p">),</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">sRGBAColor</span><span class="p">(</span><span class="n">r</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span>  <span class="n">g</span><span class="o">=</span><span class="mi">224</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">208</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Turquoise&quot;</span><span class="p">),</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">])</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="n">result</span> <span class="o">=</span> <span class="n">closest_color</span><span class="p">(</span><span class="n">sRGBAColor</span><span class="p">(</span><span class="n">r</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">g</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">200</span><span class="p">),</span> <span class="n">palette</span><span class="o">.</span><span class="n">colors</span><span class="p">)</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>   <span class="c1"># &quot;Turquoise&quot;</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">sRGBAColor</span><span class="p">,</span> <span class="n">sRGBAColorPalette</span><span class="p">,</span> <span class="n">closest_color</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">palette</span> <span class="o">=</span> <span class="n">sRGBAColorPalette</span><span class="p">(</span><span class="n">colors</span><span class="o">=</span><span class="p">[</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="n">sRGBAColor</span><span class="p">(</span><span class="n">r</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>   <span class="n">g</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Teal&quot;</span><span class="p">),</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="n">sRGBAColor</span><span class="p">(</span><span class="n">r</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>   <span class="n">g</span><span class="o">=</span><span class="mi">255</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">255</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Cyan&quot;</span><span class="p">),</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="n">sRGBAColor</span><span class="p">(</span><span class="n">r</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span>  <span class="n">g</span><span class="o">=</span><span class="mi">224</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">208</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Turquoise&quot;</span><span class="p">),</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="p">])</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="n">result</span> <span class="o">=</span> <span class="n">closest_color</span><span class="p">(</span><span class="n">sRGBAColor</span><span class="p">(</span><span class="n">r</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">g</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">200</span><span class="p">),</span> <span class="n">palette</span><span class="o">.</span><span class="n">colors</span><span class="p">)</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>   <span class="c1"># &quot;Turquoise&quot;</span>
 </span></code></pre></div>
 <h3 id="color-temperature-to-rgb">Color temperature to RGB<a class="headerlink" href="#color-temperature-to-rgb" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">convert_K_to_RGB</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">warm_white</span> <span class="o">=</span> <span class="n">convert_K_to_RGB</span><span class="p">(</span><span class="mi">2700</span><span class="p">)</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">warm_white</span><span class="o">.</span><span class="n">hex_str</span><span class="p">)</span>   <span class="c1"># &quot;#FFA657&quot; (approximate warm incandescent)</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">daylight</span> <span class="o">=</span> <span class="n">convert_K_to_RGB</span><span class="p">(</span><span class="mi">6500</span><span class="p">)</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">daylight</span><span class="o">.</span><span class="n">hex_str</span><span class="p">)</span>     <span class="c1"># &quot;#FFFEFA&quot; (approximate daylight)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">convert_K_to_RGB</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">warm_white</span> <span class="o">=</span> <span class="n">convert_K_to_RGB</span><span class="p">(</span><span class="mi">2700</span><span class="p">)</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">warm_white</span><span class="o">.</span><span class="n">hex_str</span><span class="p">)</span>   <span class="c1"># &quot;#FFA657&quot; (approximate warm incandescent)</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">daylight</span> <span class="o">=</span> <span class="n">convert_K_to_RGB</span><span class="p">(</span><span class="mi">6500</span><span class="p">)</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">daylight</span><span class="o">.</span><span class="n">hex_str</span><span class="p">)</span>     <span class="c1"># &quot;#FFFEFA&quot; (approximate daylight)</span>
 </span></code></pre></div>
 <h3 id="contrasting-text-color">Contrasting text color<a class="headerlink" href="#contrasting-text-color" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">get_contrasting_black_or_white</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="c1"># For a dark background, returns white for readable text</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">contrast</span> <span class="o">=</span> <span class="n">get_contrasting_black_or_white</span><span class="p">(</span><span class="s2">&quot;#1A1A2E&quot;</span><span class="p">)</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">contrast</span><span class="o">.</span><span class="n">hex_str</span><span class="p">)</span>   <span class="c1"># &quot;#FFFFFF&quot;</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">get_contrasting_black_or_white</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="c1"># For a dark background, returns white for readable text</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">contrast</span> <span class="o">=</span> <span class="n">get_contrasting_black_or_white</span><span class="p">(</span><span class="s2">&quot;#1A1A2E&quot;</span><span class="p">)</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">contrast</span><span class="o">.</span><span class="n">hex_str</span><span class="p">)</span>   <span class="c1"># &quot;#FFFFFF&quot;</span>
 </span></code></pre></div>
 <h3 id="color-space-conversions">Color space conversions<a class="headerlink" href="#color-space-conversions" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">sRGBAColor</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">rgb</span> <span class="o">=</span> <span class="n">sRGBAColor</span><span class="p">(</span><span class="n">r</span><span class="o">=</span><span class="mi">255</span><span class="p">,</span> <span class="n">g</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Red&quot;</span><span class="p">)</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">hls</span> <span class="o">=</span> <span class="n">rgb</span><span class="o">.</span><span class="n">as_hls</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">hsv</span> <span class="o">=</span> <span class="n">rgb</span><span class="o">.</span><span class="n">as_hsv</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">spectral</span> <span class="o">=</span> <span class="n">rgb</span><span class="o">.</span><span class="n">as_spectral_color</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">hls</span><span class="o">.</span><span class="n">h</span><span class="p">,</span> <span class="n">hls</span><span class="o">.</span><span class="n">l</span><span class="p">,</span> <span class="n">hls</span><span class="o">.</span><span class="n">s</span><span class="p">)</span>     <span class="c1"># 0 0.5 1</span>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">hsv</span><span class="o">.</span><span class="n">h</span><span class="p">,</span> <span class="n">hsv</span><span class="o">.</span><span class="n">s</span><span class="p">,</span> <span class="n">hsv</span><span class="o">.</span><span class="n">v</span><span class="p">)</span>     <span class="c1"># 0 1.0 1.0</span>
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">spectral</span><span class="o">.</span><span class="n">wavelen</span><span class="p">)</span>        <span class="c1"># 610 (approximate wavelength in nm)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">sRGBAColor</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">rgb</span> <span class="o">=</span> <span class="n">sRGBAColor</span><span class="p">(</span><span class="n">r</span><span class="o">=</span><span class="mi">255</span><span class="p">,</span> <span class="n">g</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;Red&quot;</span><span class="p">)</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">hls</span> <span class="o">=</span> <span class="n">rgb</span><span class="o">.</span><span class="n">as_hls</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">hsv</span> <span class="o">=</span> <span class="n">rgb</span><span class="o">.</span><span class="n">as_hsv</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="n">spectral</span> <span class="o">=</span> <span class="n">rgb</span><span class="o">.</span><span class="n">as_spectral_color</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">hls</span><span class="o">.</span><span class="n">h</span><span class="p">,</span> <span class="n">hls</span><span class="o">.</span><span class="n">l</span><span class="p">,</span> <span class="n">hls</span><span class="o">.</span><span class="n">s</span><span class="p">)</span>     <span class="c1"># 0.0 0.5 1</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">hsv</span><span class="o">.</span><span class="n">h</span><span class="p">,</span> <span class="n">hsv</span><span class="o">.</span><span class="n">s</span><span class="p">,</span> <span class="n">hsv</span><span class="o">.</span><span class="n">v</span><span class="p">)</span>     <span class="c1"># 0.0 1.0 1.0</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">spectral</span><span class="o">.</span><span class="n">wavelen</span><span class="p">)</span>        <span class="c1"># 610 (approximate wavelength in nm)</span>
 </span></code></pre></div>
 <p><code>as_spectral_color</code> maps a hue to the nearest defined band in
 <code>ISCCNBSSpectralColorTerms</code>, covering the full hue circle so every RGB
 color resolves to a spectral color term.</p>
+<h3 id="find-color-names-in-a-text">Find color names in a text<a class="headerlink" href="#find-color-names-in-a-text" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>extract_color_spans(text: str, lang: str = "en") -&gt; List[ColorSpan]</code> returns the color
+names in <code>text</code>, in text order. The names include the object names in <code>object_colors.json</code>.
+A <code>ColorSpan</code> has <code>start</code>, <code>end</code>, <code>surface</code>, <code>hex</code> (lowercase <code>#rrggbb</code>) and <code>name</code>, and
+<code>text[start:end] == surface</code>. The function matches exact names only. It has no fuzzy pass
+and applies no modifier words. In a language that puts spaces between words, a name can have
+one to three words.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span> <span class="nn">ovos_color_parser</span> <span class="kn">import</span> <span class="n">extract_color_spans</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="k">for</span> <span class="n">span</span> <span class="ow">in</span> <span class="n">extract_color_spans</span><span class="p">(</span><span class="s2">&quot;paint the wall light blue&quot;</span><span class="p">):</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">span</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">span</span><span class="o">.</span><span class="n">end</span><span class="p">,</span> <span class="n">span</span><span class="o">.</span><span class="n">surface</span><span class="p">,</span> <span class="n">span</span><span class="o">.</span><span class="n">hex</span><span class="p">)</span>
+</span></code></pre></div>
+</div>
 <hr />
 <h2 id="language-support">Language support<a class="headerlink" href="#language-support" title="Permanent link">&para;</a></h2>
-<p>Language-keyed resources live in <code>ovos_color_parser/res/&lt;locale&gt;/</code>, named with full locale codes (<code>en-US</code>, <code>de-DE</code>, <code>es-ES</code>, <code>pt-BR</code>, ...). The loader resolves either a bare primary subtag (<code>"es"</code>) or a full locale tag (<code>"es-ES"</code>) to the matching resource directory. Both forms work when calling <code>color_from_description</code>, <code>lookup_name</code>, and related functions.</p>
+<p>Language-keyed resources live in <code>ovos_color_parser/res/&lt;locale&gt;/</code>, named with locale codes (<code>en-US</code>, <code>de-DE</code>, <code>es-ES</code>, <code>pt-BR</code>, ...). Kabyle uses the bare code <code>kab</code>. The loader resolves either a bare primary subtag (<code>"es"</code>) or a full locale tag (<code>"es-ES"</code>) to the matching resource directory. Both forms work when calling <code>color_from_description</code>, <code>lookup_name</code>, and related functions.</p>
 <p>Each language directory may contain:</p>
 <table>
 <thead>
@@ -2370,30 +2442,16 @@ color resolves to a spectral color term.</p>
 </tbody>
 </table>
 <p>English (<code>en</code>) ships nearly 15 000 hex-to-name entries across its bundled catalogs. The primary word list alone (<code>colors.json</code>) has about 6 200 entries, joined by X11/web colors, Crayola, XKCD, Wikipedia's color list, Pantone, RAL, and other named color standards.</p>
+<p>Modifier words work only for a language that has a <code>color_descriptors.json</code> file. For a language without this file, <code>color_from_description</code> does not apply modifier words. For a language with no resource directory, it returns <code>None</code>. See the <a href="https://github.com/OpenVoiceOS/ovos-color-parser/tree/dev/ovos_color_parser/res">resource directories</a>.</p>
+<h3 id="palettes">Palettes<a class="headerlink" href="#palettes" title="Permanent link">&para;</a></h3>
+<p>Each JSON file of names is a palette, named after the file. <code>color_descriptors.json</code> is not a palette. <code>palette_names(lang)</code> lists the palettes of a language, and <code>load_palettes(lang)</code> returns them. Both include the shared palette <code>webcolors</code>, from <code>res/webcolors.json</code>. <code>lookup_name</code> searches all of these palettes, or only one with <code>namespace="webcolors"</code>. <code>color_from_description</code> matches only the palettes of the language directory.</p>
 <hr />
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p>No runtime configuration object is used. Language selection is passed explicitly to every function via the <code>lang</code> parameter. <code>MatchStrategy</code> (imported from <code>ovos_utils.parse</code>) controls the fuzzy matching algorithm:</p>
-<table>
-<thead>
-<tr>
-<th>Strategy</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>MatchStrategy.DAMERAU_LEVENSHTEIN_SIMILARITY</code></td>
-<td>Default. Edit-distance similarity.</td>
-</tr>
-<tr>
-<td><code>MatchStrategy.TOKEN_SET_RATIO</code></td>
-<td>Pre-screening pass for fuzzy matching.</td>
-</tr>
-</tbody>
-</table>
+<p>No runtime configuration object is used. <code>color_from_description</code>, <code>palette_from_description</code>, <code>lookup_name</code>, <code>extract_color_spans</code> and <code>ColorMatcher</code> take a <code>lang</code> parameter, with the default <code>"en"</code>.</p>
+<p>The <code>strategy</code> parameter takes a <code>MatchStrategy</code> from <code>ovos_utils.parse</code>. The default is <code>MatchStrategy.DAMERAU_LEVENSHTEIN_SIMILARITY</code>. It scores the names in the fuzzy pass, after a fixed <code>TOKEN_SET_RATIO</code> pre-screen (minimum 0.8). The fuzzy pass includes the names in <code>object_colors.json</code>. The separate object-color lookup (<code>ColorMatcher.match_objects</code>, <code>ColorMatcher.match_object_automaton</code>) finds exact names only and does not use <code>strategy</code>.</p>
 <hr />
 <p><strong>Read next:</strong> <a href="../quebra-frases/">Quebra Frases</a>
-<strong>Related:</strong> <a href="../number-parser/">Numbers</a> · <a href="../date-parser/">Dates &amp; Time</a> · <a href="../lang-parser/">Language Names</a> · <a href="../skill-design-guidelines/">Skill Design Guidelines</a></p>
+<strong>Related:</strong> <a href="../number-parser/">Numbers</a> · <a href="../date-parser/">Dates &amp; Time</a> · <a href="../lang-parser/">Language Names</a> · <a href="../skill-design-guidelines/">Skill Design Guidelines</a> · <a href="../hardware-integrators/">Hardware Integrators</a></p>
 
 
 

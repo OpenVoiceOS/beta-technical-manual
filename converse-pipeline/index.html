@@ -1726,6 +1726,14 @@
 
 
 <h1 id="converse-pipeline">Converse Pipeline<a class="headerlink" href="#converse-pipeline" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The converse pipeline stage in ovos-core: the converse poll, the get_response window, converse configuration and bus events.
+source: OpenVoiceOS/ovos-core:ovos_core/intent_services/converse_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/session.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: converse.md
+-->
+
 <div class="admonition success">
 <p class="admonition-title">Maturity — Mature ⬤⬤⬤⬤⬤</p>
 <p>Long-lived and actively maintained. Depend on it freely. Rated by <a href="../maturity/">repository health</a>, not version.</p>
@@ -1734,8 +1742,12 @@
 <p class="admonition-title">In a nutshell</p>
 <p>Normally each thing you say to the assistant is handled on its own. The Converse pipeline lets a skill stay "in the conversation" for a few turns, so it can ask a follow-up and understand your reply in context, much like a person who remembers what you were just talking about. For example, after a skill asks "which room?", it can keep listening so your answer "the kitchen" lands in the right place. See the <a href="../glossary/">Glossary</a> for terms, or <a href="../fallbacks/">Fallbacks</a> for what happens when nothing is actively listening.</p>
 </div>
-<p>This is a flow stage: part of every standard pipeline rather than a matcher you choose between.</p>
+<p>This is a flow stage: part of every standard <a href="../pipelines-overview/">pipeline</a> rather than a matcher you choose between.</p>
 <p>The sections below are for people who deploy or customize OVOS.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This page describes the prerelease <code>ovos-core</code>. The stable release does not have <code>session.converse_handlers</code>, <code>session.response_mode</code>, the broadcast <code>ovos.converse.ping</code> or <code>ovos.converse.active.list</code>. It keeps the candidates in <code>session.active_skills</code> and pings each skill on <code>{skill_id}.converse.ping</code>. It keeps the <code>get_response</code> state in <code>session.utterance_states</code>.</p>
+</div>
 <details class="info">
 <summary>📐 Formal specification</summary>
 <p>The converse plugin is specified by <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/converse.md">OVOS-CONVERSE-1 — Active Handlers &amp; Interactive Response</a></strong>, built on <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1</a></strong>. It is the imperative complement to <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-context.md">OVOS-CONTEXT-1 — Intent Context</a></strong> (the declarative gating primitive, see <a href="../context/">Follow up questions</a>). See the <a href="../architecture-specs/">spec index</a>.</p>
@@ -1744,7 +1756,7 @@
 <div class="admonition note">
 <p class="admonition-title">Spec model vs. current code names</p>
 <p>OVOS-CONVERSE-1 frames converse as an <strong>ordinary pipeline plugin</strong>. It is not a special case in the orchestrator. During <code>match</code> it inspects two session fields and returns a <code>Match</code> on a <strong>reserved <code>intent_name</code></strong> (PIPELINE-1 §7.3), which the orchestrator then dispatches like any other intent: <code>&lt;skill_id&gt;:converse</code> for a converse claim, <code>&lt;skill_id&gt;:response</code> for delivery of a solicited reply.</p>
-<p>Converse depends on session state ("is a skill still active?", "is someone awaiting a reply?"), so it must be placed <strong>before</strong> the other pipeline plugins in <code>session.pipeline</code>. First-match-wins then lets converse intercept before a generic matcher sees the utterance. The code uses its own names: a converse claim is a <code>Match</code> with <code>match_type</code> <code>converse:skill</code> and the skill in the <code>skill_id</code> field. This table maps each spec name to the code that implements it:</p>
+<p>Converse depends on session state ("is a skill still active?", "is someone awaiting a reply?"), so it must be placed <strong>before</strong> the intent matchers in <code>session.pipeline</code>. First-match-wins then lets converse intercept before a generic matcher sees the utterance. The default pipeline puts only <code>ovos-stop-pipeline-plugin-high</code> before it. The code uses its own names: a converse claim is a <code>Match</code> with <code>match_type</code> <code>converse:skill</code> and the skill in the <code>skill_id</code> field. This table maps each spec name to the code that implements it:</p>
 <table>
 <thead>
 <tr>
@@ -1762,12 +1774,12 @@
 <td><code>session.response_mode</code>, set by <code>session.enable_response_mode</code> and cleared by <code>session.disable_response_mode</code></td>
 </tr>
 <tr>
-<td>poll round-trip <code>&lt;skill_id&gt;.converse.ping</code> / <code>.pong</code> (non-dispatch, dotted form)</td>
+<td>poll round-trip <code>ovos.converse.ping</code> / <code>ovos.converse.pong</code> (non-dispatch, static dotted form)</td>
 <td>a broadcast <code>ovos.converse.ping</code> (OVOS-CONVERSE-1 §4.2) is emitted alongside a legacy per-skill <code>{skill_id}.converse.ping</code>, and pongs are heard on both <code>ovos.converse.pong</code> and <code>skill.converse.pong</code>; dispatch via <code>converse:skill</code> → <code>{skill_id}.converse.request</code></td>
 </tr>
 <tr>
 <td>reserved-name dispatch <code>&lt;skill_id&gt;:converse</code> / <code>&lt;skill_id&gt;:response</code></td>
-<td><code>converse:skill</code> handler</td>
+<td>match type <code>converse:skill</code> (the <code>converse:skill</code> handler sends <code>{skill_id}.converse.request</code>) / match type <code>{skill_id}.converse.get_response</code> (dispatched straight to the skill)</td>
 </tr>
 </tbody>
 </table>
@@ -1798,7 +1810,7 @@
 <h2 id="implementation">Implementation<a class="headerlink" href="#implementation" title="Permanent link">&para;</a></h2>
 <p><strong>Module:</strong> <code>ovos_core.intent_services.converse_service.ConverseService</code>
 <strong>Pipeline plugin ID:</strong> <code>ovos-converse-pipeline-plugin</code>
-<strong>Stage name:</strong> <code>converse</code></p>
+<strong>Legacy alias:</strong> <code>converse</code></p>
 <p><code>ConverseService</code> ships inside <code>ovos-core</code>. It is registered via the <code>opm.pipeline</code> entry point in its <code>pyproject.toml</code>:</p>
 <div class="language-ini highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[project.entry-points.&quot;opm.pipeline&quot;]</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="na">ovos-converse-pipeline-plugin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;ovos_core.intent_services.converse_service:ConverseService&quot;</span>
@@ -1806,37 +1818,38 @@
 <hr />
 <h2 id="active-skill-list">Active <a href="../skill-design-guidelines/">Skill</a> List<a class="headerlink" href="#active-skill-list" title="Permanent link">&para;</a></h2>
 <p>A skill is considered active if it has been called in the last 5 minutes (configurable via <code>timeout</code>).</p>
-<p>Skills are called in order of when they were last active. For example, if a user speaks the following commands:</p>
+<p>The converse stage takes skills in the order of their last activity. For example, if a user speaks the following commands:</p>
 <blockquote>
 <p>Hey Mycroft, set a timer for 10 minutes</p>
 <p>Hey Mycroft, what's the weather</p>
 </blockquote>
-<p>The utterance "what's the weather" is first sent to the Timer Skill's <code>converse()</code> method, then to the intent service for normal handling, where the Weather Skill is called.</p>
-<p>Because the Weather Skill was called, it is added to the front of the Active Skills List. The next utterance received is directed to:</p>
+<p>In this example, both skills are conversational skills. For the utterance "what's the weather", the converse stage first asks the Timer Skill's <code>can_converse()</code>. The Timer Skill declines, so intent parsing continues and calls the Weather Skill.</p>
+<p>The Weather Skill then goes to the head of the list. For the next utterance, the converse stage polls both skills and takes the first claimant in this order:</p>
 <ol>
 <li>
-<p><code>WeatherSkill.converse()</code></p>
+<p><code>WeatherSkill.can_converse()</code></p>
 </li>
 <li>
-<p><code>TimerSkill.converse()</code></p>
+<p><code>TimerSkill.can_converse()</code></p>
 </li>
 <li>
-<p>Normal intent parsing service</p>
+<p>If both decline, normal intent parsing</p>
 </li>
 </ol>
+<p><code>converse()</code> runs only on the skill that the stage takes.</p>
 <h3 id="when-does-a-skill-become-active">When does a skill become active?<a class="headerlink" href="#when-does-a-skill-become-active" title="Permanent link">&para;</a></h3>
 <ol>
 <li>
 <p><strong>Before</strong> an intent is called, the skill is <strong>activated</strong>.</p>
 </li>
 <li>
-<p>If a fallback <strong>returns True</strong> (to consume the utterance), the skill is <strong>activated</strong> right <strong>after</strong> the fallback.</p>
+<p>When the orchestrator dispatches a fallback match, it activates the skill <strong>before</strong> the fallback handler runs. The skill stays active also if the handler returns <code>False</code>.</p>
 </li>
 <li>
-<p>If converse <strong>returns True</strong> (to consume the utterance), the skill is <strong>reactivated</strong> right <strong>after</strong> converse.</p>
+<p>When the orchestrator dispatches a converse or <code>get_response</code> match, it moves the skill to the head of <code>session.converse_handlers</code> before the handler runs. The return value of <code>converse()</code> has no effect. These dispatches do not change <code>session.active_handlers</code> when the session pipeline names the stage <code>ovos-converse-pipeline-plugin</code>. With the legacy alias <code>converse</code>, they also move the skill to the head of <code>session.active_handlers</code>.</p>
 </li>
 <li>
-<p>A skill can activate or deactivate itself at any time via <code>self.activate()</code> / <code>self.deactivate()</code>.</p>
+<p>A <a href="../skill-classes-reference/#conversationalskill"><code>ConversationalSkill</code></a> can ask to be activated or deactivated with <code>self.activate()</code> / <code>self.deactivate()</code>. A plain <code>OVOSSkill</code> does not have these methods. The <code>converse</code> configuration can refuse the request.</p>
 </li>
 </ol>
 <p>Converse candidates are tracked in <code>session.converse_handlers</code>. Each intent dispatch adds the skill to this list (<code>sess.add_converse_handler</code>). <code>ConverseService</code> sends <code>intent.service.skills.activated</code> and <code>intent.service.skills.deactivated</code> on the bus. A deactivation removes the skill from both <code>converse_handlers</code> and <code>active_handlers</code>.</p>
@@ -1852,7 +1865,7 @@
 </thead>
 <tbody>
 <tr>
-<td><code>converse</code></td>
+<td><code>ovos-converse-pipeline-plugin</code></td>
 <td>Continuous dialog for skills</td>
 <td>Should always be present; do not remove unless you know what you are doing</td>
 </tr>
@@ -1863,7 +1876,7 @@
 <pre class="mermaid"><code>sequenceDiagram
     participant O as Orchestrator
     participant C as ConverseService
-    participant S1 as Highest-priority active skill
+    participant S1 as Last used skill
     participant S2 as Next active skill
 
     O-&gt;&gt;C: converse stage hit
@@ -1871,42 +1884,43 @@
     C--&gt;&gt;S2: ovos.converse.ping (broadcast)
     C-&gt;&gt;S1: &lt;skill_id&gt;.converse.ping (legacy, per skill)
     C-&gt;&gt;S2: &lt;skill_id&gt;.converse.ping (legacy, per skill)
-    S1--&gt;&gt;C: ovos.converse.pong (can_handle)
-    S2--&gt;&gt;C: ovos.converse.pong (can_handle)
-    C-&gt;&gt;S1: {skill_id}.converse.request (first willing skill)
-    S1--&gt;&gt;C: converse() returns True
-    C--&gt;&gt;O: utterance consumed, skill reactivated</code></pre>
-<p><em>Diagram: the orchestrator hits the converse stage, ConverseService polls the active skills (one broadcast ping plus a legacy per-skill ping each), collects pongs, then sends a converse request to the first willing skill, ending with the utterance consumed and that skill reactivated.</em></p>
+    S1--&gt;&gt;C: ovos.converse.pong (skill_id, result)
+    S2--&gt;&gt;C: ovos.converse.pong (skill_id, result)
+    C--&gt;&gt;O: Match converse:skill (first claimant)
+    O-&gt;&gt;C: dispatch converse:skill
+    C-&gt;&gt;S1: {skill_id}.converse.request
+    S1--&gt;&gt;C: skill.converse.response</code></pre>
+<p><em>Diagram: ConverseService polls the converse candidates, collects the pongs and returns a match for the first claimant. The orchestrator dispatches the match, and ConverseService sends the converse request to that skill.</em></p>
 <ol>
 <li>
-<p><code>converse</code> stage is hit in the pipeline</p>
+<p>The pipeline reaches the converse stage</p>
 </li>
 <li>
-<p><code>ConverseService.match()</code> iterates active skills in priority order</p>
+<p><code>ConverseService.match()</code> reads the converse candidates. The skill used last comes first. <code>converse_priorities</code> does not change this order</p>
 </li>
 <li>
-<p>It first polls the active skills: it emits one broadcast <code>ovos.converse.ping</code> (OVOS-CONVERSE-1 §4.2) plus a legacy per-skill <code>{skill_id}.converse.ping</code>, and waits up to <code>0.5s</code> for acknowledgements on <code>ovos.converse.pong</code> or the legacy <code>skill.converse.pong</code> (<code>can_handle</code>) to learn which skills are willing to converse. Each poll round is correlated by <code>context.utterance_id</code> (a per-utterance uuid the orchestrator stamps per OVOS-PIPELINE-1 §9.1.1, propagated by <code>Message.reply</code>/<code>forward</code>): a pong carrying a different <code>utterance_id</code> belongs to an earlier round and is discarded, so a slow skill's stale answer can never decide the wrong round</p>
+<p>It first polls the active skills: it emits one broadcast <code>ovos.converse.ping</code> (OVOS-CONVERSE-1 §4.2) plus a legacy per-skill <code>{skill_id}.converse.ping</code>, and waits up to <code>0.5s</code> for acknowledgements to learn which skills are willing to converse. <code>ovos.converse.pong</code> carries <code>skill_id</code> and <code>result</code>. The legacy <code>skill.converse.pong</code> carries <code>skill_id</code> and <code>can_handle</code>. Each poll round is correlated by <code>context.utterance_id</code> (a per-utterance uuid the orchestrator stamps per OVOS-PIPELINE-1 §9.1.1, propagated by <code>Message.reply</code>/<code>forward</code>): a pong carrying a different <code>utterance_id</code> belongs to an earlier round and is discarded, so a slow skill's stale answer can never decide the wrong round</p>
 </li>
 <li>
-<p>The first willing skill (highest priority) is matched; the actual dispatch is sent as <code>{skill_id}.converse.request</code> (emitted by the <code>converse:skill</code> handler)</p>
+<p>The stage takes the first claimant, in the order of <code>session.converse_handlers</code>, that <code>converse_mode</code> allows and that <code>session.blacklisted_skills</code> does not name. It returns a <code>Match</code> with <code>match_type</code> <code>converse:skill</code>. The utterance is consumed at this point</p>
 </li>
 <li>
-<p>If the skill's <code>converse()</code> returns <code>True</code>, the utterance is consumed and the skill is reactivated</p>
+<p>The orchestrator dispatches the match, and the <code>converse:skill</code> handler sends <code>{skill_id}.converse.request</code> to the skill</p>
 </li>
 <li>
-<p>If not, the next willing skill is tried</p>
+<p>The skill runs <code>converse()</code> and answers with <code>skill.converse.response</code>. <code>ovos-core</code> does not read the return value of <code>converse()</code>, and it does not try a second skill</p>
 </li>
 <li>
-<p>If no active skill accepts the input, the pipeline falls back to normal intent matching</p>
+<p>If no allowed skill claims the utterance, the next pipeline stage gets it</p>
 </li>
 </ol>
-<p><code>ConverseService</code> is a plain <code>PipelinePlugin</code> with a single <code>match()</code> method. It is <strong>not</strong> a <code>ConfidenceMatcherPipeline</code>, so there are no <code>converse_high/medium/low</code> stages. The one stage ID is <code>converse</code>.</p>
+<p><code>ConverseService</code> is a plain <code>PipelinePlugin</code> with a single <code>match()</code> method. It is <strong>not</strong> a <code>ConfidenceMatcherPipeline</code>, so there are no <code>converse_high/medium/low</code> stages. The one stage ID is <code>ovos-converse-pipeline-plugin</code>. <code>ovos-core</code> also accepts the legacy alias <code>converse</code>.</p>
 <hr />
 <h2 id="skill-integration">Skill Integration<a class="headerlink" href="#skill-integration" title="Permanent link">&para;</a></h2>
 <p>Skills integrate with the converse pipeline by:</p>
 <ul>
 <li>
-<p>Implementing a <code>converse()</code> method that checks if the skill wants to handle an utterance.</p>
+<p>Subclassing <code>ConversationalSkill</code> and implementing a <code>converse()</code> method that handles the utterance.</p>
 </li>
 <li>
 <p>Deciding in <code>can_converse</code> whether to handle the utterance. ovos-core stops the pipeline when <code>can_converse</code> returns <code>True</code>, and it does not read the return value of <code>converse()</code>.</p>
@@ -1926,10 +1940,13 @@
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">speak</span><span class="p">(</span><span class="s2">&quot;Here to help!&quot;</span><span class="p">)</span>
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="k">return</span> <span class="kc">True</span>
 </span></code></pre></div>
+<p>The stage polls a skill only while the skill is in <code>session.converse_handlers</code>. A skill enters that list when the orchestrator dispatches a match to it, for example one of its intents or its fallback handler. It also enters the list when <code>ovos-core</code> grants its <code>self.activate()</code> request. Give this skill an intent, or call <code>self.activate()</code>, or <code>can_converse</code> never runs.</p>
 <p>This enables modular, stateful conversations without hardcoding turn-taking logic into the core assistant.</p>
+<p>The <a href="../decorators/#converse_handler"><code>@converse_handler</code></a> and <a href="../decorators/#conversational_intent"><code>@conversational_intent</code></a> decorators are other ways to handle converse input. For complete examples, see the <a href="../recipe-multi-turn-conversation/">multi-turn conversation recipe</a> and the <a href="../recipe-conversational-game/">conversational game recipe</a>.</p>
 <hr />
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p>Customize the pipeline via <code>mycroft.conf</code> under <code>skills.converse</code>:</p>
+<p>Customize the pipeline via <code>mycroft.conf</code> under <code>skills.converse</code>.</p>
+<p>If <code>mycroft.conf</code> has a non-empty <code>intents.ovos-converse-pipeline-plugin</code> section, the service reads that section in place of <code>skills.converse</code>. It does not merge the two. A key that the section omits takes its code default, so an omitted <code>cross_activation</code> is off. <code>response_timeout</code> always comes from <code>skills.converse</code>.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;skills&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;converse&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1982,7 +1999,7 @@
 </tr>
 <tr>
 <td><code>max_activations</code></td>
-<td>Default number of consecutive times a skill can activate itself (<code>-1</code> = unlimited); the counter resets when the skill is deactivated</td>
+<td>Limit of activation requests for a skill. <code>-1</code> (default) is no limit, and <code>0</code> refuses all requests. A limit of <code>N</code> above zero allows <code>N+1</code> requests before a refusal. A deactivation resets the counter, and the expiry of <code>timeout</code> does not</td>
 </tr>
 <tr>
 <td><code>skill_activations</code></td>
@@ -2033,11 +2050,11 @@
 <tbody>
 <tr>
 <td><code>accept_all</code></td>
-<td>Any skill can activate itself unconditionally (default)</td>
+<td>The activation mode refuses no skill (default). <code>max_activations</code> still applies</td>
 </tr>
 <tr>
 <td><code>priority</code></td>
-<td>Skills can only activate themselves if no skill with higher priority is active</td>
+<td>A skill can activate itself only if no active skill has a higher priority. A larger number in <code>converse_priorities</code> is a higher priority (default <code>50</code>)</td>
 </tr>
 <tr>
 <td><code>whitelist</code></td>
@@ -2072,7 +2089,7 @@
 </tr>
 <tr>
 <td><code>intent.service.active_skills.get</code></td>
-<td><code>handle_get_active_skills</code></td>
+<td><code>handle_get_active_skills</code>: replies on <code>intent.service.active_skills.reply</code> with <code>skills</code></td>
 </tr>
 <tr>
 <td><code>skill.converse.get_response.enable</code></td>
@@ -2092,9 +2109,12 @@
 </tr>
 </tbody>
 </table>
+<p>A converse dispatch ends when the skill sends <code>skill.converse.response</code>. After 300 seconds with no response, <code>ovos-core</code> reports <code>mycroft.skill.handler.error</code>. <code>ovos.skills.converse.force_timeout</code> with <code>skill_id</code> stops a running <code>converse()</code>. The <a href="../bus-events/">bus events reference</a> lists the topics of other services.</p>
 <h3 id="get_response-support"><code>get_response</code> Support<a class="headerlink" href="#get_response-support" title="Permanent link">&para;</a></h3>
-<p>During <code>skill.get_response</code>, the skill temporarily holds the converse channel. This is tracked per session in <code>Session.response_mode</code>, a single <code>{skill_id, expires_at}</code> object naming the one holder, or <code>None</code> when nobody is waiting on a direct answer. The holder is the <code>skill_id</code> of <code>response_mode</code> only while <code>expires_at</code> is a number later than the current time. An expired window, or an <code>expires_at</code> that is not a number, gives no holder. The match, the converse poll and the prune use this one rule. <code>Session.response_holder()</code> in ovos-spec-tools gives the holder by this rule. While a holder is set, <code>match()</code> routes the next utterance straight to that skill (match type <code>{skill_id}.converse.get_response</code>), bypassing the normal ping/pong path. The window ends <code>skills.converse.response_timeout</code> seconds after <code>enable_response_mode</code> opens it (default <code>300</code>). A top-level <code>converse.response_timeout</code> key has no effect.</p>
-<p><code>Session.utterance_states</code> is a deprecated view of the same window, shaped as <code>{skill_id: state}</code> for code written before <code>response_mode</code> existed. It stores nothing of its own: reading it projects the current holder as <code>UtteranceState.RESPONSE</code> and reports every other skill as <code>INTENT</code> by omission, and writing to it, including mutating the dict it returns, forwards to <code>set_response_mode</code> and <code>clear_response_mode</code>. The two cannot disagree. Every access logs a deprecation warning naming the major version that removes it, so write new code against <code>response_mode</code> and the <code>enable_response_mode</code> / <code>disable_response_mode</code> / <code>clear_response_mode</code> methods.</p>
+<p>During <code>skill.get_response</code>, the skill temporarily holds the converse channel. This is tracked per session in <code>Session.response_mode</code>, a single <code>{skill_id, expires_at}</code> object naming the one holder, or <code>None</code> when nobody is waiting on a direct answer. The holder is the <code>skill_id</code> of <code>response_mode</code> only while <code>expires_at</code> is a number later than the current time. An expired window, or an <code>expires_at</code> that is not a number, gives no holder. The match, the converse poll and the prune use this one rule. <code>Session.response_holder()</code> in ovos-spec-tools gives the holder by this rule. The window ends <code>skills.converse.response_timeout</code> seconds after <code>enable_response_mode</code> opens it (default <code>300</code>). A top-level <code>converse.response_timeout</code> key has no effect. In each listening window, <code>get_response()</code> also waits <code>skills.get_response_timeout</code> seconds (default <code>20</code>) for an answer. The start and end of a listener recording restart this wait.</p>
+<p>While a holder is set, and the holder is also in <code>session.converse_handlers</code>, <code>match()</code> routes the next utterance straight to that skill (match type <code>{skill_id}.converse.get_response</code>). This path does not use the ping and pong.</p>
+<p><code>get_response()</code> does not add the skill to the list. A dispatch to the skill adds it, and so does a granted <code>self.activate()</code> request. A skill can call <code>get_response()</code> from a scheduled event or another bus handler. If it has no recent dispatch, it must call <code>self.activate()</code> first (a <code>ConversationalSkill</code> method).</p>
+<p><code>Session.utterance_states</code> is a deprecated view of the same window, shaped as <code>{skill_id: state}</code> for code written before <code>response_mode</code> existed. It stores nothing of its own: reading it projects the skill that <code>response_mode</code> names as <code>UtteranceState.RESPONSE</code>, also after <code>expires_at</code> passed, and reports every other skill as <code>INTENT</code> by omission (use <code>response_holder()</code> to test for an open window), and writing to it, including mutating the dict it returns, forwards to <code>set_response_mode</code> and <code>clear_response_mode</code>. The two cannot disagree. In each process, only the first access of each kind (read, assignment, item write, item delete, <code>pop</code> or <code>clear</code>) logs a deprecation warning, which names the major version that removes the view. Later accesses of that kind log nothing, so the log does not show every caller. Write new code against <code>response_mode</code> and the <code>enable_response_mode</code> / <code>disable_response_mode</code> / <code>clear_response_mode</code> methods.</p>
 <ul>
 <li>
 <p><code>skill.converse.get_response.enable</code> → <code>session.enable_response_mode(skill_id)</code> (lock converse to this skill)</p>
@@ -2138,7 +2158,7 @@
 </li>
 </ul>
 <hr />
-<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-core">OpenVoiceOS/ovos-core</a>.</em></p>
+<p><em>Source code: <a href="https://github.com/OpenVoiceOS/ovos-core">OpenVoiceOS/ovos-core</a> (pipeline stage), <a href="https://github.com/OpenVoiceOS/ovos-workshop">OpenVoiceOS/ovos-workshop</a> (<code>ConversationalSkill</code>), <a href="https://github.com/OpenVoiceOS/ovos-bus-client">OpenVoiceOS/ovos-bus-client</a> (<code>Session</code>), <a href="https://github.com/OpenVoiceOS/ovos-spec-tools">OpenVoiceOS/ovos-spec-tools</a> (session fields).</em></p>
 <hr />
 <p><strong>Read next:</strong> <a href="../stop-pipeline/">Stop Pipeline</a>
 <strong>Related:</strong> <a href="../converse/">Converse</a> · <a href="../session/">Sessions (multi-user state)</a> · <a href="../skill-classes/">Skill Classes</a> · <a href="../fallback-pipeline/">Fallback Pipeline</a></p>
