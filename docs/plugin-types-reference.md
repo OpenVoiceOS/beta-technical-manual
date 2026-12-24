@@ -38,10 +38,11 @@ The entry point group is the canonical identifier used in `setup.py` / `pyprojec
 | GUI | `opm.gui` | `GUIExtension` |
 
 !!! warning "Alpha channel only"
-    A dedicated GUI-adapter plugin type (entry point `opm.gui_adapter`, base class
-    `AbstractGUIPlugin`) is in development. Tracked in
-    [ovos-plugin-manager#377](https://github.com/OpenVoiceOS/ovos-plugin-manager/pull/377).
-    Until it lands, the current GUI plugin type is `opm.gui` (`GUIExtension`).
+    `ovos-plugin-manager` 3.3.0a1 adds a second GUI plugin type, the
+    [GUI adapter](gui-adapters.md): entry point `opm.gui_adapter`, base class
+    `ovos_plugin_manager.templates.gui.AbstractGUIPlugin`. `ovos-gui` 1.6.0a1 and later load only
+    this type, and every installed adapter runs. The stable `ovos-gui` loads only `opm.gui`
+    (`GUIExtension`).
 
 !!! note "How many can run at once?"
     The core voice-pipeline plugin types (`opm.stt`, `opm.tts`, `opm.wake_word`, `opm.VAD`,

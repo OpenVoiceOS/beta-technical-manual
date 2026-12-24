@@ -23,7 +23,7 @@ Related pages:
 
 - [Language Selection](lang-selection.md): how OVOS picks a language per utterance.
 - [Customizing Language Resources](lang-customization.md): override or translate skill text.
-- [Bidirectional Translation](bidirectional-translation.md): use a single-language skill in any language.
+- [Bidirectional Translation](bidirectional-translation.md): use a single-language skill in other languages.
 
 !!! note "How language selection works"
     Setting the global `lang` key in [`mycroft.conf`](config.md) is sufficient on its own to
