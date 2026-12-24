@@ -1,5 +1,13 @@
 # Permissions & Activation Control
 
+<!-- agent-hint
+covers: converse mode, converse activation mode, fallback mode, per-session exclusions and the skill blacklist
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/permissions.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/converse.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/fallback.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/converse_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/fallback_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/pipeline.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, JarbasHiveMind/HiveMind-core:hivemind_core/scripts.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: converse-pipeline.md
+-->
+
 !!! abstract "In a nutshell"
     Not every skill should be allowed to join every conversation. The sections below cover the
     controls that decide which skills may participate: converse whitelists and blacklists,
@@ -8,7 +16,11 @@
     mechanism.
 
 ??? info "📐 Formal specification"
-    Converse participation rules are specified by **[OVOS-CONVERSE-1](https://github.com/OpenVoiceOS/architecture/blob/dev/converse.md)**; see the [spec index](architecture-specs.md).
+    **[OVOS-CONVERSE-1](https://github.com/OpenVoiceOS/architecture/blob/dev/converse.md)**
+    specifies the converse candidate list and the converse poll. See the
+    [spec index](architecture-specs.md). The specification does not define the whitelists,
+    blacklists or activation modes of the converse plugin. They are settings of the
+    converse plugin in [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core).
 
 !!! note "Routing/participation controls, not a security boundary"
     Converse and fallback permission settings decide which already-loaded skills get to
@@ -55,21 +67,24 @@ Configure in `mycroft.conf`:
 ```
 
 !!! note "`intents.ovos-converse-pipeline-plugin` overrides this section"
-    The converse plugin reads `skills.converse` only when its own
+    The [converse plugin](converse-pipeline.md) reads `skills.converse` only when its own
     `intents.ovos-converse-pipeline-plugin` config section is empty. If you set any key
-    under the `intents` path, that section wins and `skills.converse` is ignored entirely,
-    so keep these settings in one place.
+    in that section, the plugin reads that section and ignores all of `skills.converse`.
+    Keep these settings in one place.
 
-!!! warning "What you should see in the log when a whitelist blocks converse"
-    `ConverseService` returns `False` from this check silently. There is no dedicated log
-    line announcing "skill X blocked by whitelist". The observable symptom instead: run
-    `ologs | grep converse` (see [RaspOVOS Troubleshooting](raspovos-troubleshooting.md#how-to-debug-intent-matching), "How to
-    debug intent matching")
-    while talking to the device, and the non-whitelisted skill's `skill_id` simply never
-    shows up as a candidate. No `{skill_id}.converse.request` / `skill.converse.response`
-    pair for it appears at all, and its `converse()` method is never invoked. If a skill you expect to converse is
-    silent, check `converse_mode` and `converse_whitelist` in your config before assuming the
-    skill itself is broken.
+!!! warning "A blocked skill still takes part in the converse poll"
+    `ovos-core` applies the whitelist or blacklist after the poll. It pings each converse
+    candidate, so a blocked skill receives the ping and its `can_converse()` method runs.
+    If the skill claims the utterance, `ConverseService` drops the claim and writes no log
+    line about the block. At log level `DEBUG`, the log shows
+    `Attempting to converse with skill: <skill_id>`. No `<skill_id>.converse.request`
+    message follows, and `converse()` does not run.
+
+    The mode does not apply to a skill that waits in `get_response()`. The plugin gives
+    that skill the next utterance without this check. If a skill that you expect to
+    converse is silent, check `converse_mode`, `converse_whitelist` and
+    `converse_blacklist` in your config. To read the logs, see
+    [How to debug intent matching](raspovos-troubleshooting.md#how-to-debug-intent-matching).
 
 ### ConverseActivationMode
 
@@ -83,9 +98,21 @@ from ovos_workshop.permissions import ConverseActivationMode
 | Value | Meaning |
 |---|---|
 | `ACCEPT_ALL` | Any skill may activate itself (default) |
-| `PRIORITY` | [Skill](skill-design-guidelines.md) may only activate if no higher-priority skill is already active |
+| `PRIORITY` | A skill may activate only if no active skill has a higher priority |
 | `WHITELIST` | Only explicitly whitelisted skills may self-activate |
 | `BLACKLIST` | All skills except blacklisted ones may self-activate |
+
+`PRIORITY` reads `skills.converse.converse_priorities`, a `{skill_id: priority}` map. A
+skill that is not in the map has priority 50. A larger number is a higher priority.
+`ovos-core` refuses the request when an active converse candidate has a larger number than
+the skill that asks. Fallback priorities use the opposite order.
+
+The activation mode applies only to the activation request of a skill (`self.activate()`,
+bus topic `intent.service.skills.activate`). After an intent match, `ovos-core` adds the
+matched skill to the converse candidates, whatever the activation mode is. To stop the
+`converse()` method of a skill, use `converse_mode`. The settings `max_activations`,
+`skill_activations` and `cross_activation` also limit activation requests. See
+[Converse Pipeline](converse-pipeline.md).
 
 Configure in `mycroft.conf`. `WHITELIST`/`BLACKLIST` here reuse the same
 `converse_whitelist`/`converse_blacklist` lists shown above. There is no separate
@@ -121,25 +148,27 @@ Configure in `mycroft.conf`:
 
 ```json
 {
-  "intents": {
-    "ovos-fallback-pipeline-plugin": {
+  "skills": {
+    "fallbacks": {
       "fallback_mode": "accept_all",
       "fallback_whitelist": [],
-      "fallback_blacklist": []
+      "fallback_blacklist": [],
+      "fallback_priorities": {}
     }
   }
 }
 
 ```
 
-!!! warning "The fallback pipeline plugin does not read `skills.fallbacks`"
-    The shipped default config carries these same keys under `skills.fallbacks`, but the
-    fallback pipeline plugin, when loaded by `ovos-core`, receives its config from
-    `intents.ovos-fallback-pipeline-plugin` and never falls back to `skills.fallbacks`.
-    `fallback_mode`, `fallback_whitelist` and `fallback_blacklist` under `skills.fallbacks`
-    have no effect. Use the `intents` path above. One key in that section has an effect:
-    `FallbackSkill` in `ovos-workshop` reads `skills.fallbacks.fallback_priorities`, a
-    `{skill_id: priority}` map that overrides the priority that a skill registers.
+`fallback_priorities` is a `{skill_id: priority}` map that overrides the priority that a
+skill registers. A lower number runs first.
+
+!!! note "`intents.ovos-fallback-pipeline-plugin` overrides this section"
+    The [fallback pipeline plugin](fallback-pipeline.md) reads `skills.fallbacks` only when
+    its own `intents.ovos-fallback-pipeline-plugin` config section is empty. If you set any
+    key in that section, the plugin reads that section and ignores `skills.fallbacks`.
+    `FallbackSkill` in [`ovos-workshop`](https://github.com/OpenVoiceOS/ovos-workshop) reads
+    `skills.fallbacks.fallback_priorities` in both cases.
 
 ### Per-session exclusions
 
@@ -149,12 +178,33 @@ and `session.blacklisted_pipelines`. Each field initializes from its own config 
 `blacklisted_skills` from `skills.blacklisted_skills`, `blacklisted_intents` from
 `intents.blacklisted_intents`, and `blacklisted_pipelines` from
 `intents.blacklisted_pipelines` — but all three are per-session and mutable at runtime:
-a remote client (for example a HiveMind node declaring its own session) can exclude skills,
-individual intents, or whole pipeline stages for *its* requests without touching the server's
-config. The gates are enforced across the whole match path: general intent matching, converse,
-fallback, and stop all check the session's lists before dispatching. This is the mechanism to
-reach for when different satellites should have different skill sets against one shared core;
-see [Updating Remote Clients](updating-remote-clients.md) for the version notes.
+a remote client (for example a
+[HiveMind](https://jarbashivemind.github.io/HiveMind-community-docs/) satellite that declares
+its own session) can exclude skills, individual intents, or whole pipeline stages for *its*
+requests without touching the server's config. The gates are enforced across the whole match
+path: general intent matching, converse, fallback, and stop all check the session's lists
+before dispatching. This is the mechanism to reach for when different satellites must have
+different skill sets against one shared core. See [Session](session.md).
+
+!!! warning "Alpha channel only"
+    `session.blacklisted_pipelines` and `intents.blacklisted_pipelines` need `ovos-core`
+    2.6.0a1 or later (`pip install --pre ovos-core`). A stable `ovos-core` ignores both.
+
+A [`hivemind-core`](https://github.com/JarbasHiveMind/HiveMind-core) server can also add
+exclusions for each client:
+
+```bash
+hivemind-core blacklist-skill <skill_id> <node_id>
+hivemind-core blacklist-intent <intent_id> <node_id>
+```
+
+!!! warning "Alpha channel only"
+    `hivemind-core` 4.3.0a1 and later (`pip install --pre hivemind-core`) applies these lists
+    through its `policy.chain`. When the server configuration has a `policy.chain`, keep the
+    `hivemind-ovos-agent-policy` entry in it. Without that entry, these lists have no effect.
+    The default chain contains it.
+
+See [HiveMind permissions](https://jarbashivemind.github.io/HiveMind-community-docs/concepts/security/#permissions).
 
 !!! info "Per-speaker permissions are not possible"
     Every control here applies to a device or a session, never to a *person*. The
@@ -184,12 +234,21 @@ whitelist_skill("my-unwanted-skill-id")
     to the `converse_blacklist`/`fallback_blacklist` keys above, which only restrict
     participation in converse/fallback while the skill still loads normally.
 
-These functions directly modify `mycroft.conf` and take effect on the next skill manager reload.
+These functions write `skills.blacklisted_skills` to the user configuration file
+(`~/.config/mycroft/mycroft.conf`). They return `True` when they change the list and
+`False` when they do not.
+
+`ovos-core` checks the list when it loads a skill. A skill that you add to the list stays
+loaded until you restart `ovos-core`. A skill that you remove from the list loads at the
+next skill scan, which runs every 30 seconds.
 
 ---
 
-*Source code: [OpenVoiceOS/ovos-workshop](https://github.com/OpenVoiceOS/ovos-workshop).*
+*Source code: [OpenVoiceOS/ovos-workshop](https://github.com/OpenVoiceOS/ovos-workshop)
+(permission enums and helper functions) and
+[OpenVoiceOS/ovos-core](https://github.com/OpenVoiceOS/ovos-core) (converse and fallback
+services).*
 
 ---
 **Read next:** [Converse](converse.md)
-**Related:** [Intent Layers](layers.md) · [Security & Trust Model](security-model.md) · [Decorators](decorators.md) · [Session Aware Skills](session.md)
+**Related:** [Converse Pipeline](converse-pipeline.md) · [Fallback Pipeline](fallback-pipeline.md) · [Intent Layers](layers.md) · [Security & Trust Model](security-model.md) · [Decorators](decorators.md) · [Session Aware Skills](session.md)

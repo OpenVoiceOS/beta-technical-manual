@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: a minimal skill from template to first answer
-source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/skills.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:pyproject.toml
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/scripts.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-padatious-pipeline-plugin:pyproject.toml, OpenVoiceOS/ovos-docker:core/files/entrypoint.sh, OpenVoiceOS/ovos-installer:utils/common.sh, OpenVoiceOS/ovos-skill-hello-world:ovos_skill_hello_world/locale/en-US/intents/greetings.intent
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/first-skill.md
 see: skill-structure.md
@@ -14,7 +14,7 @@ see: skill-structure.md
     ten minutes. You only need to be comfortable creating a few text files. New to the words
     here? Keep the [Glossary](glossary.md) open.
 
-By the end you'll have a skill that answers when you say *"hello"*. Once you've done it once,
+By the end you'll have a skill that answers when you say *"greet me"*. Once you've done it once,
 every other skill is just more of the same idea.
 
 !!! note "Before you start: OVOS needs to already be installed"
@@ -23,7 +23,7 @@ every other skill is just more of the same idea.
     you haven't done that yet. The ten minutes below covers writing and installing the skill
     itself, once that environment is in place.
 
-    The flow runs from creating the folder layout to a working skill, checks the "hello" reply,
+    The flow runs from creating the folder layout to a working skill, checks the "greet me" reply,
     and loops back to the pip install step on failure:
 
     ```mermaid
@@ -34,14 +34,14 @@ every other skill is just more of the same idea.
         D --> E["Step 5: pyproject.toml + entry point"]
         E --> F["Step 6: pip install -e ."]
         F --> G["Restart ovos-core"]
-        G --> H{"Say 'hello'"}
+        G --> H{"Say 'greet me'"}
         H -->|OVOS replies| I["Done"]
         H -->|no reply| J["Check ovos-logs show -l skills"]
         J --> F
     ```
 
     *Diagram:* The flow runs from creating the folder layout through the pip install step to
-    restarting ovos-core, then checks whether saying "hello" gets a reply, looping back to
+    restarting ovos-core, then checks whether saying "greet me" gets a reply, looping back to
     the pip install step on failure.
 
 ## What a skill is made of
@@ -89,7 +89,8 @@ ovos-skill-my-first/
 
 ## Step 2: Write the skill code
 
-Every skill is a Python class that subclasses [`OVOSSkill`](ovos-skill.md). A **decorator** (a
+Every skill is a Python class that subclasses [`OVOSSkill`](ovos-skill.md), which comes from
+[ovos-workshop](https://github.com/OpenVoiceOS/ovos-workshop). A **decorator** (a
 line starting with `@` placed just above a function) tells OVOS what that function is for. Here
 `@intent_handler("Hello.intent")` means *"run this function when the user says something matching
 `Hello.intent`"* (see [Decorators](decorators.md) for the full list). `self.speak_dialog("hello")`
@@ -106,8 +107,9 @@ class MyFirstSkill(OVOSSkill):
 
     def initialize(self):
         # runs once, after the skill is loaded and connected to the bus.
-        # Code in __init__ after super().__init__() also sees self.settings
-        # and self.bus; the framework marks initialize() as legacy.
+        # The framework marks initialize() as legacy. You can put this code in
+        # __init__(self, *args, **kwargs), after super().__init__(*args, **kwargs).
+        # The loader passes bus and skill_id, so pass the arguments on.
         self.log.info("MyFirstSkill is ready")
 
     @intent_handler("Hello.intent")
@@ -133,10 +135,12 @@ greet me
 
 !!! note "Three file formats, don't mix them up"
     A skill uses three different formats side by side: `pyproject.toml` is **TOML**,
-    `.intent` and `.dialog` files are **plain text** (one phrase per line, no quotes, no
-    commas, no brackets), and only `skill.json` is **JSON**. The classic mistake is decorating
-    an `.intent` file with JSON punctuation. Every stray quote or comma becomes part of the
-    phrase to match.
+    `.intent` and `.dialog` files are **plain text** (one phrase per line, with no quotes or
+    commas around the line), and only `skill.json` is **JSON**. The classic mistake is to write
+    an `.intent` file like a JSON list. Every stray quote or comma becomes part of the
+    phrase to match. Brackets have a special meaning in these files: `(a|b)` for alternatives,
+    `[word]` for an optional word and `{name}` for a value to fill in. See
+    [Intent Design](intents.md).
 
 ## Step 4: Write what OVOS says back
 
@@ -167,7 +171,7 @@ build-backend = "setuptools.build_meta"
 name = "ovos-skill-my-first"
 version = "0.0.1"
 description = "My first OVOS skill"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 license = {text = "Apache-2.0"}
 dependencies = ["ovos-workshop>=0.0.1"]
 
@@ -187,7 +191,9 @@ ovos_skill_my_first = ["locale/*/*", "locale/*/*/*"]
 
 The entry-point key (`my-first.youruser`) becomes your skill's **`skill_id`**
 (`<skill-name>.<author>`). The value points at your skill class. The `opm.skill` group is
-how the [Plugin Manager](plugin-manager.md) discovers installed skills.
+how the [Plugin Manager](plugin-manager.md)
+([ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager)) discovers installed
+skills.
 
 For the full packaging reference (including GUI assets in package-data), see
 [Anatomy of a Skill](skill-structure.md).
@@ -195,30 +201,48 @@ For the full packaging reference (including GUI assets in package-data), see
 ## Step 6: Install it and talk to it
 
 First, activate the same Python environment OVOS runs in, so the skill installs into the
-interpreter `ovos-core` actually uses. For example, `source ~/.venvs/ovos/bin/activate` for
-a venv install. In plain English: a **[virtual environment](glossary.md)** is an isolated
-Python install. "Activating" it just means that **[pip](glossary.md)** will now install
-into the one OVOS actually uses, instead of somewhere else. See the
-[Glossary](glossary.md) if these terms are new.
+interpreter [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) actually uses. For example,
+`source ~/.venvs/ovos/bin/activate` for a venv install. In plain English: a
+**[virtual environment](glossary.md)** is an isolated Python install. "Activating" it just means
+that **[pip](glossary.md)** installs into the one OVOS actually uses, instead of somewhere else.
+See the [Glossary](glossary.md) if these terms are new.
 
-That exact path is only an example, not something you can assume. raspOVOS, `ovos-installer`,
-and container installs each put it somewhere different.
+raspOVOS and `ovos-installer` both create that environment at `~/.venvs/ovos`, in the home
+folder of the user that runs OVOS. A manual install can use any path.
 
-- Check where your particular install created its environment, for example the installer's
-  summary screen (see [ovos-installer](ovos-installer-scenarios.md#environment-summary)).
-  On a fleet of identically-imaged machines (a classroom set, a batch of satellites) the
-  path is the same everywhere. Find it once and share it, rather than having every person
-  hunt for it separately.
+- Do not use the `Venv:` line on the environment summary screen of the installer. That line
+  shows `~/.venvs/ovos-installer`, the environment of the installer itself.
+- On a fleet of identically-imaged machines (a classroom set, a batch of
+  [satellites](satellites.md)) the path is the same everywhere. Find it once and share it,
+  rather than having every person hunt for it separately.
 - Advanced: if you installed via [systemd](glossary.md), its unit file's
   `Environment=`/`ExecStart=` lines show the path.
 - Still stuck? See [Troubleshooting](troubleshooting.md).
 
-If you're running OVOS in
-a container instead, there's no host environment to activate. Install into the container
-directly: `docker compose exec <service> pip install -e .` (run from the skill folder, with
-the skill's path mounted into the container, or copy it in first).
+If you run OVOS in containers, there is no host environment to activate. With
+[`ovos-docker`](https://github.com/OpenVoiceOS/ovos-docker), the `ovos_core` container
+installs each skill folder in `skills/` under your share folder when it starts. The
+`OVOS_SHARE_FOLDER` line of the compose `.env` file names the share folder. The example file
+uses `/home/ovos/ovos/share`.
 
-From inside the `ovos-skill-my-first/` folder:
+From the parent folder of `ovos-skill-my-first/`, copy the skill there and restart the
+container:
+
+```bash
+mkdir -p /home/ovos/ovos/share/skills
+cp -r ovos-skill-my-first /home/ovos/ovos/share/skills/
+docker restart ovos_core
+```
+
+The container image includes Padatious, so skip the virtual environment steps below and go to
+the spoken test. To check that OVOS sees the skill, put `docker exec ovos_core` in front of
+the `python -c` command below.
+
+After you change the skill, copy it again and restart the container. If the install fails, the
+container exits before `ovos-core` starts, and Docker keeps restarting it: read
+`docker logs ovos_core`. See [Docker Deployment](docker-deployment.md).
+
+In a virtual environment, run this from inside the `ovos-skill-my-first/` folder:
 
 ```bash
 pip install -e .
@@ -231,30 +255,67 @@ loader reads, so it separates a packaging mistake from a matching problem:
 python -c "from ovos_plugin_manager.skills import find_skill_plugins; print(list(find_skill_plugins()))"
 ```
 
-Your skill id should appear in that list. If it does not, the entry point in `pyproject.toml`
-is wrong and no amount of restarting or talking will help.
+Your skill id should appear in that list. If it does not, restarting or talking will not help.
 
-Your skill matches with a `.intent` file, which is handled by **Padatious**. Padatious is an
-optional install, so a plain OVOS install may not have it. Check, and add it if it is missing:
+Look in the output for `Failed to load plugin entry point`. That line means that Python found
+the entry point but cannot import the skill, so check `__init__.py` and the class name. If
+there is no such line, check the `opm.skill` entry point in `pyproject.toml`. Also check that
+you run the command in the environment where you installed the skill.
+
+Your skill matches with a `.intent` file, which is handled by **Padatious**
+([ovos-padatious-pipeline-plugin](https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin)).
+Padatious is an optional install, so a plain OVOS install may not have it. Check, and add it if
+it is missing.
+
+The command depends on your [release channel](release-channels.md). On a testing install:
 
 ```bash
-pip show ovos-padatious || pip install ovos-padatious
+pip show ovos-padatious || pip install ovos-padatious -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-testing.txt
 ```
+
+On a stable install, use `constraints-stable.txt` in that command. A 1.x release of
+`ovos-padatious` compiles `fann2`. That build needs `swig` and the FANN development headers
+(`libfann-dev` on Debian).
+
+!!! warning "Alpha channel only"
+    On an alpha install, use this command:
+
+    ```bash
+    pip show ovos-padatious || pip install --pre ovos-padatious -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-alpha.txt
+    ```
+
+    Do not run a bare `pip install ovos-padatious` on an alpha install. Without a constraints
+    file, pip selects the stable release. That release requires `ovos-workshop<8.0.0`, so pip
+    downgrades `ovos-workshop`.
 
 The pipeline ID is `ovos-padatious-pipeline-plugin`, but the package you install is
 `ovos-padatious`. `pip install ovos-padatious-pipeline-plugin` fails, since there is no such
 package. See [Pipeline IDs vs.
 plugins](pipelines-overview.md#pipeline-ids-vs-plugins).
 
-Restart `ovos-core` (or it will pick the skill up on its next scan). On an
-`ovos-installer` setup that is `systemctl --user restart ovos-core.service`. See
-[Stage 1 of Troubleshooting](troubleshooting.md#stage-1-is-the-service-even-running-and-is-the-bus-reachable)
-for other setups and how to check the services. Then say your configured wake word first
-(default **"Hey Mycroft"**), wait for the listening chime, and then say:
+Restart `ovos-core`. A restart is required after `pip install -e .`, because a running Python
+process does not see an editable install that you add after it starts. The command depends on
+your setup:
 
-> "**hello**"
+- `ovos-installer` on Linux: `systemctl --user restart ovos-core.service`. With Raspberry Pi
+  tuning enabled, the units are system units, so use
+  `sudo systemctl restart ovos-core.service`.
+- [raspOVOS](install-raspovos.md): `systemctl --user restart ovos-skills.service`.
+
+[Stage 1 of Troubleshooting](troubleshooting.md#stage-1-is-the-service-even-running-and-is-the-bus-reachable)
+shows how to check that the messagebus runs and accepts connections. Then say your
+configured wake word first (default **"Hey Mycroft"**), wait for the listening chime, and then
+say:
+
+> "**greet me**"
 
 OVOS replies with one of your dialog lines. You just wrote a skill.
+
+!!! note "Why the test phrase is greet me"
+    The stock skill
+    [`ovos-skill-hello-world`](https://github.com/OpenVoiceOS/ovos-skill-hello-world) also
+    trains on "hello" and "hi there", and many installs include it. For those two phrases,
+    either skill can answer. "greet me" is in your `Hello.intent` and not in that skill.
 
 !!! note "If OVOS doesn't reply"
     Check the skills log for your skill_id: `ovos-logs show -l skills`. See
@@ -265,12 +326,15 @@ OVOS replies with one of your dialog lines. You just wrote a skill.
 
     You do not need to edit any pipeline config. The stage is in the shipped default
     `intents.pipeline` already. The plugin just has to be installed for the default to have
-    anything to load. [Test Your Skill](testing-your-skill.md) hits the same requirement in
-    the automated test.
+    anything to load. [Test Your Skill](testing-your-skill.md) tests the same `.intent` file
+    with the Padacioso pipeline plugin, which needs no extra install. A test that passes there
+    does not show that Padatious is installed.
 
 !!! tip "Prefer `ovos-say-to` for repeatable tests (and know the spoken-test failure mode)"
     You can send the utterance straight onto the bus as text, skipping the wake word and mic
-    entirely: `ovos-say-to "hello"`. This is the **recommended** way to test while iterating.
+    entirely: `ovos-say-to "greet me"`. The command comes from
+    [ovos-bus-client](https://github.com/OpenVoiceOS/ovos-bus-client). This is the
+    **recommended** way to test while iterating.
     It is deterministic and works with no microphone. It is also the way to go when many
     machines test at once (a workshop, a classroom): the default spoken path sends your audio
     to a shared **public community STT server** (see

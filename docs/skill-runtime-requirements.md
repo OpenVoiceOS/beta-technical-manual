@@ -1,9 +1,20 @@
 # Runtime Requirements in OVOS
 
-!!! abstract "In a nutshell"
-    Some skills only make sense under certain conditions. A weather skill needs internet, a smart-home skill needs the local network, a picture skill needs a screen. "Runtime requirements" is how a skill states what it needs, so OVOS can optionally defer loading it until those things are available. For where this fits in a skill's lifecycle, see [Skill Classes](skill-classes.md). For term definitions, see the [Glossary](glossary.md).
+<!-- agent-hint
+covers: RuntimeRequirements fields and defaults, deferred skill loading, and the ready_settings of ovos-skill-boot-finished
+source: OpenVoiceOS/ovos-utils:ovos_utils/process_utils.py, OpenVoiceOS/ovos-utils:ovos_utils/network_utils.py, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-skill-boot-finished:__init__.py, OpenVoiceOS/ovos-PHAL-plugin-connectivity-events:ovos_phal_plugin_connectivity_events/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-manager.md
+-->
 
-`RuntimeRequirements` lets a skill declare, up front, what conditions (internet, network, GUI) it needs. Override the `runtime_requirements` classproperty on your skill to declare them; `ovos-core` reads it to defer loading a skill until the system is ready for it. It also skips premature activation on offline, headless, or GUI-enabled setups.
+!!! abstract "In a nutshell"
+    Some skills only make sense under certain conditions. A weather skill needs internet, a smart-home skill needs the local network, a picture skill needs a screen. "Runtime requirements" is how a skill states what it needs, so OVOS can optionally defer loading it until the network or internet is available. For where this fits in a skill's lifecycle, see [Skill Classes](skill-classes.md). For term definitions, see the [Glossary](glossary.md).
+
+`RuntimeRequirements` lets a skill declare, up front, what conditions (internet, network, GUI) it needs. Override the `runtime_requirements` classproperty on your skill to declare them. [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) applies it only when `skills.use_deferred_loading` is `true` (the default is `false`). Then it loads the skill only after the connection that `network_before_load` or `internet_before_load` asks for is available. There is no load gate for a GUI.
+
+!!! warning "Alpha channel only"
+    The `skills.use_deferred_loading` option needs a prerelease of `ovos-core` (`pip install --pre ovos-core`). The stable `ovos-core` has no such option. It always waits for the connection that `network_before_load` and `internet_before_load` ask for. For a stable `ovos-core`, read each statement on this page about `skills.use_deferred_loading: true` as the only behaviour.
 
 ---
 
@@ -12,7 +23,8 @@
 ### Step 1: Customize `ready_settings` (boot-finished skill)
 
 The `mycroft.ready` message, which signals that the device has finished booting, is
-not emitted by `ovos-core` itself. It comes from the `ovos-skill-boot-finished`
+not emitted by `ovos-core` itself. It comes from the
+[`ovos-skill-boot-finished`](https://github.com/OpenVoiceOS/ovos-skill-boot-finished)
 skill, which polls the other services and emits `mycroft.ready` once they all
 report ready. Configure what it waits for through **that skill's own settings**
 (`ready_settings`), not a global core config key:
@@ -30,7 +42,9 @@ report ready. Configure what it waits for through **that skill's own settings**
 
 ```
 
-This is the skill's `settings.json` (see [Skill Settings](skill-settings.md)),
+This is the skill's `settings.json`, by default
+`~/.config/mycroft/skills/ovos-skill-boot-finished.openvoiceos/settings.json`
+(see [Skill Settings](skill-settings.md)),
 not `mycroft.conf`. In this example, boot-finished is configured to wait for
 network and internet connectivity, plus the audio and voice services, before
 emitting `mycroft.ready`. (The listener reports readiness under `voice`, not
@@ -39,11 +53,14 @@ resolve.) Each setup can customize this list based on its
 needs. An offline install will not want to wait on internet-dependent skills, and a
 headless server will not want to wait on an audio stack. If `ready_settings`
 is not set, the skill defaults to waiting for `skills` plus every
-installed skill_id that is not in `skills.blacklisted_skills`.
+installed skill_id.
+
+The `network_skills` and `internet_skills` entries of this example can stay
+unresolved. See [`ready_settings`](#ready_settings) before you use them.
 
 ### Step 2: Define `RuntimeRequirements` in your skill
 
-Use the `runtime_requirements` class property to control when and how your skill should load based on system resources like internet, network, or GUI.
+Use the `runtime_requirements` class property to declare what your skill needs: internet, network or GUI. With deferred loading, the network and internet declarations control when the skill loads.
 
 Example:
 
@@ -79,7 +96,10 @@ class MySkill(OVOSSkill):
 - **"internet_skills"** / **"internet"**: Waits for an internet connection (`mycroft.internet.connected`).
 
 
-- **"gui_connected"**: Waits for a GUI client to connect over the GUI socket.
+- **"gui_connected"**: Waits for a `mycroft.gui.available` message that arrives after the skill loads. With the default GUI extension, the stable `ovos-gui` sends this message when a GUI client connects. To wait for the GUI service, use `"gui_service"`.
+
+    !!! warning "Alpha channel only"
+        A prerelease `ovos-gui` (`pip install --pre ovos-gui`), 1.6.0a1 and later, does not send this message. With such a version, this entry does not resolve, and the skill does not emit `mycroft.ready`.
 
 
 - **"voice"**: Waits for `ovos-dinkum-listener` to report ready.
@@ -98,8 +118,17 @@ class MySkill(OVOSSkill):
 
 Any other name is treated generically: the skill waits for a `mycroft.<name>.is_ready` response, so third-party services can plug into the same mechanism.
 
+The network and internet entries count only a `mycroft.network.connected` or
+`mycroft.internet.connected` message that arrives after the skill loads. The skill does not ask for
+the current state.
+[`ovos-PHAL-plugin-connectivity-events`](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-connectivity-events)
+sends these messages only when the connection state changes. `ovos-core` also sends one when
+`skills.use_deferred_loading` is `true`, but it does so before it loads this skill. If no message
+arrives after the skill loads, a network or internet entry does not resolve, and the skill does not
+emit `mycroft.ready`.
+
 > ⚠️ **Note**: If `ready_settings` is not configured, the skill defaults to
-> waiting for `skills` plus every installed skill_id that is not blacklisted. Because OVOS
+> waiting for `skills` plus every installed skill_id. Because OVOS
 > supports dynamic skill loading (skills can load and unload after startup),
 > timing can impact anything that depends on the `mycroft.ready` message.
 
@@ -121,9 +150,17 @@ it only applies when `skills.use_deferred_loading` is set to `true` in config. W
 default configuration (`use_deferred_loading` unset/`false`), all installed skills load
 unconditionally at startup regardless of their declared requirements.
 
+This gate applies only to skills that `ovos-core` loads. The skill launcher does not check the
+requirements of a skill that runs standalone.
+
 `gui_before_load` exists on the same dataclass but is declared-only: no consumer in
-`ovos-core` reads it, so setting it has no effect. A GUI connecting triggers a
-load sweep for all pending skills, not a per-skill gate.
+`ovos-core` reads it, so setting it has no effect. `ovos-core` has no load gate for a GUI. With
+deferred loading on, it runs a load sweep when it receives `mycroft.gui.available`. With the
+default GUI extension, the stable `ovos-gui` sends that message when a GUI client connects.
+
+!!! warning "Alpha channel only"
+    A prerelease `ovos-gui` (`pip install --pre ovos-gui`), 1.6.0a1 and later, does not send
+    `mycroft.gui.available`.
 
 ```json
 {
@@ -133,6 +170,12 @@ load sweep for all pending skills, not a per-skill gate.
 }
 
 ```
+
+!!! warning "`mycroft.ready` needs internet when deferred loading is on"
+    `ovos-skill-boot-finished` keeps the default `RuntimeRequirements`, which include
+    `internet_before_load=True`. With `skills.use_deferred_loading: true`, `ovos-core` does not
+    load it until the internet is available. An offline device therefore does not emit
+    `mycroft.ready`.
 
 ### Benefits (when deferred loading is enabled):
 
@@ -153,21 +196,23 @@ when a required resource disappears. Only the before-load gate above is active.
 
 ## RuntimeRequirements (`@classproperty`)
 
-The `RuntimeRequirements` class property lets a skill declare its connectivity/GUI needs.
+The `runtime_requirements` class property returns a `RuntimeRequirements` object, which declares the connectivity and GUI needs of the skill.
 
 ### Key fields:
 
-| Field                 | Description |
-|----------------------|-------------|
-| `internet_before_load` | Wait for internet before loading (requires `skills.use_deferred_loading: true`) |
-| `requires_internet`     | Declares the skill needs internet to work |
-| `no_internet_fallback` | Declares the skill can keep working without internet |
-| `network_before_load`  | Wait for network before loading (requires `skills.use_deferred_loading: true`) |
-| `requires_network`     | Declares the skill needs network to work |
-| `no_network_fallback`  | Declares the skill can keep working without network |
-| `gui_before_load`      | Declared, but not read by any consumer in `ovos-core` — setting it has no effect |
-| `requires_gui`         | Declares the skill needs a GUI to work |
-| `no_gui_fallback`      | Declares the skill can keep working without a GUI |
+Each field that you do not pass keeps its default.
+
+| Field                  | Default | Description |
+|------------------------|---------|-------------|
+| `internet_before_load` | `True`  | Wait for internet before loading (requires `skills.use_deferred_loading: true`) |
+| `requires_internet`    | `True`  | Declares the skill needs internet to work |
+| `no_internet_fallback` | `False` | Declares the skill can keep working without internet |
+| `network_before_load`  | `True`  | Wait for network before loading (requires `skills.use_deferred_loading: true`) |
+| `requires_network`     | `True`  | Declares the skill needs network to work |
+| `no_network_fallback`  | `False` | Declares the skill can keep working without network |
+| `gui_before_load`      | `False` | Declared, but not read by any consumer in `ovos-core` — setting it has no effect |
+| `requires_gui`         | `False` | Declares the skill needs a GUI to work |
+| `no_gui_fallback`      | `True`  | Declares the skill can keep working without a GUI |
 
 > 🧠 Uses `@classproperty` so the system can evaluate the requirements without loading the skill.
 
@@ -259,7 +304,9 @@ class MyIOTSkill(OVOSSkill):
     @classproperty
     def runtime_requirements(self):
         return RuntimeRequirements(
+            internet_before_load=False,  # LAN only: do not wait for internet
             network_before_load=True,  # only load once network available (needs deferred loading)
+            requires_internet=False,  # the skill does not use the internet
             requires_network=True,  # we need network to work
             no_network_fallback=False  # documents that no fallback exists without network
         )
@@ -268,7 +315,13 @@ class MyIOTSkill(OVOSSkill):
         ...  # do something that needs LAN connectivity
 
 ```
-With `skills.use_deferred_loading: true`, loads once the local network is connected.
+With `skills.use_deferred_loading: true`, loads once `ovos-core` detects a network connection.
+
+`ovos-PHAL-plugin-connectivity-events` detects the network with a connection to port 53 of a public
+DNS server (`1.1.1.1` or `8.8.8.8`). A LAN with no internet fails this check. For such a LAN, set
+`network_tests.dns_primary` in `mycroft.conf` to a DNS server on the LAN. Without the plugin,
+`ovos-core` does one HTTP check at startup. With the default configuration, that check fails on a
+LAN with no internet.
 
 ---
 
@@ -280,7 +333,7 @@ The skill declares both GUI and internet requirements. With `skills.use_deferred
 loading waits until internet is available. `gui_before_load` has no effect (see the note
 above); GUI-readiness gating is not possible this way.
 
-If the user asks "show me the picture of the day" and we have both internet and a GUI, our skill will match the intent. If we do not have internet but have a GUI, the skill can still operate using a cached picture. That is what `no_internet_fallback=True` documents.
+If the user asks "show me the picture of the day" and we have both internet and a GUI, our skill will match the intent. If the internet drops after the skill loads, the skill can still show a cached picture. That is what `no_internet_fallback=True` documents. With `skills.use_deferred_loading: true`, a device that starts offline does not load this skill until the internet is available, because `internet_before_load=True`.
 
 ```python
 from ovos_utils import classproperty
@@ -321,8 +374,8 @@ With `skills.use_deferred_loading: true`, requires internet to load.
 
 ---
 
-*Source code: [OpenVoiceOS/ovos-utils](https://github.com/OpenVoiceOS/ovos-utils).*
+*Source code: [OpenVoiceOS/ovos-utils](https://github.com/OpenVoiceOS/ovos-utils) (`RuntimeRequirements`), [OpenVoiceOS/ovos-workshop](https://github.com/OpenVoiceOS/ovos-workshop) (`runtime_requirements`), [OpenVoiceOS/ovos-core](https://github.com/OpenVoiceOS/ovos-core) (`SkillManager`), [OpenVoiceOS/ovos-skill-boot-finished](https://github.com/OpenVoiceOS/ovos-skill-boot-finished) (`mycroft.ready`).*
 
 ---
 **Read next:** [Test Your Skill](testing-your-skill.md)
-**Related:** [GUI Skills (GUIInterface)](skill-gui.md) · [Writing Version-Compatible Skills and Plugins](version-compat-guide.md) · [Skill Metadata File](skill-json.md) · [OVOS Plugin Manager (OPM)](plugin-manager.md)
+**Related:** [GUI Skills (GUIInterface)](skill-gui.md) · [Writing Version-Compatible Skills and Plugins](version-compat-guide.md) · [Skill Metadata File](skill-json.md) · [OVOS Plugin Manager (OPM)](plugin-manager.md) · [Readiness probes](production-operations.md#knowing-when-the-assistant-is-actually-ready) · [Skill Manager](skill-manager.md) · [OVOSSkill](ovos-skill.md#runtimerequirements) · [Boot Finished skill](skill-examples-utilities.md#boot-finished)

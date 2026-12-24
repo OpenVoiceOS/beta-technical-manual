@@ -1,5 +1,13 @@
 # settingsmeta.json
 
+<!-- agent-hint
+covers: the legacy settingsmeta file format, its generator in ovos-workshop and the community editor that reads it
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/settings.py, OscillateLabsLLC/ovos-skill-config-tool:ovos_skill_config/settingsmeta.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-settings.md
+-->
+
 !!! abstract "In a nutshell"
     This optional file describes a form for configuring your skill: labeled boxes, checkboxes,
     and drop-downs on a settings screen. A tool can then render a settings UI without you writing
@@ -15,7 +23,8 @@
     skills. Your skill reads and writes its settings perfectly well without it — see
     [Skill Settings](skill-settings.md).
 
-    It is *specified*, and `ovos-workshop` can auto-generate a basic version from a skill's
+    It is *specified*, and `ovos-workshop` can
+    [generate a basic version](#generate-the-structure-from-settings) from a dictionary of
     settings. Some **community tools consume it to render a settings UI**, most notably
     [`ovos-skill-config-tool`](https://github.com/OscillateLabsLLC/ovos-skill-config-tool) by
     Oscillate Labs. Provide a `settingsmeta` file only if you specifically target such a tool. The
@@ -24,10 +33,25 @@
 ## Define settings UI for a [Skill](skill-design-guidelines.md)
 
 To define a Skill's settings UI you can provide a `settingsmeta.json` or `settingsmeta.yaml` file.
-When present, it lives in the root directory of the Skill and follows the structure below.
+By convention, it is in the root directory of the Skill and follows the structure below.
 
-A `settingsmeta` file does nothing on its own. It is only meaningful to a tool that reads it, such as a
-community settings editor like the one above, which then presents the described fields to the user.
+A `settingsmeta` file does nothing on its own. It is only meaningful to a tool that reads it.
+
+!!! warning "ovos-skill-config-tool reads another folder, and only JSON"
+    [`ovos-skill-config-tool`](https://github.com/OscillateLabsLLC/ovos-skill-config-tool) reads
+    `settingsmeta` from version 1.2.0. It does not read the file in the skill root. It reads
+    `settingsmeta.json` from the folder that holds the skill's `settings.json`:
+    `$XDG_CONFIG_HOME/<base_folder>/skills/<skill_id>/`. It does not read `settingsmeta.yaml`.
+    `ovos-workshop` does not copy the file to that folder, so copy it yourself:
+
+    ```bash
+    cp settingsmeta.json ~/.config/mycroft/skills/<skill_id>/settingsmeta.json
+    ```
+
+    The tool takes `<base_folder>` from the `OVOS_CONFIG_BASE_FOLDER` environment variable. The
+    default is `mycroft`. The default of `XDG_CONFIG_HOME` is `~/.config`. The tool lists a skill
+    only when that folder has a `settings.json`. For a skill with no `settingsmeta.json`, it shows
+    the keys of `settings.json`.
 
 ### Example settingsmeta file
 
@@ -72,10 +96,10 @@ skillMetadata:
 
 Notice that the checkbox's value, `"true"`, is a quoted string rather than a bare YAML/JSON boolean. This is intentional. The format expects the literal string `"true"` or `"false"`, not a real boolean.
 
-Both of these files would result in the same settings block.
+Both files describe the same settings block.
 
 
-It is up to your personal preference which syntax you choose.
+The format allows both syntaxes. `ovos-skill-config-tool` reads only the JSON file.
 
 ### Structure of the settingsmeta file
 
@@ -128,14 +152,35 @@ Each section has one or more `fields`. Each field is a setting available to the 
 
 *   `value` (String)
 
-    The initial value of the field.
+    The initial value of the field. `ovos-skill-config-tool` shows it when `settings.json` has no
+    key with this `name`. It is not a default for the skill, because `ovos-workshop` does not read
+    `settingsmeta`. Set the default in the skill with `self.settings.setdefault(key, value)` (see
+    [Default Values](skill-settings.md#default-values)). When a user saves a field, the tool writes
+    a JSON boolean for a `checkbox` and a JSON number for a `number` field, not a string.
 
 *   `options` (String, `select` fields only)
 
     Semicolon-separated `Label|value` pairs, e.g. `Option 1|option_one;Option 2|option_two`.
 
-The end of this reference gives JSON and YAML examples for each type of field.
+The examples at the end of this page show each field type in YAML. A JSON file uses the same keys
+and values. In JSON, write an empty value as `""`, not `null`.
 
+### Generate the structure from settings
+
+`ovos_workshop.settings.settings2meta(settings, section_name="Skill Settings")` builds the
+structure from a dictionary of settings. It returns a dictionary and writes no file.
+
+* A boolean gives a `checkbox` field.
+* A string gives a `text` field.
+* An integer gives a `number` field.
+
+The function skips keys that start with `_`, and values of other types.
+`self.private_settings.settingsmeta` returns the same structure for the private settings of the
+skill.
+
+!!! warning "Alpha channel only"
+    A boolean gives only a `checkbox` field. In `ovos-workshop` 8.0.0, the stable release, a
+    boolean also gives a `number` field.
 
 ## SettingsMeta Examples
 
@@ -258,4 +303,4 @@ skillMetadata:
 
 ---
 **Read next:** [Filesystem Access](skill-filesystem.md)
-**Related:** [Skill Settings](skill-settings.md) · [Skill Metadata File](skill-json.md) · [Resource Files](resource-files.md) · [Configuration Reference](config-reference.md)
+**Related:** [Skill Settings](skill-settings.md) · [A skill with a settings UI](recipe-settings-ui.md) · [User-configurable behavior](recipe-reactive-settings.md) · [Skill Metadata File](skill-json.md) · [Resource Files](resource-files.md) · [Configuration Reference](config-reference.md)
