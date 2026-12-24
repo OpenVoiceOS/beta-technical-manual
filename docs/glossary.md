@@ -177,7 +177,7 @@ This glossary defines common terms, acronyms, and concepts used throughout the O
 :   A lightweight, in-process version of `ovos-core` used for end-to-end testing with [`ovoscope`](ovoscope-overview.md). Source: [ovoscope](https://github.com/OpenVoiceOS/ovoscope).
 
 **`mycroft.conf`**
-:   OVOS's main [configuration](config.md) file (JSON). OVOS merges the copies of this file in this order, and a later copy wins: the default inside the `ovos-config` package, `/usr/share/mycroft/mycroft.conf` (distribution), `/etc/mycroft/mycroft.conf` (system), then your `~/.config/mycroft/mycroft.conf`. A `system` section in the distribution or system file can restrict what your file changes. See [Configuration](config.md) for every layer.
+:   OVOS's main [configuration](config.md) file (JSON). OVOS merges the copies of this file in this order, and a later copy wins: the default inside the `ovos-config` package, `/usr/share/mycroft/mycroft.conf` (distribution), `/etc/mycroft/mycroft.conf` (system), then your `~/.config/mycroft/mycroft.conf`. If `/etc/xdg/mycroft/mycroft.conf` exists, OVOS also merges it, next to your file. A `system` section in the distribution or system file can restrict what your file changes. See [Configuration](config.md) for every layer.
 
 ## O
 
@@ -236,7 +236,7 @@ This glossary defines common terms, acronyms, and concepts used throughout the O
 :   How the stop plugin picks a target. It asks the candidate skills if they can stop. A skill that holds `session.response_mode` (it waits for a reply) is the first candidate. The skills in `session.active_handlers` follow, newest `activated_at` first. Blacklisted skills are not candidates. The target is the first candidate in this order that answers yes. When no candidate answers yes, the target is the first candidate: the plugin does not escalate to a global stop. A global stop needs explicit global-stop words, or a session with no active skill. [OVOS-STOP-1 §4.1](https://github.com/OpenVoiceOS/architecture/blob/dev/stop-1.md).
 
     !!! warning "Alpha channel only"
-        A stable `ovos-core` does not follow this order. It asks the skills in `session.active_skills` and stops the first one that answers yes. When none answers, it stops the first skill in that list.
+        A stable `ovos-core` does not follow this order. It asks the skills in `session.active_skills` and stops the first one that answers yes. When none answers yes, it stops the first skill in that list.
 
 **Release Channel**
 :   A stability track, either *stable*, *testing*, or *alpha*, that controls how new the installed packages are. See [Release Channels](release-channels.md).
@@ -250,7 +250,7 @@ This glossary defines common terms, acronyms, and concepts used throughout the O
 :   An event that a skill asks the scheduler to emit at a later time, once or on a repeat. Specified by [OVOS-SCHEDULER-1](https://github.com/OpenVoiceOS/architecture/blob/dev/scheduler-1.md).
 
 **Satellite**
-:   In [HiveMind](hivemind-agents.md), a device or app that connects to `hivemind-core`. It ranges from a text-only client to a full local voice stack. A voice satellite does STT and TTS on the device and sends only text. A mic satellite sends audio for the server to process. See [Satellites](satellites.md) and [Choosing a satellite](https://jarbashivemind.github.io/HiveMind-community-docs/satellites/).
+:   In [HiveMind](hivemind-agents.md), a device or app that connects to `hivemind-core`. It ranges from a text-only client to a full local voice stack. A voice satellite runs its own STT and TTS plugins and sends only text to `hivemind-core`. The default STT and TTS plugins call public servers, so speech stays on the device only with local plugins. A mic satellite sends audio for the server to process. See [Satellites](satellites.md) and [Choosing a satellite](https://jarbashivemind.github.io/HiveMind-community-docs/satellites/).
 
 **[Session](session.md)**
 :   A data structure representing a specific user interaction or conversation state across multiple turns. See **Session (carrier)** below. Its wire shape is [OVOS-SESSION-1](https://github.com/OpenVoiceOS/architecture/blob/dev/session-1.md), its lifecycle [OVOS-SESSION-2](https://github.com/OpenVoiceOS/architecture/blob/dev/session-2.md).
