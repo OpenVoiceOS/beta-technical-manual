@@ -13,12 +13,22 @@ see: media-plugins.md
     which base class to subclass, what each method contract expects, how to register the
     entry point, and how to test the result. The guide covers the `opm.media.*` family only. The
     old audio service (`mycroft.plugin.audioservice`) is a separate, deprecated interface.
-    See [OCP Audio Plugin](ocp-audio-plugin.md) if you must target it. Looking for
+    To target it, subclass `AudioBackend` from
+    [`ovos_plugin_manager.templates.audio`](https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/ovos_plugin_manager/templates/audio.py).
+    For background, see [OCP Audio Plugin](ocp-audio-plugin.md). Looking for
     a plugin to use instead of writing one? Go to [Media Plugins](media-plugins.md).
 
-A media backend plays **one track at a time**. OCP owns the playlist. Your plugin only
+!!! warning "Alpha channel only"
+    The `MediaBackend` contract on this page is in `ovos-plugin-manager` 3.0.0a1 and later,
+    and `ovos-media` requires 3.1.0a1 or later. These versions are prereleases, and
+    `ovos-media` has prerelease versions only. A stable 2.x install has an older contract.
+    To install the prerelease, run `pip install --pre -U ovos-plugin-manager`.
+
+A media backend plays **one track at a time**. OCP, in the
+[`ovos-media`](https://github.com/OpenVoiceOS/ovos-media) daemon, owns the playlist. Your plugin only
 starts, stops, pauses, resumes, and reports position/length for whatever URI it was just
-handed. All three families subclass `ovos_plugin_manager.templates.media.MediaBackend`
+handed. All three families subclass `ovos_plugin_manager.templates.media.MediaBackend`, from
+[`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager),
 through a media-type-specific parent. The parent selects the entry-point group, and the
 `Remote*` variants add only `is_remote = True`:
 
@@ -28,10 +38,17 @@ through a media-type-specific parent. The parent selects the entry-point group, 
 | video | `VideoPlayerBackend` | `opm.media.video` | `opm.media.video.config` |
 | a webview/webpage | `WebPlayerBackend` | `opm.media.web` | `opm.media.web.config` |
 
-If your backend is a remote service that should only be tried after local backends fail
-(a Chromecast, a Mopidy server), subclass the matching `Remote*PlayerBackend` instead
-(`RemoteAudioPlayerBackend`, `RemoteVideoPlayerBackend`, `RemoteWebPlayerBackend`). They
-add no new methods. They only change load order.
+If your backend drives a remote target (a Chromecast, a Mopidy server), subclass the
+matching `Remote*PlayerBackend` instead (`RemoteAudioPlayerBackend`,
+`RemoteVideoPlayerBackend`, `RemoteWebPlayerBackend`). They add no methods. They set
+`is_remote = True`. [`ovos-media`](ovos-media.md) loads and orders a remote backend differently:
+
+- It never autoloads a remote backend. The user must add an entry under
+  `media.audio_players`, `media.video_players` or `media.web_players`.
+- It lists local backends before remote ones.
+
+There is no failover. The daemon selects one backend by URI scheme. When `load_track()`
+returns `False`, the daemon does not try the next backend.
 
 ## Abstract methods
 
@@ -42,7 +59,6 @@ class MyPlayer(AudioPlayerBackend):
 
     def __init__(self, config=None, bus=None):
         super().__init__(config, bus)
-        self.supports_mime_hints = False  # set True if play() can use a mime type hint
 
     def supported_uris(self) -> list:
         """List of supported uri schemes, e.g. ['file', 'http', 'https']."""
@@ -63,9 +79,15 @@ class MyPlayer(AudioPlayerBackend):
         """Resume playback after pause()."""
 ```
 
+`ovos-media` calls `load_track(uri)` without `metadata`, so do not depend on it.
+
 These six methods are abstract in `MediaBackend`
 (`ovos_plugin_manager/templates/media.py`). Implement `_stop()`, not `stop()`: the
 concrete `stop()` records that a stop was requested and then calls `_stop()`.
+
+A backend can report `TRACK_START` for a track that `stop()` already ended.
+`ovos-plugin-manager` 3.2.4a1 and later then call `_stop()` again, from a helper thread.
+So `_stop()` must be safe to call from another thread and when nothing plays.
 
 The base class gives defaults for the other methods. Override them when the engine
 supports them:
@@ -73,16 +95,35 @@ supports them:
 | Method | Default |
 |---|---|
 | `lower_volume()`, `restore_volume()` | do nothing |
-| `get_track_length()` | `None` (unknown); otherwise the duration in milliseconds |
-| `get_track_position()` | `None` (unknown); otherwise the position in milliseconds |
-| `set_track_position(milliseconds)` | logs a warning and ignores the seek |
+| `get_track_length()` | returns `None`. Override: milliseconds, `-1` for a stream with no finite duration (live), or `None` when nothing plays |
+| `get_track_position()` | returns `None`. Override: milliseconds, or `None` when nothing plays |
+| `set_track_position(milliseconds)` | logs a debug message and ignores the seek |
 
-`load_track()` stores the track and returns `True` or `False`. It reports nothing: the
-ovos-media daemon changes the media state when `load_track()` returns `True`. The daemon
-calls `play()`, `pause()`, `resume()` and `stop()`, and it owns the
-`ovos.common_play.*` bus messages. A backend must not emit them. A backend tells the
-daemon what happened with `self.report(PlaybackEvent.X)`, where `PlaybackEvent` has the
-values `TRACK_START`, `PAUSED`, `RESUMED`, `STOPPED`, `END_OF_MEDIA` and `ERROR`.
+A backend that supports seeking overrides the three track methods and sets the class attribute
+`can_seek = True`.
+
+`load_track()` stores the track and returns `True` or `False`. The daemon changes the
+media state when it returns `True`. The daemon calls `play()`, `pause()`, `resume()` and
+`stop()`, and it owns the `ovos.common_play.*` bus messages. A backend must not emit them.
+The daemon can call `load_track()` and `play()` for the next track while a track plays,
+without a `stop()` call. Then `play()` must replace the old track.
+
+A backend tells the daemon what happened with `self.report(PlaybackEvent.X)`. Import
+`PlaybackEvent` from `ovos_plugin_manager.templates.media`. Its values are `TRACK_START`,
+`PAUSED`, `RESUMED`, `STOPPED`, `END_OF_MEDIA` and `ERROR`.
+
+- Report `TRACK_START` when the audio starts. An engine that starts playback in
+  `load_track()` reports it from there.
+- `END_OF_MEDIA` and `ERROR` must carry the uri:
+  `self.report(PlaybackEvent.ERROR, error=str(exc), uri=uri)`.
+  `ovos-plugin-manager` 3.1.1a1 and later drop these two events without it, and then the
+  queue does not advance.
+- Report `PAUSED` and `RESUMED` only from an external observer: a status listener, a
+  poller or an engine callback. A backend without one does not report them.
+- An exit callback cannot tell a requested stop from a natural end. Call
+  `self.report_track_end(uri=uri, error=error)` from it. It reports `ERROR` when `error`
+  is set, `STOPPED` after `stop()`, and `END_OF_MEDIA` in the other cases. Pass a nonzero
+  process exit code as `error`, but not after a requested stop.
 
 Two constructor arguments matter: `config` (your plugin's settings dict) and `bus` (the
 `MessageBusClient` OCP passes in). `bus` falls back to a `FakeBus()` when unset, which is
@@ -103,13 +144,16 @@ ovos-media-plugin-noop/
 
 **`ovos_media_plugin_noop/__init__.py`**: an audio backend wrapping a hypothetical
 `myplayer` library with `play(uri)`, `stop()`, `pause()`, `resume()`, `position_ms()`,
-`seek(ms)`, `duration_ms()`, and `set_volume(percent)`:
+`seek(ms)`, `duration_ms()`, `set_volume(percent)`, and `on_exit(callback)`. `myplayer`
+calls the `on_exit` callback when playback ends for any reason, with `error=None` or an
+error text. A requested `stop()` gives no error, and `stop()` returns after the callback.
 
 ```python
-from ovos_plugin_manager.templates.media import AudioPlayerBackend
+from ovos_plugin_manager.templates.media import AudioPlayerBackend, PlaybackEvent
 
 
 class NoopAudioService(AudioPlayerBackend):
+    can_seek = True
 
     def __init__(self, config=None, bus=None):
         super().__init__(config, bus)
@@ -126,13 +170,25 @@ class NoopAudioService(AudioPlayerBackend):
 
     def play(self):
         import myplayer
-        self._player = myplayer.Player()
-        self._player.play(self._uri)
+        uri = self._uri
+        player = myplayer.Player()
+        old, self._player = self._player, player
+        if old:  # the daemon can start the next track without stop()
+            old.stop()
+
+        def on_exit(error=None):
+            if self._player in (player, None):  # a replaced player reports nothing
+                # report_track_end() selects STOPPED, END_OF_MEDIA or ERROR
+                self.report_track_end(uri=uri, error=error)
+
+        player.on_exit(on_exit)
+        player.play(uri)
+        self.report(PlaybackEvent.TRACK_START, uri=uri)
 
     def _stop(self) -> bool:
-        if self._player:
-            self._player.stop()
-            self._player = None
+        player, self._player = self._player, None
+        if player:
+            player.stop()
             return True
         return False
 
@@ -169,15 +225,45 @@ class NoopAudioService(AudioPlayerBackend):
 [project]
 name = "ovos-media-plugin-noop"
 version = "0.1.0"
-dependencies = ["ovos-plugin-manager"]
+dependencies = ["ovos-plugin-manager>=3.1.0a1"]
 
 [project.entry-points."opm.media.audio"]
 ovos-media-plugin-noop = "ovos_media_plugin_noop:NoopAudioService"
 ```
 
+Keep the version floor. `ovos-plugin-manager` 2.x has an older `MediaBackend` contract,
+without `_stop()`, `report()` or `PlaybackEvent`.
+
 `opm.media.audio.config` (or `.video`/`.web`) is the parallel, optional group where a
 plugin registers a dict of config metadata for installers and GUIs. Add it once the
 plugin has settings worth advertising.
+
+---
+
+## Configuration
+
+`ovos-media` builds the plugin as `YourClass(config, bus)`. `config` is the user's entry
+under `media.audio_players` (or `video_players`, `web_players`) in `mycroft.conf`:
+
+```json
+{
+  "media": {
+    "audio_players": {
+      "noop": {
+        "module": "ovos-media-plugin-noop",
+        "active": true
+      }
+    }
+  }
+}
+```
+
+`module` is the entry-point name, and the daemon ignores an entry without it. It
+autoloads a local backend with no entry, with an empty dict as `config`, unless
+`media.autoload_backends` is `false`. A remote backend needs an entry. `"active": false`
+disables a backend.
+`media.preferred_audio_services` (and the video and web keys) select a backend by its name
+or alias. See [Media Service (ovos-media)](ovos-media.md).
 
 ---
 
@@ -230,4 +316,5 @@ other two groups (all three live in `ovos_plugin_manager.ocp`).
 
 ---
 **Read next:** [Media Plugins](media-plugins.md)
-**Related:** [OCP Audio Plugin](ocp-audio-plugin.md) · [Media Service (ovos-media)](ovos-media.md) · [Plugin Manager](plugin-manager.md)
+**Related:** [OCP Stream Extractor Plugin](ocp-plugin-development.md) · [OCP Audio Plugin](ocp-audio-plugin.md) · [Media Service (ovos-media)](ovos-media.md) · [Plugin Manager](plugin-manager.md)
+**Source:** [ovos-media](https://github.com/OpenVoiceOS/ovos-media) · [ovos-plugin-manager `templates/media.py`](https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/ovos_plugin_manager/templates/media.py)
