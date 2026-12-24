@@ -1,9 +1,17 @@
 # ovos-date-parser
 
+<!-- agent-hint
+covers: The ovos-date-parser readers and nice_* writers, their install and language support, and the direct chronologia calls.
+source: OpenVoiceOS/ovos-date-parser:ovos_date_parser/__init__.py, OpenVoiceOS/ovos-date-parser:ovos_date_parser/common.py, OpenVoiceOS/ovos-date-parser:ovos_date_parser/duration.py, OpenVoiceOS/ovos-date-parser:ovos_date_parser/_delegate.py, TigreGotico/chronologia:chronologia/spoken.py, TigreGotico/chronologia:chronologia/extract/timespan.py, TigreGotico/chronologia:chronologia/extract/nseries.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: number-parser.md
+-->
+
 !!! abstract "In a nutshell"
     This is a helper that translates between everyday date and time phrases and the precise dates a computer understands. It works both ways. It can read "next Friday at 3pm" and pin down the exact moment, and it can turn an exact time back into natural words like "three o'clock". It handles many languages, which lets the assistant understand and speak dates the way you do. See the [Number parser](number-parser.md) for the same idea applied to numbers, or the [Glossary](glossary.md) for terms.
 
-`ovos-date-parser` is a multilingual library for turning human date/time phrases into Python objects (`extract_datetime`, `extract_duration`) and for turning `datetime`/`timedelta` objects back into natural spoken or written text (`nice_time`, `nice_date`, `nice_duration`, ...).
+[`ovos-date-parser`](https://github.com/OpenVoiceOS/ovos-date-parser) is a multilingual library for turning human date/time phrases into Python objects (`extract_datetime`, `extract_duration`) and for turning `datetime`/`timedelta` objects back into natural spoken or written text (`nice_time`, `nice_date`, `nice_duration`, ...).
 
 **What you get in 30 seconds:**
 
@@ -17,9 +25,42 @@ extract_datetime("remind me next friday at 3pm", lang="en")
 nice_time(datetime(2024, 1, 1, 15, 0), lang="en")   # "three o'clock"
 ```
 
-Every function takes an explicit `lang` (BCP-47 code). The readers `extract_datetime` and `extract_duration` go through the `chronologia` library for every language in the set `CHRONOLOGIA_LOCALES`. For a language outside that set, `extract_datetime` falls back to the [dateparser](https://dateparser.readthedocs.io/en/latest/) library, and `extract_duration` returns `(None, text)`. The `nice_*` writers are in `ovos-date-parser`. For some languages and shapes, such as clock times in English, Kabyle and Portuguese, a writer gets its text from `chronologia.spoken` (`ovos_date_parser/_delegate.py`). For a language with no writer, the writers raise `NotImplementedError`, except `nice_day`, `nice_month` and `nice_weekday`, which return English.
+The readers and writers take a BCP-47 language code in `lang`. Pass it in every call, because `nice_relative_time` and `nice_span` default to `en-us`. The readers `extract_datetime` and `extract_duration` go through the [`chronologia`](https://github.com/TigreGotico/chronologia) library for every language in the set `CHRONOLOGIA_LOCALES`. For a language outside that set, `extract_datetime` falls back to the [dateparser](https://dateparser.readthedocs.io/en/latest/) library, and `extract_duration` returns `(None, text)`. The `nice_*` writers are in `ovos-date-parser`. For some languages and shapes, such as clock times in English, Kabyle and Portuguese, a writer gets its text from `chronologia.spoken` (`ovos_date_parser/_delegate.py`). For a language with no writer, the writers raise `NotImplementedError`. The exceptions are `nice_day`, `nice_month` and `nice_weekday`, which return English, and `nice_duration` with `speech=False`, which returns digits.
 
 `ovos-date-parser` also re-exports `extract_timespan` and `explain` from `chronologia`, the reckoning core (astronomical dates, calendars, eras, cycles).
+
+## Call chronologia directly
+
+For your own code, call `chronologia` directly. It is the library that reads dates and durations for `ovos-date-parser`, and it also writes them.
+
+```bash
+pip install --pre chronologia
+```
+
+!!! warning "Alpha channel only"
+    The example imports `chronologia.spoken`, which the stable release of `chronologia` does not have. The prerelease needs Python 3.11 or newer.
+
+```python
+from datetime import datetime
+from chronologia import extract_timespan, extract_duration
+from chronologia.spoken import spoken_time
+
+found = extract_timespan("meet me next friday at 3pm", "en", datetime(2024, 1, 1, 9, 0))
+if found:
+    print(found.span.start_datetime, found.remainder)
+
+found = extract_duration("set a timer for 5 minutes", "en")
+if found:
+    print(found.duration, found.remainder)
+
+print(spoken_time("en", 15, 0, clock="12h", style="phrase"))
+```
+
+- `extract_timespan` and `extract_duration` return `None` when they find nothing.
+- `extract_timespan` returns a span of time, not one instant. The span has a time zone only when the phrase names one, such as "3pm UTC". The time zone of the anchor is dropped.
+- `extract_timespan` raises `NotImplementedError` for a language with no locale data.
+- `extract_duration` needs an `anchor` date to count months and years. Without one, it returns `None` for them.
+- `chronologia.spoken` also has `spoken_date`, `spoken_year` and `spoken_duration`. A language with no writer raises `UnsupportedForm`.
 
 ## Features
 
@@ -32,7 +73,7 @@ Every function takes an explicit `lang` (BCP-47 code). The readers `extract_date
 - **Friendly Time Formatting**: format time for human-friendly output, supporting both 12-hour and 24-hour formats.
 
 
-- **Relative Time Descriptions**: generate relative descriptions (for example, "tomorrow," "in three days") for given dates.
+- **Relative Time Descriptions**: say how far ahead a date is, as a count and a unit (for example, "twenty four hours" or "three days").
 
 
 - **Multilingual Support**: extraction and formatting methods for multiple languages, such as Portuguese, Spanish,
@@ -43,14 +84,16 @@ Every function takes an explicit `lang` (BCP-47 code). The readers `extract_date
 ## Installation
 
 ```bash
-pip install ovos-date-parser
-
+pip install --pre ovos-date-parser
 ```
+
+!!! warning "Alpha channel only"
+    This page describes the prerelease, which needs Python 3.11 or newer. The stable release has no `chronologia` readers, no `CHRONOLOGIA_LOCALES`, no `extract_datetime_spans` and no `extract_duration_spans`.
 
 ### Languages Supported
 
 `ovos-date-parser` supports a wide array of languages, each with its own set of methods for handling natural language
-time expressions.
+time expressions. See the [Language Support Tables](lang-support-tables.md) for single languages and [Language Support](lang-support.md) to add one. See [Customizing Language Resources](lang-customization.md#customizing-number-date-and-language-name-parsers) to change what a parser does.
 
 **Parse**
 
@@ -60,7 +103,7 @@ time expressions.
 python -c "from ovos_date_parser import CHRONOLOGIA_LOCALES; print(' '.join(sorted(CHRONOLOGIA_LOCALES)))"
 ```
 
-For a language outside the set, `extract_datetime` uses [dateparser](https://dateparser.readthedocs.io/en/latest/), and `extract_duration` returns `(None, text)`.
+A reader first replaces the language of the tag with the closest locale of the set: `no` reads as `nb` and `deu` as `de`. For a language outside the set, `extract_datetime` uses [dateparser](https://dateparser.readthedocs.io/en/latest/), and `extract_duration` returns `(None, text)`.
 
 **Format**
 
@@ -74,9 +117,11 @@ A tag goes to the closest writer language, so `pt-BR` uses the `pt` writer and `
 
 | Language | Writer status |
 |---|---|
-| hi-IN, bn-IN, mwr | No writer. Every `nice_*` function except `nice_day`, `nice_month` and `nice_weekday` raises `NotImplementedError`. |
-| an, fy | `nice_duration` and `nice_relative_time` raise `NotImplementedError`. |
-| id, ms | `nice_date`, `nice_date_time` and `nice_year` raise `NotImplementedError`. |
+| A tag with no close writer language, such as `bn-IN`, `fil`, `hi-IN` or `mwr` | No writer. Every `nice_*` function raises `NotImplementedError`, except `nice_day`, `nice_month`, `nice_weekday` and `nice_duration` with `speech=False`. |
+| an, fy | `nice_duration` with `speech=True` and `nice_relative_time` raise `NotImplementedError`. `nice_duration` with `speech=False` returns the digit form. |
+| id, ms | `nice_date`, `nice_date_time`, `nice_year` and `nice_span` raise `NotImplementedError`. `nice_day`, `nice_month` and `nice_weekday` return English names. |
+
+The missing `an`, `fy`, `id` and `ms` writers are tracked in [issue #702](https://github.com/OpenVoiceOS/ovos-date-parser/issues/702).
 
 `nice_relative_time` has one shared implementation. A language whose `date_words.json` has `relative_units` (only `eu`) uses one noun for every count.
 
@@ -85,7 +130,7 @@ A tag goes to the closest writer language, so `pt-BR` uses the `pt` writer and `
 `extract_datetime` falls back to the [dateparser](https://dateparser.readthedocs.io/en/latest/)
 library for a language outside `CHRONOLOGIA_LOCALES`, so it still returns a result rather
 than raising. `extract_duration` returns `(None, text)` for such a language. The `nice_*` formatters (`nice_time`, `nice_date`, `nice_relative_time`, ...) raise
-`NotImplementedError` for a language with no implementation.
+`NotImplementedError` for a language with no writer, with the exceptions in the table above.
 
 ## Usage
 
@@ -107,7 +152,9 @@ print(result)
 ```
 
 !!! note
-    For a language in `CHRONOLOGIA_LOCALES`, `extract_datetime` returns a 2-item `list`, `[datetime, leftover_text]`. The dateparser fallback returns a 2-item `tuple`. Both unpack the same way. The leftover text keeps the case that the user typed. When no date is found, the return value is `None`.
+    `extract_datetime` returns a 2-item `list` or `tuple`, `(datetime, leftover_text)`. Both unpack the same way. The leftover text keeps the case that the user typed. When no date is found, the return value is `None`.
+
+`anchorDate` is the instant that relative phrases start from. The default is the current time in the configured time zone. The `default_time` argument (a `datetime.time`) gives the time of day for a phrase that names a date and no time. The dateparser reading does not use `default_time`.
 
 ### Duration Extraction
 
@@ -124,10 +171,11 @@ print(remainder)       # It will take about
 ```
 
 !!! note
-    The remainder keeps whatever surrounds the extracted duration phrase verbatim. A
-    connective word ("and" in English, "y" in Spanish) or comma left stranded between two
-    separately-consumed number groups can end up in the remainder too. Clean up the
-    remainder yourself before you display or re-parse it.
+    The remainder keeps the other words as the user typed them. Punctuation next to the
+    duration phrase, or at the start or end of the text, is dropped. If you set
+    `replace_token`, the other words keep their punctuation. A connective word ("and" in
+    English, "y" in Spanish) can stay in the remainder. Clean up the remainder yourself
+    before you display or re-parse it.
 
 `extract_duration` also accepts two keyword-only arguments:
 
@@ -182,6 +230,7 @@ print(formatted_time)  # "three o'clock"
 ### Relative Time Descriptions
 
 Create relative phrases for describing dates and times in relation to the current moment or a reference datetime.
+When you omit `relative_to`, the reference is the current time in the configured time zone. `when` must then have a time zone too, or Python raises `TypeError`.
 
 ```python
 from ovos_date_parser import nice_relative_time
@@ -194,6 +243,8 @@ print(relative_time)  # "twenty four hours"
 ```
 
 > The generic implementation speaks the rounded difference as words, such as `"two hours"`, `"twenty four hours"`, or `"seven days"`, using `pronounce_number` internally (it does not produce words like "tomorrow"). All languages use this implementation. Basque (`eu`) differs only through the `relative_units` data of its `date_words.json`.
+
+The function describes a future instant. A past instant, or a difference of less than one second, gives the word for "now". Some languages, German and Spanish among them, raise `KeyError` for this case ([issue #684](https://github.com/OpenVoiceOS/ovos-date-parser/issues/684)).
 
 ### Format a date for speech
 
@@ -216,6 +267,10 @@ def get_date_strings(dt, lang, date_format=None, time_format="full"): ...
 `timedelta`/seconds value; `get_date_strings` returns a dict of display strings
 (for GUIs) rather than speakable prose. The **Format** section above gives the
 languages that each function supports.
+
+`nice_span` labels a `DateSpan` at the width that it has, such as a day, a month or a year. Outside English it raises `NotImplementedError` for a decade, a century, a millennium or an era. The one exception is that Arabic and Hebrew name the decades from the 1920s to the 1990s.
+
+The library also reads holidays and eras, and computes week, month and season ranges. See the [API reference](https://github.com/OpenVoiceOS/ovos-date-parser/blob/dev/docs/api.md) and the [calendar helpers](https://github.com/OpenVoiceOS/ovos-date-parser/blob/dev/docs/helpers.md).
 
 ---
 **Read next:** [Colors](color-parser.md)
