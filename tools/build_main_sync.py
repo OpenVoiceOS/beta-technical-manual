@@ -52,6 +52,27 @@ REPLACEMENTS = [
     ("docs/index.md",
      "[open a pull request or issue](https://github.com/OpenVoiceOS/beta-technical-manual)",
      "[open a pull request or issue](https://github.com/OpenVoiceOS/ovos-technical-manual)"),
+    ("docs/docs-viewer.md",
+     "to open the main [ovos-technical-manual](https://github.com/OpenVoiceOS/ovos-technical-manual)."
+     " No key opens this beta manual, which you read"
+     " [online](https://openvoiceos.github.io/beta-technical-manual/).",
+     "to open this manual."),
+    ("docs/docs-viewer.md",
+     "opens the main OVOS technical manual in your terminal. That manual is separate from this one."
+     " Maintainers copy content from this manual into it by hand, so the two texts can differ.",
+     "opens this manual in your terminal."),
+    ("docs/docs-viewer.md",
+     "| `technical` | The main [ovos-technical-manual](https://github.com/OpenVoiceOS/ovos-technical-manual),"
+     " not this beta manual (zip",
+     "| `technical` | This manual, [ovos-technical-manual](https://github.com/OpenVoiceOS/ovos-technical-manual) (zip"),
+    ("docs/raspovos-commands-reference.md",
+     "It opens the older [ovos-technical-manual](https://github.com/OpenVoiceOS/ovos-technical-manual),"
+     " not this manual.",
+     "It opens this manual."),
+    ("docs/reference-overview.md",
+     "opens the [ovos-technical-manual](https://github.com/OpenVoiceOS/ovos-technical-manual),"
+     " not this manual.",
+     "opens this manual."),
 ]
 # (file, text): a mention of the beta repository that stays true in the main manual.
 KEPT_MENTIONS = [
