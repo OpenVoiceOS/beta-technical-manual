@@ -1,5 +1,13 @@
 # Contribute Translations with OVOS Localize
 
+<!-- agent-hint
+covers: Translating skill locale files in the OVOS Localize web editor, from language choice to the pull request.
+source: OpenVoiceOS/ovos-localize:index.html, OpenVoiceOS/ovos-localize:.github/workflows/submit_translation.yml, OpenVoiceOS/ovos-localize:.github/workflows/enable_new_language.yml, OpenVoiceOS/ovos-localize:ovos_localize/validators/rules.py, OpenVoiceOS/ovos-localize:ovos_localize/cli/validate.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/expansion.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/resources.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: resource-files.md
+-->
+
 !!! abstract "In a nutshell"
     OVOS only speaks the languages that volunteers have translated it into. You can be one of them without writing any code. OVOS Localize is a website where you translate the short phrases the assistant says and listens for, right in your browser. If you can use a translation app, you can help OVOS understand and speak your language. See the [Glossary](glossary.md) for unfamiliar terms.
 
@@ -28,6 +36,10 @@ OVOS skills keep their language in small text files. You'll mostly meet three ki
 | **intents** (`.intent`) | sentences **the user says** | "what is the weather like" |
 | **vocab** (`.voc`) | keywords / fragments | "weather", "forecast" |
 
+You can also meet **entity** files (`.entity`). They hold example values for a `{variable}`,
+such as city names, one value per line. Write each value as a person says it in your language.
+Do not put a `{variable}` in an `.entity` or `.voc` line. The submission check rejects it.
+
 You translate the *meaning*, not word-for-word. The tool shows which skill each
 phrase comes from and, when it knows it, the code that uses the phrase.
 
@@ -41,29 +53,35 @@ phrase comes from and, when it knows it, the code that uses the phrase.
    is, so you can see where help is needed most.
 
 !!! tip "Don't see your language?"
-    Languages are added on request. Ask in the
-    [OVOS Matrix chat](https://matrix.to/#/#OpenVoiceOS:matrix.org) or
-    [open an issue on ovos-localize](https://github.com/OpenVoiceOS/ovos-localize/issues) and
-    we'll enable it.
+    Click **Set languages**, then **Can't find your language? Request it**. Enter the language
+    name and its code (for example `hi-IN`). The site opens a pre-filled GitHub issue. Create
+    that issue, and a bot opens a pull request that enables the language. The language appears
+    after a maintainer merges it. You can also ask in the
+    [OVOS Matrix chat](https://matrix.to/#/#OpenVoiceOS:matrix.org).
 
 !!! tip "Lines starting with `#` are comments"
     Some files open with one or more `#` lines. The skill's resource loader strips them
     before the phrases reach the matcher, so they are notes about the file rather than
-    phrases to translate. Translate the lines below them and leave the notes alone.
+    phrases to translate. The editor does not show these lines, so you have nothing to do
+    with them.
 
 ## Step 2 — Translate
 
 The editor has two columns:
 
-- **Left**: the original English phrases.
-- **Right**: where you type your translation, with a live preview below it so you can see how
-  it expands.
+- **Left**: the source phrases. They are usually in English, and a menu above them selects
+  another source language. For an `.entity` file, this column shows phrases that use the
+  variable, or intent phrases of the skill when no phrase uses it. The menu does not change
+  them. They are context only, so do not translate them.
+- **Right**: where you type your translation. For `.intent`, `.dialog` and `.voc` files, a live
+  preview below it shows how each line expands.
 
 When OVOS Localize knows the Python function that uses the file, a **Code** button above the
 editor shows that function, so you understand *when* OVOS says or expects the phrase.
 
 When the editor shows an **Auto-translate** button, you can use it to get a
 machine-translation starting point, then fix it up. This is much faster than starting from a blank box.
+JSON files and Kabyle have no such button.
 
 You submit one file at a time.
 
@@ -73,6 +91,15 @@ When you're happy with a file, click **Submit**. OVOS Localize opens a pre-fille
 in a new tab. Create that issue, and a bot turns it into a pull request on GitHub. A native speaker or maintainer reviews
 it, and once merged your translation ships in the next skill release. You'll need a free
 **GitHub account** to submit, but you never have to touch git or write code.
+
+Before you submit, you can click **Validate**. It reports problems such as unbalanced
+parentheses in an `.intent` file. When the tool knows the variables of an `.intent` or `.dialog`
+file, it also reports a missing `{variable}`.
+
+The bot checks the file too. For example, it rejects a `|` that is not inside parentheses. If it
+finds such an error, it does not open a pull request. It writes the errors in a comment on your
+issue. Correct the lines and submit the file again from the site. The bot does not compare your
+file with the English one, so check the variables yourself.
 
 ---
 
@@ -102,6 +129,10 @@ word optional.
 - Alternatives: `I love (cats|dogs|birds)` → `Amo (gatos|perros|pájaros)`
 - Optional word: `I (really|) love it` → `(Realmente|) me encanta`
 
+Square brackets also mark an optional part: `[please] open {application}` means the same as
+`(please|) open {application}`. You can translate the words inside the brackets, move them, or
+add your own optional words. A line must not consist of optional words only.
+
 ### Variants (repeated phrasings)
 
 Most files hold several lines that say the same thing in different ways, so OVOS can
@@ -110,8 +141,9 @@ else: a `{variable}` placeholder inside a line.)
 
 - Translate **at least one** variant per file.
 - If a line doesn't make sense in your language, leave it out. Your file can have fewer lines
-  than the English one. Don't write a mark such as `[UNUSED]`: no tool removes it, and OVOS
-  reads it as a line of your translation.
+  than the English one. Don't write a mark such as `[UNUSED]`: square brackets mark an
+  optional part, so a line that holds only the mark is an error, and in a line with other words
+  OVOS reads the mark as an optional word.
 - Need more room for natural variations? Add a new line and write another translation.
 
 ---
@@ -132,8 +164,22 @@ else: a `{variable}` placeholder inside a line.)
 
 OVOS Localize is the entry point for translators. Internally it reads the same locale
 files described in **[Customizing Language Resources](lang-customization.md)** and
-feeds the broader **[Language Support](lang-support.md)** effort. Developers who want to
-validate locale files in CI can use its `ovos-localize-cli` tool; translators never need it.
+feeds the broader **[Language Support](lang-support.md)** effort. The
+**[Resource Files](resource-files.md)** page is the reference for the file formats and the
+template syntax.
+
+Developers can validate the locale files of a skill in CI with the `ovos-localize-cli` tool.
+Translators never need it.
+
+!!! warning "Alpha channel only"
+    `ovos-localize` has only prerelease versions. It needs Python 3.11 or later.
+
+    ```bash
+    pip install --pre ovos-localize
+    ovos-localize-cli --repo . --report-format github
+    ```
+
+    The command exits with status 1 when a file has an error.
 
 For the technical side of multilingual support, language selection, parsers, and
 translation plugins, see the **[Language Support overview](lang-support.md)**.
@@ -144,6 +190,7 @@ translation plugins, see the **[Language Support overview](lang-support.md)**.
 
 - **Matrix chat:** [#OpenVoiceOS:matrix.org](https://matrix.to/#/#OpenVoiceOS:matrix.org)
 - **Issues:** [ovos-localize on GitHub](https://github.com/OpenVoiceOS/ovos-localize/issues)
+- **Source code:** [OpenVoiceOS/ovos-localize](https://github.com/OpenVoiceOS/ovos-localize)
 
 Every translation makes OVOS usable for more people around the world.
 

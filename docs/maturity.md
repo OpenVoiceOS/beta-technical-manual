@@ -31,7 +31,8 @@ A catalog table can also say **not rated** (the manual gives the component no ra
 
 !!! info "How maturity is judged"
     A component's rating comes from the **health of its source repository**, not its version
-    number. OVOS packages are versioned continuously from conventional commits. A `0.x`
+    number. OVOS packages are versioned continuously. When a merge makes a version, the title of
+    its pull request, written as a conventional commit, selects the version step. A `0.x`
     version says little about how well-proven the code is. A foundational library can sit at
     `0.8` with hundreds of releases, while a brand-new experiment can ship a `1.0`. Instead, the
     rating weighs signals that track maturity: how long the repository has existed,
@@ -47,9 +48,15 @@ A catalog table can also say **not rated** (the manual gives the component no ra
 
 ## Why it's not the version number
 
-A version like `1.2.0` is set by the release pipeline from commit conventions. A single `feat:`
-commit can move a `0.x` library to the next minor, and a `chore!:` moves it to a new major. That
-makes versions a precise record of *what changed*, but a poor proxy for *how much you can rely on
+A version like `1.2.0` is set by the release pipeline in
+[gh-automations](https://github.com/OpenVoiceOS/gh-automations). The pipeline reads the labels of
+a merged pull request. A labeler workflow in the repository sets these labels from the pull
+request title, written as a conventional commit. A merge that changes only documentation makes no
+version. For other merges, a `feat:` title moves a `0.x` library to the next minor. A `feat!:` or
+`fix!:` title moves it to a new major. A `chore!:` title does not move it to a new major. It
+raises the alpha number, or starts the next build when the version is a stable one. See the
+[version bump rules](gh-automations-release.md#version-bump-rules). That makes
+versions a record of *what changed*, but a poor proxy for *how much you can rely on
 it*. Repository health is a better signal: age, sustained maintenance, an engaged issue tracker,
 and in-repo docs and tests. It answers the only question a maturity badge should answer: **if I depend on
 this, will it still be here and still work in a year?**
@@ -58,12 +65,13 @@ Ratings are a point-in-time judgement and move as repositories do. Treat a badge
 a guarantee.
 
 !!! note "A release channel is not a maturity guarantee"
-    A [release channel](release-channels.md) (stable/testing/alpha) only bounds the version
-    range of `ovos-core` itself. It says nothing about the maturity of the individual
-    plugins it happens to pull in. A stable-channel install can still resolve to a
-    **Beta**-rated (or even Alpha-rated) plugin as a dependency. Check each plugin's own
-    maturity badge in the manual before relying on it. Do not assume "stable
-    channel" means "every component is production-grade."
+    A [release channel](release-channels.md) (stable/testing/alpha) is a constraints file in
+    [OpenVoiceOS/OpenVoiceOS](https://github.com/OpenVoiceOS/OpenVoiceOS). It bounds the versions of
+    the packages that the file lists. The list contains `ovos-core`, its libraries, and many
+    plugins and skills. The file does not rate these packages. A stable-channel install can
+    contain a **Beta**-rated (or even Alpha-rated) plugin. Check the maturity badge of each
+    plugin in this manual before you rely on it. Do not assume that "stable channel" means
+    "every component is production-grade."
 
 ---
 **Read next:** [Plugin Manager](plugin-manager.md) · [Concepts Overview](concepts-overview.md)
