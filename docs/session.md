@@ -66,7 +66,7 @@ class MySkill(OVOSSkill):
     Its `SessionManager.get(message)` stores each named session in `SessionManager.sessions`.
     Its session holds the nested `location` of `mycroft.conf`, `city` included, when the
     message carries no `location`. The stable `hivemind-core` 4.0.0 adds no prefix to the
-        `session_id` of a client. The stable `ovos-dinkum-listener` 0.5.0 does not write
+    `session_id` of a client. The stable `ovos-dinkum-listener` 0.5.0 does not write
     `context.stt_lang` for a wake word. It writes only `context.lang`.
 
 A message that originates on the device itself normally carries the reserved `session_id` `"default"`. An external client chooses its own `session_id`. It is an opaque string, not necessarily a UUID. For a non-admin client, [`hivemind-core`](https://github.com/JarbasHiveMind/HiveMind-core) adds a prefix that identifies the client (`<namespace>:<session_id>`), so two clients that declare the same id do not share a session. An admin client keeps the id that it declares. The `"default"` session is special: it is the device-local session whose state the orchestrator holds and persists in-process, rather than receiving it from a client on every message (OVOS-SESSION-2 §5).
