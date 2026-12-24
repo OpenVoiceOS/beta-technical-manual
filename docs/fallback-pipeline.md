@@ -1,10 +1,18 @@
 # Fallback Pipeline
 
+<!-- agent-hint
+covers: The fallback pipeline plugin of ovos-core, with its priority stages, skill integration, configuration and bus topics.
+source: OpenVoiceOS/ovos-core:ovos_core/intent_services/fallback_service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/fallback.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/__init__.py, OpenVoiceOS/ovos-workshop:ovos_workshop/permissions.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/pipeline.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-skill-fallback-unknown:ovos_skill_fallback_unknown/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: fallbacks.md
+-->
+
 !!! success "Maturity — Mature ⬤⬤⬤⬤⬤"
     Long-lived, battle-tested, and actively maintained. Depend on it freely. Rated by [repository health](maturity.md), not version.
 
 !!! abstract "In a nutshell"
-    When you say something and none of your assistant's regular skills know how to respond, the fallback pipeline is the safety net. It tries one last set of "catch-all" skills so the assistant still says something instead of going silent. Think of it as the help desk that gets your question only after everyone else has passed on it. It asks these backup skills in a set order until one of them handles the request. See the [Converse Pipeline](converse-pipeline.md) for what runs before this, or the [Glossary](glossary.md) for terms.
+    When you say something and none of your assistant's regular skills know how to respond, the fallback pipeline is the safety net. It tries one last set of "catch-all" skills so the assistant still says something instead of going silent. Think of it as the help desk that gets your question only after everyone else has passed on it. It asks these backup skills which of them can answer, and gives the request to the willing skill that comes first in priority order. See the [Converse Pipeline](converse-pipeline.md) for what runs before this, or the [Glossary](glossary.md) for terms.
 
 This is a flow stage: part of every standard pipeline rather than a matcher you choose between.
 
@@ -55,8 +63,9 @@ Each matcher filters registered fallbacks with `range.start < priority ≤ range
 
 ```mermaid
 flowchart TD
-    U["Utterance<br/>(all matchers failed)"] --> H["-high<br/>(0 < p ≤ 5)"]
-    H -- no willing skill --> M["-medium<br/>(5 < p ≤ 90)"]
+    U["Utterance<br/>(earlier stages did not match)"] --> H["-high<br/>(0 < p ≤ 5)"]
+    H -- no willing skill --> S["other medium-confidence<br/>stages"]
+    S -- no match --> M["-medium<br/>(5 < p ≤ 90)"]
     M -- no willing skill --> L["-low<br/>(90 < p ≤ 101)"]
     H -- willing skill --> D["ovos.skills.fallback.<br/>{skill_id}.request"]
     M -- willing skill --> D
@@ -64,24 +73,29 @@ flowchart TD
     L -- no willing skill --> N["ovos.intent.<br/>unmatched"]
 ```
 
-*Diagram: an utterance that failed all other matchers is tried against high, then medium, then low priority fallback skills, dispatching to the first willing skill, or ending as ovos.intent.unmatched if none accept it.*
+*Diagram: the high-priority fallback skills get an utterance that earlier stages did not match. The other medium-confidence stages follow (the medium-confidence OCP stage runs earlier), then the medium and low priority fallback skills. The utterance goes to the first willing skill, or ends as ovos.intent.unmatched.*
 
-1. A fallback stage is hit in the pipeline (after all other matchers fail)
+1. The pipeline reaches a fallback stage. Only the stages before it in [`session.pipeline`](session.md) failed to match. In the [default pipeline](pipelines-overview.md), `-high` runs after the medium-confidence OCP stage and before the other medium-confidence stages, and `-medium` and `-low` are the last two stages
 
 
 2. `FallbackService.match_high/medium/low()` filters registered fallbacks to the stage's priority range
 
 
-3. It pings candidates via `ovos.skills.fallback.ping` (carrying the priority `range`) and collects `ovos.skills.fallback.pong` acknowledgements (`skill_id`, `can_handle`) within ~0.5s. The service drops a pong whose `context.utterance_id` or session id differs from the round it waits on, so a stale or concurrent round cannot answer it.
+3. It pings candidates via `ovos.skills.fallback.ping` (carrying the priority `range`) and collects `ovos.skills.fallback.pong` acknowledgements (`skill_id`, `can_handle`). By default it waits at most 0.5 seconds
 
 
 4. Candidates are sorted by priority ascending; the winning match dispatches to that skill via `ovos.skills.fallback.{skill_id}.request`
 
 
-5. First skill that handles the utterance wins — it is consumed
+5. The winner is the first skill in priority order that answered `can_handle: true` and that the fallback mode allows. The pipeline does not select a skill that is listed in [`session.blacklisted_skills`](session.md). No other fallback skill gets the utterance, also when the handler of the winner returns `False`
 
 
 6. If no fallback skill accepts the utterance, no fallback response is generated
+
+!!! warning "Alpha channel only"
+    The service drops a pong whose `context.utterance_id` or session id differs from the round that it waits on. A stale or concurrent round cannot answer it. A stable `ovos-core` does not do this check.
+
+    When no stage claims the utterance, the orchestrator emits `ovos.intent.unmatched`. A stable `ovos-core` emits `complete_intent_failure` instead.
 
 ---
 
@@ -89,16 +103,21 @@ flowchart TD
 
 Skills integrate as fallbacks by:
 
-* Inheriting from `FallbackSkill` and decorating one handler with `@fallback_handler(priority=...)` (lower number = higher priority; default `50`). A skill has one fallback handler. When a skill decorates more than one, the handler with the lowest priority value is registered, and the others are refused with an error log
+* Inheriting from `FallbackSkill` and decorating one handler with `@fallback_handler(priority=...)` (lower number = higher priority; default `50`)
 
 
-* Implementing `can_answer(self, message)` to declare upfront whether the skill is willing to try (utterances are in `message.data["utterances"]`) — this is mandatory, the method is abstract and a skill without it does not load
+* Implementing `can_answer(self, message)` to declare upfront whether the skill is willing to try (utterances are in `message.data["utterances"]`)
 
 
-* On startup `ovos-workshop` registers the skill's lowest handler priority with the service via `ovos.skills.fallback.register`
+* On startup [`ovos-workshop`](https://github.com/OpenVoiceOS/ovos-workshop) registers the skill's lowest handler priority with the service via `ovos.skills.fallback.register`
 
 
-* Returning `True` from a handler when it consumes the utterance, `False` to pass to the next fallback
+* Returning `True` from a handler when it handled the utterance, `False` when it did not. The pipeline selects the skill from the `can_answer()` replies before it calls a handler. A `False` result does not send the utterance to the next fallback skill. To let another skill take the utterance, return `False` from `can_answer()`
+
+!!! warning "Alpha channel only"
+    A skill has one fallback handler. When a skill decorates more than one, the handler with the lowest priority value is registered, and the others are refused with an error log. `can_answer` is abstract, and a skill without it does not load.
+
+    A stable `ovos-workshop` accepts more than one handler and calls them in priority order until one returns `True`. It loads a skill without `can_answer`, but that skill never accepts an utterance.
 
 ```python
 from ovos_workshop.skills.fallback import FallbackSkill
@@ -137,6 +156,10 @@ This lets you customize fallback behavior for your skill ecosystem.
 
 ```
 
+The fallback plugin reads its configuration from `intents.ovos-fallback-pipeline-plugin`. When that block is absent or empty, it reads `skills.fallbacks`, as in the example above. The two blocks are not merged. When `intents.ovos-fallback-pipeline-plugin` holds any key, the plugin ignores `skills.fallbacks`, so put all the keys in one block.
+
+`FallbackSkill` also reads `skills.fallbacks.fallback_priorities`, and it registers with the overridden priority. So that key also has an effect from `skills.fallbacks`. An entry for the same skill in the plugin block replaces it. The [Configuration Reference](config-reference.md) lists the shipped defaults.
+
 | Config Key | Description |
 |---|---|
 | `fallback_priorities` | Override developer-defined priorities per skill ID |
@@ -144,7 +167,19 @@ This lets you customize fallback behavior for your skill ecosystem.
 | `fallback_whitelist` | Skills allowed to act as fallbacks (when mode is `whitelist`) |
 | `fallback_blacklist` | Skills blocked from fallback (when mode is `blacklist`) |
 
+!!! warning "Alpha channel only"
+    Two more keys set how long a stage waits for `ovos.skills.fallback.pong` replies. A stable `ovos-core` always waits at most 0.5 seconds.
+
+    | Config Key | Description |
+    |---|---|
+    | `poll_timeout` | Maximum time in seconds that each stage waits. Default `0.5` |
+    | `stage_poll_timeouts` | Object with the keys `high`, `medium` and `low`. A value replaces `poll_timeout` for that stage |
+
+    The wait ends early when all the candidate skills of the stage have replied. A skill that replies after the limit is skipped. Raise the limit for a stage whose skills need more time in `can_answer()`, for example skills that call a language model. The plugin ignores a value that is not a positive number and logs a warning. Keep the limit below the `match_timeout` of the orchestrator, 10 seconds by default.
+
 ### FallbackMode
+
+[Permissions](permissions.md#fallbackmode) describes the `FallbackMode` enum.
 
 | Mode | Description |
 |---|---|
@@ -163,6 +198,11 @@ This lets you customize fallback behavior for your skill ecosystem.
 | `ovos.skills.fallback.ping` | Skill-side: `_handle_fallback_ack` replies with `ovos.skills.fallback.pong` |
 | `ovos.skills.fallback.pong` | Service-side: `handle_ack` collects a skill's `can_handle` reply |
 | `ovos.skills.fallback.{skill_id}.request` | Skill-side: `_handle_fallback_request` runs the fallback handler of the winning skill |
+| `ovos.skills.fallback.{skill_id}.start` | Skill-side: `_handle_fallback_request` emits it before the handler runs |
+| `ovos.skills.fallback.{skill_id}.response` | Skill-side: `_handle_fallback_request` emits it after the handler, with `result` and `fallback_handler` |
+
+!!! warning "Alpha channel only"
+    The service subscribes to `.start` and `.response` for each registered skill, and it reports the start and the end of the handler. When the handler raises an exception, `.response` also carries `error`. The service then plays the error sound and reports a handler error.
 
 ### Which skill a registration acts on
 
@@ -182,6 +222,11 @@ Removing another skill's fallback handler is a form of remote uninstall, so a
 deployment may block cross-skill messages as hardening. The shape of that policy
 is left to the deployment.
 
+!!! warning "Alpha channel only"
+    The session in `context.session.session_id` sets the scope of a registration. A registration or deregistration from the `default` session applies to the default scope, which all sessions see. A registration from another session applies only to that session, which sees the default registrations with its own entries on top.
+
+    A stable `ovos-core` keeps one registry for all sessions.
+
 ---
 
 ## Notes
@@ -189,7 +234,7 @@ is left to the deployment.
 * The pipeline itself **does not define or enforce a default fallback response**.
 
 
-* The separate `ovos-skill-fallback-unknown` skill implements the default "I don't understand" reply.
+* The separate [`ovos-skill-fallback-unknown`](https://github.com/OpenVoiceOS/ovos-skill-fallback-unknown) skill implements the default "I don't understand" reply.
 
 
 * This design lets developers create custom fallback strategies or add fallback chatbot skills without changing the core pipeline.
@@ -210,7 +255,7 @@ As with converse, a badly designed or malicious skill can hijack the fallback sk
 
 ---
 
-*Source code: [OpenVoiceOS/ovos-core](https://github.com/OpenVoiceOS/ovos-core).*
+*Source code: [OpenVoiceOS/ovos-core](https://github.com/OpenVoiceOS/ovos-core) (pipeline plugin), [OpenVoiceOS/ovos-workshop](https://github.com/OpenVoiceOS/ovos-workshop) (`FallbackSkill`), [OpenVoiceOS/ovos-skill-fallback-unknown](https://github.com/OpenVoiceOS/ovos-skill-fallback-unknown) (default reply).*
 
 ---
 **Read next:** [Adapt Pipeline](adapt-pipeline.md)
