@@ -1,10 +1,18 @@
 
 # Reusable Workflow Reference: Build Checks
 
+<!-- agent-hint
+covers: reusable build-tests, channel-compat and python-support workflows
+source: OpenVoiceOS/gh-automations:.github/workflows/build-tests.yml, OpenVoiceOS/gh-automations:.github/workflows/channel-compat.yml, OpenVoiceOS/gh-automations:.github/workflows/python-support.yml, OpenVoiceOS/gh-automations:.github/workflows/changed-files.yml, OpenVoiceOS/gh-automations:scripts/docs_only.py, OpenVoiceOS/gh-automations:scripts/check_test_path_coverage.py, OpenVoiceOS/gh-automations:scripts/_version_utils.py
+generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: gh-automations-workflows.md
+-->
+
 !!! abstract "In a nutshell"
     These shared workflows verify a package builds, installs, and still runs where it has to: `build-tests.yml` across Python versions, `channel-compat.yml` against an OVOS distro release channel, and the deprecated `python-support.yml`. For OVOS-plugin (OPM) detection, license, and repo-health checks, see [Plugin, License, and Repo Checks](gh-automations-plugin-repo-checks.md). For skill and locale packaging checks, see [Skill and Locale Checks](gh-automations-repo-skill-checks.md). For end-to-end skill test execution, see [Skill Test Workflows](gh-automations-skill-test-workflows.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 
-All reusable workflows are in `.github/workflows/` and are called via:
+All reusable workflows are in `.github/workflows/` of [OpenVoiceOS/gh-automations](https://github.com/OpenVoiceOS/gh-automations) and are called via:
 
 ```yaml
 uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
@@ -59,8 +67,14 @@ Runs build, install, and optionally tests across a configurable matrix of Python
 
 | Job | Description |
 |-----|-------------|
+| `changed_files` | Calls `changed-files.yml`. It finds a pull request that changes only documentation. For such a pull request, `build_tests` runs on the first entry of `python_versions` only. |
+| `test_path_coverage` | Runs when `test_path` is set. Reports test files (`test_*.py`, `*_test.py`) that `test_path` does not name. It fails only with `test_path_strict: true`. |
 | `build_tests` | Matrix job. Runs `uv build`, installs the resulting wheel (with extras if specified), optionally runs `pytest`. Saves per-version result as an artifact. |
 | `post_build_report` | Runs after the matrix, only on PR events with `pr_comment: true`. Downloads all result artifacts, formats and posts the `section:build` PR comment. |
+
+Documentation means Markdown, reStructuredText and image files in `docs/`, and the `README`
+and `*.md` files in the repository root. A root file whose name starts with `CHANGELOG`,
+`LICENSE`, `LICENCE`, `COPYING` or `NOTICE` is not documentation.
 
 ### Typical usage
 
@@ -78,7 +92,7 @@ jobs:
     uses: OpenVoiceOS/gh-automations/.github/workflows/build-tests.yml@dev
     secrets: inherit
     with:
-      python_versions: '["3.10", "3.11", "3.12"]'
+      python_versions: '["3.11", "3.12", "3.13"]'
       install_extras: 'test'
       test_path: 'test/'
 
@@ -86,18 +100,19 @@ jobs:
 
 ### Notes
 
-- OPM (plugin detection) inputs were removed from this workflow. Use [`opm-check.yml`](gh-automations-plugin-repo-checks.md#opm-checkyml) for OPM validation.
-
-
+- This workflow does no OPM (plugin) detection. Use [`opm-check.yml`](gh-automations-plugin-repo-checks.md#opm-checkyml) for that.
 - The matrix uses `fail-fast: false` so all versions are tested even if one fails.
+- The `test_timeout_minutes` input (number, default `30`) limits the time of each `build_tests` job.
+  The limit covers the install, the build and the tests. Raise it for a long test suite.
 
 ---
 ## `channel-compat.yml`
 
-Runs the repo's test suite against an OVOS distro release channel: every dependency
-is installed at the version that channel pins, and only the repo under test comes
-from the checkout. Posts a `📡 Channel Compat` section (one per channel) to the PR
-comment.
+Runs the repo's test suite against an OVOS distro release channel. A package that the
+channel constraints file names gets a version in the range that the file gives. Other
+packages resolve with no channel limit. The repo under test comes from the checkout.
+The workflow also installs `pytest`, `pytest-timeout` and `setuptools<81`. Posts a
+`📡 Channel Compat` section (one per channel) to the PR comment.
 
 **Source:** `.github/workflows/channel-compat.yml`
 
@@ -122,6 +137,13 @@ comment.
 | `timeout_minutes` | number | `45` | Job timeout. |
 <!-- END GENERATED -->
 
+In `channel-compat.yml` and `python-support.yml`, an `install_extras` value that starts
+with `-` or `.`, or contains `/`, replaces the install target. The workflow then installs
+only what the value names. For example, `'-r requirements/test.txt'` does not install the
+repo under test. To install the package and a requirements file, give
+`'. -r requirements/test.txt'`. `build-tests.yml` installs the built wheel first and then
+applies the arguments.
+
 ### The one rule
 
 The channel wins for every package it names, **except the repo under test**. The pull
@@ -137,15 +159,20 @@ broken job. Call it with `soft_fail: true` until the baseline is understood, the
 it off. `soft_fail` exists because GitHub does not allow `continue-on-error` on a job
 that calls a reusable workflow.
 
-An install that cannot resolve at all is also a finding: it means the repo's own
-dependency floors have outgrown the channel. The job reports that as a warning in the
-step summary rather than a test failure.
+An install that cannot resolve is also a finding: it means that the repo's own dependency
+floors exceed what the channel pins. With the default `soft_fail: false`, the install step
+fails the job. With `soft_fail: true`, the job stays green, and a warning annotation and
+the step summary report the failure. On a pull request with `pr_comment: true`, the comment
+section says `Channel unresolvable with this checkout` in both cases.
 
 [ovos-test-harness](https://github.com/OpenVoiceOS/ovos-test-harness) carries the
 worked example, including checked-in per-channel known-gap files (`test/channel_gaps/`)
 that keep known failures green while new breakage stays red. Suites that keep such a
 baseline read the channel name from the `OVOS_CHANNEL` environment variable, which the
 workflow sets.
+
+See [Release Channels](release-channels.md) for the channels and their constraints files,
+and [ovos-test-harness](spec-test-harness.md) for the harness.
 
 ### Usage
 
@@ -176,9 +203,15 @@ Call it once per channel. `channel_name` defaults to the constraints filename wi
 
 ## `python-support.yml` *(deprecated)*
 
-> **Deprecated, use [`build-tests.yml`](#build-testsyml) instead** (and [`opm-check.yml`](gh-automations-plugin-repo-checks.md#opm-checkyml) for OPM detection). Kept for backward compatibility. Scheduled for removal after 2027-01-01. New repos should not adopt it.
+> **Deprecated, use [`build-tests.yml`](#build-testsyml) instead** (and [`opm-check.yml`](gh-automations-plugin-repo-checks.md#opm-checkyml) for OPM detection). Kept for backward compatibility, and marked for removal in the workflow file. New repos must not use it.
 
 Runs an install matrix across Python versions and install modes (regular + editable). Optionally checks OPM detection using a legacy `entry_point` ID. Posts a `🐍 Python Support` section to the PR comment.
+
+A failed install or a failed OPM check does not fail the job. The result shows in the PR
+comment and in the job log, so do not use this workflow as a required check. On a pull
+request with `pr_comment: true`, the comment also compares the package version with the
+`stable`, `testing` and `alpha` constraints files. This report needs the package name and
+the version.
 
 **Source:** `.github/workflows/python-support.yml`
 
@@ -200,6 +233,9 @@ Runs an install matrix across Python versions and install modes (regular + edita
 | `entry_point` | string | `""` | The expected skill entry point ID to verify with OPM |
 | `pr_comment` | boolean | `true` | Post/update the '🐍 Python Support' section in the PR comment |
 <!-- END GENERATED -->
+
+`package_name` and `version_file` serve only the release channel report. The OPM check uses
+`entry_point` alone. Set `version_file` when `version.py` is not in the root of the repository.
 
 ---
 **Read next:** [Plugin, License, and Repo Checks](gh-automations-plugin-repo-checks.md)

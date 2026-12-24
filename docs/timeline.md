@@ -1,4 +1,11 @@
 # Project Timeline & History
+<!-- agent-hint
+covers: the history of OpenVoiceOS and of the projects it comes from
+source: OpenVoiceOS/ovos-blogs:_posts/2023-02-15-a-brief-history-of-open-voice-os.md, OpenVoiceOS/ovos-test-harness:README.md, OpenVoiceOS/ovos-spec-tools:pyproject.toml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: reference-overview.md
+-->
 
 > Entries marked `???` (or with a partial year like `202?`) have dates that could not be confirmed from a public source; they are left explicit rather than guessed.
 
@@ -13,14 +20,14 @@
 - neon-core forked from mycroft-core
 - chatterbox forked from mycroft-core  (closed source)
 - mycroft-lib forked from mycroft-core to become a library, it is only a properly packaged mycroft-core
-- chatterbox rewritten to use mycroft-lib internally, no longer a hard fork
-- neon-core rewritten to use mycroft-lib internally, no longer a hard fork
+- chatterbox rewritten to use mycroft-lib internally, which ends its hard fork
+- neon-core rewritten to use mycroft-lib internally, which ends its hard fork
 - mycroft-lib renamed to HolmesIV to avoid trademark issues
 - HolmesV created to use HolmesIV internally, HolmesV gets features and HolmesIV bug fixes only
 - chatterbox updated to HolmesV
 - neon-core updated to HolmesV
 - HolmesIV+HolmesV abandoned, chatterbox focus on closed source product
-- [ovos-core](core.md) forked from HolmesV
+- [ovos-core](core.md) ([repository](https://github.com/OpenVoiceOS/ovos-core)) forked from HolmesV
 - neon-core updated to ovos-core
 - mycroft-dinkum forked from mycroft-core
 
@@ -41,12 +48,12 @@
 
 ### 2017
 
-- Jan 2017 - @Aix release [MycrofAI plasmoid](https://invent.kde.org/utilities/mycroft-plasmoid) for KDE Plasma desktop
+- Jan 2017 - @Aix releases [MycroftAI plasmoid](https://invent.kde.org/utilities/mycroft-plasmoid) for KDE Plasma desktop
 - Mar 2017 - @Aix incubates Mycroft plasmoid project under KDE
 - Apr 2017 - @JarbasAI forks `mycroft-core` as `jarbas-core`
 - May 2017 - @JarbasAI becomes a `mycroft-core` contributor
 - Aug 2017 - MycroftAI starts supporting KDE plasmoid project and installers
-- Sep 2017 - MycroftAI Mark 1 released / mycroft kickstarter campaign fullfilled
+- Sep 2017 - MycroftAI Mark 1 released / mycroft kickstarter campaign fulfilled
 - Sep 2017 - @Aix joins Blue Systems to work on MycroftAI and Plasma integration projects
 - Sep 2017 - `jarbas-core` tacotron TTS integration added
 - Oct 2017 - `mycroft-core` relicensed as Apache 2.0
@@ -73,7 +80,7 @@
 - Sep 2019 - [Mycroft on Plasma Automobile Demo](https://conf.kde.org/en/akademy2019/public/events/141.html) at Akademy 2019 by @aix
 - Oct 2019 - Official MycroftAI backend open sourced, licensed as AGPL
 - Dec 2019 - @Chance joins `lingua-franca` as a maintainer
-- Dec 2019 - Chatterbox released (closed source) / kickstarter campaign fullfilled
+- Dec 2019 - Chatterbox released (closed source) / kickstarter campaign fulfilled
 - Dec 2019 - MycroftAI starts to work on Kivy based UI
 - ??? 2019 - @JarbasAI partners with NeonAI to maintain `neon-core`
 
@@ -133,17 +140,17 @@
 - Sep 2021 - [skill-ovos-qml-camera](https://github.com/OpenVoiceOS/skill-ovos-qml-camera) forked from Mycroft
 - Sep 2021 - [skill-ovos-naptime](https://github.com/OpenVoiceOS/skill-ovos-naptime) forked from Mycroft
 - Sep 2021 - [skill-ovos-common-query](https://github.com/OpenVoiceOS/skill-ovos-common-query) forked from Mycroft
-- Oct 2021 - "instant_listen" introduced in `HolmesIV`
+- Oct 2021 - "instant_listen" introduced in `HolmesV`
 - Oct 2021 - `HolmesIV` abandoned by chatterbox
 - Oct 2021 - `lingua-nostra` abandoned by chatterbox
-- Oct 2021 - OpenVoiceOS forks `HolmesIV` as `ovos-core`
+- Oct 2021 - OpenVoiceOS forks `HolmesV` as `ovos-core`
 - Oct 2021 - `ovos-core` becomes XDG compliant
-- Oct 2021 - `neon-core` deprecates `HolmesIV` and adopts `ovos-core`
+- Oct 2021 - `neon-core` deprecates `HolmesV` and adopts `ovos-core`
 - Oct 2021 - [skill-ovos-common-play](https://github.com/OpenVoiceOS/skill-ovos-common-play) deprecated in favor of [OCP](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin)
 - Oct 2021 - [ovos-utils](https://github.com/OpenVoiceOS/ovos-utils) transferred from @Jarbasai to OVOS and renamed from `jarbas-utils`
+- Oct 2021 - `ovos-core` version **0.0.1** released
 - Nov 2021 - [skill-ovos-timer](https://github.com/OpenVoiceOS/skill-ovos-timer) forked from Mycroft
 - Nov 2021 - @JarbasAI leaves chatterbox
-- Oct 2021 - `ovos-core` version **0.0.1** released
 - Nov 2021 - [ovos-utils](https://github.com/OpenVoiceOS/ovos-utils) adopted in `ovos-core`
 - Nov 2021 - [ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager) adopted in `ovos-core`
 - Nov 2021 - multiple wake-words support added
@@ -163,8 +170,8 @@
 - Jan 2022 - OpenVoiceOS forks [lingua-franca](https://github.com/OpenVoiceOS/ovos-lingua-franca)
 - Feb 2022 - [OCP](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin) released as an audio plugin (mycroft compatible)
 - Feb 2022 - [PHAL](phal.md) replaces `mycroft.client.enclosure` in `ovos-core`
-- Feb 2022 - [skill-ovos-date-time](https://github.com/OpenVoiceOS/skill-ovos-date-time) forked from Mycroft
-- Mar 2022 - [Fallback](fallback-pipeline.md) [STT](stt-plugins.md) support added
+- Mar 2022 - [skill-ovos-date-time](https://github.com/OpenVoiceOS/skill-ovos-date-time) forked from Mycroft
+- Mar 2022 - Fallback [STT](stt-plugins.md) support added
 - Mar 2022 - [VAD](vad-plugins.md) plugins support added
 - Mar 2022 - [ovos-vad-plugin-webrtcvad](https://github.com/OpenVoiceOS/ovos-vad-plugin-webrtcvad) released
 - Mar 2022 - [ovos-vad-plugin-silero](https://github.com/OpenVoiceOS/ovos-vad-plugin-silero) released
@@ -188,15 +195,15 @@
 - Jul 2022 - MycroftAI starts work on [mycroft-dinkum](https://github.com/MycroftAI/mycroft-dinkum) behind the scenes, a replacement/rewrite of mycroft-core
 - Jul 2022 - [ovos-tts-plugin-mimic3](https://github.com/OpenVoiceOS/ovos-tts-plugin-mimic3) forked from Mycroft
 - Jul 2022 - [skill-homescreen-lite](https://github.com/OpenVoiceOS/skill-homescreen-lite) released
-- Aug 2022 - [padacioso](https://github.com/OpenVoiceOS/padacioso) transfered from @JarbasAi to OVOS
-- Aug 2022 - adopt `padacioso` as a optional `padatious` alternative to avoid libfann (LGPL)
+- Aug 2022 - [padacioso](https://github.com/OpenVoiceOS/padacioso) transferred from @JarbasAi to OVOS
+- Aug 2022 - adopt `padacioso` as an optional `padatious` alternative to avoid libfann (LGPL)
 - Aug 2022 - `ovos-core` version **0.0.4** released
 - Aug 2022 - Introduction of **continuous_listening** and **hybrid_listening** support, allowing for more natural and flexible voice interactions.
 - Sep 2022 - MycroftAI Mark 2 starts shipping
 - Sep 2022 - [skill-ovos-news](https://github.com/OpenVoiceOS/skill-ovos-news) transferred from @JarbasAl to OVOS
 - Oct 2022 - [ovos-backend-manager](https://github.com/OpenVoiceOS/ovos-backend-manager) UI  released
 - Oct 2022 - [ovos-stt-plugin-whispercpp](https://github.com/OpenVoiceOS/ovos-stt-plugin-whispercpp) released
-- Oct 2022 - new `ask_yesno` parser added
+- Oct 2022 - `ask_yesno` parser added
 - Oct 2022 - [ovos-backend-client](https://github.com/OpenVoiceOS/ovos-backend-client) adopted by `ovos-core`, selectable backend support added (offline, personal, selene)
 - Oct 2022 - [ovos-tts-plugin-mimic3-server](https://github.com/OpenVoiceOS/ovos-tts-plugin-mimic3-server) released
 - Oct 2022 - [mycroft.blue-systems.com](http://mycroft.blue-systems.com) mimic 3 public server added
@@ -215,8 +222,8 @@
 - ??? 2022 - OpenVoiceOS starts releasing buildroot images for rpi4 and Mark 2
 - ??? 2022 - OpenVoiceOS starts releasing manjaro images for rpi4 and Mark 2
 - ??? 2022 - [mycroft-dinkum](https://github.com/MycroftAI/mycroft-dinkum) source code made public, Apache2 licensed
-- ??? 2022 - Extremely negative feedback from developer community, several key members annouce no intention to support mycroft-dinkum
-- ??? 2022 - NeonAI starts release NeonOS images for the Mark 2
+- ??? 2022 - Extremely negative feedback from developer community, several key members announce no intention to support mycroft-dinkum
+- ??? 2022 - NeonAI starts releasing NeonOS images for the Mark 2
 
 ### 2023
 
@@ -228,16 +235,16 @@
 - Feb 2023 - [ovos-solver-plugin-aiml](https://github.com/OpenVoiceOS/ovos-solver-plugin-aiml) released
 - Feb 2023 - [ovos-solver-plugin-rivescript](https://github.com/OpenVoiceOS/ovos-solver-plugin-rivescript) released
 - Feb 2023 - [skill-ovos-somafm](https://github.com/OpenVoiceOS/skill-ovos-somafm) transferred from @JarbasAl to OVOS
+- Feb 2023 - [ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts) forked from Neon, maintained by community member @sgee
 - Mar 2023 - Mimic3 TTS public servers become default OVOS voice (alan pope)
 - Mar 2023 - `ovos-core` version **0.0.7** released
-- Mar 2023 - [Fundraiser to form OpenVoiceOS](https://www.gofundme.com/f/openvoiceos) V.z.w. (Dutch: "Vereninging zonder winstoogmerk") completed in a couple days
+- Mar 2023 - [Fundraiser to form OpenVoiceOS](https://www.gofundme.com/f/openvoiceos) V.z.w. (Dutch: "Vereniging zonder winstoogmerk") completed in a couple days
 - Mar 2023 - First stretch goal of [fundraiser](https://www.gofundme.com/f/openvoiceos) reached and second stretch goal announced
 - Mar 2023 - [raspbian-ovos](https://github.com/OpenVoiceOS/raspbian-ovos) images start being released, maintained by community member @builderjer
-- Mar 2023 - [community docs](https://jarbashivemind.github.io/HiveMind-community-docs/) start being maintained by community members
+- Mar 2023 - [community docs](https://github.com/OVOSHatchery/community-docs) start being maintained by community members
 - Mar 2023 - [ovos-ww-plugin-openWakeWord](https://github.com/OpenVoiceOS/ovos-ww-plugin-openWakeWord) released, maintained by author @dscripka
 - Mar 2023 - [skill-ovos-icanhazdadjokes](https://github.com/OpenVoiceOS/skill-ovos-icanhazdadjokes) transferred from @JarbasAl to OVOS
-- Feb 2023 - [ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts) forked from Neon, maintained by community member @sgee
-- Apr 2023 - `ovos-core` splits `ovos-audio`, `ovos-listener`, `ovos-gui` and `ovos-bus` into their own packages
+- Apr 2023 - `ovos-core` splits [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio), [`ovos-listener`](https://github.com/OpenVoiceOS/ovos-listener), [`ovos-gui`](https://github.com/OpenVoiceOS/ovos-gui) and [`ovos-messagebus`](https://github.com/OpenVoiceOS/ovos-messagebus) into their own packages
 - Apr 2023 - [@Aix leaves](https://community.mycroft.ai/t/aix-signing-off/13583) OpenVoiceOS
 - Apr 2023 - OpenVoiceOS stops releasing manjaro based images
 - Apr 2023 - [ovos-stt-plugin-fasterwhisper](https://github.com/OpenVoiceOS/ovos-stt-plugin-fasterwhisper) released
@@ -255,7 +262,7 @@
 - May 2023 - OpenVoiceOS TTS/STT [status page](http://openvoiceos.github.io/status/) released, maintained by community member @goldyfruit
 - May 2023 - First successful run of OpenVoiceOS on Mac OS using containers with [ovos-docker](https://github.com/openvoiceos/ovos-docker)
 - May 2023 - [ovos-docker-stt](https://github.com/openvoiceos/ovos-docker-stt) STT containers released, maintained by community member @goldyfruit
-- May 2023 - [ovos-microphone-plugin-sounddevice](https://github.com/openvoiceos/ovos-microphone-plugin-sounddevice) released, which provides native Mac OS suuport, maintained by community member @goldyfruit
+- May 2023 - [ovos-microphone-plugin-sounddevice](https://github.com/openvoiceos/ovos-microphone-plugin-sounddevice) released, which provides native Mac OS support, maintained by community member @goldyfruit
 - May 2023 - [ovos-persona](https://github.com/OpenVoiceOS/ovos-persona) alpha release
 - May 2023 - [ovos-audio-transformer-plugin-speechbrain-langdetect](https://github.com/OpenVoiceOS/ovos-audio-transformer-plugin-speechbrain-langdetect) released
 - May 2023 - [ovos-skill-easter-eggs](https://github.com/OpenVoiceOS/ovos-skill-easter-eggs) transferred from @JarbasAl to OVOS, maintained by community member @mikejgray
@@ -295,7 +302,7 @@
 - Oct 2023 - [ovos-PHAL-sensors](https://github.com/OpenVoiceOS/ovos-PHAL-sensors) released, exposing OVOS sensors in Home Assistant
 - Oct 2023 - [ovos-bidirectional-translation-plugin](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin) released
 - Nov 2023 - Plasma Bigscreen [moves to QT6 and explicitly drops support for OVOS](https://invent.kde.org/plasma/plasma-bigscreen/-/commit/05441d4b687950b6235ef466cbb9c777631618d8)
-- Dec 2023 - [ovos-installer](https://github.com/OpenVoiceOS/ovos-installer) first release! codename `Duke Nukem`, maintained by community member @goldyfruit
+- Dec 2023 - [ovos-installer](https://github.com/OpenVoiceOS/ovos-installer) first release! codename `Duke Nukem`, maintained by community member @goldyfruit, see the [installation guide](ovos-installer.md)
 - Dec 2023 - `ovos-logs` cli tool by community member @sgee added to `ovos-utils`
 - Dec 2023 - [ovos-docs-viewer](https://github.com/OpenVoiceOS/ovos-docs-viewer) cli tool released
 - Dec 2023 - [skill-ovos-spelling](https://github.com/OpenVoiceOS/skill-ovos-spelling) forked from Mycroft
@@ -324,7 +331,7 @@
 - Mar 2024 - First successful run of OpenVoiceOS natively on Mac OS with Apple Silicon
 - Apr 2024 - [ovos-installer](https://github.com/OpenVoiceOS/ovos-installer) second release, codename `Doom` supports Mark II device, maintained by community member @goldyfruit
 - Apr 2024 - [Mark 2 demo](https://community.openconversational.ai/t/open-voice-os-running-on-a-mark-ii-with-its-local-ai-running-mistral/14572) running OpenVoiceOS connected to a local A.I.
-- Apr 2024 - First successful run of [HiveMind Satellite](https://github.com/JarbasHiveMind/HiveMind-voice-sat) on Mark 1 device
+- Apr 2024 - First successful run of [HiveMind Satellite](https://github.com/JarbasHiveMind/HiveMind-voice-sat) on Mark 1 device (see the [HiveMind documentation](https://jarbashivemind.github.io/HiveMind-community-docs/))
 - Jun 2024 - [First successful run of OpenVoiceOS natively on Windows](https://github.com/mikejgray/ovos-windows)
 - Jul 2024 - Introduction of [ovos-gguf-plugin](https://github.com/OpenVoiceOS/ovos-gguf-plugin), enabling local LLM inference.
 - Jul 2024 - [ovos-tts-plugin-matxa-multispeaker-cat](https://github.com/OpenVoiceOS/ovos-tts-plugin-matxa-multispeaker-cat) Catalan TTS released in collaboration with the [ILENIA project](http://web.archive.org/web/20251008035516/https://proyectoilenia.es/) (BSC / projecte AINA)
@@ -332,20 +339,21 @@
 - Aug 2024 - The OVOS Foundation (*Stichting OVOS*) is declared in the Netherlands, registered at the Dutch Chamber of Commerce under number 94609292, to support the project in legal and financial matters
 - Sep 2024 - [ovos-tts-plugin-nos](https://github.com/OpenVoiceOS/ovos-tts-plugin-nos) Galician TTS released in collaboration with the [ILENIA project](http://web.archive.org/web/20251008035516/https://proyectoilenia.es/) (Proxecto Nós, USC)
 - Sep 2024 - [gh-automations](https://github.com/OpenVoiceOS/gh-automations) introduced: shared, reusable CI/CD workflows for every repo in the org
-- Sep 2024 - `ovos-core` version **0.0.8** released (tagged 2024-09-17), the last of the pre-SemVer `0.0.x` line
+- Sep 2024 - `ovos-core` version **0.0.8** released (tagged 2024-09-17), then version **0.0.9** (tagged 2024-09-18), the last of the pre-SemVer `0.0.x` line
 - Sep 2024 - `ovos-core` version **0.1.0** released, hitting the first major feature milestone after adopting Semantic Versioning.
 - Oct 2024 - `ovos-core` version **0.2.0** released, introducing refined pipeline routing.
 - Oct 2024 - Core pipeline plugins (`adapt`, `padatious`, `ocp`) reach version 1.0.0, marking the stability of the modular intent pipeline architecture
 - Nov 2024 - `ovos-workshop` (Oct), `ovos-bus-client`, `ovos-gui`, and `ovos-config` all reach version 1.0.0
-- Nov 2024 - Parser primitives split into standalone libraries: [ovos-number-parser](https://github.com/OpenVoiceOS/ovos-number-parser), [ovos-date-parser](https://github.com/OpenVoiceOS/ovos-date-parser), [ovos-color-parser](https://github.com/OpenVoiceOS/ovos-color-parser), [ovos-lang-parser](https://github.com/OpenVoiceOS/ovos-lang-parser)
+- Nov 2024 - Parser primitives split into standalone libraries: [ovos-number-parser](https://github.com/OpenVoiceOS/ovos-number-parser), [ovos-date-parser](https://github.com/OpenVoiceOS/ovos-date-parser), [ovos-color-parser](https://github.com/OpenVoiceOS/ovos-color-parser)
 - Dec 2024 - [hivemind-core](https://github.com/JarbasHiveMind/hivemind-core) sprints through versions **1.0.0**, **2.0.0**, and **3.0.0** in a single week
 
 ### 2025
 
+- Mar 2025 - [ovos-lang-parser](https://github.com/OpenVoiceOS/ovos-lang-parser) released
 - Mar 2025 - [ovos-opendata-server](https://github.com/OpenVoiceOS/ovos-opendata-server) introduced: self-hostable, opt-in open-data collection for improving the intent pipeline
 - Mar 2025 - `ovos-core` reaches the **1.x** line (`1.1.0`), with the modular pipeline architecture stabilized.
 - Apr 2025 - [ovos-busmon](https://github.com/OpenVoiceOS/ovos-busmon) introduced: web-based live messagebus monitor and debugging tool
-- Jun 2025 - Introduction of [ovoscope](https://github.com/OpenVoiceOS/ovoscope), the formal end-to-end testing framework for OVOS skills and core components.
+- Jun 2025 - Introduction of [ovoscope](https://github.com/OpenVoiceOS/ovoscope), the [end-to-end testing framework](ovoscope-overview.md) for OVOS skills and core components.
 - Jun 2025 - `ovos-utils` version **0.8.1** released
 - Jun 2025 - `ovos-workshop` walks 4.0.0 → 7.0.0 in one day of breaking cleanups, then drops the skill launcher's compatibility layer for Mycroft-style skill loading two weeks later in `7.0.7a1`; `ovos-plugin-manager` reaches 1.0.0 and `ovos-config` 2.0.0
 - Jul 2025 - [Transcription Validator](https://blog.openvoiceos.org/posts/2025-07-22-ovos-transcription-validator-plugin) utterance plugin introduced, filtering STT nonsense before intent matching
@@ -359,19 +367,22 @@
 
 - Jan 2026 - `ovos-plugin-manager` version **2.2.0** released.
 - Jan 2026 - [hivemind-core](https://github.com/JarbasHiveMind/hivemind-core) version **4.0.0** released
-- Jan 2026 - [ovos-plugin-arena](https://github.com/OpenVoiceOS/ovos-plugin-arena) introduced: crowdsourced side-by-side plugin comparison arena
+- Jan 2026 - [ovos-plugin-arena](https://github.com/OpenVoiceOS/ovos-plugin-arena) introduced: crowdsourced side-by-side plugin comparison arena, see [Plugin Arena](plugin-arena.md)
 - Feb 2026 - OpenVoiceOS presents at [Speechday 2026](https://blog.openvoiceos.org/posts/2026-02-05-OpenVoiceOS-Speechday-2026), the 4th Dutch Speech Tech Day
 - Feb 2026 - [Real-time offline speech recognition](https://blog.openvoiceos.org/posts/2026-02-16-onnx-asr) lands via ONNX STT plugins
-- Mar 2026 - [ovos-installer gains macOS support](https://blog.openvoiceos.org/posts/2026-03-05-ovos-installer-macos-intel-apple-silicon) (Intel and Apple Silicon)
-- Mar 2026 - [ovos-agentic-loop](https://github.com/OpenVoiceOS/ovos-agentic-loop) introduced: agentic reasoning patterns (ReAct, reflexion, tree-of-thoughts, …) as OVOS agent plugins
+- Mar 2026 - [ovos-installer gains macOS support](https://blog.openvoiceos.org/posts/2026-03-05-ovos-installer-macos-intel-apple-silicon), announced for Intel and Apple Silicon. The installer supports Apple Silicon with macOS 15 or later, and by default it stops a new install on an Intel Mac
+- Mar 2026 - [ovos-agentic-loop](https://github.com/OpenVoiceOS/ovos-agentic-loop) introduced: agentic reasoning patterns (ReAct, reflexion, tree-of-thoughts, …) as OVOS agent plugins, see [Agentic Loop Architectures](agentic-loop.md)
 - Mar 2026 - [ovos-pydantic-models](https://github.com/OpenVoiceOS/ovos-pydantic-models) reaches its first tagged release, packaging the ecosystem-wide data structures first committed in October 2025.
 - Mar 2026 - `ovos-bus-client` version **1.5.0** released.
-- May 2026 - [architecture](https://github.com/OpenVoiceOS/architecture) repo introduced: formal written specifications for the OVOS protocols, with [ovos-spec-tools](https://github.com/OpenVoiceOS/ovos-spec-tools) as their dependency-free reference implementation
-- Jun 2026 - **MediaProvider plugin family** introduced (bandcamp, youtube, tunein, somafm, pyradios, soundcloud, spotify, news, mass) as repositories, intended to supersede the legacy OCP media skills, see [ovos-media](ovos-media.md#mediaprovider-plugins-replace-ocp-skills)
-- Jun 2026 - [ovos-test-harness](https://github.com/OpenVoiceOS/ovos-test-harness) introduced: an executable conformance suite proving the running stack against the formal specs, covering every published spec
+- May 2026 - [architecture](https://github.com/OpenVoiceOS/architecture) repo introduced: formal written specifications for the OVOS protocols, with [ovos-spec-tools](https://github.com/OpenVoiceOS/ovos-spec-tools) as their [reference implementation](spec-tools-lib.md)
+- Jun 2026 - **MediaProvider plugin family** introduced (bandcamp, youtube, youtube-music, tunein, somafm, pyradios, soundcloud, spotify, news, mass) as repositories, intended to supersede the legacy OCP media skills, see [ovos-media](ovos-media.md#mediaprovider-plugins-replace-ocp-skills)
+- Jun 2026 - [ovos-test-harness](https://github.com/OpenVoiceOS/ovos-test-harness) introduced: an executable [conformance suite](spec-test-harness.md) that tests a running stack against the formal specs. Its [coverage matrix](https://github.com/OpenVoiceOS/ovos-test-harness#coverage-matrix) shows which specs have a suite
+- Jun 2026 - Bus topics migrate to the canonical `ovos.*` spec namespace, with transparent bridging so legacy and spec components interoperate during the transition — see [Bus namespace migration](bus-namespace-migration.md)
 - Jul 2026 - OVOS speech servers gain [UTCP/MCP endpoints](https://blog.openvoiceos.org/posts/2026-07-15-mcp-utcp-speech-servers), callable from any AI agent
-- Jul 2026 - Bus topics migrate to the canonical `ovos.*` spec namespace, with transparent bridging so legacy and spec components interoperate during the transition — see [Bus namespace migration](bus-namespace-migration.md)
-- Aug 2026 - The formal specifications start landing in the shipped stack: canonical intent dispatch topics and orchestrator-resident intent context (OVOS-CONTEXT-1) arrive in `ovos-core` and `ovos-workshop`
+- Aug 2026 - More of the formal specifications land in prereleases of the stack: canonical intent dispatch topics and orchestrator-resident intent context (OVOS-CONTEXT-1) arrive in `ovos-core` and `ovos-workshop`
+
+!!! warning "Alpha channel only"
+    The bridge between legacy bus topics and the `ovos.*` spec namespace, the canonical intent dispatch topics and OVOS-CONTEXT-1 are only in prereleases of `ovos-bus-client`, `ovos-core` and `ovos-workshop`. `ovos-spec-tools`, `ovos-media`, `ovos-gguf-plugin`, `ovos-PHAL-sensors`, `ovos-stt-plugin-azure`, `ovos-tts-plugin-azure`, `ovos-tts-plugin-beepspeak`, `ovos-tts-plugin-matxa-multispeaker-cat`, `ovos-PHAL-plugin-mk2` and the MediaProvider plugins have no stable release. The UTCP and MCP endpoints of `ovos-stt-http-server` and `ovos-translate-server` are only in prereleases.
 
 ---
 

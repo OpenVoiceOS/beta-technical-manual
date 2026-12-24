@@ -3,7 +3,7 @@
 
 <!-- agent-hint
 covers: reusable OPM, license and repo-health workflows
-source: OpenVoiceOS/gh-automations:.github/workflows/opm-check.yml, OpenVoiceOS/gh-automations:.github/workflows/license-check.yml, OpenVoiceOS/gh-automations:.github/workflows/repo-health.yml, OpenVoiceOS/gh-automations:scripts/check_opm.py
+source: OpenVoiceOS/gh-automations:.github/workflows/opm-check.yml, OpenVoiceOS/gh-automations:.github/workflows/license-check.yml, OpenVoiceOS/gh-automations:.github/workflows/repo-health.yml, OpenVoiceOS/gh-automations:scripts/check_opm.py, OpenVoiceOS/gh-automations:scripts/check_wheel_licences.py, OpenVoiceOS/gh-automations:scripts/check_repo_health.py
 generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-plugin-repo-checks.md
 see: gh-automations-pr-workflows.md
@@ -12,7 +12,7 @@ see: gh-automations-pr-workflows.md
 !!! abstract "In a nutshell"
     Three shared workflows verify that a package is a valid OVOS plugin and keep its repo in good order: `opm-check.yml`, `license-check.yml`, and `repo-health.yml`. For the build-matrix checks, see [Build Checks](gh-automations-build-checks.md). For skill and locale packaging checks, see [Skill and Locale Checks](gh-automations-repo-skill-checks.md). For end-to-end skill test execution, see [Skill Test Workflows](gh-automations-skill-test-workflows.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 
-All reusable workflows are in `.github/workflows/` and are called via:
+All reusable workflows are in `.github/workflows/` of [OpenVoiceOS/gh-automations](https://github.com/OpenVoiceOS/gh-automations) and are called via:
 
 ```yaml
 uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
@@ -31,7 +31,7 @@ uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
 
 ## `opm-check.yml`
 
-Runs OPM (OVOS Plugin Manager) plugin detection and validation on a **single Python version**. Verifies the plugin is discoverable after wheel install, and optionally after editable install (to catch entry-point registration issues). Posts a `🔌 Plugin Detection` section to the PR comment.
+Runs [OPM (OVOS Plugin Manager)](plugin-manager.md) plugin detection and validation on a **single Python version**. Verifies the plugin is discoverable after wheel install, and optionally after editable install (to catch entry-point registration issues). Posts a `🔌 Plugin Detection` section to the [PR comment](gh-automations-pr-comment-scripts.md#pr-checks-comment-pattern).
 
 **Source:** `.github/workflows/opm-check.yml`
 
@@ -64,53 +64,47 @@ Runs OPM (OVOS Plugin Manager) plugin detection and validation on a **single Pyt
 | Job | Description |
 |-----|-------------|
 | `opm_check` | Installs `ovos-plugin-manager`, builds the wheel, installs it, then runs `check_opm.py` with `--validate-interface`/`--test-import` flags as configured. If the package is confirmed as an OVOS plugin, it re-installs in editable mode and runs a detection-only check (no interface validation, no import test). This catches entry-point registration differences. Uploads `opm_result.json` and `opm_result_editable.json` as artifacts. |
-| `post_opm_report` | Downloads the JSON artifacts and formats a PR comment section with status, plugin metadata, system deps, and detected types. The section includes a validation table (wheel vs editable, import time, interface, config docs) and an issues list. It also calls `check_downstream.py` to count dependents and appends the downstream impact note if count > 0. |
+| `post_opm_report` | Downloads the JSON artifacts and formats a PR comment section with status, plugin metadata, system dependencies and plugin types. The section has an OPM detection table (wheel and editable), an entry-point table (type, import time, interface), a `settingsmeta.json` line, a `requires-python` line and an issues list. |
 
 ### PR comment content
 
-The report is split into two tables:
-
-**OPM Detection**, one row per plugin type (e.g. `skill`, `tts`):
+The report of a plugin has these parts:
 
 ```text
-✅ Plugin Status: PASS
+✅ **Plugin Status: PASS**
 
-Plugin Info:
+**Plugin Info:**
+- **Name:** ovos-tts-plugin-example
+- **Version:** 1.2.3a4
+- **Description:** Example TTS plugin for OVOS
 
-- Name: ovos-tts-plugin-example
+**Plugin Types:** tts
 
+**OPM Detection:**
 
-- Version: 1.2.3a4
+| Plugin Type | Wheel | Editable |
+|-------------|-------|----------|
+| tts | ✅ | ✅ |
 
+**Entry Point Validation:**
 
-- Description: Example TTS plugin for OVOS
+| Entry Point | Type | Import | Interface |
+|-------------|------|--------|-----------|
+| `ovos-tts-plugin-example` | tts | ✅ 42ms | ✅ |
+| `ovos-tts-plugin-example-neural` | tts | ✅ 38ms | ✅ |
 
-
-- Requires Python: >=3.10
-
-OPM Detection:
-
-| Type | Wheel OPM | Editable OPM | Requires Python |
-|------|-----------|--------------|-----------------|
-| tts  | ✅        | ✅           | ✅ >=3.10       |
+✅ `settingsmeta.json` found
+✅ `requires-python >=3.10` — running Python 3.11
 
 ```
 
-**Entry Point Validation**, one row per named entry point (supports packages that register multiple entry points per type, e.g. a multi-voice [TTS](tts-plugins.md)):
+**OPM Detection** has one row for each plugin type, for example `skill` or `tts`. When the editable check gives a result, the report writes that result in the `Wheel` column also. To compare the two installs, read `opm_result.json` and `opm_result_editable.json` in the `opm-results` artifact. **Entry Point Validation** has one row for each entry point. This covers a package with more than one entry point of a type, such as a multi-voice [TTS](tts-plugins.md) plugin.
 
-```text
-Entry Point Validation:
+A plugin gets a warning when no `settingsmeta.json` file in the repository declares sections or fields. Its status is then not `PASS`. A `settingsmeta.json` file that is not valid JSON also prevents this warning.
 
-| Entry Point | Import | Interface | Config Docs |
-|-------------|--------|-----------|-------------|
-| ovos-tts-plugin-example | ✅ 42ms | ✅ | ✅ |
-| ovos-tts-plugin-example-neural | ✅ 38ms | ✅ | ✅ |
+There is one exception for the status, for a skill entry point that `entry_point`, or the first item of `entry_points`, names and that OPM finds. The exception applies when `pyproject.toml` declares that entry point. It also applies when `pyproject.toml` declares no plugin entry point at all, if `plugin_type` is explicit or the script detects a plugin type in `setup.py`. The wheel check then collects no issues for that entry point and the status is `PASS`. The editable check still collects issues, so the issues list of the PR comment can show the warning below a `PASS` status.
 
-🔗 Downstream Impact: 3 package(s) depend on this plugin
-
-```
-
-Non-plugin repos: `ℹ️ Not an OVOS plugin, OPM check skipped.`
+Non-plugin repos: `ℹ️ Not an OVOS plugin — OPM check skipped.` A plugin also gets this line when the script exits non-zero in one of the two detection cases under [Notes](#notes).
 
 ### Typical usage
 
@@ -134,13 +128,39 @@ jobs:
 
 ### Notes
 
-- `opm_require_found: true` (default) means the job fails if OPM cannot find the plugin. Set `opm_require_found: false` for repos that may not be OVOS plugins (e.g. utility libraries) where the check should pass silently.
+- `opm_require_found: true` (default) makes the job fail when `check_opm.py` exits non-zero on the wheel install. It does not make the job fail on every detection problem. Set `opm_require_found: false` to ignore that exit code.
+
+
+- The script exits non-zero for a detection problem in two cases:
+    - `pyproject.toml` declares a skill entry point, you name it in `entry_point` or `entry_points`, and OPM does not find it.
+    - You set an explicit `plugin_type` with `entry_point` or `entry_points`, and OPM finds no plugin of that type.
+
+
+- With the default inputs, a plugin passes the job also when OPM does not find it. The same applies to a failed import or a failed interface check. A failed import shows in the job log. All three results show in the PR comment and in the `opm-results` artifact. See [gh-automations#191](https://github.com/OpenVoiceOS/gh-automations/issues/191).
+
+
+- A repository that is not a plugin passes the detection step with the default inputs.
+
+
+- OPM detection is per plugin type. The finder counts each installed plugin of that type, dependencies included.
+
+
+- With `opm_min_version` and `opm_max_version` empty, the job installs the highest `ovos-plugin-manager` version, prereleases included, because `uv_prerelease` is `allow` by default.
+
+
+- Set `opm_max_version` only together with `opm_min_version`. Alone, it makes an invalid requirement, such as `ovos-plugin-manager,<3.0.0`.
 
 
 - The editable OPM check runs only when the wheel check confirms `is_ovos_plugin: true` in the JSON output, avoiding unnecessary editable install for non-plugin repos.
 
 
-- `plugin_type: auto` reads `[project.entry-points."opm.*"]` sections from `pyproject.toml` (or equivalent in `setup.py`) to detect all plugin types the package declares.
+- `plugin_type: auto` detects all plugin types that the package declares. It reads the `[project.entry-points."opm.*"]` sections of `pyproject.toml`. It also accepts legacy group names, such as `mycroft.plugin.tts` and `ovos.plugin.skill`.
+
+
+- When `pyproject.toml` gives no plugin type, the script reads `setup.py`. There it reads only a literal `entry_points` dictionary in a `setup()` call.
+
+
+- The import and interface checks read the entry points from `pyproject.toml` only. A package that declares them only in `setup.py` gets no import or interface check.
 
 
 - Entry point validation is keyed by `ep_name` (the entry point identifier), not by `short_type`. A package registering two TTS voices under different entry point names gets both validated independently.
@@ -152,7 +172,7 @@ jobs:
 
 ## `license-check.yml`
 
-Checks all installed dependencies for licenses incompatible with the **OVOS universal donor policy** (Apache 2.0). Uses [`pilosus/action-pip-license-checker@v3`](https://github.com/pilosus/action-pip-license-checker). Also runs `pip-licenses` to generate a full per-package breakdown shown in a collapsible table in the PR comment.
+Checks all installed dependencies for licenses incompatible with the **OVOS [universal donor policy](license.md)** (Apache 2.0). Uses [`pilosus/action-pip-license-checker@v3`](https://github.com/pilosus/action-pip-license-checker). Also runs `pip-licenses` to generate a per-package breakdown shown in a collapsible table in the PR comment. A second job, [`wheel_licences`](#wheel-licenses-job), checks the license metadata of the built wheel.
 
 **Source:** `.github/workflows/license-check.yml`
 
@@ -164,8 +184,8 @@ Checks all installed dependencies for licenses incompatible with the **OVOS univ
 |-------|------|---------|-------------|
 | `gh_automations_ref` | string | `dev` | Branch or sha of OpenVoiceOS/gh-automations to take the helper scripts from. A caller testing a gh-automations branch passes that branch here so the scripts match the workflow it calls. |
 | `uv_prerelease` | string | `allow` | uv prerelease resolution mode (allow \| if-necessary \| explicit \| disallow). Defaults to "allow": the OVOS ecosystem ships pre-1.0 alphas and relies on prerelease floor-pins resolving the way pip did. |
-| `runner` | string | `ubuntu-latest` |  |
-| `python_version` | string | `3.14` |  |
+| `runner` | string | `ubuntu-latest` | Runner label |
+| `python_version` | string | `3.14` | Python version |
 | `install_extras` | string | `""` | Extra dependencies to install. Accepts a bare extras name ('dev'), a bracketed list ('[dev,linux]'), a full target ('.[dev]'), or raw pip arguments ('-r requirements/test.txt'). |
 | `system_deps` | string | `""` | Extra apt packages beyond python3-dev and libssl-dev |
 | `exclude_packages` | string | `""` | PCRE regex of repo-specific package names to exclude, unioned with the central whitelist (docs/license-whitelist.md) and the package under test (auto-derived from pyproject.toml/setup.py). Leave empty to use the central whitelist plus self-exclusion only. Example: '^my-internal-pkg$'. |
@@ -174,6 +194,7 @@ Checks all installed dependencies for licenses incompatible with the **OVOS univ
 | `warn_only` | boolean | `false` | When true, report license violations in the PR comment but do NOT fail the job. Useful for repos in transition or where a violation needs review before fixing. |
 | `pr_comment` | boolean | `true` | Post a section in the shared 'OVOS PR Checks' comment on the PR. Only runs when the workflow is triggered by a pull_request event. |
 | `deny_no_metadata` | string | `""` | Comma-separated package names that ship no licence metadata but whose PyPI history a maintainer has read and confirmed carries a forbidden licence. Such a package fails the hard check instead of being excluded as a WARN, without editing this shared workflow. |
+| `wheel_licences` | string | `warn` | Check that the License-Expression and License-File of the built wheel list the licence files and the large data folders that the wheel ships (scripts/check_wheel_licences.py). "fail" fails the job, "warn" reports only, "off" skips the job. Exceptions go in the caller's pyproject.toml, [tool.wheel-licence-check.allow], one path with a reason each. |
 <!-- END GENERATED -->
 
 ### PR comment content
@@ -186,13 +207,61 @@ The comment includes:
 - Violations report (if any) in a code block
 
 
+- Packages with no license metadata (a warning, not a failure)
+
+
+- Rows that the checker marked `Error`, checked again against the installed metadata or the PyPI metadata
+
+
 - License distribution summary (e.g. `42× MIT, 18× Apache Software License, ...`)
 
 
-- Full per-package breakdown in a collapsible `<details>` table with columns: Package, Version, License, URL. Packages with violations are flagged with a warning marker.
+- Per-package breakdown in a collapsible `<details>` table with columns: Package, Version, License, URL
 
 
 - Policy footnote
+
+The workflow excludes these packages from the check and from the breakdown:
+
+- The package under test.
+
+
+- The packages in the [central whitelist](https://github.com/OpenVoiceOS/gh-automations/blob/dev/docs/license-whitelist.md) and the packages that `exclude_packages` matches.
+
+
+- A package with a permissive `License-Expression`.
+
+
+- A combined license when `exclude_licenses` matches each part that is in a failing category.
+
+
+- A package with no license metadata, with the two exceptions below.
+
+An `Error` row fails the job only when the re-check reads, in the installed metadata or the PyPI metadata, a license in a category that `fail_licenses` names. The re-check does not apply `exclude_licenses`, so an `Error` row with a Mozilla Public License fails the job with the default inputs.
+
+A package with no license metadata stays in the check when `deny_no_metadata` names it. It also stays when the newest of its ten most recent PyPI releases that has license metadata declares a forbidden license. If the checker marks such a row `Error`, the re-check finds no metadata, and the row does not fail the job.
+
+### Wheel licenses job
+
+The `wheel_licences` job builds the wheel and compares its files with its own metadata. A license file is a file with a name that starts with `LICENSE`, `LICENCE`, `NOTICE` or `COPYING`. The job reports these problems:
+
+- The wheel does not build, or it has no `License-Expression`.
+
+
+- A license file in the wheel names a license that `License-Expression` does not list.
+
+
+- A license file in the wheel is not in `License-File`.
+
+
+- A folder in the package has a data file of more than 200 kB without a license file. A license file in a parent folder inside the package also counts.
+
+
+- An exception in `pyproject.toml` matches nothing in the wheel.
+
+The `wheel_licences` input sets the result. With `warn` (default), the job reports the problems and passes. With `fail`, the job fails. With `off`, the job does not run. On a pull request, the job posts a `📦 Wheel licences` section in the PR comment, unless `pr_comment` is `false`.
+
+To allow an exception, add it to `[tool.wheel-licence-check.allow]` in `pyproject.toml`. Each key is the path of a license file or of a folder in the wheel. Each value is the reason.
 
 ### Typical usage
 
@@ -219,7 +288,7 @@ jobs:
 
 ## `repo-health.yml`
 
-Checks that a repo contains the required files (`README`, `LICENSE`, `pyproject.toml`/`setup.py`, `version.py` with valid block markers) and greets first-time contributors.
+Checks that a repo contains the required files (`README`, `LICENSE`, `pyproject.toml`/`setup.py`, `version.py` with valid block markers) and greets first-time contributors. The workflow only reports. A missing file or a missing version marker does not fail the job.
 
 **Source:** `.github/workflows/repo-health.yml`
 
@@ -240,7 +309,7 @@ Checks that a repo contains the required files (`README`, `LICENSE`, `pyproject.
 - Current version from `version.py`
 
 
-- Per-file status: yes for present, no for required and missing, partial for optional and missing
+- Per-file status: ✅ present, ❌ required and missing, ⚠️ optional and missing, 🗑️ legacy packaging file (`setup.py`, `requirements.txt` or `MANIFEST.in` in a repo that has `pyproject.toml`)
 
 
 - Version block marker validation (START/END_VERSION_BLOCK)
