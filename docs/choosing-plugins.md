@@ -89,7 +89,7 @@ Listens for the activation phrase. See the [Wake word catalog](wake-word-plugins
 | ovos-ww-plugin-vosk | Stable | offline | Fastest setup for an arbitrary phrase, no model training (good for dev) |
 | ovos-ww-plugin-wakewordlab | Alpha | offline | Very compact (~240 KB) models with a Silero pre-filter (install from source) |
 | ovos-ww-plugin-wakeforge | Alpha | offline | [Ready models](wake-word-plugins.md#ready-wakeforge-models) in English, German, Spanish, Italian and Dutch; a wake word typed as IPA phones; or a custom detector trained from one phrase |
-| ovos-ww-plugin-server | Alpha | hybrid | Thin satellite offloading detection to a self-hosted ww-server. **Not published**: the repositories are private |
+| ovos-ww-plugin-server | Unpublished | hybrid | Thin satellite offloading detection to a self-hosted ww-server. **Not published**: the repositories are private |
 
 *`ovos-ww-plugin-precise-lite` is **deprecated**. It is the TFLite predecessor of precise-onnx,
 kept as a fallback. Do not pick it for a fresh setup.*
@@ -141,7 +141,7 @@ mouth/face, you don't need a G2P plugin at all.** See the [G2P catalog](g2p-plug
 
 | Plugin | Maturity | Runs | Choose this if |
 |---|---|---|---|
-| ⭐ **ovos-tts-plugin-mimic** | Beta | offline | The PyPI-published default — ships the `ovos-g2p-plugin-mimic` entry point, ARPA phonemes via the Mimic 1 engine |
+| ⭐ **ovos-tts-plugin-mimic** | Mature | offline | The PyPI-published default — ships the `ovos-g2p-plugin-mimic` entry point, ARPA phonemes via the Mimic 1 engine |
 
 ---
 
@@ -164,7 +164,7 @@ Detect a text's language and translate. See the [Translation catalog](translatio
 ## Media playback
 
 Backend players for [ovos-media](ovos-media.md). See the [Media catalog](media-plugins.md).
-Note: the `ovos-media` service itself is alpha and not officially released. Stock installs
+Note: the `ovos-media` service itself is a proof of concept and not officially released. Stock installs
 play audio through `ovos-audio` (`enable_old_audioservice: true`, the default), so these
 backends only apply once you opt in to `ovos-media`. The maturity column below rates each
 backend plugin, not the service.
@@ -203,14 +203,13 @@ maturity rating.
 ## Embeddings stores
 
 Backends for `EmbeddingsDB`, the vector store an [agent engine](agent-plugins.md) uses for
-retrieval or memory. See the [Agent Plugins catalog](agent-plugins.md). None of the entries
-there state a maturity rating.
+retrieval or memory. See the [Agent Plugins catalog](agent-plugins.md#plugin-catalog).
 
 | Plugin | Maturity | Runs | Choose this if |
 |---|---|---|---|
-| ⭐ **ovos-chromadb-embeddings-plugin** | not rated | offline | Recommended default: local persistent client, no separate server to run |
-| ovos-qdrant-embeddings-plugin | not rated | hybrid | Scaling to a self-hosted Qdrant server for a larger vector store |
-| ovos-gguf-embeddings-plugin | not rated | offline | Already running [ovos-gguf-plugin](gguf-plugin.md), reuse it for text embeddings too, no extra service |
+| ⭐ **ovos-chromadb-embeddings-plugin** | Beta | offline | Recommended default: local persistent client, no separate server to run |
+| ovos-qdrant-embeddings-plugin | Beta | hybrid | Scaling to a self-hosted Qdrant server for a larger vector store |
+| ovos-gguf-embeddings-plugin | Beta | offline | Already running [ovos-gguf-plugin](gguf-plugin.md), reuse it for text embeddings too, no extra service |
 
 ---
 
@@ -218,18 +217,17 @@ there state a maturity rating.
 
 The "brain" behind a [persona](personas.md): a chat engine answers when no skill handles the
 utterance. See [Agent Plugins](agent-plugins.md), [OpenAI Plugin](openai-plugin.md), [GGUF
-Plugin](gguf-plugin.md), and [Personas](personas.md) for the full catalogs and config. None of
-those pages state a maturity rating for these plugins.
+Plugin](gguf-plugin.md), and [Personas](personas.md) for the full catalogs and config.
 
 | Plugin | Maturity | Runs | Choose this if |
 |---|---|---|---|
-| ⭐ **ovos-gguf-plugin** | not rated | offline | Recommended default: fully local GGUF model via `llama-cpp-python`, no account, no network, private |
-| ovos-openai-plugin | not rated | online | Pointing at OpenAI or any OpenAI-compatible endpoint (cloud, Ollama, vLLM, LocalAI, `ovos-persona-server`) |
-| ovos-messagebus-chat-plugin | not rated | offline | Answering through the existing skills/intent stack instead of an LLM |
-| ovos-solver-rivescript-plugin / ovos-solver-aiml-plugin | not rated | offline | A lightweight scripted chatbot, no model weights at all. The repos put the words in a different order (`ovos-solver-plugin-rivescript`, `ovos-solver-plugin-aiml`), but the package and handler names are the ones shown here |
-| ovos-wikipedia-plugin | not rated | online | Factual questions answered from Wikipedia |
-| ovos-wolfram-alpha-plugin | not rated | online | Computational/factual questions (math, unit conversion, …) |
-| ovos-ddg-plugin | not rated | online | General web-search-style answers via DuckDuckGo |
+| ⭐ **ovos-gguf-plugin** | Beta | offline | Recommended default: fully local GGUF model via `llama-cpp-python`, no account, no network, private |
+| ovos-openai-plugin | Beta | online | Pointing at OpenAI or any OpenAI-compatible endpoint (cloud, Ollama, vLLM, LocalAI, `ovos-persona-server`) |
+| ovos-messagebus-chat-plugin | Alpha | offline | Answering through the existing skills/intent stack instead of an LLM |
+| ovos-solver-rivescript-plugin / ovos-solver-aiml-plugin | Alpha | offline | A lightweight scripted chatbot, no model weights at all. The repos put the words in a different order (`ovos-solver-plugin-rivescript`, `ovos-solver-plugin-aiml`), but the package and handler names are the ones shown here |
+| ovos-wikipedia-plugin | Alpha | online | Factual questions answered from Wikipedia |
+| ovos-wolfram-alpha-plugin | Alpha | online | Computational/factual questions (math, unit conversion, …) |
+| ovos-ddg-plugin | Alpha | online | General web-search-style answers via DuckDuckGo |
 
 !!! note "Privacy of the demo persona"
     `ovos-openai-plugin` ships a `Remote Llama` demo persona pointed at a public third-party
@@ -247,7 +245,7 @@ Hook into the text / audio / dialog / TTS stages. See the [Transformers catalog]
 | ovos-utterance-corrections-plugin | Stable | offline | Correct STT outputs for better intent matching |
 | ovos-utterance-plugin-cancel | Stable | offline | Cancel an utterance ending in "nevermind that" |
 | ovos-dialog-normalizer-plugin | Stable | offline | Normalize dialog text before TTS |
-| ovos-bidirectional-translation-plugin | Stable | hybrid | Understand + speak in *any* language via paired transformers |
+| ovos-bidirectional-translation-plugin | Alpha | hybrid | Understand and speak in many languages via paired transformers |
 | ovos-audio-transformer-plugin-ggwave | Mature | offline | Data-over-sound encode/decode on the audio path |
 
 ---

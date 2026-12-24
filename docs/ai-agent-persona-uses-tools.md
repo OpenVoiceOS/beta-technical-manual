@@ -1,11 +1,21 @@
 # Give a Persona MCP and UTCP Tools (Agentic Loop and Tool Adapters)
 
+<!-- agent-hint
+covers: tools from an MCP server or a UTCP manual for an OVOS persona, with ovos-agentic-loop and ovos-tool-adapters
+source: OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/base.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/native_toolcall.py, OpenVoiceOS/ovos-tool-adapters:ovos_tool_adapters/mcp.py, OpenVoiceOS/ovos-tool-adapters:ovos_tool_adapters/utcp.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__init__.py, OpenVoiceOS/ovos-translate-server:ovos_translate_server/utcp.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: agentic-loop.md
+-->
+
 Give an OVOS persona tools from an MCP server or a UTCP manual, so that its language model can call them while it answers. Use this setup when an OVOS persona with a language model must use tools that another server offers, such as the [translate server](ai-agent-translate.md) or any third-party MCP server.
 
 ## What you get
 
-- `ovos-agentic-loop` runs the reasoning loop. Its `brain` is the language model, and its `toolboxes` are the tools.
-- `ovos-tool-adapters` turns a server into a toolbox: `ovos-mcp-toolbox` for an MCP server, and `ovos-utcp-toolbox` for a UTCP manual.
+- [`ovos-agentic-loop`](https://github.com/OpenVoiceOS/ovos-agentic-loop) runs the reasoning loop. Its `brain` is the language model, and its `toolboxes` are the tools.
+- [`ovos-tool-adapters`](https://github.com/OpenVoiceOS/ovos-tool-adapters) turns a server into a toolbox: `ovos-mcp-toolbox` for an MCP server, and `ovos-utcp-toolbox` for a UTCP manual.
+- [`ovos-persona-server`](https://github.com/OpenVoiceOS/ovos-persona-server) serves the [persona](personas.md) over HTTP. See [Persona Server](persona-server.md).
+- [`ovos-openai-plugin`](https://github.com/OpenVoiceOS/ovos-openai-plugin) connects the loop to the language model. See [OpenAI plugin](openai-plugin.md).
 
 ## Before you start
 
@@ -46,11 +56,13 @@ You need:
     }
     ```
 
-2. Serve the persona:
+2. Start the tool server first, then serve the persona:
 
     ```bash
     ovos-persona-server --persona translator.json
     ```
+
+    Each toolbox connects to its tool server when the persona server loads the persona. It reads the list of tools at that time and keeps it. It reads the list again only when the model calls a tool that is not in the list. If the tool server was not running then, or if its list of tools changes, restart the persona server.
 
 3. Ask a question through the OpenAI-compatible API of the persona server:
 
@@ -122,6 +134,8 @@ The translate server logged the call that the UTCP tool made:
 | SSE | `"transport": "sse", "url": "http://..."` |
 | A local command (stdio) | `"transport": "stdio", "command": "uvx", "args": ["mcp-server-fetch"]`, and an optional `"env": {...}` |
 
+The `http` and `sse` transports take only the `url`. The adapter has no setting for an HTTP header, so these two transports cannot send a Bearer token or a custom header. For a server with HTTP Basic authentication, put the user name and the password in the URL: `https://user:password@host/mcp`.
+
 Each adapter also takes `timeout` (seconds for each call, default `30`). The loop keys each adapter's config by its entry-point name, so one persona can use one MCP adapter and one UTCP adapter, not two of the same type.
 
 ## If it fails
@@ -129,6 +143,7 @@ Each adapter also takes `timeout` (seconds for each call, default `30`). The loo
 | What you see | Cause | What to do |
 |---|---|---|
 | `MCPToolBox: failed to connect to MCP server: 'command'` in the log | The toolbox settings are at the top level of the persona, so the loop gives the adapter an empty config | Move the `ovos-mcp-toolbox` section into the section of the loop. |
+| The UTCP adapter loads no tools, and the log shows no error from it | The `ovos-utcp-toolbox` section is at the top level of the persona, so the loop gives the adapter an empty config | Move the `ovos-utcp-toolbox` section into the section of the loop. |
 | The answer comes but the tool server logs no call | The model answered from its own knowledge, or it cannot call tools | Use a model that supports tool calls. Start `llama-server` with `--jinja`. |
 | A `tool_providers` config loads no tools | `tool_providers` is not a UTCP key | Use `manual_call_templates`. |
 | The UTCP adapter registers no tools for `http` | `utcp-http` is not installed | Install `ovos-tool-adapters[utcp]`, which installs `utcp-http`. |
@@ -141,4 +156,4 @@ Each adapter also takes `timeout` (seconds for each call, default `30`). The loo
 
 ---
 **Read next:** [Answer through a remote A2A agent](ai-agent-a2a-solver.md)
-**Related:** [AI Agents](ai-agents.md) · [Translate text from an AI agent](ai-agent-translate.md) · [Write a tool plugin](ai-agent-tool-plugin.md)
+**Related:** [AI Agents](ai-agents.md) · [Translate text from an AI agent](ai-agent-translate.md) · [Write a tool plugin](ai-agent-tool-plugin.md) · [Agent Tool Plugins](tool-plugins.md) · [Personas](personas.md) · [Persona Server](persona-server.md) · [OpenAI plugin](openai-plugin.md)

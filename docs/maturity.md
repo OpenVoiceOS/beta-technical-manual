@@ -24,7 +24,10 @@ see: index.md
 | ⬤⬤⬤◯◯ | **Beta** | Works and is in real use, but younger or still settling — expect the occasional breaking change. Fine to build on with an eye on releases. |
 | ⬤⬤◯◯◯ | **Alpha** | Functional but early: the API churns, coverage is thin, and it may change substantially. Try it, pin it, don't build a product on it yet. |
 | ⬤◯◯◯◯ | **Proof-of-concept** | A spike or reference implementation. It may work, but it is not maintained as a product and may disappear. For exploration only. |
-| ⚠️ | **Deprecated** | The repository is archived or not maintained. Avoid it for new work; the page notes what replaces it where a replacement exists. |
+| ⚠️ | **Deprecated** | The repository is archived or not maintained, or its README names a replacement. Avoid it for new work; the page notes what replaces it where a replacement exists. |
+
+A catalog table can also say **not rated** (the manual gives the component no rating) or
+**Unpublished** (the package has no public release). These two values are not levels.
 
 !!! info "How maturity is judged"
     A component's rating comes from the **health of its source repository**, not its version
@@ -48,7 +51,7 @@ A version like `1.2.0` is set by the release pipeline from commit conventions. A
 commit can move a `0.x` library to the next minor, and a `chore!:` moves it to a new major. That
 makes versions a precise record of *what changed*, but a poor proxy for *how much you can rely on
 it*. Repository health is a better signal: age, sustained maintenance, an engaged issue tracker,
-and in-repo docs. It answers the only question a maturity badge should answer: **if I depend on
+and in-repo docs and tests. It answers the only question a maturity badge should answer: **if I depend on
 this, will it still be here and still work in a year?**
 
 Ratings are a point-in-time judgement and move as repositories do. Treat a badge as guidance, not

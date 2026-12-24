@@ -1,5 +1,13 @@
 # Transcribe Audio From an AI Agent: Speech to Text (STT) over MCP and UTCP
 
+<!-- agent-hint
+covers: speech to text from an AI agent over MCP, UTCP and HTTP with ovos-stt-server
+source: OpenVoiceOS/ovos-stt-server:ovos_stt_http_server/__init__.py, OpenVoiceOS/ovos-stt-server:ovos_stt_http_server/__main__.py, OpenVoiceOS/ovos-stt-server:ovos_stt_http_server/mcp_server.py, OpenVoiceOS/ovos-stt-server:ovos_stt_http_server/utcp.py, OpenVoiceOS/ovos-stt-server:ovos_stt_http_server/audio_utils.py, OpenVoiceOS/ovos-stt-plugin-vosk:ovos_stt_plugin_vosk/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: stt-server.md
+-->
+
 Connect an AI agent to the OVOS speech-to-text (STT) server, so the agent can transcribe audio files. Use the STT server when Claude Code, Claude Desktop, opencode, Mistral Vibe, or your own MCP or UTCP agent must turn speech into text with an STT engine that runs on your own computer.
 
 ## What you get
@@ -18,11 +26,15 @@ Connect an AI agent to the OVOS speech-to-text (STT) server, so the agent can tr
     pip install --pre "ovos-stt-http-server[mcp]" ovos-stt-plugin-vosk
     ```
 
+The examples use the [ovos-stt-plugin-vosk](https://github.com/OpenVoiceOS/ovos-stt-plugin-vosk) engine. The [Vosk plugin reference](stt-plugins-reference.md#ovos-stt-plugin-vosk) shows its configuration. For other engines, see [STT plugins](stt-plugins.md).
+
 1. Start the server with the `--mcp` flag:
 
     ```bash
-    ovos-stt-server --engine ovos-stt-plugin-vosk --mcp
+    ovos-stt-server --engine ovos-stt-plugin-vosk --mcp --host 127.0.0.1
     ```
+
+    The default of `--host` is `0.0.0.0`, which accepts connections on all network interfaces. The server has no authentication.
 
 2. Make sure that the server answers:
 
@@ -192,23 +204,27 @@ curl -s -X POST http://localhost:8080/stt/json -H 'Content-Type: application/jso
 | Tool | Protocol | Arguments | Result |
 |---|---|---|---|
 | `transcribe` | MCP | `audio_b64` or `audio_path`, `lang` (default `"auto"`), `sample_rate` (default `16000`), `sample_width` (default `2`) | The transcript as text |
-| `stt` | UTCP | `body.audio_b64`, `body.lang`, `body.sample_rate`, `body.sample_width` | `{"text", "lang"}` |
+| `stt` | UTCP | `body.audio_b64` (required), `body.lang` (default: the configured language of the server), `body.sample_rate` (default `16000`), `body.sample_width` (default `2`) | `{"text", "lang"}` |
 | `lang_detect` | UTCP | raw PCM bytes in `body`, `valid_langs` | `{"lang", "conf"}` |
 | `status` | UTCP | none | `{"status", "plugin", "lang_plugin"}` |
 
-The server decodes a WAV file with the sample rate, sample width and channels of the file. It reads any other audio as raw 16-bit PCM at `sample_rate`. `audio_path` names a file on the disk of the server.
+`lang_detect` needs a language detection plugin, and the server on this page has none. A call with no `valid_langs`, or with two or more languages in it, answers HTTP 501. A call with one language in `valid_langs` returns that language with `conf` `1.0`.
+
+To detect the language, install `ovos-stt-plugin-fasterwhisper`. Then start the server with `--lang-engine ovos-audio-transformer-plugin-fasterwhisper`. `lang_detect` takes no sample rate, and this detector reads the bytes as 16 kHz 16-bit mono PCM.
+
+The `transcribe` tool and `POST /stt/json` accept an integer PCM WAV file of 8, 16, 24 or 32 bits. The server reads the sample rate, sample width and channels from the file, and converts the audio to 16-bit mono. It reads any other bytes as raw mono PCM at `sample_rate` and `sample_width` (default `2`, which is 16-bit). The server does not support a float WAV. Convert it to a 16-bit integer WAV before you send it. `audio_path` names a file on the disk of the server.
 
 ## If it fails
 
 | What you see | Cause | What to do |
 |---|---|---|
 | `/mcp` returns `404` | The server started without `--mcp`, or the `mcp` extra is not installed | Install the `mcp` extra. Start the server with `--mcp`. Read the server log for the warning about the extra. |
-| `claude mcp list` shows `Failed to connect` | The server is not running, or the port is different | Run `curl -s http://localhost:8080/status`. Use the port that the server prints when it starts. |
-| The transcript is empty | The audio is not WAV and not 16-bit PCM at `sample_rate` | Convert the audio to WAV. |
-| The UTCP client registers no tools for `http` | `utcp-http` is not installed | Install `utcp-http`. |
+| `claude mcp list` shows `Failed to connect` | The server is not running, the port is different, or `/mcp` is not mounted | Run `curl -s http://localhost:8080/status`. Use the port that the server prints when it starts. If `/status` answers, start the server with `--mcp` and the `mcp` extra. |
+| The transcript is empty or wrong | The audio is not WAV (for example MP3 or OGG), or raw PCM does not match `sample_rate` and `sample_width` | Convert the audio to a 16-bit WAV. |
+| `UtcpClient.create` fails with `Invalid call template type: http` | `utcp-http` is not installed | Install `utcp-http`. |
 
 !!! danger "Any client can read files on the server"
-    `audio_path` reads any file that the server process can read. Bind the server to `127.0.0.1`, or put a reverse proxy with authentication in front of it.
+    `audio_path` reads any file that the server process can read. Bind the server to `127.0.0.1` with `--host`, or put a reverse proxy with authentication in front of it.
 
 ## More information
 

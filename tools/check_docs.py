@@ -27,11 +27,15 @@ from urllib.parse import unquote
 DOCS_DIR = Path("docs")
 ALLOWLIST_PATH = Path("tools/docs_checks_allowlist.yaml")
 
-FENCE_RE = re.compile(r"^(?P<indent>[ \t]*)```(?P<lang>[a-zA-Z0-9_-]*)[ \t]*\n(?P<body>.*?)^(?P=indent)```[ \t]*$",
-                       re.DOTALL | re.MULTILINE)
+# A fence is three or more backticks or tildes, and can carry options such as title="x".
+FENCE_RE = re.compile(r"^(?P<indent>[ \t]*)(?P<fence>(?P<mark>[`~])(?P=mark){2,})[ \t]*(?P<lang>[a-zA-Z0-9_-]*)[^`\n]*\n"
+                      r"(?P<body>.*?)^(?P=indent)(?P=fence)(?P=mark)*[ \t]*$",
+                      re.DOTALL | re.MULTILINE)
+CODE_SPAN_RE = re.compile(r"(?<![\\`])(`+)(?!`).+?(?<!`)\1(?!`)")
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 IMG_RE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$", re.MULTILINE)
+IMPORT_LINE_RE = re.compile(r"^\s*(?:from\s+[\w.]+\s+)?import\s", re.MULTILINE)
 SKIP_NEXT_RE = re.compile(r"<!--\s*docs-check:\s*skip-next\s*-->")
 
 
@@ -125,6 +129,11 @@ def iter_fences(text: str):
         yield lang, body, start_line, skip
 
 
+def _blank(m: re.Match) -> str:
+    """Spaces in place of the match, so that offsets and line numbers hold."""
+    return re.sub(r"[^\n]", " ", m.group())
+
+
 def slugify_heading(text: str) -> str:
     """Approximate GitHub/mkdocs-material heading slug algorithm."""
     text = re.sub(r"<[^>]+>", "", text)  # strip inline html
@@ -157,7 +166,7 @@ def check_links() -> tuple[int, int, list[str]]:
         headings_by_file[f] = slugs
 
     for f in all_md_files():
-        text = f.read_text(errors="replace")
+        text = CODE_SPAN_RE.sub(_blank, FENCE_RE.sub(_blank, f.read_text(errors="replace")))
         links = [(m.start(), m.group(1)) for m in LINK_RE.finditer(text)]
         imgs = [(m.start(), m.group(1)) for m in IMG_RE.finditer(text)]
         for pos, target in links:
@@ -394,10 +403,7 @@ VENV_PY = _default_venv_py()
 def _extract_imports(body: str) -> list[tuple[str, str | None, int]]:
     """Return list of (module, attr_or_None, lineno) for top-level import lines."""
     results = []
-    try:
-        tree = ast.parse(body)
-    except SyntaxError:
-        return results
+    tree = ast.parse(textwrap.dedent(body))
     for node in tree.body:
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -447,6 +453,7 @@ def check_python_imports(allowlist) -> tuple[int, int, list[str]]:
         return 0, 0, [f"SKIPPED: venv python not found at {VENV_PY}"]
 
     cache: dict[tuple[str, str | None], tuple[bool, str]] = {}
+    reported_by_syntax = set(syntax_pages())
 
     for f in all_md_files():
         text = f.read_text(errors="replace")
@@ -455,7 +462,16 @@ def check_python_imports(allowlist) -> tuple[int, int, list[str]]:
                 continue
             if skip:
                 continue
-            for module, attr, rel_line in _extract_imports(body):
+            try:
+                imports = _extract_imports(body)
+            except SyntaxError as e:
+                # Sketches such as a bare signature are not Python. Only a fence
+                # with an import has something that this check cannot read.
+                if f not in reported_by_syntax and IMPORT_LINE_RE.search(body):
+                    failures.append(f"{f}:{lineno}: python fence does not parse, "
+                                    f"so its imports are not checked: {e}")
+                continue
+            for module, attr, rel_line in imports:
                 if not module:
                     continue
                 top = module.split(".")[0]
