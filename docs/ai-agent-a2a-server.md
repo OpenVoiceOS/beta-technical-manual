@@ -1,4 +1,11 @@
 # Talk to an OVOS Persona over A2A
+<!-- agent-hint
+covers: publishing an OVOS persona as an A2A agent with ovos-persona-server
+source: OpenVoiceOS/ovos-persona-server:ovos_persona_server/a2a.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__init__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__main__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/persona.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/config.py, OpenVoiceOS/ovos-persona-server:pyproject.toml, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/solvers.py, OpenVoiceOS/ovos-solver-plugin-rivescript:ovos_solver_rivescript_plugin/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: persona-server.md
+-->
 
 Publish an OVOS persona as an A2A agent, so that other agents can send it questions and get its answers. Use the A2A server when agents from other frameworks must use an OVOS persona. The other agent speaks the Agent-to-Agent (A2A) protocol, for example a LangGraph, CrewAI or Google ADK agent, or a client built on `a2a-sdk`.
 
@@ -6,6 +13,8 @@ Publish an OVOS persona as an A2A agent, so that other agents can send it questi
 
 - An agent card at `http://localhost:8337/a2a/.well-known/agent-card.json`. The card names the persona, its skills, and the URL for questions.
 - A JSON-RPC endpoint at `http://localhost:8337/a2a/` that accepts A2A 1.0 `SendMessage` and `SendStreamingMessage`. It also accepts the A2A 0.3 names `message/send` and `message/stream`.
+
+A request with an A2A 1.0 method name must have the HTTP header `A2A-Version: 1.0`. Without this header, the server reads the request as A2A 0.3 and returns the error `-32009`. The `a2a-sdk` client sends the header.
 
 ## Start the server
 
@@ -17,7 +26,7 @@ Publish an OVOS persona as an A2A agent, so that other agents can send it questi
     pip install --pre "ovos-persona-server[a2a]" ovos-solver-rivescript-plugin
     ```
 
-1. Write the persona file `helper.json`. This persona answers from RiveScript rules, so it needs no language model:
+1. Write the [persona file](personas.md) `helper.json`. This persona uses the [`ovos-solver-rivescript-plugin`](https://github.com/OpenVoiceOS/ovos-solver-plugin-rivescript) handler, which answers from RiveScript rules. It needs no language model:
 
     ```json
     {
@@ -75,9 +84,11 @@ TASK_STATE_COMPLETED ['Hi. :)']
 
 The RiveScript rules choose from several replies, so the text can be different.
 
+By default, the server gives the persona only the newest message, not the earlier turns. To keep a history for each A2A `contextId`, start the server with the environment variable `CHAT_MEMORY=transparent`. The client must then send the `contextId` of the first task with each later message. Use this mode only for trusted clients. See [Memory, RAG and embeddings](persona-server.md#memory-rag-embeddings). A chat engine handler that keeps its own state receives the `contextId` as the session id in both modes.
+
 ## Serve several personas
 
-Give `--persona` once for each persona. Each persona gets its own agent card at `/a2a/<persona name>/.well-known/agent-card.json`. The card at `/a2a/` belongs to the default persona.
+Give `--persona` once for each persona. Each persona gets its own agent card at `/a2a/<persona name>/.well-known/agent-card.json`. The card at `/a2a/` belongs to the default persona. The default is the first persona that the server loads. To select a different one, use `--default-persona <persona name>`. See [Run Several Personas on One Server](persona-several-on-one-server.md).
 
 ## If it fails
 
@@ -88,7 +99,7 @@ Give `--persona` once for each persona. Each persona gets its own agent card at 
 | A remote client cannot connect to the URL in the card | `--a2a-base-url` names an address that only the server can reach | Give the public address of the server, or the address of its reverse proxy. |
 
 !!! danger "No authentication"
-    The A2A endpoint answers every request. Bind the server to a trusted network, or put a reverse proxy with authentication in front of it.
+    The A2A endpoint answers every request. By default, the server listens on all network interfaces (`--host 0.0.0.0`). To accept connections only from the same computer, add `--host 127.0.0.1`. To serve other computers, bind the server to a trusted network, or put a reverse proxy with authentication in front of it.
 
 ## More information
 

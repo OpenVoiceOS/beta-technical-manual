@@ -82,6 +82,12 @@ OVOS experience:
   **[`ovos-shell`](ovos-shell.md)** Qt5/[Kirigami](qt5-gui.md) application. The
   [ovos-installer](ovos-installer.md) installs `ovos-shell` on Mark 2 devices so they keep a
   screen until the [GUI rework](gui-adapters.md) replacement lands.
+
+    !!! warning "Alpha channel only"
+        With `ovos-gui` 1.6.0a1 or later, this screen uses the adapter
+        `ovos-legacy-mycroft-gui-plugin`. See
+        [A Mark 2 on the alpha channel](gui-status.md#a-mark-2-on-the-alpha-channel).
+
 - The microphone is read through the **`ovos-microphone-plugin-sounddevice`** plugin (the
   installer tunes its block size and latency for the SJ201), *not* an ALSA/i2c helper.
 

@@ -16,7 +16,7 @@ Every OVOS package repo uses the following branch structure:
 |--------|---------|
 | `dev` | Active development. Receives PRs. Publishes alpha releases automatically on merge. |
 | `release-X.Y.ZaN` | Short-lived. Auto-created on each PR merge to `dev`. Used to propose a stable release. Deleted by the `cleanup` job once the release tag is created on merge to `master`. |
-| `master` | Stable. Receives only reviewed release PRs opened by automation. |
+| `master` | Stable. Receives the release PRs that automation opens. |
 
 ---
 
@@ -63,10 +63,10 @@ Priority is major > minor > build > alpha. If the current version is already sta
 
 Your repo's workflow calls `publish-alpha.yml@dev`. **The version bump, changelog, pre-release tag, release PR, PyPI publish, and Matrix notify are all jobs inside `publish-alpha.yml` itself**, each gated by an input. Your wrapper file is just the trigger plus the `uses:` call.
 
-Worked example: a repo currently at version `1.2.3` merges a PR to `dev` labeled `minor`.
+Worked example: a repo currently at version `1.2.3` merges a PR to `dev` labeled `feature`.
 
 ```text
-PR merged → dev   (repo currently at version 1.2.3, PR labeled "minor")
+PR merged → dev   (repo currently at version 1.2.3, PR labeled "feature")
     │
     ▼
 your-repo workflow  (e.g. release.yml)
@@ -82,9 +82,9 @@ your-repo workflow  (e.g. release.yml)
                 │   Checkout repo + gh-automations scripts (@dev)
                 │   if: PR merged (skipping allcontributors/pre-commit-ci bots
                 │       when skip_bot_prs) OR workflow_dispatch
-                │   Determine bump part from PR labels → "minor" label found
+                │   Determine bump part from PR labels → "feature" label found
                 │   update_version.py minor --version-file ...  →  1.3.0a1
-                │   git-auto-commit-action@v7 → push to `branch` (default dev)
+                │   git push to `branch` (default dev), up to 6 attempts
                 │
                 ├─ [update_changelog job]   if: update_changelog
                 │   github-changelog-generator → commit & push
@@ -113,7 +113,7 @@ your-repo workflow  (e.g. release.yml)
 
 ## Stable Release (on PR merge to `master`)
 
-The `release-X.Y.ZaN` PR opened by the alpha flow requires **human review** before merging. This is the only manual gate in the pipeline.
+A maintainer merges the `release-X.Y.ZaN` PR that the alpha flow opens. This step is manual: automation opens the PR, but does not merge it. The PR body asks for a human review, but GitHub does not require one.
 
 Like the alpha flow, **every step lives inside `publish-stable.yml`**. Your wrapper is the `push: master` trigger plus the `uses:` call.
 
@@ -169,9 +169,9 @@ The guard exists at both layers for belt-and-suspenders protection:
 
 ---
 
-## Release Channels (ovos-releases)
+## Release Channels
 
-After a stable release is published to PyPI, the constraints files in [ovos-releases](https://github.com/OpenVoiceOS/ovos-releases) are updated:
+After a stable release is published to PyPI, the constraints files in [OpenVoiceOS/OpenVoiceOS](https://github.com/OpenVoiceOS/OpenVoiceOS) are updated. The old name of this repository is `ovos-releases`, and some workflows use that name.
 
 | File | Channel |
 |------|---------|

@@ -63,7 +63,7 @@ other plugin inherits the flat `0.4`s placeholders.
 
 | Plugin | Alphabet | Description | Maturity |
 |--------|----------|-------------|----------|
-| `ovos-g2p-plugin-mimic` | ARPA | Uses the Mimic 1 engine for G2P conversion. Shipped by [ovos-tts-plugin-mimic](https://github.com/OpenVoiceOS/ovos-tts-plugin-mimic) (the TTS plugin also registers an `opm.g2p` entry point). | Beta |
+| `ovos-g2p-plugin-mimic` | ARPA | Uses the Mimic 1 engine for G2P conversion. Shipped by [ovos-tts-plugin-mimic](https://github.com/OpenVoiceOS/ovos-tts-plugin-mimic) (the TTS plugin also registers an `opm.g2p` entry point). | Mature |
 | `ovos-scriptconv-g2p-plugin` | IPA | [45 phonemizer backends behind one config switch](https://github.com/TigreGotico/ovos-scriptconv-g2p-plugin), built on [`scriptconv`](https://github.com/TigreGotico/scriptconv). | Alpha |
 
 --8<-- "snippets/maturity-disclaimer.md"
