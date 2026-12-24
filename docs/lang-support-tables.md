@@ -224,10 +224,11 @@ run ahead of STT/TTS.
 !!! warning "pt-BR has no offline CPU STT recommendation of its own"
     `ovos-config` has no `offline_stt` file for `pt-BR`.
     `ovos-config autoconfigure -l pt-br --offline` takes the closest file, `pt-PT`, so it
-    selects a model that is recommended for European Portuguese. On the alpha channel, `--gpu`
-    selects `OpenVoiceOS/whisper-large-v3-pt-onnx` for `pt-br`. Without a GPU, check that the
-    `pt-PT` model is good enough for your speech, use an online STT plugin, or configure a
-    different model by hand.
+    selects a model that is recommended for European Portuguese. Check that this model is good
+    enough for your speech, use an online STT plugin, or configure a different model by hand.
+
+!!! warning "Alpha channel only"
+    `--gpu` selects `OpenVoiceOS/whisper-large-v3-pt-onnx` for `pt-br`.
 
 !!! warning "Alpha channel only"
     `numtag` and `chronologia` read Japanese in their prereleases. Install them with
