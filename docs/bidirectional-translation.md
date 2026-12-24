@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: the utterance and dialog translation plugins, their options, a tested setup and its limits
-source: OpenVoiceOS/ovos-bidirectional-translation-plugin:ovos_bidirectional_translation_plugin/__init__.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py
+source: OpenVoiceOS/ovos-bidirectional-translation-plugin:ovos_bidirectional_translation_plugin/__init__.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/plugins.py, OpenVoiceOS/ovos-lang-detector-classics-plugin:ovos_lang_detector_classics_plugin/__init__.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: translation-plugins.md, utterance-transformers.md, dialog-transformers.md
@@ -30,7 +30,7 @@ see: translation-plugins.md, utterance-transformers.md, dialog-transformers.md
     responds, before speech synthesis). For the full set see the
     **[spec index](architecture-specs.md)**.
 
-The **Bidirectional Translation Plugin** (`ovos-bidirectional-translation-plugin`) lets OpenVoiceOS interact in **many languages**, even if the installed skills are only available in a single primary language, like English.
+The **Bidirectional Translation Plugin** ([`ovos-bidirectional-translation-plugin`](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin)) lets OpenVoiceOS interact in **many languages**, even if the installed skills are only available in a single primary language, like English.
 
 It translates user utterances into the primary language of the system (`lang` in `mycroft.conf`) before intent matching. Then it translates the spoken responses back into the user's language.
 
@@ -40,8 +40,8 @@ It translates user utterances into the primary language of the system (`lang` in
 
 The plugin consists of two main components:
 
-1.  **Utterance Transformer**: Reads the language of the [session](session.md). If the system does not handle that language, it translates the utterance into the primary language. With `verify_lang`, it also detects the language of the text, and the detected language wins.
-2.  **Dialog Transformer**: Gets the dialog of a skill and translates it into the language that the utterance transformer recorded.
+1.  **[Utterance Transformer](utterance-transformers.md)**: Reads the language of the [session](session.md). If the system does not handle that language, it translates the utterance into the primary language. With `verify_lang`, it also detects the language of the text, and the detected language wins.
+2.  **[Dialog Transformer](dialog-transformers.md)**: Gets the dialog of a skill and translates it into the language that the utterance transformer recorded.
 
 ### Interaction Flow
 
@@ -83,7 +83,7 @@ sequenceDiagram
 
 ## Set it up
 
-This plugin does not translate anything itself. A language **detection** plugin and a **translation** plugin do the work (see [Translation Plugins](translation-plugins.md)). The utterance transformer [needs both, even when `verify_lang` is off](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin/issues/31). The dialog transformer needs only the translation plugin.
+This plugin does not translate anything itself. A language **detection** plugin and a **translation** plugin do the work (see [Translation Plugins](translation-plugins.md)). The utterance transformer [needs both, even when `verify_lang` is off](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin/issues/31). The dialog transformer needs only the translation plugin. This setup uses the [LinguONNX](linguonnx-plugins.md) detector and the NLLB translator.
 
 This section is for a voice device, which also needs [a speech detector](#hear-spanish-on-a-device-with-a-microphone) and [a voice in the user's language](#give-the-reply-a-spanish-voice).
 
@@ -134,7 +134,7 @@ Each key has a purpose:
 
 - **`verify_lang`**: the listener does not write the spoken language into the session. The plugin must detect it from the text.
 
-- **`multilingual_matching`**: `ovos-core` matches the translated text [in the user's language first](https://github.com/OpenVoiceOS/ovos-core/issues/1151). This key makes it try the other enabled languages next, English included. Without it, this configuration does not match an English-only skill. The key also adds work to each command that does not match at once.
+- **`multilingual_matching`**: `ovos-core` matches the translated text [in the user's language first](https://github.com/OpenVoiceOS/ovos-core/issues/1151). This key makes it [try the other enabled languages](lang-selection.md) next, English included. Without it, this configuration does not match an English-only skill. The key also adds work to each command that does not match at once.
 
 The configuration names each transformer by its **entry point**. Both come from the package `ovos-bidirectional-translation-plugin`:
 
@@ -145,7 +145,7 @@ The configuration names each transformer by its **entry point**. Both come from 
 
 ### Hear Spanish on a device with a microphone
 
-The Speech-to-Text (STT) plugin must transcribe Spanish as Spanish before anything can translate it. By default, it transcribes in the primary language, here English. An audio transformer that detects the language of the speech corrects this:
+The Speech-to-Text (STT) plugin must transcribe Spanish as Spanish before anything can translate it. By default, it transcribes in the primary language, here English. An [audio transformer](audio-transformers.md) that detects the language of the speech corrects this:
 
 ```bash
 pip install --pre ovos-audio-transformer-plugin-speechbrain-langdetect
@@ -165,7 +165,7 @@ The detector selects between `lang` and `secondary_langs`, and it assigns speech
 
 Two other settings look right but do not help:
 
-- The `lang` key in the config block of an STT plugin [has no effect](https://github.com/OpenVoiceOS/ovos-dinkum-listener/issues/293) unless the plugin streams. The same key directly in the `stt` section stops the listener.
+- The `lang` key in the config block of an STT plugin [has no effect](https://github.com/OpenVoiceOS/ovos-dinkum-listener/issues/293) unless the plugin streams. The same key directly in the `stt` section stops the listener, unless its value is exactly the primary `lang`.
 
 - The `stt_lang` key of a wake word [does not reach the STT plugin](https://github.com/OpenVoiceOS/ovos-dinkum-listener/issues/292).
 
@@ -218,7 +218,11 @@ In ovos-docker, write the packages in `skills.list` for `ovos-core`, `audio.list
 
 - **fastText detector**: `ovos-lang-detector-fasttext-plugin` [fails with NumPy 2](https://github.com/OpenVoiceOS/ovos-lang-detector-fasttext-plugin/issues/33), so it needs `"numpy<2"` and Python 3.11 or 3.12. The NLLB plugin [refuses its tags for ten languages](https://github.com/OpenVoiceOS/ovos-translate-plugin-nllb/issues/24), Arabic and Swahili among them.
 
-- **Voter detector**: `ovos-lang-detector-plugin-voter` [often names the wrong language for a short sentence](https://github.com/OpenVoiceOS/ovos-lang-detector-classics-plugin/issues/30), so it is a poor match for `verify_lang`.
+- **Voter detector**: `ovos-lang-detector-plugin-voter` [often names the wrong language for a short sentence](https://github.com/OpenVoiceOS/ovos-lang-detector-classics-plugin/issues/30), so it is a poor match for `verify_lang`. The voter needs three packages that it does not install, and it fails to load without them:
+
+    ```bash
+    pip install --pre ovos-lang-detector-classics-plugin pycld2 langdetect fastlang
+    ```
 
 - **Remote**: `ovos-translate-plugin-server` for translation and `ovos-lang-detector-plugin-server` for detection. Both come from `ovos-translate-server-plugin` and use an [ovos-translate-server](https://github.com/OpenVoiceOS/ovos-translate-server).
 
@@ -301,4 +305,4 @@ Both messages apply to the session in their context. `ovos-audio` speaks only fo
 
 ---
 **Read next:** [Contributing Translations](ovos-localize-tutorial.md)
-**Related:** [Translation Plugins](translation-plugins.md) · [Customizing Language Resources](lang-customization.md) · [Dialog Transformers](dialog-transformers.md)
+**Related:** [Translation Plugins](translation-plugins.md) · [LinguONNX Plugins](linguonnx-plugins.md) · [Utterance Transformers](utterance-transformers.md) · [Dialog Transformers](dialog-transformers.md) · [Audio Transformers](audio-transformers.md) · [Language Selection](lang-selection.md) · [Customizing Language Resources](lang-customization.md)

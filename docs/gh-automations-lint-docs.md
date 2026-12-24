@@ -3,7 +3,7 @@
 
 <!-- agent-hint
 covers: reusable lint, type-check, docs-check, markdown and Matrix workflows
-source: OpenVoiceOS/gh-automations:.github/workflows/lint.yml, OpenVoiceOS/gh-automations:.github/workflows/type-check.yml, OpenVoiceOS/gh-automations:.github/workflows/docs-check.yml, OpenVoiceOS/gh-automations:.github/workflows/notify-matrix.yml, OpenVoiceOS/gh-automations:.github/workflows/markdown-check.yml
+source: OpenVoiceOS/gh-automations:.github/workflows/lint.yml, OpenVoiceOS/gh-automations:.github/workflows/type-check.yml, OpenVoiceOS/gh-automations:.github/workflows/docs-check.yml, OpenVoiceOS/gh-automations:.github/workflows/notify-matrix.yml, OpenVoiceOS/gh-automations:.github/workflows/markdown-check.yml, OpenVoiceOS/gh-automations:scripts/check_docs_standard.py, OpenVoiceOS/gh-automations:.github/workflows/publish-alpha.yml, OpenVoiceOS/gh-automations:.github/workflows/publish-stable.yml
 generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-lint-docs.md
 see: gh-automations-quality-workflows.md
@@ -12,7 +12,7 @@ see: gh-automations-quality-workflows.md
 !!! abstract "In a nutshell"
     Five shared workflows cover lint, type-checking, docs presence, Markdown content checks, and Matrix chat notifications: `lint.yml`, `type-check.yml`, `docs-check.yml`, `markdown-check.yml`, and `notify-matrix.yml`. For coverage and dependency security scans, see [Coverage and Security Workflows](gh-automations-coverage-security.md). For the PR-comment aggregation pattern and the shared Python scripts, see [PR Comment Pattern and Scripts](gh-automations-pr-comment-scripts.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 
-All reusable workflows are in `.github/workflows/` and are called via:
+All reusable workflows are in `.github/workflows/` of [OpenVoiceOS/gh-automations](https://github.com/OpenVoiceOS/gh-automations) and are called via:
 
 ```yaml
 uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
@@ -33,7 +33,7 @@ uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
 
 ## `lint.yml`
 
-Runs `ruff` and/or `pre-commit` and posts results to the OVOS PR Checks comment.
+Runs `ruff` and `actionlint` by default, and `pre-commit` when `pre_commit: true`. On a pull request it posts the results to the OVOS PR Checks comment. `ruff` and `pre-commit` findings do not fail the job. An `actionlint` finding fails the job unless `actionlint_fail: false`. The workflow pins the `ruff` and `actionlint` releases that it runs.
 
 **Source:** `.github/workflows/lint.yml`
 
@@ -60,7 +60,7 @@ Runs `ruff` and/or `pre-commit` and posts results to the OVOS PR Checks comment.
 
 ## `type-check.yml`
 
-Runs `mypy` and posts a `Type Check` section. Informational by default: a type error fails the job only with `fail_on_errors: true`.
+Runs `mypy` and posts a `Type Check` section. A type error fails the job only with `fail_on_errors: true`. The job always fails when `mypy` finds no source file to check, or does not run.
 
 **Source:** `.github/workflows/type-check.yml`
 
@@ -79,7 +79,7 @@ Runs `mypy` and posts a `Type Check` section. Informational by default: a type e
 | `test_extras_fallback` | string | `test` | Extras key tried if `test_extras` is not declared. Empty to skip. |
 | `install_extras` | string | `""` | Extra dependencies to install after the package install. Accepts a bare extras name ('dev'), a bracketed list ('[dev,rl]'), a full target ('.[dev]'), or raw pip arguments ('-r requirements/typing.txt'). |
 | `system_deps` | string | `""` | Extra apt packages to install before type-checking (space-separated) |
-| `fail_on_errors` | boolean | `false` | When true, the job fails if mypy reports any errors. Default is false — type check is informational. |
+| `fail_on_errors` | boolean | `false` | When true, the job fails if mypy reports any errors. Default is false — type errors are informational. The job always fails when mypy finds no source file to check, or does not run. |
 | `pr_comment` | boolean | `true` | Post a 🔎 Type Check section in the shared OVOS PR Checks comment. Only runs when the workflow is triggered by a pull_request event. |
 <!-- END GENERATED -->
 
@@ -109,6 +109,14 @@ Verifies required documentation files exist and optionally lints Markdown. Posts
 | `pr_comment` | boolean | `true` | Post a 📚 Docs section in the shared OVOS PR Checks comment. Only runs when the workflow is triggered by a pull_request event. |
 <!-- END GENERATED -->
 
+The `docs_standard` check is [`scripts/check_docs_standard.py`](https://github.com/OpenVoiceOS/gh-automations/blob/dev/scripts/check_docs_standard.py). It reads `README.md` and each `.md` file under `docs/`. These are its rules:
+
+- Each file has an `agent-hint` comment directly after the H1, with the keys `covers`, `source`, `generated`, `verify` and `see`.
+- Each docs page other than `index.md` or `README.md` ends with a `---` line and a footer line that links `index.md`.
+- Each relative link resolves to a file.
+- No agent scratch file is at the repository root: `AUDIT.md`, `HANDOFF.md`, `FINDINGS.md`, `NOTES.md`, `STATUS.md`, `TODO.md`, `PLAN.md`, `CLAUDE.md` or `llms.txt`.
+- With `hf_space` set, `README.md` links `https://huggingface.co/spaces/<hf_space>`.
+
 ---
 
 ## `notify-matrix.yml`
@@ -135,7 +143,13 @@ Sends a message to the OVOS Matrix channel via a raw `curl -X PUT` to the Matrix
 | `MATRIX_TOKEN` | no | (used via `secrets: inherit`; not formally declared as a workflow_call secret) |
 <!-- END GENERATED -->
 
+The job needs the `MATRIX_TOKEN` secret, and the caller passes it with `secrets: inherit`. The workflow does not declare the secret, so a `secrets:` map cannot name it. Without the token, the Matrix server rejects the request and the job fails.
+
+Give `homeserver` as a host name, for example `matrix.org`, without `https://`.
+
 ### Typical usage
+
+With `notify_matrix: true`, `publish-alpha.yml` and `publish-stable.yml` send a Matrix message themselves (see [Release Workflows](gh-automations-release-workflows.md)). Do not add a `notify` job for the same event. Use this job when the publish job does not set `notify_matrix: true`.
 
 ```yaml
   notify:

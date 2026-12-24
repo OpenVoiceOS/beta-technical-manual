@@ -8,13 +8,13 @@ verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json &&
 see: ovos-media.md, migration-ocp-to-media.md
 -->
 
-Play one local audio file through the `ovos-media` daemon and read its playback state on the messagebus. The example uses the command-line backend, so it needs no media service account.
+Play one local audio file through the [`ovos-media`](https://github.com/OpenVoiceOS/ovos-media) daemon and read its playback state on the [messagebus](bus-service.md). The example uses the command-line backend, so it needs no media service account.
 
 !!! abstract "In a nutshell"
-    `ovos-media` is the opt-in replacement for the legacy OVOS audio service. This page turns off legacy media playback, starts the daemon, and plays a three-second WAV file. `ovos-audio` keeps text-to-speech (TTS). The daemon is a proof of concept: [Media Service (ovos-media)](ovos-media.md) gives its maturity.
+    `ovos-media` is the opt-in replacement for the legacy OVOS audio service. This page turns off legacy media playback, starts the daemon, and plays a three-second WAV file. [`ovos-audio`](audio-service.md) keeps text-to-speech (TTS). The daemon is a proof of concept: [Media Service (ovos-media)](ovos-media.md) gives its maturity.
 
 !!! warning "Alpha channel only"
-    `ovos-media` and `ovos-media-plugin-cli` publish prerelease versions only. The install command needs `--pre`.
+    `ovos-media` and [`ovos-media-plugin-cli`](https://github.com/OpenVoiceOS/ovos-media-plugin-cli) publish prerelease versions only. The install command needs `--pre`.
 
 ## Example
 
@@ -132,7 +132,7 @@ Check the installed packages:
 
 ```text
 Name: ovos-media
-Version: 4.3.1a1
+Version: 4.3.2a2
 Name: ovos-media-plugin-cli
 Version: 1.0.4a1
 Name: ovos-messagebus
@@ -233,12 +233,16 @@ The configuration keys in the example have these defaults:
 | :--- | :--- | :--- |
 | `enable_old_audioservice` | `true` | Read by `ovos-audio`. Set it to `false` so that the legacy service does not play media |
 | `media.audio_players` | `{}` | Entries for `opm.media.audio` plugins, keyed by a local name |
+| `media.audio_players.<name>.module` | none (required) | Entry-point name of the backend plugin. The daemon ignores an entry without it |
+| `media.audio_players.<name>.command` | none | Player command of the command-line backend. With no value, the backend finds a player on the system |
 | `media.preferred_audio_services` | none | Ordered backend names for audio |
 
 ## More information
 
 - [Media Service (ovos-media)](ovos-media.md) describes the daemon, its maturity and its relation to the legacy audio service.
 - [OCP to ovos-media](migration-ocp-to-media.md) explains the move from the legacy service.
+- [Audio Service](audio-service.md) describes `ovos-audio`. [Bus Service](bus-service.md) describes the messagebus.
+- The source repositories are [ovos-media](https://github.com/OpenVoiceOS/ovos-media), [ovos-media-plugin-cli](https://github.com/OpenVoiceOS/ovos-media-plugin-cli), [ovos-messagebus](https://github.com/OpenVoiceOS/ovos-messagebus) and [ovos-audio](https://github.com/OpenVoiceOS/ovos-audio).
 - [Getting started](https://github.com/OpenVoiceOS/ovos-media/blob/dev/docs/getting-started.md) and [Configuration](https://github.com/OpenVoiceOS/ovos-media/blob/dev/docs/configuration.md) are the ovos-media source pages for this example.
 
 ---

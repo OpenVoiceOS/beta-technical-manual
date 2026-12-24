@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: plugin recommendations per plugin type and per scenario
-source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-config:ovos_config/recommends/
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-config:ovos_config/recommends/, OpenVoiceOS/ovos-config:ovos_config/__main__.py, OpenVoiceOS/ovos-stt-plugin-onnx-asr:README.md
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/choosing-plugins.md
 see: plugins-index.md
@@ -10,21 +10,35 @@ see: plugins-index.md
 
 !!! abstract "In a nutshell"
     OVOS ships **dozens** of interchangeable plugins for each job. That's useful, but
-    it's easy to feel lost picking one. For every plugin type, the sections below name a **recommended default**, then a small **comparison table** so you can see at
-    a glance which option fits your situation (offline vs cloud, hardware budget, licence,
+    it's easy to feel lost picking one. For the main plugin types, the sections below name a **recommended default**, then a small **comparison table** so you can see at
+    a glance which option fits your situation (offline or cloud, hardware budget,
     maturity). Want the full config and every option? Each section links to its detailed
     catalog. For an overview of plugin types, start with the [Plugins Index](plugins-index.md).
+    The plugins are on GitHub, most of them in the
+    [OpenVoiceOS](https://github.com/OpenVoiceOS) organization. `phoonnx` is
+    [TigreGotico/phoonnx](https://github.com/TigreGotico/phoonnx).
 
 !!! tip "Don't want to choose? Use the recommended offline stack"
-    Every ⭐ below is a sensible, **fully-offline, on-device** default. It forms a complete
-    private stack: no cloud, no account. First install them:
+    The speech and translation plugins with a ⭐ below are **on-device** defaults. Together
+    they form a private stack: no cloud, no account. The wake word, STT, TTS, translation and
+    language detection plugins download their models the first time they need them. A row marked `online` needs the network. For the network calls of
+    a default install, see
+    [Privacy & Security](privacy-security.md#network-surface-of-a-default-install).
+    First install the stack:
 
     ```bash
-    pip install ovos-microphone-plugin-alsa ovos-vad-plugin-silero \
-                ovos-stt-plugin-onnx-asr phoonnx
+    pip install --pre ovos-microphone-plugin-alsa ovos-vad-plugin-silero \
+                ovos-ww-plugin-precise-onnx "ovos-stt-plugin-onnx-asr[cpu]" phoonnx \
+                ovos-translate-plugin-nllb ovos-lang-detector-fasttext-plugin "numpy<2"
     ```
 
-    then drop this into `~/.config/mycroft/mycroft.conf`:
+    Use Python 3.11 or 3.12. The fastText detector
+    [fails with NumPy 2](https://github.com/OpenVoiceOS/ovos-lang-detector-fasttext-plugin/issues/33),
+    so the command pins `numpy<2`. The NLLB translator
+    [refuses the fastText tags for ten languages](https://github.com/OpenVoiceOS/ovos-translate-plugin-nllb/issues/24),
+    Arabic and Swahili among them.
+
+    Then put this into `~/.config/mycroft/mycroft.conf`:
 
     ```json
     {
@@ -32,16 +46,38 @@ see: plugins-index.md
         "microphone": { "module": "ovos-microphone-plugin-alsa" },
         "VAD": { "module": "ovos-vad-plugin-silero" }
       },
-      "stt": { "module": "ovos-stt-plugin-onnx-asr" },
-      "tts": { "module": "ovos-tts-plugin-phoonnx" }
+      "stt": {
+        "module": "ovos-stt-plugin-onnx-asr",
+        "ovos-stt-plugin-onnx-asr": { "quantization": "int8" }
+      },
+      "tts": { "module": "ovos-tts-plugin-phoonnx" },
+      "language": {
+        "detection_module": "ovos-lang-detector-fasttext-plugin",
+        "translation_module": "ovos-translate-plugin-nllb"
+      }
     }
     ```
 
+    Without the `language` section, translation and language detection use public servers.
+
     The wake word is **not** in the snippet because `hey_mycroft` is already configured as a
     chain of engines: **precise-onnx** first on the alpha channel, **precise-lite** first on
-    the stable and testing channels. See [Wake word](#wake-word) to change the phrase. Prefer one command?
-    `ovos-config autoconfigure -l en-us --offline` writes the language + these defaults for
-    you (it needs `ovos-config` already installed, and configures rather than installs plugins).
+    the stable and testing channels. See
+    [Change the wake word without training](change-wake-word-without-training.md) to change
+    the phrase.
+
+    Prefer one command? `ovos-config autoconfigure -l en-us --offline --female` (or `--male`)
+    writes the language, STT and TTS settings. Always pass `--female` or `--male`: without
+    one, the command skips TTS, and speech output uses public servers. The command does not
+    set translation. It needs `ovos-config` installed, and it configures plugins but does not
+    install them.
+
+!!! warning "Alpha channel only"
+    The install command of the offline stack needs the prerelease of its packages. The stable
+    release of `ovos-stt-plugin-onnx-asr` does not install the model downloader, and it
+    ignores `quantization` and `use_cuda`. `ovos-config autoconfigure` writes `onnx-asr` and
+    `phoonnx` only from the prerelease of `ovos-config`. The stable and testing releases
+    write other STT and TTS plugins.
 
 **In a hurry with a specific constraint** (low-power Pi, GPU accuracy, thin satellite, cloud
 OK)? Jump straight to **[Pick by scenario](#pick-by-scenario)**.
@@ -52,6 +88,29 @@ plugin is. A Beta default can be the right pick. **Offline** means it runs on-de
 no network. **Online** calls a cloud service (separate terms). **Hybrid** talks to a server
 you can self-host. Pick the row whose *"choose this if"* matches you, then open the catalog
 page for its config.
+
+!!! warning "The package name is not always the `module` name"
+    Some tables give a package name that differs from the name in the configuration. Use these
+    names in the configuration:
+
+    - `ovos-tts-plugin-espeakng` and `ovos-ww-plugin-openwakeword`, in lower case
+    - `ovos-translate-plugin-server` and `ovos-lang-detector-plugin-server` for `ovos-translate-server-plugin`
+    - `ovos-lang-detector-plugin-voter` for `ovos-lang-detector-classics-plugin`
+    - `ovos-google-lang-detector-plugin` as the `detection_module` for `ovos-google-translate-plugin`
+    - `ovos-utterance-cancel-plugin` for `ovos-utterance-plugin-cancel`
+    - `ovos-utterance-translation-plugin` and `ovos-dialog-translation-plugin` for `ovos-bidirectional-translation-plugin`
+    - `ovos-media-audio-plugin-<name>` (audio) and `ovos-media-video-plugin-<name>` (video) for `ovos-media-plugin-<name>` in the `ovos-media` configuration. `ffplay` and `spotify` have the audio name only
+    - `ovos-g2p-plugin-mimic` as the `g2p` module
+
+!!! warning "Alpha channel only"
+    A persona names its chat engines in the `handlers` key: `ovos-chat-gguf-plugin` for
+    `ovos-gguf-plugin`, `ovos-chat-openai-plugin` for `ovos-openai-plugin` and `ovos-messagebus`
+    for `ovos-messagebus-chat-plugin`. These names need the prerelease of `ovos-persona` and of
+    the engine package, for example `pip install --pre ovos-persona ovos-openai-plugin`. The
+    stable `ovos-openai-plugin` registers `ovos-solver-openai-plugin`, and the stable
+    `ovos-persona` reads only the `solvers` key. `ovos-wikipedia-plugin`,
+    `ovos-wolfram-alpha-plugin` and `ovos-ddg-plugin` have prereleases only, and a persona loads
+    them only with the prerelease of `ovos-persona`.
 
 ---
 
@@ -67,6 +126,10 @@ Captures audio. See the [Microphone catalog](mic-plugins.md).
 | ovos-microphone-plugin-sounddevice | Stable | offline | Cross-platform (Linux/macOS/Windows) capture |
 | ovos-microphone-plugin-pyaudio | Beta | offline | You want PortAudio bindings directly, no `speech_recognition` dep |
 | ovos-microphone-plugin-files | Stable | offline | Automated testing — feed audio files instead of a live mic |
+
+!!! warning "Alpha channel only"
+    `ovos-microphone-plugin-pyaudio` has prereleases only. Install it with
+    `pip install --pre ovos-microphone-plugin-pyaudio`.
 
 ### VAD (Voice Activity Detection)
 
@@ -87,16 +150,22 @@ Listens for the activation phrase. See the [Wake word catalog](wake-word-plugins
 | ⭐ **ovos-ww-plugin-precise-onnx** | Beta | offline | The first `hey_mycroft` engine on the alpha channel: accurate, lightweight always-on ONNX |
 | ovos-ww-plugin-openWakeWord | Stable | offline | Better accuracy than Vosk from open pre-trained models, no training |
 | ovos-ww-plugin-vosk | Stable | offline | Fastest setup for an arbitrary phrase, no model training (good for dev) |
-| ovos-ww-plugin-wakewordlab | Alpha | offline | Very compact (~240 KB) models with a Silero pre-filter (install from source) |
-| ovos-ww-plugin-wakeforge | Alpha | offline | [Ready models](wake-word-plugins.md#ready-wakeforge-models) in English, German, Spanish, Italian and Dutch; a wake word typed as IPA phones; or a custom detector trained from one phrase |
+| ovos-ww-plugin-wakewordlab | Alpha | offline | Very compact (~240 KB) models with a Silero pre-filter (install from source). **The `wakewordlab` library permits non-commercial use only** |
+| ovos-ww-plugin-wakeforge | Alpha | offline | [Ready models](wake-word-plugins.md#ready-wakeforge-models) in English, German, Spanish, Italian and Dutch; a wake word typed as IPA phones; or a custom detector trained from one phrase. The `wakehubert_<word>` ready models and IPA phones need `pip install --pre ovos-ww-plugin-wakeforge` |
 | ovos-ww-plugin-server | Unpublished | hybrid | Thin satellite offloading detection to a self-hosted ww-server. **Not published**: the repositories are private |
 
-*`ovos-ww-plugin-precise-lite` is **deprecated**. It is the TFLite predecessor of precise-onnx,
-kept as a fallback. Do not pick it for a fresh setup.*
+!!! warning "Alpha channel only"
+    The `wakehubert_<word>` ready models and the IPA phones of `ovos-ww-plugin-wakeforge` are in
+    its prerelease only: `pip install --pre ovos-ww-plugin-wakeforge`. For IPA phones, set `module`
+    to `ovos-ww-plugin-wakeforge-zeroshot`.
+
+*`ovos-ww-plugin-precise-lite` is **deprecated**. It is the TFLite predecessor of precise-onnx.
+The stable and testing channels configure it first for `hey_mycroft`. The alpha channel
+does not use it. Do not pick it for a fresh setup.*
 
 ### STT (Speech-to-Text)
 
-Transcribes speech to text. See the [STT catalog](stt-plugins.md) (16 plugins, top picks shown).
+Transcribes speech to text. See the [STT catalog](stt-plugins.md) (top picks shown).
 
 | Plugin | Maturity | Runs | Choose this if |
 |---|---|---|---|
@@ -104,9 +173,13 @@ Transcribes speech to text. See the [STT catalog](stt-plugins.md) (16 plugins, t
 | ovos-stt-plugin-fasterwhisper | Stable | offline | Whisper accuracy via CTranslate2 int8/float16, CPU or GPU |
 | ovos-stt-plugin-whispercpp | Stable | offline | Lightweight Whisper via whisper.cpp (tiny/small models) on modest CPUs |
 | ovos-stt-plugin-nemo | Stable | offline | NVIDIA NeMo Conformer models, GPU strongly recommended |
-| ovos-stt-plugin-vosk | Stable | offline | Long-established lightweight engine from a local model folder |
+| ovos-stt-plugin-vosk | Stable | offline | Long-established lightweight engine; downloads a default model for the language, or loads your own model folder |
 | ovos-stt-plugin-server | Stable | hybrid | Offload STT to an OVOS STT server. **Set `urls`** — unset, it sends audio to public community servers |
 | ovos-stt-plugin-azure | Stable | online | No on-device compute budget; accept cloud STT (Microsoft terms) |
+
+!!! warning "Alpha channel only"
+    `ovos-stt-plugin-azure` has prereleases only. Install it with
+    `pip install --pre ovos-stt-plugin-azure`.
 
 ---
 
@@ -114,7 +187,7 @@ Transcribes speech to text. See the [STT catalog](stt-plugins.md) (16 plugins, t
 
 ### TTS (Text-to-Speech)
 
-Turns replies into speech. See the [TTS catalog](tts-plugins.md) (20 plugins, top picks shown).
+Turns replies into speech. See the [TTS catalog](tts-plugins.md) (top picks shown).
 
 | Plugin | Maturity | Runs | Choose this if |
 |---|---|---|---|
@@ -141,7 +214,12 @@ mouth/face, you don't need a G2P plugin at all.** See the [G2P catalog](g2p-plug
 
 | Plugin | Maturity | Runs | Choose this if |
 |---|---|---|---|
-| ⭐ **ovos-tts-plugin-mimic** | Mature | offline | The PyPI-published default — ships the `ovos-g2p-plugin-mimic` entry point, ARPA phonemes via the Mimic 1 engine |
+| ⭐ **ovos-tts-plugin-mimic** | Mature | offline | The PyPI-published default — ships the `ovos-g2p-plugin-mimic` entry point, ARPA phonemes via the Mimic 1 engine. English only. pip does not install the `mimic` binary: install it separately |
+
+!!! warning "Alpha channel only"
+    The stable release of `ovos-tts-plugin-mimic` requires `ovos-plugin-manager<1.0.0`. With
+    `ovos-plugin-manager` 2.1.0 or later, install the prerelease:
+    `pip install --pre ovos-tts-plugin-mimic`.
 
 ---
 
@@ -155,9 +233,13 @@ Detect a text's language and translate. See the [Translation catalog](translatio
 |---|---|---|---|
 | ⭐ **ovos-translate-plugin-nllb** | Stable | offline | Recommended offline translation (NLLB-200 via CTranslate2) |
 | ⭐ **ovos-lang-detector-fasttext-plugin** | Stable | offline | Recommended offline detection, pairs with NLLB |
-| ovos-lang-detector-classics-plugin | Stable | offline | Offline detection voting across classic detectors |
-| ovos-translate-server-plugin | Stable | hybrid | Self-/community-hosted translate server with public failover (talks to an `ovos-translate-server` instance) |
+| ovos-lang-detector-classics-plugin | Stable | offline | Offline detection voting across classic detectors. It needs extra libraries: `pip install --pre ovos-lang-detector-classics-plugin pycld2 langdetect fastlang` |
+| ovos-translate-server-plugin | Stable | hybrid | Client for an `ovos-translate-server` instance. **Set `host`** — unset, it sends text to public community servers |
 | ovos-google-translate-plugin | Stable | online | Free cloud translate+detect when coverage beats keeping text local |
+
+!!! warning "Alpha channel only"
+    `ovos-lang-detector-classics-plugin` and `ovos-google-translate-plugin` have prereleases
+    only. Install them with `pip install --pre <name>`.
 
 ---
 
@@ -165,9 +247,10 @@ Detect a text's language and translate. See the [Translation catalog](translatio
 
 Backend players for [ovos-media](ovos-media.md). See the [Media catalog](media-plugins.md).
 Note: the `ovos-media` service itself is a proof of concept and not officially released. Stock installs
-play audio through `ovos-audio` (`enable_old_audioservice: true`, the default), so these
-backends only apply once you opt in to `ovos-media`. The maturity column below rates each
-backend plugin, not the service.
+play audio through `ovos-audio` (`enable_old_audioservice: true`, the default). Each backend
+below also registers an `ovos-audio` backend. `ovos-audio` loads it when `Audio.backends` has
+an entry of its type with `"active": true`. The default configuration has such entries for mpv and
+VLC only. The maturity column below rates each backend plugin, not the service.
 
 | Plugin | Maturity | Runs | Choose this if |
 |---|---|---|---|
@@ -178,25 +261,37 @@ backend plugin, not the service.
 | ovos-media-plugin-spotify | Stable | online | Spotify Connect streaming |
 | ovos-media-plugin-chromecast | Stable | online | Cast audio+video to a Chromecast on the network |
 
+!!! warning "Alpha channel only"
+    `ovos-media-plugin-mpv`, `ovos-media-plugin-vlc`, `ovos-media-plugin-mplayer` and
+    `ovos-media-plugin-ffplay` have prereleases only. `pip install --pre` selects versions that
+    require `ovos-plugin-manager` 3.x, and the stable `ovos-audio` requires a version below 3.0.
+    Install them only on an alpha-channel system, for example
+    `pip install --pre ovos-media-plugin-mpv`. On the stable and testing channels, the mpv backend
+    of `ovos-audio` is the package `ovos-audio-plugin-mpv`.
+
 ---
 
 ## Media & OCP
 
 ### OCP Stream Extractors
 
-Turn a URL or search request into a playable stream for [OCP](ocp-plugins.md). See the
+Turn a URI into a playable stream for [OCP](ocp-plugins.md). See the
 [OCP catalog](ocp-plugins.md) for the full descriptions. None of the entries there state a
 maturity rating.
 
 | Plugin | Maturity | Runs | Choose this if |
 |---|---|---|---|
-| ⭐ **ovos-ocp-youtube-plugin** | not rated | online | Recommended default: resolves the most common "play X" request, YouTube/YouTube Music |
+| ⭐ **ovos-ocp-youtube-plugin** | not rated | online | Recommended default: extracts the stream from a YouTube or YouTube Music link, or the live stream of a channel |
 | ovos-ocp-files-plugin | not rated | offline | Playing local files (`file://` URIs), always available, no network |
-| ovos-ocp-rss-plugin | not rated | online | Podcast/RSS feeds, always plays the newest episode |
+| ovos-ocp-rss-plugin | not rated | online | Podcast/RSS feeds given as `rss//<feed-url>`, plays the first entry of the feed |
 | ovos-ocp-bandcamp-plugin | not rated | online | Bandcamp pages |
 | ovos-ocp-news-plugin | not rated | online | A known spoken-news provider URL |
-| ovos-ocp-m3u-plugin | not rated | online | Resolving a `.m3u`/`.pls` playlist URL |
-| ovos-media-classifier | not rated | offline | Routes a request to the right `MediaProvider` by intent; deployed as a dependency of `ovos-ocp-pipeline-plugin` |
+| ovos-ocp-m3u-plugin | not rated | online | Resolving a `.m3u` playlist URL |
+| ovos-media-classifier | not rated | offline | Routes a request to the right [`MediaProvider`](ovos-media.md#mediaprovider-plugins-replace-ocp-skills) by intent |
+
+!!! warning "Alpha channel only"
+    The prerelease of `ovos-ocp-pipeline-plugin` installs `ovos-media-classifier` as a
+    dependency: `pip install --pre ovos-ocp-pipeline-plugin`.
 
 ---
 
@@ -209,15 +304,26 @@ retrieval or memory. See the [Agent Plugins catalog](agent-plugins.md#plugin-cat
 |---|---|---|---|
 | ⭐ **ovos-chromadb-embeddings-plugin** | Beta | offline | Recommended default: local persistent client, no separate server to run |
 | ovos-qdrant-embeddings-plugin | Beta | hybrid | Scaling to a self-hosted Qdrant server for a larger vector store |
-| ovos-gguf-embeddings-plugin | Beta | offline | Already running [ovos-gguf-plugin](gguf-plugin.md), reuse it for text embeddings too, no extra service |
+
+!!! warning "Alpha channel only"
+    `ovos-qdrant-embeddings-plugin` and `ovos-gguf-plugin` have prereleases only. Install them
+    with `pip install --pre <name>`.
+
+A vector store holds vectors, and a text embedder makes them.
+[ovos-gguf-plugin](gguf-plugin.md) includes a local text embedder, with the plugin name
+`ovos-gguf-embeddings-plugin`. Do not install the
+[deprecated package](deprecated-repos.md) of the same name.
 
 ---
 
 ## AI Agents & LLM Chat Backends
 
-The "brain" behind a [persona](personas.md): a chat engine answers when no skill handles the
-utterance. See [Agent Plugins](agent-plugins.md), [OpenAI Plugin](openai-plugin.md), [GGUF
-Plugin](gguf-plugin.md), and [Personas](personas.md) for the full catalogs and config.
+The "brain" behind a [persona](personas.md): a chat engine can answer when no skill handles the
+utterance. The default pipeline has no persona stage. For fallback answers, add
+`ovos-persona-pipeline-plugin-low` to the pipeline and set `handle_fallback`. See
+[Persona Pipeline](persona-pipeline.md). See [Agent Plugins](agent-plugins.md),
+[OpenAI Plugin](openai-plugin.md), [GGUF Plugin](gguf-plugin.md), and [Personas](personas.md)
+for the full catalogs and config.
 
 | Plugin | Maturity | Runs | Choose this if |
 |---|---|---|---|
@@ -246,32 +352,40 @@ Hook into the text / audio / dialog / TTS stages. See the [Transformers catalog]
 | ovos-utterance-plugin-cancel | Stable | offline | Cancel an utterance ending in "nevermind that" |
 | ovos-dialog-normalizer-plugin | Stable | offline | Normalize dialog text before TTS |
 | ovos-bidirectional-translation-plugin | Alpha | hybrid | Understand and speak in many languages via paired transformers |
-| ovos-audio-transformer-plugin-ggwave | Mature | offline | Data-over-sound encode/decode on the audio path |
+| ovos-audio-transformer-plugin-ggwave | Mature | offline | Data-over-sound receiver: decodes ggwave signals in the microphone audio |
 
 ---
 
 ## Pick by scenario
 
 - **Fully offline / private (Raspberry Pi or mini-PC):** the ⭐ stack: alsa mic, silero VAD,
-  precise-onnx wake word, onnx-asr STT, phoonnx TTS. Everything runs on-device.
+  precise-onnx wake word, onnx-asr STT, phoonnx TTS, NLLB translation, fastText language
+  detection. Everything runs on-device.
 - **Lowest-power / tiny device:** swap TTS to **pico** or **espeakNG**, VAD to **webrtcvad**,
   STT to **vosk** (small model). Accept lower accuracy for a smaller footprint.
-- **Best accuracy, GPU available:** run `ovos-config autoconfigure --gpu`. On the alpha
-  channel it configures **onnx-asr** with `use_cuda: true` for 60 languages. On the testing
-  channel it configures **fasterwhisper** for 10 languages and **HiTZ** for Basque. The
-  stable channel has no GPU tier. See
-  [Language Support Tables](lang-support-tables.md). TTS **coqui**. Still fully offline.
+- **Best accuracy, GPU available:** run `ovos-config autoconfigure -l en-us --gpu --female`
+  (or `--male`). The GPU tier changes only STT. On the alpha channel it configures
+  **onnx-asr** with `use_cuda: true`, for each language with a GPU STT model in the
+  [Language Support Tables](lang-support-tables.md). On the testing channel it configures
+  **fasterwhisper** for 10 languages and **HiTZ** for Basque. The stable channel has no GPU
+  tier. On a GPU, onnx-asr needs `onnxruntime-gpu`: run `pip uninstall -y onnxruntime`, then
+  `pip install --pre "ovos-stt-plugin-onnx-asr[gpu]"`. If both runtimes are installed, STT can
+  run on the CPU with no error. For **coqui** TTS, set `tts.module` to
+  `ovos-tts-plugin-coqui`. STT and TTS stay on-device.
 - **Thin satellite / shared backend:** offload with the `*-server` plugins so the heavy models
   live on one machine. STT and TTS servers are on PyPI (`ovos-stt-plugin-server`,
   `ovos-tts-plugin-server` — set `urls`/`host`, or they use public community servers); the
-  wake-word one is not published, so keep wake-word detection on the satellite.
+  wake-word one is not published, so keep wake-word detection on the satellite. See
+  [Satellites](satellites.md) and the
+  [HiveMind docs](https://jarbashivemind.github.io/HiveMind-community-docs/).
 - **Cloud is acceptable (coverage/quality first):** STT **azure**, TTS **edge-tts**/**polly**,
   translation **google**. Each adds the vendor's separate terms.
 
 Maturity here is a **repository-health** signal, not a quality score. See the
 [Maturity scale](maturity.md). For discovery/loading internals see the
 [Plugin Manager](plugin-manager.md). For head-to-head benchmark data see the
-[Plugin Arena](plugin-arena.md).
+[Plugin Arena](plugin-arena.md). The arena is in development, and every leaderboard, rating and
+vote on it is placeholder data.
 
 ---
 **Read next:** [Plugin Arena](plugin-arena.md) · [Microphone Plugins](mic-plugins.md)
