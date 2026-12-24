@@ -1402,9 +1402,17 @@
 
 
 <h1 id="connect-a-hivemind-satellite-to-an-a2a-agent">Connect a HiveMind Satellite to an A2A Agent<a class="headerlink" href="#connect-a-hivemind-satellite-to-an-a2a-agent" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: How to set hivemind-a2a-agent-plugin as the agent protocol of hivemind-core, allow the client messages, and read the error sentences.
+source: JarbasHiveMind/hivemind-a2a-agent-plugin:hivemind_a2a_agent_plugin/__init__.py, JarbasHiveMind/hivemind-a2a-agent-plugin:hivemind_a2a_agent_plugin/_client.py, JarbasHiveMind/HiveMind-core:hivemind_core/protocol.py, JarbasHiveMind/HiveMind-core:hivemind_core/scripts.py, JarbasHiveMind/HiveMind-core:hivemind_core/service.py, JarbasHiveMind/hivemind-plugin-manager:hivemind_plugin_manager/protocols.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ai-agent-a2a-solver.md
+-->
+
 <p>Make a HiveMind master send the questions of its clients to an A2A agent, in place of an OVOS brain. Use the HiveMind A2A agent plugin when the questions of the clients of a HiveMind master must go to an agent that speaks A2A. The answers come back to the client that asked.</p>
 <h2 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h2>
-<p>The HiveMind agent protocol <code>hivemind-a2a-agent-plugin</code>. The HiveMind master loads it in place of the OVOS agent protocol. The plugin answers each <code>QUERY</code> and <code>CASCADE</code> message: it sends the question to the A2A agent and sends the reply back as <code>speak</code> messages.</p>
+<p>The HiveMind agent protocol <a href="https://github.com/JarbasHiveMind/hivemind-a2a-agent-plugin"><code>hivemind-a2a-agent-plugin</code></a>. The HiveMind master loads it in place of the OVOS agent protocol. The plugin answers each <code>QUERY</code> and <code>CASCADE</code> message: it sends the question to the A2A agent and sends the reply back as <code>speak</code> messages.</p>
 <div class="admonition note">
 <p class="admonition-title">Messages that the plugin answers</p>
 <p>The plugin answers <code>QUERY</code> and <code>CASCADE</code> messages. It also answers a <code>BUS</code> message that carries <code>recognizer_loop:utterance</code> (sent by <code>hivemind-client terminal</code>) or <code>ovos.utterance.handle</code> (sent by a voice satellite). It ignores other <code>BUS</code> messages.</p>
@@ -1412,9 +1420,13 @@
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <ol>
 <li>
-<p>Install the plugin next to <code>hivemind-core</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>hivemind-a2a-agent-plugin
+<p>Install the plugin and <code>hivemind-core</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>-U<span class="w"> </span>hivemind-core<span class="w"> </span>hivemind-a2a-agent-plugin
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>hivemind-a2a-agent-plugin</code> has prerelease versions only. <code>hivemind-core</code> 4.0.0 does not answer <code>QUERY</code> or <code>CASCADE</code> messages, so this command installs its prerelease too. The <code>-U</code> flag upgrades an installed copy.</p>
+</div>
 </li>
 <li>
 <p>Set the agent protocol in <code>~/.config/hivemind-core/server.json</code>. <code>agent_protocol.module</code> names the plugin. The key with the plugin name holds its settings:</p>
@@ -1432,12 +1444,19 @@
 </span></code></pre></div>
 </li>
 <li>
+<p>Add a client for each satellite, and allow the utterance types that it sends. A new client can send no message type, so the server denies its questions.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>hivemind-core<span class="w"> </span>add-client<span class="w"> </span>--name<span class="w"> </span>kitchen<span class="w"> </span>--allow<span class="w"> </span>recognizer_loop:utterance<span class="w"> </span>--allow<span class="w"> </span>ovos.utterance.handle
+</span></code></pre></div>
+<p>The command prints the access key and the password for the satellite. For a client that exists, run <code>hivemind-core allow-msg recognizer_loop:utterance ovos.utterance.handle &lt;client_id&gt;</code>.</p>
+</li>
+<li>
 <p>Restart <code>hivemind-core</code>. The log names the plugin:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>INFO - Agent protocol: A2AAgentProtocol
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>INFO - Agent protocol: A2AAgentProtocol
 </span></code></pre></div>
 </li>
 </ol>
 <p>The keys have the same meaning as for the <a href="../ai-agent-a2a-solver/#steps">A2A solver</a>. With <code>streaming</code> set to <code>true</code>, each chunk from the agent becomes one <code>speak</code> message.</p>
+<p>The plugin also reads these keys from the OVOS configuration, under <code>hivemind.a2a_agent</code>. A key in <code>server.json</code> overrides the same key there.</p>
 <h2 id="which-agents-it-can-reach">Which agents it can reach<a class="headerlink" href="#which-agents-it-can-reach" title="Permanent link">&para;</a></h2>
 <p>The plugin uses the <code>a2a-sdk</code> client, the same as the <a href="../ai-agent-a2a-solver/#which-agents-it-can-reach">A2A solver</a>. It speaks A2A 1.0 and A2A 0.3, so the OVOS persona server is a valid agent. For a <code>QUERY</code> or <code>CASCADE</code> message, <code>hivemind-core</code> passes no session id, so each query starts its own A2A conversation. A satellite that sends an utterance as a <code>BUS</code> message keeps one A2A conversation for its session.</p>
 <h2 id="if-it-fails">If it fails<a class="headerlink" href="#if-it-fails" title="Permanent link">&para;</a></h2>
@@ -1457,6 +1476,11 @@
 <td>Make sure that <code>&lt;agent_url&gt;/.well-known/agent-card.json</code> answers.</td>
 </tr>
 <tr>
+<td><code>Error validating A2A agent ... Network communication error fetching agent card ...</code></td>
+<td>The agent does not run, or the host or port in <code>agent_url</code> is wrong</td>
+<td>Start the agent. Then make sure that <code>&lt;agent_url&gt;/.well-known/agent-card.json</code> answers.</td>
+</tr>
+<tr>
 <td><code>Error contacting A2A agent: Client Request timed out</code></td>
 <td>The agent took longer than <code>timeout</code></td>
 <td>Increase <code>timeout</code>.</td>
@@ -1468,10 +1492,14 @@
 </tr>
 </tbody>
 </table>
+<p>The plugin checks the agent card on the first question only. A later question that fails gives <code>Error contacting A2A agent: ...</code>.</p>
 <h2 id="more-information">More information<a class="headerlink" href="#more-information" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="https://github.com/JarbasHiveMind/hivemind-a2a-agent-plugin#settings">Settings</a> in the <code>hivemind-a2a-agent-plugin</code> README.</li>
 <li><a href="../hivemind-agents/">HiveMind Agents</a> for how HiveMind relates to OVOS.</li>
+<li>The <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a> for the server, its clients and their permissions.</li>
+<li><a href="https://github.com/JarbasHiveMind/HiveMind-core"><code>hivemind-core</code></a>, the server that loads the plugin.</li>
+<li><a href="../satellites/">Satellites</a> to set up the devices that ask the questions.</li>
 <li>The <a href="https://a2a-protocol.org/">A2A specification</a>.</li>
 </ul>
 <hr />

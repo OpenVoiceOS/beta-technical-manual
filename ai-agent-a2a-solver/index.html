@@ -1402,20 +1402,32 @@
 
 
 <h1 id="answer-through-a-remote-a2a-agent-a2a-solver">Answer Through a Remote A2A Agent (A2A Solver)<a class="headerlink" href="#answer-through-a-remote-a2a-agent-a2a-solver" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: How to install the A2A solver, write and use a persona that answers through a remote A2A agent, and read its errors.
+source: OpenVoiceOS/ovos-a2a-agent-plugin:ovos_a2a_solver/engine.py, OpenVoiceOS/ovos-a2a-agent-plugin:ovos_a2a_solver/client.py, OpenVoiceOS/ovos-a2a-agent-plugin:pyproject.toml, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/locale/en-US/ask.intent, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ai-agent-a2a-server.md
+-->
+
 <p>The A2A solver makes an OVOS persona hand each question to an agent on another server, over the A2A protocol. Use the A2A solver when OVOS must use an agent that speaks A2A as the brain of a persona, for example an agent built with LangGraph, CrewAI or Google ADK. A voice question then gets the answer of the remote agent.</p>
 <h2 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h2>
-<p>The persona handler <code>ovos-a2a-solver</code> from the <code>ovos-a2a-solver-plugin</code> package. It sends each user message to the remote agent and returns the reply as the answer of the persona.</p>
+<p>The persona handler <code>ovos-a2a-solver</code> from the <a href="https://github.com/OpenVoiceOS/ovos-a2a-agent-plugin"><code>ovos-a2a-solver-plugin</code></a> package. It sends each user message to the remote agent and returns the reply as the answer of the persona.</p>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <ol>
 <li>
-<p>Install the plugin:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-a2a-solver-plugin
+<p>Install the plugin and <a href="https://github.com/OpenVoiceOS/ovos-persona"><code>ovos-persona</code></a>, which loads the persona file:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>-U<span class="w"> </span><span class="s2">&quot;ovos-persona&gt;=0.9.0a3&quot;</span><span class="w"> </span>ovos-a2a-solver-plugin
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><code>ovos-a2a-solver-plugin</code> has prerelease versions only. The stable <code>ovos-persona</code> does not read the <code>handlers</code> key, so with it this persona never calls the remote agent. The <code>-U</code> flag upgrades an installed copy.</p>
+</div>
 </li>
 <li>
 <p>Write the persona file. <code>agent_url</code> is the base URL of the remote agent:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;remote-helper&quot;</span><span class="p">,</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;remote helper&quot;</span><span class="p">,</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-a2a-solver&quot;</span><span class="p">],</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="nt">&quot;ovos-a2a-solver&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nt">&quot;agent_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://my-a2a-agent.example.com&quot;</span><span class="p">,</span>
@@ -1425,8 +1437,6 @@
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="p">}</span>
 </span></code></pre></div>
-</li>
-</ol>
 <table>
 <thead>
 <tr>
@@ -1449,7 +1459,7 @@
 <tr>
 <td><code>timeout</code></td>
 <td><code>60</code></td>
-<td>Seconds for each call.</td>
+<td>Seconds that the plugin waits for a connection, or for the next data from the agent.</td>
 </tr>
 <tr>
 <td><code>streaming</code></td>
@@ -1458,15 +1468,27 @@
 </tr>
 </tbody>
 </table>
+</li>
+<li>
+<p>Save the file as <code>~/.config/ovos_persona/remote-helper.json</code>.</p>
+</li>
+<li>
+<p>Add the stage <code>ovos-persona-pipeline-plugin-high</code> to <code>intents.pipeline</code> in <code>mycroft.conf</code>. The default pipeline has no persona stage. Your list replaces the default list, so keep the other stages in it. <a href="../persona-pipeline/#pipeline-strategies">Persona Pipeline</a> shows where to put the stage.</p>
+</li>
+<li>
+<p>Restart <code>ovos-core</code>. Say "ask remote helper about the speed of light". The answer comes from the remote agent.</p>
+</li>
+</ol>
 <h2 id="which-agents-it-can-reach">Which agents it can reach<a class="headerlink" href="#which-agents-it-can-reach" title="Permanent link">&para;</a></h2>
-<p>The plugin uses the <code>a2a-sdk</code> client. It reads the agent card from <code>/.well-known/agent-card.json</code> under <code>agent_url</code>, and it uses the transport that the card names. It speaks A2A 1.0 and A2A 0.3. An agent that publishes only <code>/.well-known/agent.json</code>, the path of A2A 0.2, is not supported.</p>
-<p>The OVOS persona server from <a href="../ai-agent-a2a-server/">Talk to an OVOS persona over A2A</a> is a valid remote agent. Set <code>agent_url</code> to the value of its <code>--a2a-base-url</code> flag, for example <code>http://localhost:8337/a2a</code>. A persona that sent "what is the speed of light?" to a persona server with a RiveScript persona gave this answer:</p>
+<p>The plugin uses the <code>a2a-sdk</code> client. It reads the agent card from <code>/.well-known/agent-card.json</code> under <code>agent_url</code>, and it sends each message to the URL in the card. It speaks only the JSON-RPC transport, in A2A 1.0 and A2A 0.3. An agent whose card offers only HTTP+JSON or gRPC is not supported: the log shows <code>no compatible transports found</code>. An agent that publishes only <code>/.well-known/agent.json</code>, the path of A2A 0.2, is not supported.</p>
+<p>The OVOS persona server (<a href="https://github.com/OpenVoiceOS/ovos-persona-server"><code>ovos-persona-server</code></a>) from <a href="../ai-agent-a2a-server/">Talk to an OVOS persona over A2A</a> is a valid remote agent. Set <code>agent_url</code> to the value of its <code>--a2a-base-url</code> flag, for example <code>http://localhost:8337/a2a</code>. A persona that sent "what is the speed of light?" to a persona server with a RiveScript persona gave this answer:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Are such questions much on your mind?
 </span></code></pre></div>
-<p>The plugin sends only the newest user message. The first message of an OVOS session goes without a context id. The agent assigns one, and the plugin sends it with every later message of that session. The agent keeps the conversation for each context id.</p>
+<p>The plugin sends only the newest user message. The first message of an OVOS session goes without a context id. The agent assigns one, and the plugin sends it with every later message of that session. The remote agent must keep the history for each context id, because the plugin does not send the earlier turns. By default, the OVOS persona server gives its persona only the newest message. To keep the history there, start the server with the environment variable <code>CHAT_MEMORY=transparent</code>.</p>
+<p>The agent can stop a task to ask you a question (A2A task state <code>input-required</code>). The persona speaks the question. The next message of the session to this persona goes to the same task. Before such a talk, say "connect me to remote helper". The persona then takes each utterance that reaches its stage in the pipeline. A stage that is earlier in <code>intents.pipeline</code> can still take your answer.</p>
 <p>When <code>streaming</code> is <code>true</code> and the agent card says that the agent does not stream, the plugin logs a warning and sends each message without streaming.</p>
 <h2 id="if-it-fails">If it fails<a class="headerlink" href="#if-it-fails" title="Permanent link">&para;</a></h2>
-<p>The persona speaks one line of its error dialog when the remote agent cannot answer. The log line that starts with <code>A2AChatEngine: task failed</code> gives the cause.</p>
+<p>The persona speaks one line of its error dialog when the remote agent cannot answer. The log line that starts with <code>A2AChatEngine: task failed</code> gives the cause. When the plugin streams the answer, the line starts with <code>A2AChatEngine: streaming task failed</code>.</p>
 <table>
 <thead>
 <tr>
@@ -1480,6 +1502,16 @@
 <td><code>Network communication error fetching agent card</code></td>
 <td>The agent is not running, or <code>agent_url</code> is wrong</td>
 <td>Make sure that <code>&lt;agent_url&gt;/.well-known/agent-card.json</code> answers.</td>
+</tr>
+<tr>
+<td><code>Failed to fetch agent card from ... (HTTP 404)</code></td>
+<td><code>agent_url</code> points at the wrong path</td>
+<td>Set <code>agent_url</code> to the part of the URL before <code>/.well-known/agent-card.json</code>.</td>
+</tr>
+<tr>
+<td><code>(HTTP 401)</code>, <code>HTTP Error 401</code> or <code>HTTP Error: 401</code></td>
+<td>The agent needs a token, or the token is wrong</td>
+<td>Set <code>auth_header</code>.</td>
 </tr>
 <tr>
 <td><code>Client Request timed out</code></td>
@@ -1497,6 +1529,7 @@
 <ul>
 <li><a href="https://github.com/OpenVoiceOS/ovos-a2a-agent-plugin#settings">Settings</a> in the <code>ovos-a2a-agent-plugin</code> README.</li>
 <li><a href="../personas/">Personas</a> for persona files and handlers.</li>
+<li>The <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a> for HiveMind satellites.</li>
 <li>The <a href="https://a2a-protocol.org/">A2A specification</a>.</li>
 </ul>
 <hr />

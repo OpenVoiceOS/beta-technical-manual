@@ -1087,6 +1087,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Where the tool shows up">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#settings-and-messagebus" class="md-nav__link">
+    <span class="md-ellipsis">
+      Settings and messagebus
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1363,6 +1378,21 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Where the tool shows up">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#settings-and-messagebus" class="md-nav__link">
+    <span class="md-ellipsis">
+      Settings and messagebus
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1402,6 +1432,14 @@
 
 
 <h1 id="write-a-tool-plugin-opm-toolbox">Write a Tool Plugin (OPM ToolBox)<a class="headerlink" href="#write-a-tool-plugin-opm-toolbox" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: How to write an opm.agents.toolbox plugin, test it, and use it from the persona server, the PHAL tools plugin and the agentic loop.
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agent_tools.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/persona.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/tools.py, OpenVoiceOS/ovos-PHAL-plugin-tools:ovos_phal_plugin_tools/__init__.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/base.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/self_ask.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: tool-plugins.md
+-->
+
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The prerelease channel carries this content. A stable or testing install
@@ -1410,7 +1448,7 @@ stable release of a package, and that release can lack this content.</p>
 <p><code>--pre</code> alone does not upgrade an installed package. To upgrade it, add
 <code>-U</code>. Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
 </div>
-<p>Write a tool plugin: a Python package that gives AI agents a typed tool, which every OVOS agent component can find and call. Use a tool plugin when an AI agent must do a task of your own in Python, such as read a sensor or call a service. You write the tool one time, and three OVOS components use it. The persona server serves it over MCP and UTCP. The PHAL plugin shares it on the messagebus. The agentic loop gives it to a language model.</p>
+<p>Write a tool plugin: a Python package that gives AI agents a typed tool, which every OVOS agent component can find and call. Use a tool plugin when an AI agent must do a task of your own in Python, such as read a sensor or call a service. You write the tool one time, and three OVOS components use it. The <a href="../persona-server/">persona server</a> serves it over MCP and UTCP. The <a href="../phal/">PHAL</a> tools plugin shares it on the messagebus. The <a href="../agentic-loop/">agentic loop</a> gives it to a language model.</p>
 <h2 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h2>
 <p>A package with one <code>ToolBox</code> class. The class declares its tools with Pydantic models for the arguments and the result. OVOS turns those models into JSON Schema for the agent.</p>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
@@ -1474,10 +1512,16 @@ stable release of a package, and that release can lack this content.</p>
 </span><span id="__span-2-32"><a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>        <span class="p">]</span>
 </span></code></pre></div>
 <p>The <code>toolbox_id</code> must be the same as the entry-point name.</p>
+<p>Give each tool a name that no other toolbox uses. If two toolboxes have a tool with the same name, the result depends on the component:</p>
+<ul>
+<li><code>ovos-persona-server</code> publishes both tools as <code>&lt;toolbox_id&gt;__&lt;name&gt;</code>.</li>
+<li><code>ovos-PHAL-plugin-tools</code> logs a warning, and <code>ovos.tools.invoke</code> runs only the tool that loads last.</li>
+<li>When the model names a tool, the loops of <code>ovos-agentic-loop</code> that call tools use the tool of the first toolbox in the <code>toolboxes</code> list. If that call fails, <code>ovos-self-ask-loop</code> and <code>ovos-critic-loop</code> try the tool with the same name in the next toolbox.</li>
+</ul>
 </li>
 <li>
 <p>Install the package in the environment of the OVOS component that must use it:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>./my-math-tools
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>-e<span class="w"> </span>./my-math-tools
 </span></code></pre></div>
 </li>
 <li>
@@ -1507,22 +1551,57 @@ stable release of a package, and that release can lack this content.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>ovos-persona-server</code></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-persona-server"><code>ovos-persona-server</code></a></td>
 <td>An MCP tool <code>add</code> and a UTCP tool <code>add</code></td>
 <td><a href="../ai-agent-persona-tools/">Use persona tools over MCP and UTCP</a></td>
 </tr>
 <tr>
-<td><code>ovos-PHAL-plugin-tools</code></td>
-<td><code>ovos.tools.invoke</code> with <code>{"name": "add"}</code> on the messagebus</td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-tools"><code>ovos-PHAL-plugin-tools</code></a></td>
+<td><code>ovos.tools.invoke</code> with <code>{"name": "add", "args": {"a": 2, "b": 3}}</code> on the messagebus</td>
 <td><a href="../ai-agent-bus-tools/">Share tools on the messagebus</a></td>
 </tr>
 <tr>
-<td><code>ovos-agentic-loop</code></td>
-<td>A tool that the language model can call, when the persona lists <code>my-math-tools</code> in <code>toolboxes</code></td>
-<td><a href="../ai-agent-persona-uses-tools/">Give a persona MCP and UTCP tools</a></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-agentic-loop"><code>ovos-agentic-loop</code></a></td>
+<td>A tool that the language model can call, when the section of the loop in the persona lists <code>my-math-tools</code> in <code>toolboxes</code></td>
+<td><a href="../tool-plugins/#walkthrough-your-own-tool-wired-in">Connect your own tool to a persona</a></td>
 </tr>
 </tbody>
 </table>
+<p>The type of loop controls how a tool gets its arguments:</p>
+<ul>
+<li>To call <code>add</code>, use <code>ovos-react-loop</code>, <code>ovos-native-toolcall-loop</code>, <code>ovos-plan-execute-loop</code> or <code>ovos-reflexion-loop</code>.</li>
+<li><code>ovos-self-ask-loop</code> and <code>ovos-critic-loop</code> send one text argument, named <code>query</code>, <code>q</code> or <code>text</code>. They cannot call <code>add</code>.</li>
+<li><code>ovos-chain-of-thought-loop</code> and <code>ovos-tree-of-thoughts-loop</code> call no tools.</li>
+</ul>
+<h3 id="settings-and-messagebus">Settings and messagebus<a class="headerlink" href="#settings-and-messagebus" title="Permanent link">&para;</a></h3>
+<p><code>self.config</code> holds the settings of the toolbox. Each component reads them from a different place.</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Where the settings of <code>my-math-tools</code> go</th>
+<th><code>bus</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ovos-persona-server</code></td>
+<td>A <code>"my-math-tools"</code> key at the top level of the default persona file. Without that key, <code>self.config</code> holds the full persona.</td>
+<td><code>None</code></td>
+</tr>
+<tr>
+<td><code>ovos-PHAL-plugin-tools</code></td>
+<td><code>mycroft.conf</code>, in <code>PHAL</code>, then <code>ovos-phal-plugin-tools</code>, then <code>my-math-tools</code></td>
+<td>The messagebus of the PHAL service</td>
+</tr>
+<tr>
+<td><code>ovos-agentic-loop</code></td>
+<td>A <code>"my-math-tools"</code> key in the section of the loop, beside <code>toolboxes</code></td>
+<td><code>None</code></td>
+</tr>
+</tbody>
+</table>
+<p>Read each setting with <code>self.config.get()</code>. Use a method of the class as <code>tool_call</code> when the tool reads a setting. Write the tool so that it operates without a messagebus.</p>
 <h2 id="if-it-fails">If it fails<a class="headerlink" href="#if-it-fails" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1534,9 +1613,9 @@ stable release of a package, and that release can lack this content.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>KeyError: 'my-math-tools'</code> from <code>find_toolbox_plugins()</code></td>
-<td>The package is not installed in this environment, or the entry-point group is wrong</td>
-<td>Install the package in the same environment. Use the group <code>opm.agents.toolbox</code>.</td>
+<td><code>KeyError: 'my-math-tools'</code> from <code>find_toolbox_plugins()["my-math-tools"]</code></td>
+<td>The package is not installed in this environment, the entry-point group is wrong, or the module raises an error at import</td>
+<td>Install the package in the same environment. Use the group <code>opm.agents.toolbox</code>. Look for <code>Failed to load plugin entry point</code> in the log.</td>
 </tr>
 <tr>
 <td><code>call_tool</code> raises <code>ValueError: Tool input validation failed</code></td>
@@ -1544,12 +1623,23 @@ stable release of a package, and that release can lack this content.</p>
 <td>Send the fields and types that the argument model declares.</td>
 </tr>
 <tr>
+<td><code>call_tool</code> raises <code>RuntimeError: Tool execution failed</code></td>
+<td>The tool function raised an error</td>
+<td>Read the first exception in the traceback. It is the cause.</td>
+</tr>
+<tr>
+<td><code>call_tool</code> raises <code>RuntimeError</code> with <code>Tool output validation failed</code> or <code>returned an unexpected type</code></td>
+<td>The function did not return an <code>AddResult</code> or a dictionary that matches it</td>
+<td>Return an <code>AddResult</code>, or a dictionary with the same fields.</td>
+</tr>
+<tr>
 <td>A component loads the plugin but shows no tools</td>
-<td><code>discover_tools()</code> raised an error</td>
-<td>Read the log of the component for the error of the plugin.</td>
+<td><code>discover_tools()</code> raised an error. The component does not show this error at the default log level.</td>
+<td>Run <code>find_toolbox_plugins()["my-math-tools"]().refresh_tools()</code> in Python in the same environment. The call raises the error with its traceback. If the error depends on a setting, give the class that <code>config</code>.</td>
 </tr>
 </tbody>
 </table>
+<p>In the log of a component, the line <code>deferred tool discovery</code> shows only at the <code>DEBUG</code> level.</p>
 <h2 id="more-information">More information<a class="headerlink" href="#more-information" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/docs/agents.md">Agents</a> in the <code>ovos-plugin-manager</code> docs.</li>

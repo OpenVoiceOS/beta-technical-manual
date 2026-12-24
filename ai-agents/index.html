@@ -1384,6 +1384,14 @@
 
 
 <h1 id="ai-agents-mcp-utcp-and-a2a">AI Agents: MCP, UTCP and A2A<a class="headerlink" href="#ai-agents-mcp-utcp-and-a2a" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: The index of the AI agent tasks over MCP, UTCP and A2A, the default server ports, and the security of the agent endpoints.
+source: OpenVoiceOS/ovos-stt-server:ovos_stt_http_server/__main__.py, OpenVoiceOS/ovos-stt-server:ovos_stt_http_server/__init__.py, OpenVoiceOS/ovos-tts-server:ovos_tts_server/__main__.py, OpenVoiceOS/ovos-tts-server:ovos_tts_server/__init__.py, OpenVoiceOS/ovos-translate-server:ovos_translate_server/__main__.py, OpenVoiceOS/ovos-translate-server:ovos_translate_server/__init__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__main__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__init__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/utcp.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/a2a.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: persona-server.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>OpenVoiceOS (OVOS) can give its speech, translation and reasoning abilities to outside AI agents, and it can use tools and agents that live outside OVOS. Three open protocols make this work: MCP, UTCP and A2A. Each page in this section is one task that you can do, with the exact steps and the real output.</p>
@@ -1409,7 +1417,7 @@
 <td>Make speech from an AI agent</td>
 <td><a href="../ai-agent-speak/">Let an AI agent speak</a></td>
 <td><code>ovos-tts-server</code></td>
-<td><a href="https://github.com/OpenVoiceOS/ovos-tts-server#agent-integration">Agent integration</a></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-tts-server#ai-agent-integration">AI agent integration</a></td>
 </tr>
 <tr>
 <td>Translate text and detect its language from an AI agent</td>
@@ -1430,10 +1438,10 @@
 <td><a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/docs/agents.md">Agents</a></td>
 </tr>
 <tr>
-<td>Call the tools of a persona from an AI agent</td>
+<td>Call the installed OVOS tool plugins from an AI agent</td>
 <td><a href="../ai-agent-persona-tools/">Use persona tools over MCP and UTCP</a></td>
 <td><code>ovos-persona-server</code></td>
-<td><a href="https://github.com/OpenVoiceOS/ovos-persona-server#api-surfaces">API surfaces</a></td>
+<td><a href="https://github.com/OpenVoiceOS/ovos-persona-server#ai-agent-integration">AI agent integration</a></td>
 </tr>
 <tr>
 <td>Share tools with every program on an OVOS device</td>
@@ -1461,6 +1469,7 @@
 </tr>
 </tbody>
 </table>
+<p>For the setup of <code>hivemind-core</code>, satellites and permissions, see the <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind documentation</a> and <a href="../hivemind-agents/">Remote Agents with HiveMind</a>.</p>
 <h2 id="the-three-protocols">The three protocols<a class="headerlink" href="#the-three-protocols" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>MCP</strong> (Model Context Protocol) lets an AI assistant, such as Claude Code, Claude Desktop, opencode or Mistral Vibe, find and call the tools of a server.</li>
@@ -1497,6 +1506,10 @@
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The packages <code>ovos-PHAL-plugin-tools</code>, <code>ovos-a2a-solver-plugin</code> (from the <code>ovos-a2a-agent-plugin</code> repository) and <code>hivemind-a2a-agent-plugin</code> have prerelease versions only. The stable releases of <code>ovos-stt-http-server</code>, <code>ovos-translate-server</code> and <code>ovos-persona-server</code> do not have these agent endpoints. To get the UTCP endpoint, install a prerelease with <code>pip install --pre &lt;name&gt;</code>. For MCP, add the extra: <code>pip install --pre "&lt;name&gt;[mcp]"</code>. For A2A, use <code>pip install --pre "ovos-persona-server[a2a]"</code>.</p>
+</div>
 <pre class="mermaid"><code>flowchart LR
     subgraph Outside OVOS
         Agent["AI agent&lt;br/&gt;Claude Code, Claude Desktop,&lt;br/&gt;opencode, Mistral Vibe,&lt;br/&gt;UTCP or A2A client"]
@@ -1510,7 +1523,7 @@
         PS[Persona server]
         Loop["Persona with an&lt;br/&gt;agentic loop"]
         Solver["Persona with&lt;br/&gt;ovos-a2a-solver"]
-        HM["HiveMind master with&lt;br/&gt;hivemind-a2a-agent-plugin"]
+        HM["hivemind-core with&lt;br/&gt;hivemind-a2a-agent-plugin"]
     end
     Agent --&gt;|"MCP, UTCP"| STT
     Agent --&gt;|"MCP, UTCP"| TTS
@@ -1531,22 +1544,22 @@
 </thead>
 <tbody>
 <tr>
-<td>STT</td>
+<td><a href="../stt-server/">STT</a></td>
 <td><code>ovos-stt-server</code></td>
 <td><code>8080</code></td>
 </tr>
 <tr>
-<td>TTS</td>
+<td><a href="../tts-server/">TTS</a></td>
 <td><code>ovos-tts-server</code></td>
 <td><code>9666</code></td>
 </tr>
 <tr>
-<td>Translate</td>
+<td><a href="../translate-server/">Translate</a></td>
 <td><code>ovos-translate-server</code></td>
 <td><code>9686</code></td>
 </tr>
 <tr>
-<td>Persona</td>
+<td><a href="../persona-server/">Persona</a></td>
 <td><code>ovos-persona-server</code></td>
 <td><code>8337</code></td>
 </tr>
@@ -1555,7 +1568,7 @@
 <h2 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
 <div class="admonition danger">
 <p class="admonition-title">The agent endpoints have no authentication</p>
-<p><code>/mcp</code>, <code>/utcp</code>, <code>/tools/*</code> and <code>/a2a</code> accept every request. Any client that can reach the port can call every tool. Bind the servers to <code>127.0.0.1</code> or to a trusted network. To serve other hosts, put a reverse proxy with authentication in front of the server.</p>
+<p><code>/mcp</code>, <code>/utcp</code>, <code>/tools/*</code> and <code>/a2a</code> accept every request. Any client that can reach the port can call every tool. By default, each of the four servers listens on <code>0.0.0.0</code>, which is every network interface. To accept connections from the same computer only, add <code>--host 127.0.0.1</code> to the server command. To serve other hosts, use a trusted network, or put a reverse proxy with authentication in front of the server.</p>
 </div>
 <hr />
 <p><strong>Read next:</strong> <a href="../ai-agent-transcribe/">Transcribe audio from an AI agent</a>

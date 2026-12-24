@@ -1528,6 +1528,14 @@
 
 
 <h1 id="transcribe-audio-from-an-ai-agent-speech-to-text-stt-over-mcp-and-utcp">Transcribe Audio From an AI Agent: Speech to Text (STT) over MCP and UTCP<a class="headerlink" href="#transcribe-audio-from-an-ai-agent-speech-to-text-stt-over-mcp-and-utcp" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: speech to text from an AI agent over MCP, UTCP and HTTP with ovos-stt-server
+source: OpenVoiceOS/ovos-stt-server:ovos_stt_http_server/__init__.py, OpenVoiceOS/ovos-stt-server:ovos_stt_http_server/__main__.py, OpenVoiceOS/ovos-stt-server:ovos_stt_http_server/mcp_server.py, OpenVoiceOS/ovos-stt-server:ovos_stt_http_server/utcp.py, OpenVoiceOS/ovos-stt-server:ovos_stt_http_server/audio_utils.py, OpenVoiceOS/ovos-stt-plugin-vosk:ovos_stt_plugin_vosk/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: stt-server.md
+-->
+
 <p>Connect an AI agent to the OVOS speech-to-text (STT) server, so the agent can transcribe audio files. Use the STT server when Claude Code, Claude Desktop, opencode, Mistral Vibe, or your own MCP or UTCP agent must turn speech into text with an STT engine that runs on your own computer.</p>
 <h2 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1543,11 +1551,13 @@ from that channel:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;ovos-stt-http-server[mcp]&quot;</span><span class="w"> </span>ovos-stt-plugin-vosk
 </span></code></pre></div>
 </div>
+<p>The examples use the <a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-vosk">ovos-stt-plugin-vosk</a> engine. The <a href="../stt-plugins-reference/#ovos-stt-plugin-vosk">Vosk plugin reference</a> shows its configuration. For other engines, see <a href="../stt-plugins/">STT plugins</a>.</p>
 <ol>
 <li>
 <p>Start the server with the <code>--mcp</code> flag:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ovos-stt-server<span class="w"> </span>--engine<span class="w"> </span>ovos-stt-plugin-vosk<span class="w"> </span>--mcp
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ovos-stt-server<span class="w"> </span>--engine<span class="w"> </span>ovos-stt-plugin-vosk<span class="w"> </span>--mcp<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1
 </span></code></pre></div>
+<p>The default of <code>--host</code> is <code>0.0.0.0</code>, which accepts connections on all network interfaces. The server has no authentication.</p>
 </li>
 <li>
 <p>Make sure that the server answers:</p>
@@ -1701,7 +1711,7 @@ from that channel:</p>
 <tr>
 <td><code>stt</code></td>
 <td>UTCP</td>
-<td><code>body.audio_b64</code>, <code>body.lang</code>, <code>body.sample_rate</code>, <code>body.sample_width</code></td>
+<td><code>body.audio_b64</code> (required), <code>body.lang</code> (default: the configured language of the server), <code>body.sample_rate</code> (default <code>16000</code>), <code>body.sample_width</code> (default <code>2</code>)</td>
 <td><code>{"text", "lang"}</code></td>
 </tr>
 <tr>
@@ -1718,7 +1728,9 @@ from that channel:</p>
 </tr>
 </tbody>
 </table>
-<p>The server decodes a WAV file with the sample rate, sample width and channels of the file. It reads any other audio as raw 16-bit PCM at <code>sample_rate</code>. <code>audio_path</code> names a file on the disk of the server.</p>
+<p><code>lang_detect</code> needs a language detection plugin, and the server on this page has none. A call with no <code>valid_langs</code>, or with two or more languages in it, answers HTTP 501. A call with one language in <code>valid_langs</code> returns that language with <code>conf</code> <code>1.0</code>.</p>
+<p>To detect the language, install <code>ovos-stt-plugin-fasterwhisper</code>. Then start the server with <code>--lang-engine ovos-audio-transformer-plugin-fasterwhisper</code>. <code>lang_detect</code> takes no sample rate, and this detector reads the bytes as 16 kHz 16-bit mono PCM.</p>
+<p>The <code>transcribe</code> tool and <code>POST /stt/json</code> accept an integer PCM WAV file of 8, 16, 24 or 32 bits. The server reads the sample rate, sample width and channels from the file, and converts the audio to 16-bit mono. It reads any other bytes as raw mono PCM at <code>sample_rate</code> and <code>sample_width</code> (default <code>2</code>, which is 16-bit). The server does not support a float WAV. Convert it to a 16-bit integer WAV before you send it. <code>audio_path</code> names a file on the disk of the server.</p>
 <h2 id="if-it-fails">If it fails<a class="headerlink" href="#if-it-fails" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1736,16 +1748,16 @@ from that channel:</p>
 </tr>
 <tr>
 <td><code>claude mcp list</code> shows <code>Failed to connect</code></td>
-<td>The server is not running, or the port is different</td>
-<td>Run <code>curl -s http://localhost:8080/status</code>. Use the port that the server prints when it starts.</td>
+<td>The server is not running, the port is different, or <code>/mcp</code> is not mounted</td>
+<td>Run <code>curl -s http://localhost:8080/status</code>. Use the port that the server prints when it starts. If <code>/status</code> answers, start the server with <code>--mcp</code> and the <code>mcp</code> extra.</td>
 </tr>
 <tr>
-<td>The transcript is empty</td>
-<td>The audio is not WAV and not 16-bit PCM at <code>sample_rate</code></td>
-<td>Convert the audio to WAV.</td>
+<td>The transcript is empty or wrong</td>
+<td>The audio is not WAV (for example MP3 or OGG), or raw PCM does not match <code>sample_rate</code> and <code>sample_width</code></td>
+<td>Convert the audio to a 16-bit WAV.</td>
 </tr>
 <tr>
-<td>The UTCP client registers no tools for <code>http</code></td>
+<td><code>UtcpClient.create</code> fails with <code>Invalid call template type: http</code></td>
 <td><code>utcp-http</code> is not installed</td>
 <td>Install <code>utcp-http</code>.</td>
 </tr>
@@ -1753,7 +1765,7 @@ from that channel:</p>
 </table>
 <div class="admonition danger">
 <p class="admonition-title">Any client can read files on the server</p>
-<p><code>audio_path</code> reads any file that the server process can read. Bind the server to <code>127.0.0.1</code>, or put a reverse proxy with authentication in front of it.</p>
+<p><code>audio_path</code> reads any file that the server process can read. Bind the server to <code>127.0.0.1</code> with <code>--host</code>, or put a reverse proxy with authentication in front of it.</p>
 </div>
 <h2 id="more-information">More information<a class="headerlink" href="#more-information" title="Permanent link">&para;</a></h2>
 <ul>

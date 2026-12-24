@@ -1438,11 +1438,21 @@
 
 
 <h1 id="give-a-persona-mcp-and-utcp-tools-agentic-loop-and-tool-adapters">Give a Persona MCP and UTCP Tools (Agentic Loop and Tool Adapters)<a class="headerlink" href="#give-a-persona-mcp-and-utcp-tools-agentic-loop-and-tool-adapters" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: tools from an MCP server or a UTCP manual for an OVOS persona, with ovos-agentic-loop and ovos-tool-adapters
+source: OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/base.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/native_toolcall.py, OpenVoiceOS/ovos-tool-adapters:ovos_tool_adapters/mcp.py, OpenVoiceOS/ovos-tool-adapters:ovos_tool_adapters/utcp.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__init__.py, OpenVoiceOS/ovos-translate-server:ovos_translate_server/utcp.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: agentic-loop.md
+-->
+
 <p>Give an OVOS persona tools from an MCP server or a UTCP manual, so that its language model can call them while it answers. Use this setup when an OVOS persona with a language model must use tools that another server offers, such as the <a href="../ai-agent-translate/">translate server</a> or any third-party MCP server.</p>
 <h2 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>ovos-agentic-loop</code> runs the reasoning loop. Its <code>brain</code> is the language model, and its <code>toolboxes</code> are the tools.</li>
-<li><code>ovos-tool-adapters</code> turns a server into a toolbox: <code>ovos-mcp-toolbox</code> for an MCP server, and <code>ovos-utcp-toolbox</code> for a UTCP manual.</li>
+<li><a href="https://github.com/OpenVoiceOS/ovos-agentic-loop"><code>ovos-agentic-loop</code></a> runs the reasoning loop. Its <code>brain</code> is the language model, and its <code>toolboxes</code> are the tools.</li>
+<li><a href="https://github.com/OpenVoiceOS/ovos-tool-adapters"><code>ovos-tool-adapters</code></a> turns a server into a toolbox: <code>ovos-mcp-toolbox</code> for an MCP server, and <code>ovos-utcp-toolbox</code> for a UTCP manual.</li>
+<li><a href="https://github.com/OpenVoiceOS/ovos-persona-server"><code>ovos-persona-server</code></a> serves the <a href="../personas/">persona</a> over HTTP. See <a href="../persona-server/">Persona Server</a>.</li>
+<li><a href="https://github.com/OpenVoiceOS/ovos-openai-plugin"><code>ovos-openai-plugin</code></a> connects the loop to the language model. See <a href="../openai-plugin/">OpenAI plugin</a>.</li>
 </ul>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <p>You need:</p>
@@ -1481,9 +1491,10 @@
 </span></code></pre></div>
 </li>
 <li>
-<p>Serve the persona:</p>
+<p>Start the tool server first, then serve the persona:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ovos-persona-server<span class="w"> </span>--persona<span class="w"> </span>translator.json
 </span></code></pre></div>
+<p>Each toolbox connects to its tool server when the persona server loads the persona. It reads the list of tools at that time and keeps it. It reads the list again only when the model calls a tool that is not in the list. If the tool server was not running then, or if its list of tools changes, restart the persona server.</p>
 </li>
 <li>
 <p>Ask a question through the OpenAI-compatible API of the persona server:</p>
@@ -1554,6 +1565,7 @@
 </tr>
 </tbody>
 </table>
+<p>The <code>http</code> and <code>sse</code> transports take only the <code>url</code>. The adapter has no setting for an HTTP header, so these two transports cannot send a Bearer token or a custom header. For a server with HTTP Basic authentication, put the user name and the password in the URL: <code>https://user:password@host/mcp</code>.</p>
 <p>Each adapter also takes <code>timeout</code> (seconds for each call, default <code>30</code>). The loop keys each adapter's config by its entry-point name, so one persona can use one MCP adapter and one UTCP adapter, not two of the same type.</p>
 <h2 id="if-it-fails">If it fails<a class="headerlink" href="#if-it-fails" title="Permanent link">&para;</a></h2>
 <table>
@@ -1569,6 +1581,11 @@
 <td><code>MCPToolBox: failed to connect to MCP server: 'command'</code> in the log</td>
 <td>The toolbox settings are at the top level of the persona, so the loop gives the adapter an empty config</td>
 <td>Move the <code>ovos-mcp-toolbox</code> section into the section of the loop.</td>
+</tr>
+<tr>
+<td>The UTCP adapter loads no tools, and the log shows no error from it</td>
+<td>The <code>ovos-utcp-toolbox</code> section is at the top level of the persona, so the loop gives the adapter an empty config</td>
+<td>Move the <code>ovos-utcp-toolbox</code> section into the section of the loop.</td>
 </tr>
 <tr>
 <td>The answer comes but the tool server logs no call</td>
@@ -1595,7 +1612,7 @@
 </ul>
 <hr />
 <p><strong>Read next:</strong> <a href="../ai-agent-a2a-solver/">Answer through a remote A2A agent</a>
-<strong>Related:</strong> <a href="../ai-agents/">AI Agents</a> · <a href="../ai-agent-translate/">Translate text from an AI agent</a> · <a href="../ai-agent-tool-plugin/">Write a tool plugin</a></p>
+<strong>Related:</strong> <a href="../ai-agents/">AI Agents</a> · <a href="../ai-agent-translate/">Translate text from an AI agent</a> · <a href="../ai-agent-tool-plugin/">Write a tool plugin</a> · <a href="../tool-plugins/">Agent Tool Plugins</a> · <a href="../personas/">Personas</a> · <a href="../persona-server/">Persona Server</a> · <a href="../openai-plugin/">OpenAI plugin</a></p>
 
 
 

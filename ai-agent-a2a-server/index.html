@@ -1420,12 +1420,21 @@
 
 
 <h1 id="talk-to-an-ovos-persona-over-a2a">Talk to an OVOS Persona over A2A<a class="headerlink" href="#talk-to-an-ovos-persona-over-a2a" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: publishing an OVOS persona as an A2A agent with ovos-persona-server
+source: OpenVoiceOS/ovos-persona-server:ovos_persona_server/a2a.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__init__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__main__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/persona.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/config.py, OpenVoiceOS/ovos-persona-server:pyproject.toml, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/solvers.py, OpenVoiceOS/ovos-solver-plugin-rivescript:ovos_solver_rivescript_plugin/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: persona-server.md
+-->
+
 <p>Publish an OVOS persona as an A2A agent, so that other agents can send it questions and get its answers. Use the A2A server when agents from other frameworks must use an OVOS persona. The other agent speaks the Agent-to-Agent (A2A) protocol, for example a LangGraph, CrewAI or Google ADK agent, or a client built on <code>a2a-sdk</code>.</p>
 <h2 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h2>
 <ul>
 <li>An agent card at <code>http://localhost:8337/a2a/.well-known/agent-card.json</code>. The card names the persona, its skills, and the URL for questions.</li>
 <li>A JSON-RPC endpoint at <code>http://localhost:8337/a2a/</code> that accepts A2A 1.0 <code>SendMessage</code> and <code>SendStreamingMessage</code>. It also accepts the A2A 0.3 names <code>message/send</code> and <code>message/stream</code>.</li>
 </ul>
+<p>A request with an A2A 1.0 method name must have the HTTP header <code>A2A-Version: 1.0</code>. Without this header, the server reads the request as A2A 0.3 and returns the error <code>-32009</code>. The <code>a2a-sdk</code> client sends the header.</p>
 <h2 id="start-the-server">Start the server<a class="headerlink" href="#start-the-server" title="Permanent link">&para;</a></h2>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
@@ -1436,7 +1445,7 @@ from that channel:</p>
 </div>
 <ol>
 <li>
-<p>Write the persona file <code>helper.json</code>. This persona answers from RiveScript rules, so it needs no language model:</p>
+<p>Write the <a href="../personas/">persona file</a> <code>helper.json</code>. This persona uses the <a href="https://github.com/OpenVoiceOS/ovos-solver-plugin-rivescript"><code>ovos-solver-rivescript-plugin</code></a> handler, which answers from RiveScript rules. It needs no language model:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;helper&quot;</span><span class="p">,</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;A small OVOS persona that answers from RiveScript rules&quot;</span><span class="p">,</span>
@@ -1481,8 +1490,9 @@ from that channel:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>TASK_STATE_COMPLETED [&#39;Hi. :)&#39;]
 </span></code></pre></div>
 <p>The RiveScript rules choose from several replies, so the text can be different.</p>
+<p>By default, the server gives the persona only the newest message, not the earlier turns. To keep a history for each A2A <code>contextId</code>, start the server with the environment variable <code>CHAT_MEMORY=transparent</code>. The client must then send the <code>contextId</code> of the first task with each later message. Use this mode only for trusted clients. See <a href="../persona-server/#memory-rag-embeddings">Memory, RAG and embeddings</a>. A chat engine handler that keeps its own state receives the <code>contextId</code> as the session id in both modes.</p>
 <h2 id="serve-several-personas">Serve several personas<a class="headerlink" href="#serve-several-personas" title="Permanent link">&para;</a></h2>
-<p>Give <code>--persona</code> once for each persona. Each persona gets its own agent card at <code>/a2a/&lt;persona name&gt;/.well-known/agent-card.json</code>. The card at <code>/a2a/</code> belongs to the default persona.</p>
+<p>Give <code>--persona</code> once for each persona. Each persona gets its own agent card at <code>/a2a/&lt;persona name&gt;/.well-known/agent-card.json</code>. The card at <code>/a2a/</code> belongs to the default persona. The default is the first persona that the server loads. To select a different one, use <code>--default-persona &lt;persona name&gt;</code>. See <a href="../persona-several-on-one-server/">Run Several Personas on One Server</a>.</p>
 <h2 id="if-it-fails">If it fails<a class="headerlink" href="#if-it-fails" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1512,7 +1522,7 @@ from that channel:</p>
 </table>
 <div class="admonition danger">
 <p class="admonition-title">No authentication</p>
-<p>The A2A endpoint answers every request. Bind the server to a trusted network, or put a reverse proxy with authentication in front of it.</p>
+<p>The A2A endpoint answers every request. By default, the server listens on all network interfaces (<code>--host 0.0.0.0</code>). To accept connections only from the same computer, add <code>--host 127.0.0.1</code>. To serve other computers, bind the server to a trusted network, or put a reverse proxy with authentication in front of it.</p>
 </div>
 <h2 id="more-information">More information<a class="headerlink" href="#more-information" title="Permanent link">&para;</a></h2>
 <ul>

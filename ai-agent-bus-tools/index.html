@@ -1123,6 +1123,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      Configuration
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#call-one-toolbox-directly" class="md-nav__link">
     <span class="md-ellipsis">
       Call one toolbox directly
@@ -1357,6 +1366,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      Configuration
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#call-one-toolbox-directly" class="md-nav__link">
     <span class="md-ellipsis">
       Call one toolbox directly
@@ -1402,9 +1420,25 @@
 
 
 <h1 id="share-tools-on-the-ovos-messagebus-phal-tools-plugin">Share Tools on the OVOS Messagebus (PHAL Tools Plugin)<a class="headerlink" href="#share-tools-on-the-ovos-messagebus-phal-tools-plugin" title="Permanent link">&para;</a></h1>
-<p>The PHAL tools plugin shares every installed tool plugin on the OVOS messagebus, so that skills, services and other programs on the device can list and call the tools. Use the PHAL tools plugin when a skill, a GUI or a script on the messagebus of an OVOS device must use tool plugins, with no HTTP server and no MCP client.</p>
+<!-- agent-hint
+covers: The PHAL tools plugin, its ovos.tools.* messages, the toolbox call topic, configuration and failures.
+source: OpenVoiceOS/ovos-PHAL-plugin-tools:ovos_phal_plugin_tools/__init__.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agent_tools.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/service.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ai-agent-tool-plugin.md
+-->
+
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The prerelease channel carries this content. A stable or testing install
+does not have it. Install with <code>--pre</code>. Without <code>--pre</code>, <code>pip</code> can take a
+stable release of a package, and that release can lack this content.</p>
+<p><code>--pre</code> alone does not upgrade an installed package. To upgrade it, add
+<code>-U</code>. Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
+</div>
+<p>The <a href="../phal/">PHAL</a> tools plugin shares every installed tool plugin on the OVOS <a href="../bus-service/">messagebus</a>. Skills, services and other programs on the device can then list and call the tools. Use the PHAL tools plugin when a skill, a GUI or a script on the messagebus of an OVOS device must use tool plugins, with no HTTP server and no MCP client.</p>
 <h2 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h2>
-<p><code>ovos-PHAL-plugin-tools</code> loads every installed toolbox and answers four messages:</p>
+<p><a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-tools"><code>ovos-PHAL-plugin-tools</code></a> loads every installed toolbox and answers four messages:</p>
 <table>
 <thead>
 <tr>
@@ -1436,7 +1470,13 @@
 </tr>
 </tbody>
 </table>
+<p>The answer message has the topic of the request with the suffix <code>.response</code>, for example <code>ovos.tools.list.response</code>.</p>
 <p>Each request gets an answer. An unknown tool, bad arguments, or an error in the tool come back in the <code>error</code> field.</p>
+<p>For bad arguments or an error in the tool, the <code>error</code> field names only the failed tool and toolbox. An example is <code>RuntimeError: Tool execution failed for 'add' in ToolBox 'my-math-tools'</code>. For <code>ovos.tools.invoke</code>, read the PHAL log for the cause (<a href="https://github.com/OpenVoiceOS/ovos-plugin-manager/issues/525">ovos-plugin-manager#525</a>). A <a href="#call-one-toolbox-directly">direct call to a toolbox</a> writes no log entry for the error.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p><code>ovos.tools.reload</code> does not remove the old toolboxes from the messagebus. After a reload, one <a href="#call-one-toolbox-directly">direct call to a toolbox</a> runs the tool two or more times. Each run sends one answer (<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-tools/issues/15">ovos-PHAL-plugin-tools#15</a>). Restart the PHAL service after you install a tool plugin.</p>
+</div>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <ol>
 <li>
@@ -1452,7 +1492,7 @@
 </span></code></pre></div>
 </li>
 <li>
-<p>From any program that can connect to the messagebus, list, describe and call the tools:</p>
+<p>From any program that can connect to the messagebus, list, describe and call the tools. The examples use the messagebus client <a href="https://github.com/OpenVoiceOS/ovos-bus-client"><code>ovos-bus-client</code></a>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client</span> <span class="kn">import</span> <span class="n">MessageBusClient</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
@@ -1473,25 +1513,38 @@
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>{&#39;name&#39;: &#39;nope&#39;, &#39;error&#39;: &quot;Unknown tool: &#39;nope&#39;&quot;}
 </span></code></pre></div>
 <p>The list holds the tools of every toolbox in the environment of the PHAL service. Here, only <code>my-math-tools</code> is installed.</p>
+<p>When two toolboxes own a tool with the same name, the list shows both. <code>ovos.tools.get</code> and <code>ovos.tools.invoke</code> use the toolbox that loaded last, and the log shows a warning (<a href="https://github.com/OpenVoiceOS/ovos-PHAL-plugin-tools/issues/14">ovos-PHAL-plugin-tools#14</a>). To select one toolbox, <a href="#call-one-toolbox-directly">call it directly</a>.</p>
 </li>
 </ol>
+<h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
+<p>The plugin needs no configuration. To give settings to a toolbox, put them in <code>mycroft.conf</code> under the entry-point name of the toolbox:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;PHAL&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">&quot;ovos-phal-plugin-tools&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">      </span><span class="nt">&quot;my-math-tools&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{}</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The toolbox receives the object under its name as <code>config</code>. To stop the plugin, set <code>"enabled": false</code> in the <code>ovos-phal-plugin-tools</code> section. Restart the PHAL service after a change.</p>
 <h2 id="call-one-toolbox-directly">Call one toolbox directly<a class="headerlink" href="#call-one-toolbox-directly" title="Permanent link">&para;</a></h2>
-<p>Each toolbox that the plugin loads also answers on its own topic, <code>ovos.persona.tools.&lt;toolbox_id&gt;.call</code>, with the data <code>{"name", "kwargs"}</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client</span> <span class="kn">import</span> <span class="n">MessageBusClient</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">MessageBusClient</span><span class="p">()</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">bus</span><span class="o">.</span><span class="n">run_in_thread</span><span class="p">()</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">bus</span><span class="o">.</span><span class="n">connected_event</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">reply</span> <span class="o">=</span> <span class="n">bus</span><span class="o">.</span><span class="n">wait_for_response</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">&quot;ovos.persona.tools.my-math-tools.call&quot;</span><span class="p">,</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>                                      <span class="p">{</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;add&quot;</span><span class="p">,</span> <span class="s2">&quot;kwargs&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;a&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">&quot;b&quot;</span><span class="p">:</span> <span class="mi">3</span><span class="p">}}))</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="nb">print</span><span class="p">(</span><span class="n">reply</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">bus</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+<p>Each toolbox that the plugin loads also answers on the topic <code>ovos.persona.tools.call</code>, with the data <code>{"toolbox_id", "name", "kwargs"}</code>. This topic needs <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager"><code>ovos-plugin-manager</code></a> 3.0.1a1 or later.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span> <span class="nn">ovos_bus_client</span> <span class="kn">import</span> <span class="n">MessageBusClient</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.message</span> <span class="kn">import</span> <span class="n">Message</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">bus</span> <span class="o">=</span> <span class="n">MessageBusClient</span><span class="p">()</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">bus</span><span class="o">.</span><span class="n">run_in_thread</span><span class="p">()</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">bus</span><span class="o">.</span><span class="n">connected_event</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="n">reply</span> <span class="o">=</span> <span class="n">bus</span><span class="o">.</span><span class="n">wait_for_response</span><span class="p">(</span><span class="n">Message</span><span class="p">(</span><span class="s2">&quot;ovos.persona.tools.call&quot;</span><span class="p">,</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>                                      <span class="p">{</span><span class="s2">&quot;toolbox_id&quot;</span><span class="p">:</span> <span class="s2">&quot;my-math-tools&quot;</span><span class="p">,</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>                                       <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;add&quot;</span><span class="p">,</span> <span class="s2">&quot;kwargs&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;a&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">&quot;b&quot;</span><span class="p">:</span> <span class="mi">3</span><span class="p">}}))</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">reply</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="n">bus</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </span></code></pre></div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>{&#39;result&#39;: {&#39;sum&#39;: 5.0}, &#39;toolbox_id&#39;: &#39;my-math-tools&#39;}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>{&#39;result&#39;: {&#39;sum&#39;: 5.0}, &#39;toolbox_id&#39;: &#39;my-math-tools&#39;}
 </span></code></pre></div>
-<p>A toolbox also answers on the shared topic <code>ovos.persona.tools.call</code> when the payload's <code>toolbox_id</code> matches its id (<code>ovos-plugin-manager</code> 3.0.1a1 and later).</p>
+<p>A call on this topic with no <code>toolbox_id</code>, or with a toolbox that no program loads, gets no answer. Each toolbox also answers on the per-toolbox topic <code>ovos.persona.tools.&lt;toolbox_id&gt;.call</code>, with the data <code>{"name", "kwargs"}</code>. Do not use the per-toolbox topic in new code. With an <code>ovos-plugin-manager</code> before 3.0.1a1, it is the only call topic of a toolbox.</p>
 <h2 id="if-it-fails">If it fails<a class="headerlink" href="#if-it-fails" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1504,17 +1557,22 @@
 <tbody>
 <tr>
 <td><code>wait_for_response</code> returns <code>None</code></td>
-<td>The PHAL service did not load the plugin, or the request went to a topic that nobody answers</td>
-<td>Read the PHAL log for <code>PHAL plugin loaded: ovos-phal-plugin-tools</code>. Use the topics in the table above.</td>
+<td>The PHAL service did not load the plugin. Or the request went to a topic that nobody answers. Or the tool ran longer than the default timeout of 3 seconds.</td>
+<td>Read the PHAL log for <code>PHAL plugin loaded: ovos-phal-plugin-tools</code>. Use the topics on this page. For a slow tool, set a longer timeout: <code>bus.wait_for_response(message, timeout=30)</code>.</td>
 </tr>
 <tr>
 <td>A tool is not in <code>ovos.tools.list</code></td>
 <td>The tool plugin is in a different environment</td>
-<td>Install it in the environment of the PHAL service. Send <code>ovos.tools.reload</code>, or restart the service.</td>
+<td>Install it in the environment of the PHAL service. Then restart the service.</td>
 </tr>
 <tr>
-<td>The program waits and never stops</td>
-<td>The messagebus was not reachable when <code>run_in_thread()</code> started</td>
+<td>A tool is missing, and its plugin is in the correct environment</td>
+<td>The plugin could not import or create the toolbox, or <code>discover_tools()</code> raised an error</td>
+<td>Read the PHAL log for <code>Failed to load plugin entry point</code> or <code>failed to load toolbox</code>. At debug level, read it for <code>deferred tool discovery</code>. The toolbox constructor must accept <code>config</code> and <code>bus</code>, as in <a href="../ai-agent-tool-plugin/">Write a tool plugin</a>.</td>
+</tr>
+<tr>
+<td><code>AttributeError: 'NoneType' object has no attribute 'data'</code> after a delay, and the log line <code>bus client did not reconnect</code></td>
+<td>The messagebus was not reachable, and the client dropped the request. With <code>ovos-bus-client</code> before 2.11.15a1, the program waits until the messagebus is reachable.</td>
 <td>Start the messagebus service first.</td>
 </tr>
 </tbody>
