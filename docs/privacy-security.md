@@ -300,8 +300,8 @@ There is no secrets manager or encryption layer.
       [TTS plugins](tts-plugins.md)).
 - [ ] Keep the messagebus bound to `127.0.0.1`. Never expose port `8181`
       directly to the internet ([Bus Service](bus-service.md)).
-- [ ] Keep `gui_websocket.host` at `127.0.0.1` (the shipped default) and make sure
-      your config does not carry `0.0.0.0`. Widen it only
+- [ ] Set `gui_websocket.host` to `127.0.0.1`. The default is `0.0.0.0` (all interfaces)
+      in the stable `ovos-config` 2.1.1, and `127.0.0.1` from 2.3.8a2. Widen it only
       behind a VPN or an authenticating proxy. That socket carries the same
       authority as the bus ([GUI Service](gui-service.md)).
 - [ ] Point `network_tests` at your own infrastructure if the default connectivity

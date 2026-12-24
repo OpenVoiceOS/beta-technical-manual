@@ -1,8 +1,16 @@
 # Write a Tool Plugin (OPM ToolBox)
 
+<!-- agent-hint
+covers: How to write an opm.agents.toolbox plugin, test it, and use it from the persona server, the PHAL tools plugin and the agentic loop.
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agent_tools.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/persona.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/tools.py, OpenVoiceOS/ovos-PHAL-plugin-tools:ovos_phal_plugin_tools/__init__.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/base.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/self_ask.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: tool-plugins.md
+-->
+
 --8<-- "snippets/alpha-only.md"
 
-Write a tool plugin: a Python package that gives AI agents a typed tool, which every OVOS agent component can find and call. Use a tool plugin when an AI agent must do a task of your own in Python, such as read a sensor or call a service. You write the tool one time, and three OVOS components use it. The persona server serves it over MCP and UTCP. The PHAL plugin shares it on the messagebus. The agentic loop gives it to a language model.
+Write a tool plugin: a Python package that gives AI agents a typed tool, which every OVOS agent component can find and call. Use a tool plugin when an AI agent must do a task of your own in Python, such as read a sensor or call a service. You write the tool one time, and three OVOS components use it. The [persona server](persona-server.md) serves it over MCP and UTCP. The [PHAL](phal.md) tools plugin shares it on the messagebus. The [agentic loop](agentic-loop.md) gives it to a language model.
 
 ## What you get
 
@@ -74,10 +82,16 @@ A package with one `ToolBox` class. The class declares its tools with Pydantic m
 
     The `toolbox_id` must be the same as the entry-point name.
 
+    Give each tool a name that no other toolbox uses. If two toolboxes have a tool with the same name, the result depends on the component:
+
+    - `ovos-persona-server` publishes both tools as `<toolbox_id>__<name>`.
+    - `ovos-PHAL-plugin-tools` logs a warning, and `ovos.tools.invoke` runs only the tool that loads last.
+    - When the model names a tool, the loops of `ovos-agentic-loop` that call tools use the tool of the first toolbox in the `toolboxes` list. If that call fails, `ovos-self-ask-loop` and `ovos-critic-loop` try the tool with the same name in the next toolbox.
+
 4. Install the package in the environment of the OVOS component that must use it:
 
     ```bash
-    pip install -e ./my-math-tools
+    pip install --pre -e ./my-math-tools
     ```
 
 5. Find the plugin and call the tool:
@@ -103,17 +117,39 @@ A package with one `ToolBox` class. The class declares its tools with Pydantic m
 
 | Component | How the tool appears | Task |
 |---|---|---|
-| `ovos-persona-server` | An MCP tool `add` and a UTCP tool `add` | [Use persona tools over MCP and UTCP](ai-agent-persona-tools.md) |
-| `ovos-PHAL-plugin-tools` | `ovos.tools.invoke` with `{"name": "add"}` on the messagebus | [Share tools on the messagebus](ai-agent-bus-tools.md) |
-| `ovos-agentic-loop` | A tool that the language model can call, when the persona lists `my-math-tools` in `toolboxes` | [Give a persona MCP and UTCP tools](ai-agent-persona-uses-tools.md) |
+| [`ovos-persona-server`](https://github.com/OpenVoiceOS/ovos-persona-server) | An MCP tool `add` and a UTCP tool `add` | [Use persona tools over MCP and UTCP](ai-agent-persona-tools.md) |
+| [`ovos-PHAL-plugin-tools`](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-tools) | `ovos.tools.invoke` with `{"name": "add", "args": {"a": 2, "b": 3}}` on the messagebus | [Share tools on the messagebus](ai-agent-bus-tools.md) |
+| [`ovos-agentic-loop`](https://github.com/OpenVoiceOS/ovos-agentic-loop) | A tool that the language model can call, when the section of the loop in the persona lists `my-math-tools` in `toolboxes` | [Connect your own tool to a persona](tool-plugins.md#walkthrough-your-own-tool-wired-in) |
+
+The type of loop controls how a tool gets its arguments:
+
+- To call `add`, use `ovos-react-loop`, `ovos-native-toolcall-loop`, `ovos-plan-execute-loop` or `ovos-reflexion-loop`.
+- `ovos-self-ask-loop` and `ovos-critic-loop` send one text argument, named `query`, `q` or `text`. They cannot call `add`.
+- `ovos-chain-of-thought-loop` and `ovos-tree-of-thoughts-loop` call no tools.
+
+### Settings and messagebus
+
+`self.config` holds the settings of the toolbox. Each component reads them from a different place.
+
+| Component | Where the settings of `my-math-tools` go | `bus` |
+|---|---|---|
+| `ovos-persona-server` | A `"my-math-tools"` key at the top level of the default persona file. Without that key, `self.config` holds the full persona. | `None` |
+| `ovos-PHAL-plugin-tools` | `mycroft.conf`, in `PHAL`, then `ovos-phal-plugin-tools`, then `my-math-tools` | The messagebus of the PHAL service |
+| `ovos-agentic-loop` | A `"my-math-tools"` key in the section of the loop, beside `toolboxes` | `None` |
+
+Read each setting with `self.config.get()`. Use a method of the class as `tool_call` when the tool reads a setting. Write the tool so that it operates without a messagebus.
 
 ## If it fails
 
 | What you see | Cause | What to do |
 |---|---|---|
-| `KeyError: 'my-math-tools'` from `find_toolbox_plugins()` | The package is not installed in this environment, or the entry-point group is wrong | Install the package in the same environment. Use the group `opm.agents.toolbox`. |
+| `KeyError: 'my-math-tools'` from `find_toolbox_plugins()["my-math-tools"]` | The package is not installed in this environment, the entry-point group is wrong, or the module raises an error at import | Install the package in the same environment. Use the group `opm.agents.toolbox`. Look for `Failed to load plugin entry point` in the log. |
 | `call_tool` raises `ValueError: Tool input validation failed` | The arguments do not match `AddArgs` | Send the fields and types that the argument model declares. |
-| A component loads the plugin but shows no tools | `discover_tools()` raised an error | Read the log of the component for the error of the plugin. |
+| `call_tool` raises `RuntimeError: Tool execution failed` | The tool function raised an error | Read the first exception in the traceback. It is the cause. |
+| `call_tool` raises `RuntimeError` with `Tool output validation failed` or `returned an unexpected type` | The function did not return an `AddResult` or a dictionary that matches it | Return an `AddResult`, or a dictionary with the same fields. |
+| A component loads the plugin but shows no tools | `discover_tools()` raised an error. The component does not show this error at the default log level. | Run `find_toolbox_plugins()["my-math-tools"]().refresh_tools()` in Python in the same environment. The call raises the error with its traceback. If the error depends on a setting, give the class that `config`. |
+
+In the log of a component, the line `deferred tool discovery` shows only at the `DEBUG` level.
 
 ## More information
 

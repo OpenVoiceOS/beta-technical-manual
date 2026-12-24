@@ -1,4 +1,11 @@
 # Use Persona Tools from an AI Agent (MCP and UTCP)
+<!-- agent-hint
+covers: how the persona server serves installed tool plugins to AI agents over MCP and UTCP
+source: OpenVoiceOS/ovos-persona-server:ovos_persona_server/tools.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/mcp_server.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/utcp.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__main__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__init__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_tools_mcp.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/tools/filesystem.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/tools/shell.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/skills/toolbox.py, OpenVoiceOS/ovos-agentic-loop:ovos_agentic_loop/skills/loader.py, OpenVoiceOS/ovos-tool-adapters:ovos_tool_adapters/mcp.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: tool-plugins.md
+-->
 
 Serve every installed OVOS tool plugin to AI agents, through the MCP and UTCP endpoints of the persona server. Use the persona server tools endpoint when Claude Code, Claude Desktop, opencode, Mistral Vibe, or another agent must call OVOS tool plugins, your own or the ones that OVOS ships.
 
@@ -7,6 +14,8 @@ Serve every installed OVOS tool plugin to AI agents, through the MCP and UTCP en
 - An MCP endpoint at `http://localhost:8337/mcp`, with one MCP tool for each tool of each installed toolbox.
 - A UTCP manual at `http://localhost:8337/utcp` (also at `/tools/manual`), and one HTTP endpoint for each tool at `POST /tools/<name>`.
 - A stdio MCP server, `ovos-persona-tools-mcp`, for MCP clients that start a local command.
+
+MCP and UTCP use the same tool names. When two toolboxes have a tool with the same name, each name gets the toolbox identifier as a prefix: `<toolbox_id>__<tool_name>`.
 
 ## Start the server
 
@@ -63,7 +72,7 @@ Claude Desktop can start the stdio server directly. `PERSONA_PATH` names the per
 }
 ```
 
-An MCP client that started this command found one tool, `add`. The call `add(a=2, b=3)` returned:
+With only the `my-math-tools` toolbox installed, an MCP client that starts this command finds one tool, `add`. The call `add(a=2, b=3)` returns:
 
 ```json
 {"sum": 5.0}
@@ -140,6 +149,12 @@ env = { PERSONA_PATH = "/home/me/helper.json" }
 
 ## Call the tools from your own MCP client
 
+The script needs the `mcp` package, version 2 or later. This command installs a version that works:
+
+```bash
+pip install "mcp>=2.3.0"
+```
+
 ```python
 import asyncio
 from mcp import ClientSession
@@ -161,9 +176,24 @@ asyncio.run(main())
 {"sum": 5.0}
 ```
 
-The list holds the tools of every toolbox in the environment. In this run, `ovos-agentic-loop` and `ovos-wikipedia-plugin` were installed beside `my-math-tools`.
+The list holds the tools of every toolbox in the environment. This example has [`ovos-agentic-loop`](https://github.com/OpenVoiceOS/ovos-agentic-loop), [`ovos-wikipedia-plugin`](https://github.com/OpenVoiceOS/ovos-wikipedia-plugin) and `my-math-tools` installed. With only the `my-math-tools` toolbox, the list is `['add']`.
+
+!!! warning "Alpha channel only"
+    The persona server can load the toolboxes of `ovos-agentic-loop` only from the prerelease channel of that package:
+
+    ```bash
+    pip install --pre ovos-agentic-loop
+    ```
+
+`ovos-agentic-loop` also has the `ovos-skill-md-toolbox`. It reads the `SKILL.md` files of the installed Python packages. It makes one tool from each file that has a `name` and a `description` in its frontmatter. The tool `fastapi` in this list comes from the FastAPI package. A call to such a tool fails on the persona server, because the server gives the toolbox no language model.
 
 ## Call the tools from a UTCP agent
+
+Install the UTCP client and its HTTP plugin:
+
+```bash
+pip install "utcp>=1.2.0" "utcp-http>=1.1.14"
+```
 
 Each tool takes its arguments as one JSON object in `body`:
 
@@ -192,7 +222,16 @@ curl -s -X POST http://localhost:8337/tools/add -H 'Content-Type: application/js
 
 ## Configure a toolbox
 
-The server gives each toolbox the section with its name from the default persona file. For example, this persona gives `ovos-mcp-toolbox` its settings:
+The server gives each toolbox the section with its name from the default persona file. One such toolbox is `ovos-mcp-toolbox`, which adds the tools of another MCP server. It comes from [`ovos-tool-adapters`](https://github.com/OpenVoiceOS/ovos-tool-adapters). Install it in the environment of the server:
+
+!!! warning "Alpha channel only"
+    The `http` transport of `ovos-mcp-toolbox` works with version 2 of the `mcp` package only in the prerelease channel of `ovos-tool-adapters`. The persona server uses that version of `mcp`.
+
+    ```bash
+    pip install --pre "ovos-tool-adapters[mcp]"
+    ```
+
+This persona connects the toolbox to an MCP server on port `9686`, for example [`ovos-translate-server` started with `--mcp`](ai-agent-translate.md):
 
 ```json
 {
@@ -211,12 +250,23 @@ The server gives each toolbox the section with its name from the default persona
 | The log shows `MCPToolBox: failed to connect to MCP server: 'command'` | `ovos-mcp-toolbox` is installed but has no settings | Add an `ovos-mcp-toolbox` section to the persona, or ignore the warning. |
 
 !!! danger "The server publishes every installed toolbox"
-    The server serves the tools of every toolbox in its environment, with no authentication. `ovos-agentic-loop` adds file and shell tools. In a default install, `run_command` answers `Shell execution is disabled (allow_shell=False)`, and `read_file` refuses paths outside its sandbox root. Install only the toolboxes that you want to publish, and bind the server to a trusted network.
+    The server serves the tools of every toolbox in its environment, with no authentication. By default it binds to `0.0.0.0`, so other machines can reach it, and it accepts requests from every web origin. Start it with `--host 127.0.0.1` when only local agents use it.
+
+    `ovos-agentic-loop` adds file and shell tools. By default, `run_command` answers `Shell execution is disabled (allow_shell=False)`, and the file tools are not a sandbox: a caller can reach files outside the root folder. `write_file` is enabled by default: a caller can create and overwrite files under the root folder. The default root is the working directory of the server. To stop writes and to set the root, add this key to the persona file:
+
+    ```json
+    {
+      "ovos-filesystem-tools": {"allow_write": false, "root_path": "/home/me/agent-files"}
+    }
+    ```
+
+    Install only the toolboxes that you want to publish.
 
 ## More information
 
-- [API surfaces](https://github.com/OpenVoiceOS/ovos-persona-server#api-surfaces) in the `ovos-persona-server` README.
-- [Persona Server](persona-server.md) and [Agent Tool Plugins](tool-plugins.md).
+- [Use ovos-persona-server with AI agents](https://github.com/OpenVoiceOS/ovos-persona-server/blob/dev/docs/ai-agents.md) in the `ovos-persona-server` docs.
+- [Persona Server](persona-server.md), [Agent Tool Plugins](tool-plugins.md) and the [toolboxes of the agentic loop](agentic-loop.md#built-in-toolboxes).
+- Source of the RiveScript plugin: [`ovos-solver-rivescript-plugin`](https://github.com/OpenVoiceOS/ovos-solver-plugin-rivescript).
 
 ---
 **Read next:** [Share tools on the messagebus](ai-agent-bus-tools.md)

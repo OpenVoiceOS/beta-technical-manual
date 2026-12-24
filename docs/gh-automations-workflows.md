@@ -2,7 +2,7 @@
 # Reusable Workflow Reference
 
 !!! abstract "In a nutshell"
-    An index to the detailed reference for every shared automation recipe ("workflow") that OVOS projects can plug in. The full specs are split by lifecycle stage: [release](gh-automations-release-workflows.md) (publish, version bump), [PR](gh-automations-pr-workflows.md) (build, test, and check gates run on pull requests, itself an index to several topic pages), and [quality](gh-automations-quality-workflows.md) (lint, coverage, security scans, notifications). This index is aimed at maintainers wiring up a project's testing and release machinery; if you just want the big picture of what these automations are for, start with the [gh-automations overview](gh-automations-overview.md). See also the [Glossary](glossary.md).
+    An index to the detailed reference for every shared automation recipe ("workflow") that OVOS projects can plug in. The full specs are split by lifecycle stage: [release](gh-automations-release-workflows.md) (publish, version bump), [PR](gh-automations-pr-workflows.md) (build, test, and other checks that run on pull requests, itself an index to several topic pages), and [quality](gh-automations-quality-workflows.md) (lint, coverage, security scans, notifications). This index is aimed at maintainers wiring up a project's testing and release machinery; if you just want the big picture of what these automations are for, start with the [gh-automations overview](gh-automations-overview.md). See also the [Glossary](glossary.md).
 
 All reusable workflows are in `.github/workflows/` and are called via:
 
@@ -42,7 +42,7 @@ uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
 | `notify-matrix.yml` | Sends a message to the OVOS Matrix channel. | [Lint and Docs Workflows](gh-automations-lint-docs.md#notify-matrixyml) |
 | `golden-utterances.yml` | Runs a skill's golden-utterance corpus with `ovoscope golden`. | [Skill Test Workflows](gh-automations-skill-test-workflows.md#golden-utterancesyml) |
 | `locale-lint.yml` | Runs `ovos-spec-lint` on the locale folder in one job, and the OVOS locale checks in a second job. | [Skill Test Workflows](gh-automations-skill-test-workflows.md#locale-lintyml) |
-| `markdown-check.yml` | Lints a Markdown-content repository (a spec set, a docs tree, a blog) with `markdownlint-cli2`, and checks every link with `lychee`. Both jobs block. | [Lint and Docs Workflows](gh-automations-lint-docs.md#markdown-checkyml) |
+| `markdown-check.yml` | Lints a Markdown-content repository (a spec set, a docs tree, a blog) with `markdownlint-cli2`, and checks every link with `lychee`. Each job fails on a finding. | [Lint and Docs Workflows](gh-automations-lint-docs.md#markdown-checkyml) |
 | `redistribution-guard.yml` | Fails a build that redistributes a library whose licence exception holds only without redistribution. | [Coverage and Security Workflows](gh-automations-coverage-security.md#redistribution-guardyml) |
 
 The [PR Checks Comment Pattern](gh-automations-pr-comment-scripts.md#pr-checks-comment-pattern) and [Scripts Reference](gh-automations-pr-comment-scripts.md#scripts-reference) sections, describing the shared PR-comment mechanism and the Python scripts used across all of the above workflows, live on the PR Comment Pattern and Scripts page.
