@@ -159,7 +159,7 @@ confirmation when it creates a timer. See [Alerts & Time Skills](skill-examples-
 | Speaker     |                                          |
 |:------------|:-----------------------------------------|
 | **User**    | _Hey Mycroft set a timer for 5 minutes_  |
-| **Mycroft** | _Timer started for five minutes._  |
+| **Mycroft** | `Timer for five minutes, starting now.`  |
 
 **Avoid**
 
