@@ -1,5 +1,13 @@
 # Writing PHAL Plugins
 
+<!-- agent-hint
+covers: PHAL and AdminPHAL plugin authoring: base classes, validator, entry points, config, lifecycle and unit tests.
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/phal.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/phal.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/config.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/service.py, OpenVoiceOS/ovos-PHAL:ovos_PHAL/admin.py, OpenVoiceOS/ovos-utils:ovos_utils/thread_utils.py, OpenVoiceOS/ovos-utils:ovos_utils/fakebus.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: phal.md
+-->
+
 !!! abstract "In a nutshell"
     This section teaches you how to write your own PHAL (or AdminPHAL) plugin: which
     base class to subclass, what the constructor does for you, how to register the
@@ -7,11 +15,14 @@
 
 ## Base class
 
+The base class is in [ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager).
+The [ovos-PHAL](https://github.com/OpenVoiceOS/ovos-PHAL) services load the plugin.
+
 ```python
 from ovos_plugin_manager.templates.phal import PHALPlugin
 
 class MyHardwarePlugin(PHALPlugin):
-    def __init__(self, bus=None, name="MyHardwarePlugin", config=None):
+    def __init__(self, bus=None, name="my-phal-plugin", config=None):
         super().__init__(bus=bus, name=name, config=config)
         # hardware setup
         self.bus.on("mycroft.stop", self.handle_stop)
@@ -48,8 +59,20 @@ The base class (`PHALPlugin`) is a `threading.Thread`. Key points:
   `enclosure.mouth.*`) and `recognizer_loop:*` bus handlers. Override the matching
   `on_*` methods to react to them. Call `super().shutdown()` to unregister them.
 
-`PHALPlugin` records every `(topic, handler)` pair it registers, and `shutdown()` removes
-exactly those pairs.
+!!! warning "Alpha channel only"
+    Only the prerelease of `ovos-plugin-manager` records every `(topic, handler)` pair that
+    `PHALPlugin` registers, so that `shutdown()` removes exactly those pairs. Install it
+    with `pip install --pre ovos-plugin-manager`. In the stable release, `shutdown()`
+    removes a fixed list of pairs, and some handlers of the base class stay registered.
+
+An admin plugin subclasses `AdminPlugin`, which is a subclass of `PHALPlugin`:
+
+```python
+from ovos_plugin_manager.templates.phal import AdminPlugin
+
+class MyAdminPlugin(AdminPlugin):
+    pass
+```
 
 !!! note "Hardware-interface ABCs live in `ovos-hardware-helpers`"
     The abstract base classes that hardware PHAL plugins implement,
@@ -76,8 +99,8 @@ from ovos_plugin_manager.templates.phal import PHALPlugin
 class MyHardwarePlugin(PHALPlugin):
 
     def __init__(self, bus=None, name="", config=None):
-        """Called before self.start() runs the thread. See 'Lifecycle' below
-        for what must happen here vs. in run()."""
+        """super().__init__() starts the thread. Code after that call can run
+        at the same time as run(). See 'Base class' above."""
         super().__init__(bus=bus, name=name, config=config)
 
     def run(self):
@@ -98,7 +121,8 @@ class MyHardwarePlugin(PHALPlugin):
 
     def shutdown(self):
         """Clean teardown. Call super().shutdown() first to unregister the
-        base class's enclosure/recognizer_loop handlers, then release hardware."""
+        base class's enclosure/recognizer_loop handlers, then release hardware.
+        The PHAL services do not call this method. See 'Lifecycle' below."""
         super().shutdown()
 ```
 
@@ -135,6 +159,8 @@ For admin plugins, the validator runs **after** the explicit `enabled: true` che
 
 ## Entry points
 
+The [Plugin Types Reference](plugin-types-reference.md) lists all entry-point groups.
+
 **User PHAL plugin:**
 
 ```toml
@@ -153,8 +179,14 @@ my-admin-phal-plugin = "my_package:MyAdminPlugin"
 
 ```
 
-**Dual registration** (plugin can run as either user or admin. The service that has the
-plugin name in its config section loads it. The other skips it):
+**Dual registration** (the plugin can run as a user plugin or as an admin plugin). The
+config section that names the plugin selects the service:
+
+- Only `PHAL.admin` names it: the admin service loads it when `enabled` is `true` and the
+  validator returns `True`.
+- Only `PHAL` names it, or no section names it: the user service loads it. It does not load
+  the plugin when `enabled` is `false` or the validator returns `False`.
+- Both sections name it: neither service loads it.
 
 ```toml
 [project.entry-points."opm.phal"]
@@ -166,16 +198,24 @@ my-phal-plugin = "my_package:MyPlugin"
 ```
 
 Each group has a parallel `.config` group (`opm.phal.config` / `opm.phal.admin.config`)
-where a plugin can register a dict of config metadata for installers and GUIs:
+where a plugin can register config metadata for installers and GUIs:
 
 ```toml
 [project.entry-points."opm.phal.config"]
-my-phal-plugin = "my_package:MY_PLUGIN_CONFIG"
+"my-phal-plugin.config" = "my_package:MY_PLUGIN_CONFIG"
 ```
+
+The entry-point name is the plugin name plus `.config`.
+[OVOS Plugin Manager](plugin-manager.md) finds no entry with a different name.
+An admin plugin uses the same name form in the `opm.phal.admin.config` group.
+The target is the data itself, not a class or a function.
+The data is a list of config dicts, or a dict that maps the plugin name to that list.
 
 It is optional. Add it once the plugin has settings worth advertising.
 
 ## Plugin configuration
+
+The config of a user plugin is under `PHAL`, with the entry-point name as the key:
 
 ```json
 {
@@ -198,13 +238,37 @@ class MyPlugin(PHALPlugin):
 
 ```
 
+The config of an admin plugin is under `PHAL.admin`, not directly under `PHAL`. The
+`ovos_PHAL_admin` service loads the plugin only when `enabled` is `true` there:
+
+```json
+{
+  "PHAL": {
+    "admin": {
+      "my-admin-phal-plugin": {
+        "enabled": true
+      }
+    }
+  }
+}
+```
+
+[AdminPHAL Service](phal.md#adminphal-service) tells you which `mycroft.conf` file to use.
+
 ## Lifecycle
 
 - Set up bus listeners in `__init__`, after the `super().__init__()` call that creates
   `self.bus`
 
 
-- Provide a `shutdown()` method for clean teardown
+- Provide a `shutdown()` method for clean teardown. The PHAL and AdminPHAL services do not
+  call it. When a service stops, the plugin threads end with the process.
+
+
+- If the plugin must release hardware at that time, call `atexit.register(self.shutdown)`
+  in `__init__`, after `super().__init__()`. The services exit normally on `SIGTERM` and
+  `SIGINT`, so Python runs the `atexit` handlers. In a unit test, call `shutdown()`
+  yourself.
 
 
 - No hot-reload. Configuration changes require restarting the PHAL service
@@ -274,6 +338,11 @@ dependencies = ["ovos-plugin-manager"]
 ovos-PHAL-plugin-mysensor = "ovos_PHAL_plugin_mysensor:MySensorPlugin"
 ```
 
+The example imports `smbus`, which these dependencies do not install. Install it on the
+device, so that the Python environment of the PHAL service can import it. On Debian, the
+package is `python3-smbus`. If the module is absent, the validator returns `False`. The
+service then skips the plugin without an error message.
+
 ## Unit-testing without OVOS
 
 `PHALPlugin.__init__` starts the thread and connects to the real bus by default, so a
@@ -326,11 +395,16 @@ Admin plugins use `find_admin_plugins()` from the same module instead.
    not block in `__init__` — heavy setup goes in `run()` or lazily on first use.
 2. The entry-point group in `pyproject.toml` matches the intended service: `opm.phal`
    for user-space, `opm.phal.admin` for root-privilege hardware access.
-3. `__init__` accepts `bus=None, name="", config=None` and works with an empty config.
+3. `__init__` accepts `bus`, `name` and `config`, each with a default, and works with an
+   empty config. The service does not pass `name`. Set the default of `name` to the entry-point name,
+   because `name` sets the `ovos.PHAL.<name>.*` topics. With an empty name,
+   `MyHardwarePlugin` gets the name `my-hardware-plugin`.
 4. A `validator` is set whenever the plugin depends on hardware that may not be
-   present, so the service can silently skip it instead of crashing.
+   present, so the service skips it without an error. If a constructor raises, the service
+   logs the error and skips that plugin.
 5. `shutdown()` calls `super().shutdown()` and releases any hardware resources the
-   plugin's own `__init__`/`run()` acquired.
+   plugin's own `__init__`/`run()` acquired. The services do not call it: see
+   [Lifecycle](#lifecycle).
 6. Unit tests exercise the plugin directly with a `FakeBus`, with no OVOS services
    running.
 7. `find_phal_plugins()` (or `find_admin_plugins()`) discovers the installed plugin

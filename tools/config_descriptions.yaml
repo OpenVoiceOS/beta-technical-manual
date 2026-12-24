@@ -1,11 +1,10 @@
 skills.converse.cross_deactivation: Unused. Nothing in ovos-core reads this key. Deactivation permission is gated by `cross_activation`, and the shipped config marks skill deactivation as not implemented.
 sounds.start_listening: Earcon confirming the wake word was heard and recording started. Only plays when `confirm_listening` is true.
-sounds.end_listening: Earcon confirming recording stopped and the utterance was captured.
-sounds.acknowledge: Earcon a skill plays via `self.acknowledge()` to confirm a request that produces no spoken reply. Also the default for the skill installer's `pip_success`.
-sounds.error: Earcon played when no skill or pipeline could handle the utterance (complete intent failure). Also the default for the skill installer's `pip_error`.
+sounds.end_listening: 'Earcon played when `recognizer_loop:record_stop` or `mycroft.stop` stops a free recording session. A normal voice command ends without it. No OpenVoiceOS package ships the default file.'
+sounds.acknowledge: 'Earcon a skill plays via `self.acknowledge()` to confirm a request that produces no spoken reply.'
+sounds.error: 'Earcon played when no pipeline matches the utterance, or when a fallback skill handler raises an error.'
 confirm_listening: Play a beep when the system starts listening.
-open_data.intent_urls: URLs of opt-in open-data collection servers to send anonymized
-  intent matches to. Empty by default. See [Privacy & Security](privacy-security.md).
+open_data.intent_urls: 'URLs of opt-in open-data collection servers. ovos-core sends each matched utterance, as text, with its intent match to each URL. The text is not anonymized. Empty by default. See [Privacy & Security](privacy-security.md).'
 date_format: Date format for display and parsing.
 gui_websocket.host: Bound to `127.0.0.1` by default. Remote display clients require
   widening this to `0.0.0.0`, which exposes the socket to the whole network. See
@@ -23,7 +22,7 @@ tts.module: Stock default is `ovos-tts-plugin-server`, which routes text to a pu
   community server for text-to-speech. See [Privacy & Security](privacy-security.md).
 listener.fake_barge_in: Lower playback volume during recording, restored afterward. It does not mute.
 listener.recording_timeout: Max seconds for a single recording.
-listener.remove_silence: Strip leading/trailing silence before sending audio to STT.
+listener.remove_silence: 'Strip leading and trailing silence before the audio goes to STT. This applies only to non-streaming STT plugins.'
 listener.sample_rate: Audio sampling rate in Hz.
 listener.silence_end: Seconds of silence before a command is considered ended.
 listener.speech_begin: Seconds of detected speech before a command is considered started.

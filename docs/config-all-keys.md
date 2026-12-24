@@ -1,35 +1,93 @@
 # All Configuration Keys
+<!-- agent-hint
+covers: every key and default of the shipped mycroft.conf
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/fallback_service.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py
+generated: partly. tools/gen_reference.py writes the key tables from mycroft.conf, with descriptions from tools/config_descriptions.yaml
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: config-reference.md
+-->
 
 !!! abstract "In a nutshell"
     This is the full, auto-generated table of every key in the shipped `mycroft.conf`, with defaults and descriptions where available. Use this page to look up one specific key. For a curated, task-oriented walkthrough of the main settings, see [Configuration Reference](config-reference.md).
 
 ---
 
-!!! warning "Known wrong upstream description"
-    The descriptions below reproduce the shipped `mycroft.conf` comments, and one of those
-    comments is wrong: `listener.fake_barge_in` **lowers** playback volume to
-    `listener.barge_in_volume` (default `30`, not listed below because the shipped config
-    omits it) and restores it afterwards. It never mutes. See
-    [Configuration Reference](config-reference.md) for the corrected wording.
+!!! warning "Alpha channel only"
+    The table lists the `mycroft.conf` of the `ovos-config` prerelease
+    (`pip install --pre ovos-config`). The stable `ovos-config` 2.1.1 ships a different file.
+    For example, it sets `gui_websocket.host` to `"0.0.0.0"`, and it names the pipeline sections
+    `intents.adapt`, `intents.padatious`, `intents.common_query` and `intents.OCP`. It does not
+    have `typed_slots_transformers`, `listener.ww_verifiers`, `listener.vad_pre_wake_enabled`,
+    `tts.ocp_cork` or `tts.ocp_duck`.
 
 ## All Keys (Generated)
 
 <!-- ste-lint: exempt. Every table below is emitted by tools/gen_reference.py from the
-     shipped mycroft.conf. The Description cells reproduce upstream config comments
-     verbatim, so their punctuation is not ours to rewrite. -->
+     shipped mycroft.conf. The Description cells come from
+     tools/config_descriptions.yaml, or from the upstream config comment when that file has
+     no entry for the key. Edit that file, not the table. -->
 
 !!! note "Blank Description cells"
-    A blank cell in the table below means the generator could not pull a description for that
-    key from the upstream source, usually because the shipped default config has no accompanying
-    comment there. It does not mean the key is unsupported. Most of these are self-explanatory
-    from the key path and default value (for example, `sounds.error`, `location.city.name`). For anything
-    non-obvious, check the linked source or grep the relevant repo for where the key is read.
+    A blank Description cell does not mean that the key is unsupported. It also does not mean
+    that the key has no documentation. For such a key, read the comments in
+    [`mycroft.conf`](https://github.com/OpenVoiceOS/ovos-config/blob/dev/ovos_config/mycroft.conf),
+    or search the source of the component that reads the key.
 
 !!! note "Telemetry keys are intentionally absent"
     `share_telemetry` and `share_usage_telemetry` do not appear below because they are
     installer-time prompts, not `mycroft.conf` keys. See
     [ovos-installer's telemetry section](ovos-installer-scenarios.md#anonymous-telemetry) for what
     each one does and where it's actually stored.
+
+!!! danger "The intent upload is not anonymized"
+    You opt in when you add a URL to `open_data.intent_urls`.
+    [ovos-core](https://github.com/OpenVoiceOS/ovos-core) then sends data to each URL for each
+    matched utterance. The data holds the utterance text, the intent name, the language, the
+    match data, the session pipeline and the ovos-core version. ovos-core does not anonymize
+    the text. See [Privacy & Security](privacy-security.md).
+
+!!! note "When the sounds play"
+    - `sounds.end_listening` plays only when `recognizer_loop:record_stop` or `mycroft.stop`
+      stops a free recording session (listener state `recording`). A normal voice command ends
+      without this sound.
+    - `sounds.error` plays when no pipeline matches the utterance. It also plays when a
+      fallback skill handler raises an error.
+    - The skill installer does not read `sounds.acknowledge` or `sounds.error`. It reads
+      `skills.installer.sounds.pip_success` and `skills.installer.sounds.pip_error`.
+
+!!! warning "Alpha channel only"
+    Four facts above need prereleases. In the stable `ovos-dinkum-listener` 0.5.0, only
+    `recognizer_loop:record_stop` plays `sounds.end_listening`. `mycroft.stop` does not. That
+    release also does not check the listener state, so the sound plays when no recording session
+    runs. In the stable `ovos-core` 2.1.1, a fallback skill handler that raises an error plays no
+    sound, and the intent upload does not hold the session pipeline or the ovos-core version.
+
+`listener.barge_in_volume` (default `30`) sets the volume that `listener.fake_barge_in` lowers
+to. The table does not list this key, because the shipped config omits it.
+
+!!! warning "Alpha channel only"
+    `ovos-gui` 1.6 starts no GUI websocket. It does not read `gui.idle_display_skill`,
+    `gui.extension`, `gui.generic.homescreen_supported` or the `gui_websocket` keys. The stable
+    `ovos-gui` 1.3.x release and the 1.5.x alphas read all of these keys except
+    `gui_websocket.ssl`.
+
+Pages for the table sections:
+[Transformer Plugins](transformer-plugins.md) ·
+[Pipelines](pipelines-overview.md) ·
+[Fallbacks](fallbacks.md) ·
+[Converse](converse-pipeline.md) ·
+[Speech Service](speech-service.md) ·
+[Wake Word Plugins](wake-word-plugins.md) ·
+[STT Plugins](stt-plugins.md) ·
+[TTS Plugins](tts-plugins.md) ·
+[Audio Service](audio-service.md) ·
+[GUI Service](gui-service.md) ·
+[Session](session.md).
+
+[ovos-core](https://github.com/OpenVoiceOS/ovos-core),
+[ovos-dinkum-listener](https://github.com/OpenVoiceOS/ovos-dinkum-listener) and
+[ovos-audio](https://github.com/OpenVoiceOS/ovos-audio) read many of these keys.
+The installer is [ovos-installer](https://github.com/OpenVoiceOS/ovos-installer).
 
 <!-- BEGIN GENERATED: mycroft-conf-keys -->
 <!-- This section is auto-generated by tools/gen_reference.py from the upstream source of truth. Do not hand-edit. Re-run the script instead. -->
@@ -56,16 +114,16 @@
 
 | Key | Default | Description |
 |---|---|---|
-| `open_data.intent_urls` | `[]` | URLs of opt-in open-data collection servers to send anonymized intent matches to. Empty by default. See [Privacy & Security](privacy-security.md). |
+| `open_data.intent_urls` | `[]` | URLs of opt-in open-data collection servers. ovos-core sends each matched utterance, as text, with its intent match to each URL. The text is not anonymized. Empty by default. See [Privacy & Security](privacy-security.md). |
 
 ### `sounds`
 
 | Key | Default | Description |
 |---|---|---|
 | `sounds.start_listening` | `"snd/start_listening.wav"` | Earcon confirming the wake word was heard and recording started. Only plays when `confirm_listening` is true. |
-| `sounds.end_listening` | `"snd/end_listening.wav"` | Earcon confirming recording stopped and the utterance was captured. |
-| `sounds.acknowledge` | `"snd/acknowledge.mp3"` | Earcon a skill plays via `self.acknowledge()` to confirm a request that produces no spoken reply. Also the default for the skill installer's `pip_success`. |
-| `sounds.error` | `"snd/error.mp3"` | Earcon played when no skill or pipeline could handle the utterance (complete intent failure). Also the default for the skill installer's `pip_error`. |
+| `sounds.end_listening` | `"snd/end_listening.wav"` | Earcon played when `recognizer_loop:record_stop` or `mycroft.stop` stops a free recording session. A normal voice command ends without it. No OpenVoiceOS package ships the default file. |
+| `sounds.acknowledge` | `"snd/acknowledge.mp3"` | Earcon a skill plays via `self.acknowledge()` to confirm a request that produces no spoken reply. |
+| `sounds.error` | `"snd/error.mp3"` | Earcon played when no pipeline matches the utterance, or when a fallback skill handler raises an error. |
 
 ### `location`
 
@@ -211,7 +269,7 @@
 | `listener.microphone.module` | `"ovos-microphone-plugin-alsa"` |  |
 | `listener.microphone.ovos-microphone-plugin-alsa.fallback_module` | `"ovos-microphone-plugin-sounddevice"` |  |
 | `listener.microphone.ovos-microphone-plugin-sounddevice.fallback_module` | `"ovos-microphone-plugin-pyaudio"` |  |
-| `listener.remove_silence` | `true` | Strip leading/trailing silence before sending audio to STT. |
+| `listener.remove_silence` | `true` | Strip leading and trailing silence before the audio goes to STT. This applies only to non-streaming STT plugins. |
 | `listener.ww_verifiers.ovos-ww-verifier-silero.threshold` | `0.1` |  |
 | `listener.ww_verifiers.ovos-ww-verifier-silero.enabled` | `false` |  |
 | `listener.vad_pre_wake_enabled` | `true` |  |

@@ -1,14 +1,21 @@
 # Formal Specifications
+<!-- agent-hint
+covers: the index of the OpenVoiceOS formal specifications, their manual pages, and how to read and cite a spec
+source: OpenVoiceOS/architecture:README.md, OpenVoiceOS/architecture:VERSIONING.md, OpenVoiceOS/architecture:CHANGELOG.md, OpenVoiceOS/architecture:appendix/versioning.md, OpenVoiceOS/architecture:appendix/adoption.md, OpenVoiceOS/architecture:bridge-1.md, OpenVoiceOS/ovos-docs-viewer:ovos_docs_viewer/ovos_docs.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: spec-tooling.md
+-->
 
 !!! abstract "In a nutshell"
     OVOS is not only an implementation. Its component contracts are written
     down as a set of **formal, implementation-agnostic specifications**. They
     define *exactly* how the parts talk to each other: the bus messages, the
-    session, the intent pipeline, and each plugin role. If you are new, treat
-    them as the authoritative "how it really works." If you are building
-    plugins, skills, or a whole new orchestrator, they are the **source of
-    truth**. Where this manual or the current code diverges from a spec, the
-    spec wins.
+    session, the intent pipeline, and the pipeline and transformer plugins.
+    If you are new, treat them as the authoritative description of how OVOS is
+    meant to work. If you are building plugins, skills, or a whole new
+    orchestrator, they are the **source of truth**. Where this manual or the
+    current code diverges from a spec, the spec wins.
 
 The specifications live in the
 [**OpenVoiceOS/architecture**](https://github.com/OpenVoiceOS/architecture)
@@ -19,8 +26,14 @@ in any language, under any pipeline configuration. It is also what lets a
 second project adopt the same formats and bus contracts without buying into
 OVOS as a whole.
 
-Throughout this manual you will see a callout like this on the page for each
-subsystem:
+A specification can describe behavior that the released components do not have.
+The appendix of that repository gives a
+[repository map and an adoption status for most specifications](https://github.com/OpenVoiceOS/architecture/blob/dev/appendix/adoption.md).
+OVOS-INSTALL-1 and OVOS-TOOLS-1 have no entry in it.
+This table is not normative, and it can be older than the code. Read it, and the
+manual page of the subsystem, before you depend on a topic or a field.
+
+Most subsystem pages in this manual have a callout like this one:
 
 ??? info "Formal specification"
     This subsystem is specified by **[OVOS-EXAMPLE-1: Example](https://github.com/OpenVoiceOS/architecture)**.
@@ -68,8 +81,8 @@ is direct:
 |------|----------------|
 | [**OVOS-MSG-1: Bus Message**](https://github.com/OpenVoiceOS/architecture/blob/dev/msg-1.md) | The JSON `{type, data, context}` envelope, `source`/`destination` routing, and the `forward` / `reply` / `response` derivations every message obeys. |
 | [**OVOS-SESSION-1: Session Specification**](https://github.com/OpenVoiceOS/architecture/blob/dev/session-1.md) | The wire shape of the session (the per-conversation state that rides in every message) and the field registry other specs extend. |
-| [**OVOS-SESSION-2: Session Lifecycle and State Ownership**](https://github.com/OpenVoiceOS/architecture/blob/dev/session-2.md) | Who owns session state, when it may be mutated, the reserved `"default"` device session, and out-of-band sync. |
-| [**OVOS-BRIDGE-1: Bus Bridge and Opaque Relay**](https://github.com/OpenVoiceOS/architecture/blob/dev/bridge-1.md) | How a satellite / remote deployment relays messages and preserves sessions across a [HiveMind](https://github.com/JarbasHiveMind) mesh. |
+| [**OVOS-SESSION-2: Session Lifecycle and State Ownership**](https://github.com/OpenVoiceOS/architecture/blob/dev/session-2.md) | Who owns session state, when it may be mutated, the reserved `"default"` device session, and how the components converge on the same state without a push topic. |
+| [**OVOS-BRIDGE-1: Bus Bridge and Opaque Relay**](https://github.com/OpenVoiceOS/architecture/blob/dev/bridge-1.md) | How a bridge relays messages between the bus and remote participants, and preserves their sessions. A [HiveMind](https://jarbashivemind.github.io/HiveMind-community-docs/) mesh is one system built on this role ([HiveMind specifications](https://github.com/JarbasHiveMind/architecture)). |
 | [**OVOS-INSTALL-1: Plugin Installation Bus Contract**](https://github.com/OpenVoiceOS/architecture/blob/dev/install-1.md) | How a client asks for a plugin to be installed, and how it names the environment the install must land in, since a plugin installed into the wrong container is never loaded. |
 | [**OVOS-TOOLS-1: Agent Tools Bus Contract**](https://github.com/OpenVoiceOS/architecture/blob/dev/tools-1.md) | How a component offers tools on the bus, and how an agent lists and calls them. |
 
@@ -85,7 +98,6 @@ is direct:
 | [**OVOS-PERSONA-1: Persona Pipeline Plugin**](https://github.com/OpenVoiceOS/architecture/blob/dev/persona.md) | A complete conversational agent (e.g. an LLM) as a summonable pipeline stage. |
 | [**OVOS-FALLBACK-1: Fallback Pipeline Plugin**](https://github.com/OpenVoiceOS/architecture/blob/dev/fallback.md) | The priority-ordered handlers that catch utterances no earlier stage claimed. |
 | [**OVOS-COMMON-QUERY-1: Common Query Pipeline Plugin**](https://github.com/OpenVoiceOS/architecture/blob/dev/common-query.md) | The scatter-gather question-answering contest across every skill that can answer. |
-| [**OVOS-SCHEDULER-1: Scheduled Events**](https://github.com/OpenVoiceOS/architecture/blob/dev/scheduler-1.md) | When a scheduled event fires, what happens to a missed occurrence, how a schedule survives a restart, and how time zones and clock changes are handled. |
 
 ### I/O stack: input and output surfaces
 
@@ -101,6 +113,39 @@ is direct:
 |------|----------------|
 | [**OVOS-OCP-1: Common Playback: the Virtual Media Player**](https://github.com/OpenVoiceOS/architecture/blob/dev/ocp-1.md) | The per-session **virtual media player** and its MPRIS-style search / play / pause / resume control surface. |
 
+### Scheduling stack: timed and recurring events
+
+| Spec | What it covers |
+|------|----------------|
+| [**OVOS-SCHEDULER-1: Scheduled Events**](https://github.com/OpenVoiceOS/architecture/blob/dev/scheduler-1.md) | When a scheduled event fires, what happens to a missed occurrence, how a schedule survives a restart, and how time zones and clock changes are handled. |
+
+---
+
+## Manual pages for each specification
+
+| Specification | Manual page |
+|---------------|-------------|
+| INTENT-1, INTENT-2 | [Resource Files](resource-files.md) |
+| INTENT-3, INTENT-4 | [Intent Design](intents.md) |
+| MSG-1 | [Bus Service](bus-service.md) |
+| SESSION-1, SESSION-2 | [Session Aware Skills](session.md) |
+| BRIDGE-1 | [Bus Bridges](bus-bridge.md) |
+| INSTALL-1 | [Skill Installer](skill-installer.md) |
+| TOOLS-1 | [Agent Tool Plugins](tool-plugins.md), [Share Tools on the OVOS Messagebus](ai-agent-bus-tools.md) |
+| PIPELINE-1 | [Intent Pipeline](pipelines-overview.md) |
+| TRANSFORM-1 | [Transformer Plugins](transformer-plugins.md) |
+| CONTEXT-1 | [Context](context.md) |
+| CONVERSE-1 | [Converse](converse.md) |
+| STOP-1 | [Stop Pipeline](stop-pipeline.md) |
+| PERSONA-1 | [Persona Pipeline](persona-pipeline.md) |
+| FALLBACK-1 | [Fallback Pipeline](fallback-pipeline.md) |
+| COMMON-QUERY-1 | [Common Query Pipeline](cq-pipeline.md) |
+| SCHEDULER-1 | [Scheduled Events](scheduler-service.md) |
+| AUDIO-IN-1 | [Speech Service](speech-service.md) |
+| AUDIO-1 | [Audio Service](audio-service.md) |
+| GUI-1 | [GUI Protocol](gui-protocol.md) |
+| OCP-1 | [ovos-media](ovos-media.md) |
+
 ---
 
 ## How to read a spec
@@ -113,14 +158,19 @@ Every spec header carries three fields, for example
 `**Spec ID:** OVOS-MSG-1 · **Version:** 2 · **Status:** Draft`:
 
 - **Spec ID**: what you cite, always with a section number — `OVOS-MSG-1 §2.1.1`.
-- **Version**: the spec's compatibility class (see the README registry below). It changes only
-  when an edit breaks compatibility with the prior class.
+- **Version**: the compatibility class of the spec, as the
+  [versioning policy](https://github.com/OpenVoiceOS/architecture/blob/dev/VERSIONING.md) defines it.
+  `1` means that a component from before the spec continues to work, but it can have fewer
+  features. `2` means that adoption needs a coordinated change. The class changes only when an
+  edit breaks compatibility with the prior class.
 - **Status**: where the document stands. **Every spec has the status `Draft`.** Nothing here is
   ratified, so a requirement can change. That is the reason the specs and the code are
   audited against each other continuously rather than once.
 
-The versioning policy also speaks of a revision number for editorial changes within a class.
-No spec header carries one, so cite the spec ID and section, not a revision.
+A spec has no revision number. The
+[CHANGELOG](https://github.com/OpenVoiceOS/architecture/blob/dev/CHANGELOG.md) records each change
+to a requirement or to a wire surface. Editorial changes have no entry. Cite the spec ID and the
+section.
 
 - **Newcomers:** read the scope and the worked examples. Skip the conformance
   tables until you need them. Start with
@@ -128,8 +178,9 @@ No spec header carries one, so cite the spec ID and section, not a revision.
   (the message), then
   [OVOS-PIPELINE-1](https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md)
   (how an utterance is handled).
-- **Skill authors:** OVOS-INTENT-1 → INTENT-2 → INTENT-3 cover everything you
-  declare. Add INTENT-4 only if you need the registration wire format.
+- **Skill authors:** OVOS-INTENT-1 → INTENT-2 → INTENT-3 cover your intents and
+  locale files. Read CONTEXT-1 if an intent depends on context, and FALLBACK-1 if the skill
+  has a fallback handler. Add INTENT-4 only if you need the registration wire format.
 - **Plugin / orchestrator builders:** the conformance sections are your test
   checklist. The
   [README registry](https://github.com/OpenVoiceOS/architecture/blob/dev/README.md)
@@ -159,6 +210,17 @@ the executable conformance suite
 ([`ovos-test-harness`](https://github.com/OpenVoiceOS/ovos-test-harness)), and the
 [bus-client namespace migration](bus-namespace-migration.md#namespace-migration) that lets the
 ecosystem adopt the `ovos.*` topics without a flag day.
+
+!!! warning "Alpha channel only"
+    `ovos-spec-tools` has only prereleases on PyPI. The namespace migration is in the
+    `ovos-bus-client` prereleases from 2.3.0a1. The command `ovos-docs-viewer architecture` needs the
+    prerelease of `ovos-docs-viewer`:
+
+    ```bash
+    pip install --pre ovos-spec-tools ovos-bus-client ovos-docs-viewer
+    ```
+
+    Read [Release Channels](release-channels.md) before you mix channels.
 
 ---
 **Read next:** [Specification Tooling](spec-tooling.md) · [Maturity Scale](maturity.md)
