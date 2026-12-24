@@ -18,7 +18,11 @@ A single package may ship one or both. In `mycroft.conf` you select them under t
 !!! tip "Recommended: NLLB + fastText (offline)"
     For offline translation, the recommended default is `ovos-translate-plugin-nllb` (NLLB-200)
     paired with `ovos-lang-detector-fasttext-plugin` for offline detection. Both run fully
-    on-device once their models are downloaded. Use `ovos-google-translate-plugin` or
+    on-device once their models are downloaded. The pair has two open defects. The fastText
+    plugin [fails with NumPy 2](https://github.com/OpenVoiceOS/ovos-lang-detector-fasttext-plugin/issues/33),
+    so install `"numpy<2"` beside it and use Python 3.11 or 3.12. The NLLB plugin
+    [refuses the fastText tags for ten languages](https://github.com/OpenVoiceOS/ovos-translate-plugin-nllb/issues/24),
+    Arabic and Swahili among them. Use `ovos-google-translate-plugin` or
     `ovos-translate-plugin-server` when translation coverage or quality matters more than
     keeping text off the network. They are also a good choice when the device lacks the
     compute budget to run NLLB locally.
@@ -35,14 +39,9 @@ A single package may ship one or both. In `mycroft.conf` you select them under t
 | `ovos-lang-detect-plugin-linguonnx` ([repo](https://github.com/OpenVoiceOS/ovos-plugin-linguonnx)) | yes | no | FOSS (Offline) | Apache-2.0 | GlotLID on ONNX. Same package as `ovos-translate-plugin-linguonnx`. See [linguonnx Language Plugins](linguonnx-plugins.md). | Alpha |
 | `ovos-google-translate-plugin` ([repo](https://github.com/OpenVoiceOS/ovos-google-translate-plugin)) | yes | yes | API (free) | Apache-2.0 (cloud service, separate Google terms) | Translate (`ovos-google-translate-plugin`) and detect (`ovos-google-lang-detector-plugin`) are separate entry-points. | Stable |
 
-Maturity reflects repository health (age, activity, open issues/PRs, in-repo docs), not version. See the [Maturity Scale](maturity.md).
+--8<-- "snippets/maturity-disclaimer.md"
 
-!!! note "License and Maturity are independent axes"
-    The **License** column reports what the repository itself declares. "No
-    license file" just means no SPDX license was found, not that the code is unmature.
-    The **Maturity** column reports repository health (age, activity, issues/PRs, docs).
-    A plugin can be **Mature** and still ship no license file. A plugin can be **Stable**
-    with a permissive license but thin docs. Do not read one column as implying the other.
+--8<-- "snippets/license-maturity-axes.md"
 
 > **Heads up:** the package repo name, the pip name, and the **entry-point name you put in config** are not always the same. Configure plugins by their *entry-point name* (for example `ovos-translate-plugin-server`, not the repo `ovos-translate-server-plugin`). The names in the table above are entry-point names.
 
@@ -59,10 +58,15 @@ If you don't set anything, the client shuffles through its built-in public-serve
         "host": ["https://my-nllb.example", "https://backup-nllb.example"],
         "timeout": 5,
         "skip_detection": false
+    },
+    "ovos-lang-detector-plugin-server": {
+        "host": ["https://my-nllb.example", "https://backup-nllb.example"]
     }
   }
 }
 ```
+
+The two plugins read their own sections. A `host` for the translator alone leaves detection on the public servers.
 
 - **`host`**: a URL string or a list of URLs. When a list, the client tries each in order on failure. Omit it to use the built-in public servers (tried in random order to spread load).
 
