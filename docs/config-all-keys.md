@@ -233,7 +233,7 @@ The installer is [ovos-installer](https://github.com/OpenVoiceOS/ovos-installer)
 
 | Key | Default | Description |
 |---|---|---|
-| `gui_websocket.host` | `"127.0.0.1"` | Bound to `127.0.0.1` by default. Remote display clients require widening this to `0.0.0.0`, which exposes the socket to the whole network. See [Bus Service](bus-service.md) for network-exposure guidance. |
+| `gui_websocket.host` | `"127.0.0.1"` | The stable `ovos-config` 2.1.1 binds `0.0.0.0` (all interfaces). From 2.3.8a2 the default is `127.0.0.1`. A remote display client needs `0.0.0.0`, which exposes the socket to the whole network. See [Bus Service](bus-service.md) for network-exposure guidance. |
 | `gui_websocket.base_port` | `18181` |  |
 | `gui_websocket.route` | `"/gui"` |  |
 | `gui_websocket.ssl` | `false` |  |

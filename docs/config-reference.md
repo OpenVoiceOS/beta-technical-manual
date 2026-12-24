@@ -271,8 +271,8 @@ The `gui` key controls the on-screen interface. The `gui_websocket` key controls
 !!! warning "Widening `gui_websocket.host` exposes an unauthenticated socket"
     The GUI websocket is unauthenticated. Setting `gui_websocket.host` to `"0.0.0.0"`
     (needed for a remote display) makes it reachable by any device on the network unless
-    you firewall the port. Configs written before the loopback default may still carry
-    `"0.0.0.0"` — check after upgrades.
+    you firewall the port. Set `"127.0.0.1"` in your configuration to keep the socket on the
+    device.
 
 Source: the `gui_websocket` and `gui` sections of `mycroft.conf` in [OpenVoiceOS/ovos-config](https://github.com/OpenVoiceOS/ovos-config).
 

@@ -1,11 +1,11 @@
 # GUI Protocol
 
 !!! abstract "In a nutshell"
-    A developer reference for the **legacy**, deprecated way OVOS puts things on a screen. It lists the behind-the-scenes messages that a skill, the screen service, and the on-device display use to stay in sync about what to show. Think of it as the agreed "language" two parts of the system speak so the right page and data appear. OVOS has no generally usable screen. The protocol stays mainly for **Mark 2** devices and reference. For the unreleased replacement, see [GUI Adapter Plugins](gui-adapters.md). For terms, see the [Glossary](glossary.md).
+    A developer reference for the **legacy**, deprecated way OVOS puts things on a screen. It lists the behind-the-scenes messages that a skill, the screen service, and the on-device display use to stay in sync about what to show. Think of it as the agreed "language" two parts of the system speak so the right page and data appear. OVOS has no generally usable screen. The protocol stays mainly for **Mark 2** devices and reference. For the replacement, which only alpha releases contain, see [GUI Adapter Plugins](gui-adapters.md). For terms, see the [Glossary](glossary.md).
 
 !!! danger "The OVOS GUI is deprecated: see [Screens on OVOS](gui-status.md) for the full picture"
     The protocol below is legacy. OVOS has no generally usable GUI,
-    and the replacement is not released. Building a remote client? Skip this legacy protocol
+    and no stable release contains the replacement. Building a remote client? Skip this legacy protocol
     and see [Screens on OVOS](gui-status.md) for the supported approach.
 
 ??? info "Formal specification"

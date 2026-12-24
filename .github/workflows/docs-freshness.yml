@@ -20,6 +20,8 @@ permissions:
 
 jobs:
   regenerate:
+    # The sync tree carries this file to the main manual, where it must not run.
+    if: github.repository == 'OpenVoiceOS/beta-technical-manual'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout beta-technical-manual
