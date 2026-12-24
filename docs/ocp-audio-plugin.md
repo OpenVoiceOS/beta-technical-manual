@@ -1,5 +1,13 @@
 # The OCP Audio Plugin (`ovos-plugin-common-play`)
 
+<!-- agent-hint
+covers: the legacy OCP audio plugin, its config block, MPRIS, standalone mode and its relation to ovos-media
+source: OpenVoiceOS/ovos-ocp-audio-plugin:ovos_plugin_common_play/__init__.py, OpenVoiceOS/ovos-ocp-audio-plugin:ovos_plugin_common_play/launcher.py, OpenVoiceOS/ovos-ocp-audio-plugin:ovos_plugin_common_play/ocp/player.py, OpenVoiceOS/ovos-ocp-audio-plugin:ovos_plugin_common_play/ocp/mpris.py, OpenVoiceOS/ovos-audio:ovos_audio/audio.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovos-media.md
+-->
+
 !!! abstract "In a nutshell"
     **OCP** ("OVOS Common Play") is the voice media player behind "play some jazz" or "play the
     news". It ships as a plugin for the legacy [audio service](audio-service.md): the package
@@ -9,8 +17,8 @@
     being built to take over the playback job. The sections below explain what the OCP audio plugin is,
     why it lives inside the audio service, and how `ovos-media` replaces it. For the *intent*
     side of OCP (deciding that "play X" is a media request) see the
-    [OCP Pipeline](ocp-pipeline.md); for the skills that supply results see
-    [Media Skills](ocp-skills.md).
+    [OCP Pipeline](ocp-pipeline.md); for the sources that supply results see
+    [MediaProvider plugins](ocp-pipeline.md#mediaprovider-plugins) and [OCP Skills](ocp-skills.md).
 
 --8<-- "snippets/what-ocp-means.md"
 
@@ -26,23 +34,29 @@ The pieces:
 - **Entry point:** registers in the legacy `mycroft.plugin.audioservice` group under the type
   name **`ovos_common_play`**.
 - **What it does:** the full OCP player. It receives the chosen media (search results gathered
-  by the [OCP pipeline](ocp-pipeline.md) from [OCP skills](ocp-skills.md)), then:
+  by the [OCP pipeline](ocp-pipeline.md) from [MediaProvider plugins](ocp-pipeline.md#mediaprovider-plugins)
+  and [OCP skills](ocp-skills.md)), then:
   1. manages the now-playing queue and player state,
   2. runs [stream extractors](ocp-plugins.md),
   3. can expose the player over [MPRIS](#mpris) (off by default), and
   4. drives the actual audio output through a lower-level audio backend (`mpv`, `vlc`, or
      `simple` in the shipped default order).
 
+!!! warning "Alpha channel only"
+    Only the prerelease of `ovos-ocp-pipeline-plugin` loads MediaProvider plugins. Its stable
+    releases search OCP skills and do not load these plugins. Install the prerelease with
+    `pip install --pre ovos-ocp-pipeline-plugin`.
+
 ```mermaid
 flowchart TD
-    A["OCP pipeline / skills<br/>search results"] --> B["OCP audio plugin"]
+    A["OCP pipeline<br/>search results"] --> B["OCP audio plugin"]
     B --> C["Queue +<br/>player state"]
+    C <--> E["MPRIS control<br/>(off by default)"]
     C --> D["Stream extractors"]
-    D --> E["MPRIS"]
     D --> F["Audio backend<br/>mpv / vlc / simple"]
 ```
 
-*Diagram:* The flow starts at OCP pipeline and skill search results and ends at playback, and the stream extractors branch output to either MPRIS or the mpv/vlc/simple audio backend.
+*Diagram:* Search results go into the OCP audio plugin, which holds the queue and the player state. The stream extractors resolve each track, and an audio track then goes to an audio backend. MPRIS is a control interface on the player, not a playback output.
 
 OCP is a *coordinator*, not an audio codec: it does the voice/queue/MPRIS logic and then hands
 the raw stream to one of the simple audio backends to make sound.
@@ -95,15 +109,19 @@ So unless you have explicitly switched to `ovos-media`, your OVOS device is play
 this plugin.
 
 !!! warning "Legacy: bug fixes only, no new features"
-    `ovos-ocp-audio-plugin` still receives bug fixes, but no new functionality — active
-    development goes into [`ovos-media`](ovos-media.md). Skipping backwards through a shuffled
-    queue does not re-shuffle the remaining tracks, and the plugin redacts stream URLs that
-    carry an auth token before it writes them to the log.
+    `ovos-ocp-audio-plugin` still receives bug fixes, but development goes into
+    [`ovos-media`](ovos-media.md).
+
+!!! warning "Alpha channel only"
+    In the prerelease of `ovos-plugin-common-play`, a skip backwards in a shuffled queue plays the
+    previous track in queue order. The stable releases select a random track of the queue instead.
+    On the last track, or with a queue of one track, they select the next search result. Install the
+    prerelease with `pip install --pre ovos-plugin-common-play`.
 
 !!! warning "Planned removal: breaking"
     This legacy audioservice subsystem, including the OCP backend,
     is planned for removal from `ovos-audio` entirely. Media playback will then live wholly
-    in [`ovos-media`](ovos-media.md). Plan a migration if you have not already switched.
+    in [`ovos-media`](ovos-media.md). To move, follow [OCP to ovos-media](migration-ocp-to-media.md).
 
 ---
 
@@ -129,17 +147,28 @@ OCP is configured as a backend under the `Audio` section of [`mycroft.conf`](con
 }
 ```
 
+`ovos-audio` reads this block by its name, `OCP`. It does not use `type` or `active` to decide if it loads OCP. To keep the legacy audio service and turn off only OCP, set the top-level key `"disable_ocp": true` (default `false`).
+
 - **`preferred_audio_services`**: order in which OCP picks a lower-level audio backend to
-  actually emit sound. The shipped `mycroft.conf` sets `["mpv", "vlc", "simple"]`, which is
-  what every install uses (the plugin source carries an unused `OCPPluginConfig` dict with a
+  actually emit sound. The shipped `mycroft.conf` sets `["mpv", "vlc", "simple"]`, so that is
+  the default under `ovos-audio` (the plugin source carries an unused `OCPPluginConfig` dict with a
   different list, dead code that is never merged into the runtime config).
+  OCP stores its settings, this list included, in
+  `~/.config/mycroft/apps/ovos.common_play/settings.json`. At the next start it keeps the stored
+  order and only appends names from `mycroft.conf` that the stored list does not have. To change the
+  order, stop `ovos-audio`, remove `preferred_audio_services` from that file, and set the key in
+  `mycroft.conf`.
+- **`autoplay`** (default `true`): OCP plays the next track of the queue when a track ends. It
+  also skips a track that the audio backend reports as invalid.
+- **`merge_search`** (default `true`): a "next" request on the last track of the queue continues
+  with the other search results.
 - **`dbus_type`** / MPRIS keys: see [MPRIS](#mpris) below.
 
 !!! warning "`default-backend` must not be `"OCP"`"
-    The audio service's `default-backend` selects the backend for *plain* `speak`/audio output
-    (it defaults to `mpv`). OCP installs itself as the `OCP` backend, but **`"OCP"` is not a
-    valid `default-backend` value**. It only appears in `backends` for legacy reasons. Leave
-    `default-backend` as `mpv` (or another simple backend).
+    The `default-backend` key selects the backend that the legacy audio service uses when a
+    `mycroft.audio.service.play` request names no backend. It has no effect on speech or sound
+    effects. Its default is `mpv`. OCP has a block under `backends`, but **`"OCP"` is not a
+    valid `default-backend` value**. Use `mpv` or another simple backend.
 
 ---
 
@@ -148,19 +177,34 @@ OCP is configured as a backend under the `Audio` section of [`mycroft.conf`](con
 OCP can expose the player over **MPRIS** (the standard Linux D-Bus media-control interface), so
 phones, desktops, and physical media keys can see and control playback. The shipped
 configuration sets `"disable_mpris": true`, so MPRIS is off by default. Set
-`"disable_mpris": false` in the OCP backend block to turn it on. With
-`manage_external_players` enabled, OCP can also reach the other direction: voice-controlling
-third-party MPRIS apps (Spotify, a browser) and pausing them when OCP starts its own playback.
+`"disable_mpris": false` in the OCP backend block to turn it on.
+
+With MPRIS on, OCP sends Stop to the other MPRIS players that play when it starts its own
+playback, also when `manage_external_players` is `false`. With `manage_external_players` set to
+`true`, OCP also shows the track of an external player (Spotify, a browser) and lets you control
+that player by voice. It also stops the other players when one of them starts.
+
+The `dbus_type` key selects the D-Bus that MPRIS uses: `"session"` (default) or `"system"`.
 
 ---
 
 ## Standalone mode
 
-Normally OCP is started by [`ovos-audio`](audio-service.md). The package also ships an
-`ovos-ocp-standalone` console script to run OCP as its own process, reading the usual
-`~/.config/mycroft/mycroft.conf`. This is useful in distributed setups, e.g. running OCP at a
-[HiveMind](hivemind-agents.md) Core rather than on a satellite, since the satellite cannot
-register OCP's intents.
+Normally [`ovos-audio`](audio-service.md) starts OCP. The package also has an
+`ovos-ocp-standalone` console script that runs the OCP player as its own process. The plugin
+README marks this mode as deprecated: it is for `ovos-core` 0.0.7.
+
+The standalone process reads its settings from
+`~/.config/mycroft/apps/ovos.common_play/settings.json`. It does not read the settings in the
+`Audio.backends.OCP` block. Without settings in that file, MPRIS is on and
+`preferred_audio_services` is `["vlc", "simple"]`.
+
+The process takes the list of audio backends and `Audio.native_sources` from `mycroft.conf`. For
+audio playback it sends `mycroft.audio.service.*` messages, so `ovos-audio` must run with the
+legacy audio service.
+
+The script does not check for a running OCP. Start it before `ovos-audio`, or set
+`"disable_ocp": true` for `ovos-audio`. The player acts only on messages of the `default` session.
 
 ---
 
@@ -180,31 +224,34 @@ repos, what remains is the player itself. Instead of cramming it into the audio 
 | Status | Enabled by default | Opt-in |
 
 What stays the same: the **search layer is shared**. The [OCP pipeline](ocp-pipeline.md)
-(intent matching) and [OCP skills](ocp-skills.md) (media providers) are used by *both*. Only the
-*playback backend* changes. `ovos-media` has no
-`mycroft.audio.service.*` bridge of its own: clients on the legacy topics are served by the legacy ovos-audio/OCP stack, and the
-OCP pipeline plugin's own fallback, not by the `ovos-media` daemon.
+(intent matching) and its media sources are used by *both*. The sources are
+[MediaProvider plugins](ocp-pipeline.md#mediaprovider-plugins), which replace OCP skills that
+search a catalog, and [OCP skills](ocp-skills.md). A game stays an OCP skill, because the skill
+is the media. Only the *playback backend* changes. `ovos-media` has no
+`mycroft.audio.service.*` bridge of its own: only the legacy audio service of
+`ovos-audio` answers these topics. With `"enable_old_audioservice": false`, no service answers them.
+When no OCP player is available, the OCP pipeline plugin sends its requests on these topics to the
+legacy audio service.
+
+!!! warning "Alpha channel only"
+    `ovos-media` publishes prerelease versions only. Install it with `pip install --pre ovos-media`.
 
 To switch to `ovos-media`: set **`"enable_old_audioservice": false`** in `mycroft.conf` and run
 the `ovos-media` daemon. See the [ovos-media](ovos-media.md) page for the full setup and the list
 of player plugins.
 
-The full switch touches two config keys: turning the legacy audio service's OCP backend off, and
-making sure the OCP intent pipeline (which both backends share) is still enabled in `ovos-core`:
+The switch needs one config key:
 
 ```json
 {
-  "enable_old_audioservice": false,
-  "intents": {
-    "pipeline": [
-      "ovos-ocp-pipeline-plugin-high",
-      "...",
-      "ovos-ocp-pipeline-plugin-medium",
-      "..."
-    ]
-  }
+  "enable_old_audioservice": false
 }
 ```
+
+The OCP intent pipeline serves both backends. The default `mycroft.conf` has
+`ovos-ocp-pipeline-plugin-high` and `ovos-ocp-pipeline-plugin-medium` in `intents.pipeline`. If
+you set your own `intents.pipeline` list, keep these two entries in it. Your list replaces the
+default list, so it must name each matcher that you want.
 
 !!! note "Don't run both at once"
     `enable_old_audioservice: true` (OCP) and a running `ovos-media` daemon both want to own
