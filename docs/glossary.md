@@ -177,7 +177,7 @@ This glossary defines common terms, acronyms, and concepts used throughout the O
 :   A lightweight, in-process version of `ovos-core` used for end-to-end testing with [`ovoscope`](ovoscope-overview.md). Source: [ovoscope](https://github.com/OpenVoiceOS/ovoscope).
 
 **`mycroft.conf`**
-:   OVOS's main [configuration](config.md) file (JSON). OVOS merges the copies of this file in this order, and a later copy wins: the default inside the `ovos-config` package, `/usr/share/mycroft/mycroft.conf` (distribution), `/etc/mycroft/mycroft.conf` (system), then your `~/.config/mycroft/mycroft.conf`. If `/etc/xdg/mycroft/mycroft.conf` exists, OVOS also merges it, next to your file. A `system` section in the distribution or system file can restrict what your file changes. See [Configuration](config.md) for every layer.
+:   OVOS's main [configuration](config.md) file (JSON). OVOS merges the copies of this file in this order, and a later copy wins: the default inside the `ovos-config` package, `/usr/share/mycroft/mycroft.conf` (distribution), `/etc/mycroft/mycroft.conf` (system), then your `~/.config/mycroft/mycroft.conf`. A `system` section in the distribution or system file can restrict what your file changes. See [Configuration](config.md) for every layer.
 
 ## O
 
