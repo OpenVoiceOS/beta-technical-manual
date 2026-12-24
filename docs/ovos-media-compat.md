@@ -87,9 +87,9 @@ separately from the player and given a reference to its `MediaCatalog` (`OCPMedi
 an alias of the same class). It is a skill on the bus with the ID
 `ovos.common_play.favorites`, so it loads skill infrastructure (settings, locale).
 
-The skill speaks the `ovos-media` dialogs. It registers the now-playing, shuffle, repeat, like
+The skill speaks the `ovos-media` dialogs. It registers the "what is playing", shuffle, repeat, like
 and seek intents. Its `@ocp_search()` handler returns liked songs and these playlists: Liked
-Songs, Recently Played and Most Played. The two history playlists need `media.history.enabled`
+Songs, `Recently Played` and `Most Played`. The two history playlists need `media.history.enabled`
 (default `true`). There is no `@ocp_featured_media()` handler.
 
 ### Music Assistant next/prev delegate to the queue API

@@ -550,8 +550,8 @@ A voice whose known size on disk is larger than the whole `max_loaded_bytes` bud
 with `VoiceExceedsMemoryBudget` and is not loaded. This applies to each voice load, not only
 to pins.
 
-For a voice that fits alone but not beside the loaded voices, the cache removes the least
-recently used voices that are not pinned and not in use. It waits, for a maximum of
+For a voice that fits alone but not beside the loaded voices, the cache removes voices that are not pinned and not in use.
+It starts with the one that was not used for the longest time. It waits, for a maximum of
 `load_wait_timeout` seconds (default `300`), only while another load is in progress or a
 request still uses a voice that the cache removed. A cached voice that is in use keeps its
 memory. When the cache cannot remove more, the voice loads above the budget and the cache logs

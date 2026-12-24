@@ -570,7 +570,7 @@ feedback, instead of silently storing a junk entry with no way to remove it late
 ### Play history
 
 `ovos-media` records the tracks that it plays. With the `ner` extra, you can ask it to play the
-recently played or the most played tracks. The `ovos.common_play.collection` bus message with
+tracks that it played last or played most. The `ovos.common_play.collection` bus message with
 `{"name": "recently played"}` or `{"name": "most played"}` returns the entries. The voice keywords
 are English only ([issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246)). Set
 `media.history.enabled` to `false` to turn the history off.

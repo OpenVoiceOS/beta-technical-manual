@@ -134,7 +134,7 @@ Converse candidates are tracked in `session.converse_handlers`. Each intent disp
 sequenceDiagram
     participant O as Orchestrator
     participant C as ConverseService
-    participant S1 as Most recently used skill
+    participant S1 as Last used skill
     participant S2 as Next active skill
 
     O->>C: converse stage hit
@@ -155,7 +155,7 @@ sequenceDiagram
 1. The pipeline reaches the converse stage
 
 
-2. `ConverseService.match()` reads the converse candidates, most recently used first. `converse_priorities` does not change this order
+2. `ConverseService.match()` reads the converse candidates. The skill used last comes first. `converse_priorities` does not change this order
 
 
 3. It first polls the active skills: it emits one broadcast `ovos.converse.ping` (OVOS-CONVERSE-1 §4.2) plus a legacy per-skill `{skill_id}.converse.ping`, and waits up to `0.5s` for acknowledgements to learn which skills are willing to converse. `ovos.converse.pong` carries `skill_id` and `result`. The legacy `skill.converse.pong` carries `skill_id` and `can_handle`. Each poll round is correlated by `context.utterance_id` (a per-utterance uuid the orchestrator stamps per OVOS-PIPELINE-1 §9.1.1, propagated by `Message.reply`/`forward`): a pong carrying a different `utterance_id` belongs to an earlier round and is discarded, so a slow skill's stale answer can never decide the wrong round

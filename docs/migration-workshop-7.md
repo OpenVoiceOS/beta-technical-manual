@@ -53,7 +53,7 @@ class MySkill(FallbackSkill):
         ...
 
 
-# new: implement can_answer; it receives the Message
+# implement can_answer; it receives the Message
 class MySkill(FallbackSkill):
     def can_answer(self, message) -> bool:
         utterances = message.data.get("utterances", [])

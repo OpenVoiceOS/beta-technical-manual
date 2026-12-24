@@ -116,14 +116,14 @@ that plays.
 The takeover has these limits:
 
 - A player that already plays when OCP finds it sends no such signal. It becomes the
-  now-playing entry, but the OCP track continues
+  current entry, but the OCP track continues
   ([ovos-media#344](https://github.com/OpenVoiceOS/ovos-media/issues/344)).
-- An external player that quits can stay as now-playing
+- An external player that quits can stay as the current entry
   ([ovos-media#352](https://github.com/OpenVoiceOS/ovos-media/issues/352)).
 - A `Paused` or `Stopped` signal from any external player changes the state of the current track
   ([ovos-media#349](https://github.com/OpenVoiceOS/ovos-media/issues/349)).
 
-While an external player is the now-playing entry, the OCP controls act as follows:
+While an external player is the current entry, the OCP controls act as follows:
 
 - Next and previous go to the active external player while it plays. Resume goes to the same
   player.

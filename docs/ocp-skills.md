@@ -39,7 +39,7 @@ see: ocp-pipeline.md
     ```
 
 ??? info "📐 Formal specification"
-    OCP is specified by **[OVOS-OCP-1: OVOS Common Playback: the Virtual Media Player](https://github.com/OpenVoiceOS/architecture/blob/dev/ocp-1.md)** (a formal [architecture spec](architecture-specs.md)). The spec defines a single **per-session Virtual Media Player**. It is one arbitration point that owns the session's now-playing track, queue, and transport state. It is addressed over the `ovos.common_play.*` bus surface with an MPRIS-style control set (play / search / pause / resume / next / previous / seek / stop) and a five-axis state model (`PlayerState`, `MediaState`, loop/shuffle, track state, `PlaybackType`). It can even be bridged to host-OS MPRIS players so voice controls media OVOS did not start.
+    OCP is specified by **[OVOS-OCP-1: OVOS Common Playback: the Virtual Media Player](https://github.com/OpenVoiceOS/architecture/blob/dev/ocp-1.md)** (a formal [architecture spec](architecture-specs.md)). The spec defines a single **per-session Virtual Media Player**. It is one arbitration point that owns the current track of the session, the queue, and transport state. It is addressed over the `ovos.common_play.*` bus surface with an MPRIS-style control set (play / search / pause / resume / next / previous / seek / stop) and a five-axis state model (`PlayerState`, `MediaState`, loop/shuffle, track state, `PlaybackType`). It can even be bridged to host-OS MPRIS players so voice controls media OVOS did not start.
 
     OCP skills are on the **provider** side: their `@ocp_search` methods feed candidate media *into* that player. The player and its control surface are the spec's subject. `opm.media.provider` plugins replace skill-based search.
 

@@ -102,7 +102,7 @@ Mycroft.Delegate {
      Mycroft.PaginatedText {
          anchors.fill: parent
          text: sessionData.longText   //The text that should be displayed
-         currentIndex: 0              //The currently visible page number (starting from 0)
+         currentIndex: 0              //The number of the visible page (starting from 0)
      }
 }
 

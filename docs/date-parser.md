@@ -244,7 +244,7 @@ print(relative_time)  # "twenty four hours"
 
 > The generic implementation speaks the rounded difference as words, such as `"two hours"`, `"twenty four hours"`, or `"seven days"`, using `pronounce_number` internally (it does not produce words like "tomorrow"). All languages use this implementation. Basque (`eu`) differs only through the `relative_units` data of its `date_words.json`.
 
-The function describes a future instant. A past instant, or a difference of less than one second, gives the word for "now". Some languages, German and Spanish among them, raise `KeyError` for this case ([issue #684](https://github.com/OpenVoiceOS/ovos-date-parser/issues/684)).
+The function describes a future instant. A past instant, or a difference of less than one second, gives the word for the present moment, "`now`" in English. Some languages, German and Spanish among them, raise `KeyError` for this case ([issue #684](https://github.com/OpenVoiceOS/ovos-date-parser/issues/684)).
 
 ### Format a date for speech
 

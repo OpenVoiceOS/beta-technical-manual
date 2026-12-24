@@ -54,7 +54,7 @@ see: converse-pipeline.md
 
 **What / why (beginners):** `converse()` lets a skill keep listening after it has just spoken, without registering a new intent for every possible follow-up. Once your skill runs, it goes onto the **Active Skills List** for a few minutes. While it is there, `ovos-core` asks its `can_converse()` method about each new utterance before normal intent parsing. When the answer is `True` and `ovos-core` chooses the skill, its `converse()` method receives the utterance. This is how you handle "yes / no / thanks / the red one" replies that only make sense right after your skill acted.
 
-Each [Skill](skill-design-guidelines.md) that subclasses `ConversationalSkill` defines `can_converse()` and `converse()`. While the skill is recently active, `ovos-core` asks `can_converse()` about each new utterance that reaches the converse stage. `converse()` runs only when `can_converse()` returns `True` and `ovos-core` chooses this skill.
+Each [Skill](skill-design-guidelines.md) that subclasses `ConversationalSkill` defines `can_converse()` and `converse()`. While the skill is active, `ovos-core` asks `can_converse()` about each new utterance that reaches the converse stage. `converse()` runs only when `can_converse()` returns `True` and `ovos-core` chooses this skill.
 
 The converse method expects a single argument, a standard `Message` object, the same object an intent handler receives. Name it `message`, because the skill passes it by name.
 
@@ -157,7 +157,7 @@ Note the nesting. `ConverseService` reads `skills.converse` only when its own
 read it. The window is always `timeout`, or the skill's `skill_timeouts` entry.
 
 `ovos-core` asks all active skills at the same time. When more than one skill claims an utterance,
-the most recently active one gets it. A skill that waits for a `get_response()` answer is the
+the one that was active last gets it. A skill that waits for a `get_response()` answer is the
 exception: it gets the utterance without a poll.
 
 As an example, a user speaks the following commands:
@@ -192,7 +192,7 @@ When does a skill become active?
 4. A skill can activate or deactivate itself at any time.
 
 !!! warning "Alpha channel only"
-    `session.converse_handlers`, `session.response_mode`, and the activation, selection and removal rules on this page describe prerelease `ovos-core`. Stable `ovos-core` 2.x keeps one list, `session.active_skills`, and sends only the per-skill `{skill_id}.converse.ping`. It activates a skill when it dispatches an intent or a converse match to it. It does not activate a fallback skill. When more than one skill claims an utterance, the skill that answers the ping first gets it, not the most recently active one. A global stop does not clear the list, and a list request does not remove expired skills.
+    `session.converse_handlers`, `session.response_mode`, and the activation, selection and removal rules on this page describe prerelease `ovos-core`. Stable `ovos-core` 2.x keeps one list, `session.active_skills`, and sends only the per-skill `{skill_id}.converse.ping`. It activates a skill when it dispatches an intent or a converse match to it. It does not activate a fallback skill. When more than one skill claims an utterance, the skill that answers the ping first gets it, not the one that was active last. A global stop does not clear the list, and a list request does not remove expired skills.
 
 ## Making a Skill Active
 

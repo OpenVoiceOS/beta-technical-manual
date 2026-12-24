@@ -19,7 +19,7 @@ see: bus-service.md
 
 `dig_for_message` lives in `ovos_bus_client.message`, in
 [ovos-bus-client](https://github.com/OpenVoiceOS/ovos-bus-client). It takes no required
-arguments and returns the `Message` currently being handled, or `None`.
+arguments and returns the `Message` that the handler is processing, or `None`.
 
 ```python
 from ovos_bus_client.message import dig_for_message

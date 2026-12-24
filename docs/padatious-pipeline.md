@@ -125,7 +125,7 @@ Other useful config keys read by the plugin:
 | `domain_engine` | `false` | Train a separate model per skill domain instead of one flat model |
 | `instant_train` | `false` | Train on the calling thread for each intent registration or removal, so the call returns after training. An entity registration still trains in the background |
 | `persistent_intent_cache` | `true` | `false` keeps trained models in a temporary directory that shutdown removes, so each start trains all intents again |
-| `intent_cache_max_mb` | `512` | Size limit of the model cache in megabytes, applied at start. The plugin removes the least recently used models first. `0` means no limit |
+| `intent_cache_max_mb` | `512` | Size limit of the model cache in megabytes, applied at start. The plugin first removes the models that were not used for the longest time. `0` means no limit |
 | `inference_workers` | Python default | Maximum number of inference threads for each intent container. A positive integer |
 | `blacklisted_labels` | `[]` | Intent IDs (`<skill_id>:<intent_name>`) or glob patterns that the plugin never trains or matches |
 

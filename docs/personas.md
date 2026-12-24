@@ -403,7 +403,7 @@ the receiving side. For secure remote access see [HiveMind Agents](hivemind-agen
 OVOS keeps no state for a named session. For `get_response`, common query follow-ups and context,
 the engine stores the session of each chat. It sends that session with the next turn of the same
 `session_id`. This needs `ovos-messagebus-chat-plugin` 0.1.4a1 or later. The engine keeps up to
-`max_sessions` chats (default `256`) and drops the least recently used one first. The `default`
+`max_sessions` chats (default `256`) and first drops the one that was not used for the longest time. The `default`
 session belongs to OVOS. A [memory plugin](persona-memory.md) on top of this engine only affects
 the LLM-facing `messages` list. It does not drive OVOS-side skill or session continuity.
 
