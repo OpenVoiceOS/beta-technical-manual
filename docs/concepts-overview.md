@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: reading order of the Concepts tab
-source: none. This navigation page links other manual pages. Those pages name the sources of the facts that it summarises.
+source: OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:pyproject.toml, OpenVoiceOS/ovos-test-harness:README.md
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: architecture-overview.md
@@ -28,18 +28,18 @@ rather than learning the model.
 - [Bus Restart & Reconnect](bus-reconnect.md): what happens to a client when the bus goes away.
 - [Bus Namespace Migration](bus-namespace-migration.md): the legacy and spec topic names, and which to emit.
 - [Bus Recipes](bus-recipes.md): worked examples of common message exchanges.
-- [Bus Bridges](bus-bridge.md): connecting one bus to another without merging them.
+- [Bus Bridges](bus-bridge.md): connecting the bus to an external channel, such as a [HiveMind](https://jarbashivemind.github.io/HiveMind-community-docs/) satellite, a chat gateway or another deployment.
 - [Scheduled Events](scheduler-service.md): asking for something to happen later.
 - [dig_for_message](dig-for-message.md): how a handler finds the message it is answering, and why the wrong one is a common bug.
 
 ## Specs and quality
 
-OVOS components follow written specs, and this manual has tooling to check code against them. Start with the specs themselves, then the tooling, then the badge scale used to mark how mature each part is.
+OVOS components follow written specs, and OVOS has tooling to check code against them. Start with the specs themselves, then the tooling, then the badge scale used to mark how mature each part is.
 
 - [Formal Specifications](architecture-specs.md): component contracts written down, not just implemented.
 - [Specification Tooling](spec-tooling.md): tools that check code against those contracts.
-- [ovos-spec-tools](spec-tools-lib.md): the library those tools are built on.
-- [ovos-test-harness](spec-test-harness.md): running a component against a spec.
+- [ovos-spec-tools](spec-tools-lib.md) ([repository](https://github.com/OpenVoiceOS/ovos-spec-tools)): the library those tools are built on.
+- [ovos-test-harness](spec-test-harness.md) ([repository](https://github.com/OpenVoiceOS/ovos-test-harness)): the test suite that checks a running OVOS stack against the specs.
 - [Maturity Scale](maturity.md): how to read the maturity badges used throughout this manual.
 
 ## System pieces
@@ -63,15 +63,19 @@ Start with the overview to learn where config files live and how they layer, the
 
 ## ovos-core Internals
 
-`ovos-core` is the process that owns skills and intent matching. Its parts:
+[`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) is the process that owns skills and intent matching. Its parts:
 
 - [Overview](core.md), [Skill Manager](skill-manager.md), [Intent Service](intent-service.md), [Skill Installer](skill-installer.md).
 
 ## Sibling Services
 
-These run as their own processes on the bus, separate from `ovos-core`. Each page covers one service; start with whichever one matches the part of the system you're investigating.
+Speech, audio, GUI and PHAL run as their own processes on the bus, separate from `ovos-core`. By default, media playback runs inside the audio service. The opt-in `ovos-media` daemon moves it to its own process. Some pages in this section cover one part of a service. The OCP pipeline plugin is an exception: it runs inside `ovos-core`, as part of the intent pipeline. Start with the page for the part of the system that you want to study.
+
+!!! warning "Alpha channel only"
+    `ovos-media` has prereleases only. Install it with `pip install --pre ovos-media`.
 
 - [Speech Service](speech-service.md), [Audio Service](audio-service.md), [Media Service](ovos-media.md).
+- A first task with the media service: [Play a local file with ovos-media](ovos-media-story.md).
 - Media internals: [OCP Pipeline Plugin](ovos-media-pipeline.md), [MPRIS Integration](ovos-media-mpris.md), [Legacy Compatibility](ovos-media-compat.md).
 - [Screens on OVOS](gui-status.md), [GUI Service (legacy)](gui-service.md).
 - [PHAL](phal.md) for hardware access, and [Writing PHAL Plugins](phal-authoring.md).

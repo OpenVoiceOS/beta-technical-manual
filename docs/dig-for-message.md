@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: dig_for_message and how a handler finds its message
-source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/message.py
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/message.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/util/__init__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/decorators/killable.py, OpenVoiceOS/ovos-utils:ovos_utils/events.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/dig-for-message.md
 see: bus-service.md
@@ -10,15 +10,16 @@ see: bus-service.md
 
 !!! abstract "In a nutshell"
     A lot of OVOS code seems to know which message it is responding to without ever being
-    told. `self.speak("hello")` reaches the right satellite. `self.lang` returns the
+    told. `self.speak("hello")` reaches the right [satellite](satellites.md). `self.lang` returns the
     language of the person who is talking, not the device default. The mechanism behind
     that is `dig_for_message`, which walks the Python call stack and finds the `Message`
     your handler was called with. It is powerful, and it fails in ways that are hard to
     guess. Read on if you need to rely on it, extend it, or work out why
     it returned `None`.
 
-`dig_for_message` lives in `ovos_bus_client.message`. It takes no required arguments and
-returns the `Message` currently being handled, or `None`.
+`dig_for_message` lives in `ovos_bus_client.message`, in
+[ovos-bus-client](https://github.com/OpenVoiceOS/ovos-bus-client). It takes no required
+arguments and returns the `Message` currently being handled, or `None`.
 
 ```python
 from ovos_bus_client.message import dig_for_message
@@ -34,7 +35,7 @@ def some_helper():
 Almost everything in OVOS is per-session. The language to answer in, the satellite to
 speak to, and the intent context to read all come from the `Message` that triggered the
 current work. Threading that message through every function that might need it would put
-a `message` parameter on most of the skill API.
+a `message` parameter on most of the [skill API](skill-api.md).
 
 Instead, the framework reaches up the call stack and finds it. That is why these work
 with no message argument:
@@ -42,13 +43,13 @@ with no message argument:
 | Call | What it digs the message for |
 |---|---|
 | `self.speak(...)` | Forwards from the triggering message, so the reply routes back to the same client |
-| `self.lang` | Reads the session language of the current speaker |
+| `self.lang` | Reads the language of the current turn: `data["lang"]`, then `context["lang"]`, then the session language. See [Language Selection](lang-selection.md) |
 | `self.get_response(...)` | Binds the follow-up prompt to the originating session |
 | `SessionManager.get()` | Resolves the session off the current message's carrier |
 
 ## How it works
 
-`dig_for_message` walks the frames directly (`frame.f_back`), without `inspect.stack()`, from the most recent
+`dig_for_message` walks the frames of the current call stack, from the most recent
 outward. In each frame it inspects the **named parameters** of that function. It returns
 the value of the first parameter that is a `Message` instance.
 
@@ -88,15 +89,28 @@ Two more that matter when the result is wrong rather than missing:
 
     ```python
     def handle_intent(self, message):
-        # wrong: the worker digs an empty stack
+        # wrong: the worker has no Message on its stack
         Thread(target=self._work).start()
 
         # right: hand the message across the boundary
         Thread(target=self._work, args=(message,)).start()
 
-    def _work(self, message):
-        ...
+    def _work(self, message=None):
+        self.speak("done")  # finds `message` only when it is passed in
     ```
+
+    `@killable_intent` and `@killable_event` also run the decorated method on a new thread.
+    Declare `message` as a parameter of such a method, for example
+    `def handle_long_task(self, message):`. Without it, `dig_for_message()` returns `None`
+    in that method. See [Advanced Decorators](decorators-advanced.md).
+
+    The skill API does not raise an error when it finds no message. It falls back:
+
+    - `self.speak(...)` sends a `Message` that carries nothing from the request. The bus
+      client adds the session of the skill process, normally `default`. The reply does not
+      go back to a remote client that asked.
+    - `self.lang` returns the configured `lang`.
+    - `self.get_response(...)` and `SessionManager.get()` use the default session.
 
 The depth limit bites for the same reason in long call chains. Raise it with
 `dig_for_message(max_records=50)` if you genuinely need to reach further, but treat that
@@ -123,4 +137,4 @@ explicit while a caller who does not still works.
 
 ---
 **Read next:** [Bus Recipes](bus-recipes.md)
-**Related:** [Session Aware Skills](session.md) · [MessageBus Service](bus-service.md) · [Conversational Context](context.md)
+**Related:** [Session Aware Skills](session.md) · [MessageBus Service](bus-service.md) · [Conversational Context](context.md) · [Life of an Utterance](life-of-an-utterance.md) · [HiveMind documentation](https://jarbashivemind.github.io/HiveMind-community-docs/)
