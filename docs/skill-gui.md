@@ -4,11 +4,11 @@
     When an OVOS device has a screen, a skill can show things on it: text, images, a page of results. A skill author uses a small Python toolkit to push data to the screen and ask for a page to be displayed. It is a developer topic. For the GUI rework, see [GUI Adapters](gui-adapters.md). Voice should stay the main way you interact, while the screen is a bonus. See the [Glossary](glossary.md) for terms.
 
 !!! danger "The OVOS GUI is deprecated — see [Screens on OVOS](gui-status.md) for the full picture"
-    The skill GUI API is legacy. OVOS has no generally usable GUI, and the replacement is
-    not released. Voice is the primary interface.
+    The skill GUI API is legacy. OVOS has no generally usable GUI, and no stable release
+    contains the replacement. Voice is the primary interface.
 
 ??? info "📐 Formal specification"
-    The **forward** model a skill targets is **[OVOS-GUI-1 — GUI Display Subsystem](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md)** (a formal [architecture spec](architecture-specs.md)). Under it, `self.gui` declares display intent by naming a template from the **closed `SYSTEM_*` vocabulary** (`SYSTEM_text`, `SYSTEM_image`, `SYSTEM_list`, `SYSTEM_weather`, `SYSTEM_confirm`, …) and pushing flat session-data. Interchangeable **render backends** draw it, routed by `session_id`. Two rules matter for skill authors. A skill **MUST NOT** invent template names or ship its own home/resting screen (the resting display is owned entirely by the backend, §6.9). Image keys carry an `http(s)` URL or `data:` URI, **never a local filesystem path**. The `show_*` helpers below map onto these templates. The custom-`.qml` path is legacy and unsupported under OVOS-GUI-1. Where this manual and the spec differ, the spec is the canonical target.
+    The **forward** model a skill targets is **[OVOS-GUI-1 — GUI Display Subsystem](https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md)** (a formal [architecture spec](architecture-specs.md)). Under it, `self.gui` declares display intent by naming a template from the **closed `SYSTEM_*` vocabulary** (`SYSTEM_text`, `SYSTEM_image`, `SYSTEM_list`, `SYSTEM_weather`, `SYSTEM_confirm`, …) and pushing flat session-data. Interchangeable **render backends** draw it, routed by `session_id`. Two rules matter for skill authors. A skill **MUST NOT** invent template names or ship its own home/resting screen (the resting display is owned entirely by the backend, §6.9). Image keys carry an `http(s)` URL or `data:` URI, **never a local filesystem path**. The `show_*` helpers below map onto these templates, except `show_input_box()` ([ovos-gui#159](https://github.com/OpenVoiceOS/ovos-gui/issues/159)). The custom-`.qml` path is legacy and unsupported under OVOS-GUI-1. Where this manual and the spec differ, the spec is the canonical target.
 
 Many OVOS devices have a screen. A skill can drive that screen the same way it
 speaks: through a small Python API. You set some values, ask for a page to be
@@ -59,7 +59,7 @@ skill's namespace.
 
 To get a unified look and feel without writing any UI code, `GUIInterface`
 provides ready-made `SYSTEM_*` page templates. You call a helper, it sets the
-needed values and shows the matching template. These render on every GUI client
+needed values and shows the matching template. Each GUI client renders them
 according to its local capabilities.
 
 #### Text
@@ -121,6 +121,10 @@ gui.show_url(url, override_idle=None, override_animations=False)
 #### Input Box
 
 Show a fullscreen text-entry UI with confirm/cancel buttons.
+
+!!! warning "Alpha channel only"
+    This page does not show with `ovos-gui` 1.6.0a1 or later
+    ([ovos-gui#159](https://github.com/OpenVoiceOS/ovos-gui/issues/159)).
 
 ```python
 gui.show_input_box(title=None, placeholder=None, confirm_text=None,

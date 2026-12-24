@@ -12,7 +12,11 @@
 
 ## Qt WebSocket Protocol (Legacy Adapter)
 
-> This section applies only when `ovos-legacy-mycroft-gui-plugin` is installed.
+> `ovos-gui` versions below 1.6 serve this protocol themselves.
+
+!!! warning "Alpha channel only"
+    With `ovos-gui` 1.6.0a1 and later, only the adapter `ovos-legacy-mycroft-gui-plugin` serves
+    this protocol. Install the adapter before you do the raw client example on this page.
 
 All messages are JSON objects sent over the WebSocket connection at `ws://localhost:18181/gui`.
 
@@ -46,8 +50,8 @@ All messages are JSON objects sent over the WebSocket connection at `ws://localh
 The Qt client then opens a WebSocket connection to `ws://localhost:18181/gui`.
 
 !!! example "Try it: connect a raw WebSocket client to 18181"
-    You don't need a Qt client to see this handshake happen. With `ovos-gui` running and the
-    legacy adapter installed, connect any WebSocket client to `ws://localhost:18181/gui` (for
+    You don't need a Qt client to see this handshake happen. With `ovos-gui` running,
+    connect any WebSocket client to `ws://localhost:18181/gui` (for
     example `websocat ws://localhost:18181/gui` or a short `websockets` Python script) and trigger
     a skill that shows a GUI page. You should observe the server immediately replay
     `mycroft.session.list.insert` and `mycroft.gui.list.insert` messages for the active
@@ -316,9 +320,10 @@ User swipes / taps on Qt:
       `opm.gui_adapter` plugin (see [GUI Adapter Plugins](gui-adapters.md)). The Qt WebSocket
       protocol becomes one such adapter.
 
-    `ovos-gui` does not implement any of this. See
-    [GUI Adapter Plugins](gui-adapters.md) for what the adapter plugins being built ahead of
-    this rework have already settled on.
+    `ovos-gui` 1.6.0a1 and later implement these points, except `gui.value.replace`, which they
+    ignore. They also accept the older fields: `data.__from` for the namespace and `data.__idle`
+    for `persist`. A non-template first entry goes to the optional `on_legacy_page` hook of each
+    adapter. See [GUI Adapter Plugins](gui-adapters.md) for the adapter side.
 
 ---
 **Read next:** [OVOS Shell](ovos-shell.md)
