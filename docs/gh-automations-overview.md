@@ -61,13 +61,13 @@ Several reusable workflows check this repo out again at runtime to reach `script
 
 ## Worked example: wiring build-tests + publish-alpha + publish-stable together
 
-A typical repo runs `build-tests.yml` as a PR gate, `publish-alpha.yml` when a PR merges to
+A typical repo runs `build-tests.yml` on each PR, `publish-alpha.yml` when a PR merges to
 `dev`, and `publish-stable.yml` when the resulting release PR merges to `master`:
 
 ??? example "Worked example: full workflow files"
 
     ```yaml
-    # .github/workflows/build_tests.yml - gate every PR into dev
+    # .github/workflows/build_tests.yml - test every PR into dev
     name: Run Build Tests
     on:
       pull_request:
@@ -113,15 +113,43 @@ A typical repo runs `build-tests.yml` as a PR gate, `publish-alpha.yml` when a P
           sync_dev: true
     ```
 
-The three form a pipeline. `build-tests` must pass before a PR can merge to `dev`.
-`publish-alpha` then bumps the version, tags a pre-release, publishes it to PyPI, and opens the
-release PR to `master`.
+The three form a pipeline. `build-tests` runs on each PR into `dev`. After the merge,
+`publish-alpha` bumps the version, publishes a pre-release to PyPI, and opens the release PR to
+`master`.
 
 Merging that PR triggers `publish-stable`, which drops the alpha suffix,
 tags the stable release, and publishes it. With `sync_dev: true`, it also pushes `master` back into
 `dev` so both branches stay aligned. `secrets: inherit` is required on every call so
 `PYPI_TOKEN` reaches the reusable workflow. See [Release Flow](gh-automations-release.md) for the
 full diagram of this same pipeline.
+
+### What GitHub enforces
+
+A failed check does not block a merge by itself. GitHub blocks the merge only when the settings of
+the repository make that check a
+[required status check](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches#require-status-checks-before-merging).
+A branch protection rule or a ruleset can do this. No repository of the OpenVoiceOS organisation
+requires a check on `dev`, so the maintainer who merges must read the check results.
+`publish-alpha` does not read them: it starts after a merge, even if a check failed.
+
+To see which checks a repository requires on `dev`, use the [GitHub CLI](https://cli.github.com)
+with your GitHub login. For another repository or branch, replace `ovos-core` or `dev`:
+
+```bash
+# checks that a branch protection rule requires
+gh api repos/OpenVoiceOS/ovos-core/branches/dev --jq '.protection.required_status_checks.contexts'
+# checks that a ruleset requires
+gh api repos/OpenVoiceOS/ovos-core/rules/branches/dev --jq '[.[] | select(.type == "required_status_checks")]'
+```
+
+When both commands print `[]`, a failed check does not block the merge. Any other output names
+the checks that must pass.
+
+!!! warning "A required check on `dev` rejects the version push"
+    Do not require a check on `dev` in a repository that uses `publish-alpha`. A required status
+    check also applies to a direct push. `publish-alpha` pushes the version bump directly to `dev`
+    with the default `GITHUB_TOKEN`, so GitHub rejects that push. The PR stays merged, but the
+    workflow makes no alpha and no release PR.
 
 ---
 
@@ -167,7 +195,7 @@ Each table below names the PR-comment section a workflow posts. The bot prefixes
 | `license-check.yml` | Scan dependencies for copyleft/incompatible licenses (universal-donor policy). Post `License Check`. |
 | `pip-audit.yml` | Scan installed dependencies for CVEs, with optional SARIF upload. Post `Security (pip-audit)`. |
 | `lint.yml` | Run ruff and actionlint by default, and pre-commit when `pre_commit: true`. An actionlint finding fails the job (`actionlint_fail`, default `true`). Post `Lint`, or `Lint (<section_key>)` when `section_key` is set. |
-| `markdown-check.yml` | For a repo of Markdown content: run markdownlint-cli2 on every Markdown file and lychee on every link. Both jobs block. |
+| `markdown-check.yml` | For a repo of Markdown content: run markdownlint-cli2 on every Markdown file and lychee on every link. Each job fails on a finding. |
 | `redistribution-guard.yml` | Fail when a built artifact contains a library whose licence exception holds only if we do not redistribute it. |
 | `type-check.yml` | Run mypy. Post `Type Check` (informational unless `fail_on_errors: true`). |
 | `docs-check.yml` | Verify required docs files exist, with optional markdownlint and the opt-in OVOS docs standard check (`docs_standard`, `hf_space`, `fail_on_standard`). Post `Docs`. |
@@ -220,7 +248,7 @@ Located in `scripts/`. Checked out by the reusable workflows at run time, not in
 | `check_locale_build.py` | `find_locale_dirs(repo_root)` | Verify locale folders are included in the package build (backs `locale-check.yml`) |
 | `check_repo_health.py` | `check_required_files(repo_root, ...)` | Repository health: required files, contributor status, breaking changes (backs `repo-health.yml`) |
 | `format_tts_intel.py` | `_parse_marker` + report formatter | Format a TTS-intelligibility pytest json-report into a markdown table (backs `tts-intelligibility.yml`) |
-| `check_release_channels.py` | `normalize_package_name` + channel check | Check a predicted version against the ovos-releases channel constraints (backs `release-preview.yml`) |
+| `check_release_channels.py` | `normalize_package_name` + channel check | Check a predicted version against the release channel constraints (backs `release-preview.yml`) |
 | `aggregate_python_results.py` | `main()` | Aggregate Python version compatibility results across matrix jobs (backs `python-support.yml`) |
 
 All version scripts share the `version.py` block format:
@@ -250,7 +278,7 @@ VERSION_ALPHA = 4   # 0 = stable
 
 | Repo | Role |
 |---|---|
-| [OpenVoiceOS/OpenVoiceOS](https://github.com/OpenVoiceOS/OpenVoiceOS) | Holds `constraints-alpha/testing/stable.txt`, updated after stable releases. `release-preview.yml` reads the release channels from [OpenVoiceOS/ovos-releases](https://github.com/OpenVoiceOS/ovos-releases), not from this repository. `downstream-check.yml` reads `constraints-alpha.txt` from [OpenVoiceOS/ovos-releases](https://github.com/OpenVoiceOS/ovos-releases) by default (`constraints_url` input). `channel-compat.yml` reads the `channel_url` input, which the caller must pass. |
+| [OpenVoiceOS/OpenVoiceOS](https://github.com/OpenVoiceOS/OpenVoiceOS) | Holds `constraints-alpha/testing/stable.txt`, updated after stable releases. `release-preview.yml` reads the release channels from this repository. `downstream-check.yml` reads `constraints-alpha.txt` from it by default (`constraints_url` input). Both workflows use the old name of the repository, `ovos-releases`. `channel-compat.yml` reads the `channel_url` input, which the caller must pass. |
 | [raspOVOS](https://github.com/OpenVoiceOS/raspOVOS) | Uses a `constraints-*.txt` URL as the `CONSTRAINTS` env var during image builds. |
 
 ---
