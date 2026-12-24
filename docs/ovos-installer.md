@@ -1,6 +1,14 @@
 # How to Install Open Voice OS with the `ovos-installer`
 
-This is the quick-start guide for installing Open Voice OS (OVOS) using the official `ovos-installer`. This guide covers **Raspberry Pi** and **desktop/server** Linux environments. The steps are mostly the same on a headless Raspberry Pi and on a laptop. Only the way you connect to the device differs.
+<!-- agent-hint
+covers: The web wizard, the ovos-installer TUI and scenario installs, updates and uninstalls, post-install tuning and installer troubleshooting.
+source: OpenVoiceOS/ovos-installer:installer.sh, OpenVoiceOS/ovos-installer:setup.sh, OpenVoiceOS/ovos-installer:utils/scenario.sh, OpenVoiceOS/ovos-installer:utils/common.sh, OpenVoiceOS/ovos-installer:ansible/roles/ovos_config/tasks/install.yml, OpenVoiceOS/ovos-config:ovos_config/__main__.py, JarbasHiveMind/hivemind-core:hivemind_core/scripts.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovos-installer-scenarios.md
+-->
+
+This is the quick-start guide for installing Open Voice OS (OVOS) using the official [`ovos-installer`](https://github.com/OpenVoiceOS/ovos-installer). This guide covers **Raspberry Pi** and **desktop/server** Linux environments. The steps are mostly the same on a headless Raspberry Pi and on a laptop. Only the way you connect to the device differs.
 
 !!! abstract "In a nutshell"
     This is the guided way to get OVOS onto your machine. You run a single command. Then a
@@ -36,11 +44,12 @@ flowchart TD
 
     **Looking for a no-terminal option?** The **[raspOVOS](install-raspovos.md)** image is the
     flash-and-boot alternative: no terminal, no SSH. Its **stable** images get
-    no updates (the DEV builds on its
-    [releases page](https://github.com/OpenVoiceOS/raspOVOS/releases) are untested
-    work-in-progress toward a refreshed image), so check status before choosing it. This
-    installer is the supported route, and the recommended path on the Pi and
-    everywhere else.
+    no updates, so check status before choosing it. The DEV builds on its
+    [releases page](https://github.com/OpenVoiceOS/raspOVOS/releases) are work in
+    progress toward a refreshed image. The build workflow publishes a DEV build only after
+    automated smoke tests, but the older DEV builds on that page did not have these tests. No
+    DEV build gets the hardware checklist. This installer is the supported route, and the
+    recommended path on the Pi and everywhere else.
 
     **This runs in a terminal, not an app.** There's no phone app. You type commands into a
     terminal, usually over SSH into a headless device. The [web setup wizard](#set-up-from-the-web-wizard)
@@ -57,7 +66,8 @@ flowchart TD
 
 ## Set up from the web wizard
 
-[start.openvoiceos.org](https://start.openvoiceos.org/) is a web page that prepares the
+[start.openvoiceos.org](https://start.openvoiceos.org/) is a web page
+([source](https://github.com/OpenVoiceOS/ovos-start)) that prepares the
 installer for you. Use it from any browser, for example on your laptop.
 
 1. Open [start.openvoiceos.org](https://start.openvoiceos.org/).
@@ -125,6 +135,19 @@ sudo apt install -y git curl
 
 ```
 
+The installer needs `git`, `curl`, `sudo`, and Bash 4 or later. The `apt` commands above are
+for Debian, Ubuntu, Raspberry Pi OS and their derivatives. On Fedora, the Enterprise Linux
+family, openSUSE or Arch, use your package manager. See
+[supported systems](https://github.com/OpenVoiceOS/ovos-installer/blob/main/docs/supported-systems.md).
+
+!!! warning "Alpha channel only"
+    On macOS, the installer supports only the `virtualenv` method and the `alpha` channel.
+    macOS needs Apple Silicon and macOS 15 or later. It also needs
+    [Homebrew](https://brew.sh/), Bash from Homebrew (`brew install bash`), the Xcode Command
+    Line Tools (`xcode-select --install`), and microphone permission for your terminal. In a
+    scenario file, set `raspberry_pi_tuning: false`. See
+    [the installer on macOS](https://github.com/OpenVoiceOS/ovos-installer/blob/main/docs/macos.md).
+
 ---
 
 ### 4. Run the OVOS Installer
@@ -137,7 +160,11 @@ can read it yourself first at
 before running it. Two ways to run it are shown below. **Do one or the other, not both.
 They install the same thing.**
 
-To read the script before it runs, download it first and execute the copy you reviewed:
+`installer.sh` is a small bootstrap script. It deletes any `~/ovos-installer` folder that is
+there, and clones the `main` branch of `ovos-installer` into that folder. Then it runs
+`setup.sh` from the clone as root. To review the code that runs, read the
+[repository](https://github.com/OpenVoiceOS/ovos-installer) too, not only `installer.sh`.
+To read the bootstrap script before it runs, download it first:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/OpenVoiceOS/ovos-installer/main/installer.sh -o installer.sh
@@ -146,10 +173,9 @@ sudo sh installer.sh
 ```
 
 !!! warning "Piping straight to root, without reading it first"
-    The one-liner below runs as **root** and executes whatever the `main` branch of
-    `ovos-installer` holds. It is not pinned to a release, and you never see the
-    script before it runs with root privileges. Prefer the download-then-inspect version above
-    unless you're already comfortable with that trade-off.
+    The one-liner below runs as **root**. Both methods run whatever the `main` branch of
+    `ovos-installer` holds at that moment: it is not pinned to a release. Only the download
+    method lets you read the bootstrap script first.
 
     ```bash
     sudo sh -c "$(curl -fsSL https://raw.githubusercontent.com/OpenVoiceOS/ovos-installer/main/installer.sh)"
@@ -178,16 +204,19 @@ This can take anywhere from **5 to 20 minutes**, depending on your hardware, int
 
 ## The Installer Wizard
 
-The wizard walks you through language, installation method,
-[release channel](release-channels.md), profile,
-feature selection, Raspberry Pi tuning, a summary, and two telemetry prompts, before it
-starts installing. For a screen-by-screen walkthrough of each of those prompts, with
+The wizard asks for your language, then shows a welcome screen and a summary of your system.
+It then asks for the installation method, the [release channel](release-channels.md) and the
+profile. Then come feature selection (or HiveMind connection settings for a satellite),
+speech engine, Raspberry Pi tuning, a summary, and two telemetry prompts, before it starts
+installing. Some screens appear only when they apply to your device and choices. When OVOS is
+already installed, the wizard first asks whether to uninstall or update it. For a
+screen-by-screen walkthrough of each of those prompts, with
 screenshots, see [The `ovos-installer` Wizard, Screen by Screen](ovos-installer-scenarios.md).
 
 !!! tip "Scripting this instead?"
-    Everything the wizard asks can be answered up front in a
-    [scenario file](#non-interactive-scenario-install), so the installer runs
-    with no prompts at all. Useful for fleets or CI.
+    A [scenario file](#non-interactive-scenario-install) gives the main wizard answers up
+    front, so the installer shows no wizard screen. It has no key for the language, for
+    overclocking, or for the Home Assistant address and token. Useful for fleets or CI.
 
 ---
 
@@ -198,10 +227,13 @@ OVOS is installed and ready to use. Try saying things like:
 - "What's the weather?"
 
 
-- "Tell me a joke."
+- "What time is it?"
 
 
 - "Set a timer for 5 minutes."
+
+The joke skill is one of the extra skills. To use "Tell me a joke", turn on `extra-skills` in
+the installer.
 
 ![Final "installation has been successfully completed" screen with example wake-word commands to try and the path to the installed mycroft.conf](https://gist.github.com/user-attachments/assets/acbc71ed-46aa-4084-8f4c-82c6a2a19d49)
 
@@ -239,12 +271,66 @@ line.
 
 The installer picks sensible defaults, but the best speech plugins vary by language and hardware. After the initial install, review the selected plugins and run `ovos-config autoconfigure --help` to see the language-aware reconfiguration options. Note that the default STT/TTS plugins talk to public community-run servers rather than running locally, unless you chose `local` on the [Speech](ovos-installer-scenarios.md#speech-if-applicable) screen. See [Privacy & Security](privacy-security.md#network-surface-of-a-default-install) for exactly what that means and how to switch to an offline or self-hosted plugin.
 
-The recording below shows this post-install tuning step in action: the operator runs
-`ovos-config autoconfigure` in a terminal, the tool prints the recommended STT/TTS plugins
-for the configured language, and the operator confirms to write them into `mycroft.conf`.
+The recording below shows this step: the operator runs `ovos-config autoconfigure` in a
+terminal. The command needs a language, for example
+`ovos-config autoconfigure -l en-us --online --female`. It does not ask for confirmation. It
+writes the speech settings into `~/.config/mycroft/mycroft.conf` at once and prints the
+result. It does not install plugins. If it reports a missing plugin, install it in the OVOS
+virtualenv, then restart OVOS. See [`ovos-config`](config.md#autoconfigure) for all options.
 
 [![Terminal recording of the ovos-config autoconfigure run described above](https://asciinema.org/a/710295.svg)](https://asciinema.org/a/710295)
 
+!!! warning "A second run of the installer rewrites mycroft.conf"
+    When you run the installer again, for example to update, it generates `mycroft.conf`
+    again. Most of your own changes are lost, including the result of
+    `ovos-config autoconfigure`. The installer keeps a few values, such as the `logs` section
+    of a `virtualenv` install. On a `local` speech install, it selects the speech plugins and
+    models again, and it can replace or remove your `stt` and `tts` sections. An update also
+    removes the `open_data` entry of usage telemetry. The installer saves a timestamped backup
+    copy next to the file. Before you update, back up `~/.config/mycroft/mycroft.conf`
+    (`~/ovos/config/mycroft.conf` for a `containers` install). Then copy your settings back.
+
+
+---
+
+## Update or uninstall
+
+Run the installer again on the same device. It detects the install and first asks whether to
+uninstall. To update, answer **No**, then answer **Yes** to the update question. To uninstall a
+`virtualenv` install, answer **Yes** to the first question. To uninstall a `containers` install,
+use a [scenario file](#non-interactive-scenario-install) with `uninstall: true` and
+`method: containers`, such as
+[`scenario-uninstall.yml`](https://github.com/OpenVoiceOS/ovos-installer/blob/main/scenarios/scenario-uninstall.yml).
+The **Yes** answer on the uninstall screen does not remove the containers.
+
+You can also pass the uninstall option to the downloaded script:
+
+```bash
+sudo sh installer.sh --uninstall
+```
+
+The installer then preselects **Yes** on the uninstall screen. With this option, the installer
+cannot update. If you answer **No** to the uninstall question and **Yes** to the update question,
+it shows the other screens and then removes OVOS. To keep the install, answer **No** to both
+questions, or leave the installer from the language screen.
+
+The uninstall deletes your configuration. Do not rely on the installer to keep a copy. Before
+you uninstall, copy the folders that you want to keep to a safe place:
+
+- `virtualenv` install: `~/.config/mycroft`, `~/.config/ovos_persona` and
+  `~/.local/share/mycroft`. With the `listener` or `server` profile, also copy
+  `~/.config/hivemind-core` (the `hivemind-core` configuration), `~/.local/share/hivemind-core`
+  (its client database) and `~/.config/hivemind` (its identity keys, which the satellites
+  trust). With the `satellite` profile, also copy `~/.config/hivemind`, which holds the identity,
+  the access key and the password of the satellite.
+- `containers` install: `~/ovos`, and `~/hivemind` if it exists.
+
+See [Backup and Restore](backup-restore.md).
+
+An update rewrites `mycroft.conf`, so back up your own settings first. If
+`~/.config/ovos-installer/scenario.yaml` exists, the installer follows that file and does not
+ask whether to uninstall or update. With `--uninstall`, it uninstalls even when the file says
+`uninstall: false`.
 
 ---
 
@@ -275,34 +361,46 @@ Key options:
 | `uninstall` | `true` to uninstall instead of install |
 | `method` | `containers` (Docker or rootless Podman) or `virtualenv` (Python virtual environment) |
 | `channel` | Release channel: `testing` or `alpha`. See [Release channels](release-channels.md) for what each one gives you |
-| `profile` | Installation profile (e.g. `ovos`) |
-| `features.*` | Per-feature toggles (e.g. `skills`, `extra_skills`, `llm`) |
-| `raspberry_pi_tuning` | Enable Raspberry Pi performance tuning (includes an overclock prompt) |
+| `profile` | `ovos`, `satellite`, `listener`, or `server` |
+| `features.*` | `skills`, `extra_skills`, `llm`, `homeassistant`, or `gui`. `gui` applies only to a `virtualenv` install on a Mark II or DevKit with Debian Trixie |
+| `hardware` | Optional. `generic`, `mark2`, or `devkit`. A scenario install does not use the automatic Mark II or DevKit detection. It sets up that hardware when this key, or a choice that an earlier interactive run saved, names it. `mark2` and `devkit` apply only on a Raspberry Pi 4. See [Mark 2 Hardware](mark2.md) |
+| `raspberry_pi_tuning` | Enable Raspberry Pi performance tuning. A scenario install shows no overclock prompt and, by default, does not overclock. On a Pi, a `virtualenv` install with tuning uses system units |
 | `share_telemetry` | One-time install report, sent once when the install finishes ([details](ovos-installer-scenarios.md#anonymous-telemetry)) |
 | `share_usage_telemetry` | Configures the *installed, running* assistant to keep reporting intent-matching data afterwards. Not a one-time report ([details](ovos-installer-scenarios.md#anonymous-telemetry)) |
 | `speech_engine` | Optional. `public` (the default) uses the community servers. `local` runs speech on the device, with the public servers as a fallback. See [Speech](ovos-installer-scenarios.md#speech-if-applicable) for the requirements |
 
 All of `uninstall`, `method`, `channel`, `profile`, `features`, `raspberry_pi_tuning`,
 `share_telemetry`, and `share_usage_telemetry` are **required**. The installer
-refuses an incomplete scenario file.
+refuses an incomplete scenario file. It also stops on a key that it does not know.
 
 Ready-made example scenarios live in the
 [`scenarios/`](https://github.com/OpenVoiceOS/ovos-installer/tree/main/scenarios)
 directory of the repository.
 
 > 💡 **LLM and Home Assistant features.** Setting `features.llm: true` enables the OVOS
-> Persona LLM fallback and requires the `llm.api_url`, `llm.key`, `llm.model`, and
-> `llm.persona` keys (an OpenAI-compatible endpoint). Three optional tuning keys,
-> `llm.max_tokens`, `llm.temperature`, and `llm.top_p`, are also accepted. A Home Assistant
-> feature also exists, but has no `homeassistant.*` scenario keys: set
-> `features.homeassistant: true` AND export the environment variables
-> `HOMEASSISTANT_URL` and `HOMEASSISTANT_API_KEY` before running the installer.
-> If either variable is empty, the installer silently skips the Home Assistant
-> skill entirely, even with `features.homeassistant: true` set. **macOS** is supported with `launchd` service management, but only with the
-> `virtualenv` method and the `alpha` channel.
+> Persona LLM fallback and requires the `llm.api_url`, `llm.key`, and `llm.model` keys
+> (an OpenAI-compatible endpoint). `llm.persona` (the system prompt) is optional: the
+> installer has a default prompt for spoken answers. The keys `llm.max_tokens`,
+> `llm.temperature`, and `llm.top_p` are also optional. The LLM feature works only with the
+> `ovos` and `listener` profiles.
+>
+> A Home Assistant feature also exists, but it has no `homeassistant.*` scenario keys. Set
+> `features.homeassistant: true` and export `HOMEASSISTANT_URL` and
+> `HOMEASSISTANT_API_KEY`. Then tell `sudo` to keep them, because `sudo` drops exported
+> variables by default:
+>
+> ```bash
+> export HOMEASSISTANT_URL=http://homeassistant.local:8123
+> read -rs HOMEASSISTANT_API_KEY && export HOMEASSISTANT_API_KEY
+> sudo --preserve-env=HOMEASSISTANT_URL,HOMEASSISTANT_API_KEY sh installer.sh
+> ```
+>
+> The Home Assistant feature applies to the `ovos` and `listener` profiles. If either
+> variable is empty, the installer skips the Home Assistant skill and shows no error.
 
 > 💡 **Satellite profile.** Deploying `profile: satellite` non-interactively requires a
-> `hivemind:` block giving the connection details to the OVOS core it pairs with:
+> `hivemind:` block giving the connection details of the
+> [HiveMind](https://jarbashivemind.github.io/HiveMind-community-docs/) server it pairs with:
 > `hivemind.host`, `hivemind.port`, `hivemind.key`, and `hivemind.password`:
 >
 > ```yaml
@@ -316,6 +414,20 @@ directory of the repository.
 >   skills: false
 >   extra_skills: false
 > ```
+>
+> `hivemind.host` is the address of the machine that runs the HiveMind server
+> (`hivemind-core`). Before you install the satellite, run `hivemind-core add-client` on that
+> machine. Use the printed Access Key as `hivemind.key` and the Password as
+> `hivemind.password`. Then allow the satellite to send speech, with the printed Node ID:
+>
+> ```bash
+> hivemind-core allow-msg recognizer_loop:utterance <node-id>
+> hivemind-core allow-msg ovos.utterance.handle <node-id>
+> ```
+>
+> If the server does not allow the topic that the satellite sends, the satellite connects and
+> the server refuses all that it says. See [HiveMind agents](hivemind-agents.md) and
+> [Composable Deployments](composable-deployments.md).
 
 ---
 
@@ -323,22 +435,43 @@ directory of the repository.
 
 > Something went wrong?
 
-If the installer fails, it generates a log file and offers to upload it to [paste.uoi.io](https://paste.uoi.io) (it asks before uploading). Share that link on **[OVOS Chat on Matrix](https://matrix.to/#/!XFpdtmgyCoPDxOMPpH:matrix.org?via=matrix.org)** so the community can help you.
+The installer writes its log to `/var/log/ovos-installer.log`, and the Ansible stage writes
+`/var/log/ovos-ansible.log`. If an install or an update fails, the logs stay on the device.
+A failed uninstall can leave no log, because the uninstall deletes both files.
+When you start the installer yourself, it asks before it uploads the log to
+[paste.uoi.io](https://paste.uoi.io). When you start it with the command from the
+[web wizard](#set-up-from-the-web-wizard), it uploads the log without a question. Before that
+automatic upload, it removes known keys and passwords, but paths and device details can stay in
+the log. A log that is too large for the automatic upload stays on the device. Share the link
+on **[OVOS Chat on Matrix](https://matrix.to/#/!XFpdtmgyCoPDxOMPpH:matrix.org?via=matrix.org)**
+so the community can help you.
 
-OVOS is a community-driven project, maintained by volunteers. Feedback, bug reports, and patience are welcome.
+OVOS is a community-driven project, maintained by volunteers. Feedback, bug reports, and patience are welcome. Report installer bugs in the [ovos-installer issue tracker](https://github.com/OpenVoiceOS/ovos-installer/issues).
 
 !!! tip "Check the install without reading logs"
-    Run `systemctl --user list-units 'ovos*'` to see whether each unit came up cleanly. Check
-    that before digging through logs. `ovos.service` itself is a oneshot meta unit: it reads
-    `active (exited)` even when a child service failed. It passes stop and restart to the
-    child units (`PartOf=ovos.service`), but not their health.
+    Check the services before you read the logs. The command depends on your install:
 
-    A healthy service unit reads `active running`. A `failed` or `activating` unit means
-    something is wrong. See
+    - `virtualenv` install on Linux: `systemctl --user list-units 'ovos*' 'hivemind*'`
+    - `virtualenv` install on a Raspberry Pi with Raspberry Pi tuning:
+      `sudo systemctl list-units 'ovos*' 'hivemind*'`. These installs use system units, and
+      the `--user` command does not list them.
+    - `containers` install: `docker ps -a` (or `podman ps -a`)
+    - macOS: `ovos list`, in a terminal that you open after the install
+
+    On a Linux `virtualenv` install with the `ovos` or `listener` profile,
+    `ovos-phal-admin.service` is always a system unit. Check it with
+    `systemctl status ovos-phal-admin.service`.
+
+    `ovos.service` is a oneshot meta unit: it reads `active (exited)` even when a child
+    service failed. It passes stop and restart to the child units (`PartOf=ovos.service`), but
+    not their health. A healthy service unit reads `active running`. A `failed` or
+    `activating` unit means something is wrong. See
+    [Managing OVOS](https://github.com/OpenVoiceOS/ovos-installer/blob/main/docs/services.md)
+    for the commands and
     [Production Operations](production-operations.md#knowing-when-the-assistant-is-actually-ready)
-    for the readiness pattern and the full unit list.
+    for the readiness pattern.
 
 ---
 
 **Read next:** [Make it yours](personalize.md) · [RaspOVOS image](install-raspovos.md)
-**Related:** [Manual & Advanced Install](release-channels.md) · [It's not behaving](everyday-help.md) · [Troubleshooting & Debugging](troubleshooting.md) · [Boring installs, now on macOS](https://blog.openvoiceos.org/posts/2026-03-05-ovos-installer-macos-intel-apple-silicon)
+**Related:** [Manual & Advanced Install](release-channels.md) · [It's not behaving](everyday-help.md) · [Troubleshooting & Debugging](troubleshooting.md) · [Installer on macOS](https://github.com/OpenVoiceOS/ovos-installer/blob/main/docs/macos.md)
