@@ -976,6 +976,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#use-the-personas-on-your-devices" class="md-nav__link">
+    <span class="md-ellipsis">
+      Use the personas on your devices
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       Troubleshooting
@@ -1264,6 +1273,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#use-the-personas-on-your-devices" class="md-nav__link">
+    <span class="md-ellipsis">
+      Use the personas on your devices
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       Troubleshooting
@@ -1302,7 +1320,7 @@
 <h1 id="use-a-persona-per-device">Use a Persona per Device<a class="headerlink" href="#use-a-persona-per-device" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: a different persona for each device or session
-source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py
+source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, JarbasHiveMind/hivemind-websocket-client:hivemind_bus_client/client.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/persona-per-device.md
 see: personas.md
@@ -1392,7 +1410,96 @@ everything.</p>
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>bedroom says: Bo.
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>kitchen after release -&gt; None
 </span></code></pre></div>
-<p>The persona is in the session, not in the service. A device that sends its session with each message, such as a HiveMind satellite, keeps its persona until a release command. A client can also set <code>persona_id</code> in the session that it sends, with no voice command.</p>
+<h2 id="use-the-personas-on-your-devices">Use the personas on your devices<a class="headerlink" href="#use-the-personas-on-your-devices" title="Permanent link">&para;</a></h2>
+<p>The script calls the persona matcher directly. On a real install, <code>ovos-core</code> must load the personas and run the persona stage.</p>
+<ol>
+<li>Install the two packages in the Python environment that runs <code>ovos-core</code>.</li>
+<li>Copy <code>ada.json</code> and <code>bo.json</code> to <code>~/.config/ovos_persona/</code>.</li>
+<li>
+<p>Add the persona stage to <code>intents.pipeline</code> in <code>~/.config/mycroft/mycroft.conf</code>. A <code>pipeline</code> list in this file replaces the default list, so give the full list:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">&quot;pipeline&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="s2">&quot;ovos-converse-pipeline-plugin&quot;</span><span class="p">,</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">      </span><span class="s2">&quot;ovos-m2v-pipeline-high&quot;</span><span class="p">,</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">      </span><span class="s2">&quot;ovos-persona-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">      </span><span class="s2">&quot;ovos-ocp-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-high&quot;</span><span class="p">,</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">      </span><span class="s2">&quot;ovos-stop-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">      </span><span class="s2">&quot;ovos-padatious-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">      </span><span class="s2">&quot;ovos-adapt-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-medium&quot;</span><span class="p">,</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">      </span><span class="s2">&quot;ovos-fallback-pipeline-plugin-low&quot;</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="w">    </span><span class="p">]</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="p">}</span>
+</span></code></pre></div>
+</li>
+<li>
+<p>Restart OVOS.</p>
+</li>
+</ol>
+<div class="admonition tip">
+<p class="admonition-title">How to restart your assistant</p>
+<p>OVOS is not one program — it's several separate services (the listener, ovos-core,
+ovos-audio, the messagebus, and more) that need to pick up a config change together. How you
+restart them depends on how OVOS was installed:</p>
+<ul>
+<li>
+<p><strong>Linux systemd install</strong> (<a href="../ovos-installer/"><code>ovos-installer</code></a>
+    (<a href="https://github.com/OpenVoiceOS/ovos-installer">GitHub</a>) with the <code>virtualenv</code> method, or a
+    <a href="../install-raspovos/">RaspOVOS image</a> (<a href="https://github.com/OpenVoiceOS/raspOVOS">GitHub</a>)):
+    restart the whole stack with one command —
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
+</span></code></pre></div>
+    An <code>ovos-installer</code> install with Raspberry Pi tuning puts the units in system scope. There,
+    use <code>sudo systemctl restart ovos.service</code>. In each single-service command below, also replace
+    <code>systemctl --user</code> with <code>sudo systemctl</code>.</p>
+<p><code>ovos.service</code> is a oneshot meta unit. Services such as <code>ovos-messagebus.service</code>,
+<code>ovos-listener.service</code>, <code>ovos-audio.service</code>, <code>ovos-core.service</code> (<code>ovos-skills.service</code> on
+RaspOVOS), <code>ovos-phal.service</code> and, if installed, <code>ovos-gui.service</code> declare
+<code>PartOf=ovos.service</code>. A restart of <code>ovos.service</code> thus restarts them too. To restart one
+service, name it. For example, after a wake-word change, restart only the listener with
+<code>systemctl --user restart ovos-listener.service</code>. To write such units yourself, see
+<a href="../production-operations/">Running OVOS in Production</a>.</p>
+<p>A restart of <code>ovos.service</code> does not restart the root PHAL service, which is a system unit.
+Where it is installed, run <code>sudo systemctl restart ovos-phal-admin.service</code>
+(<code>ovos-admin-phal.service</code> on RaspOVOS).</p>
+<p>A <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellite install has
+no <code>ovos.service</code>. Restart <code>hivemind-satellite.service</code> instead, in the same scope.</p>
+</li>
+<li>
+<p><strong>macOS</strong> (<a href="../ovos-installer/"><code>ovos-installer</code></a>): the installer uses launchd, not systemd, and
+    adds an <code>ovos</code> command for zsh. Open a new terminal. Then run <code>ovos restart ovos</code> for all user
+    services, or <code>ovos restart ovos-listener</code> for one service.</p>
+</li>
+<li><strong><a href="../docker-deployment/">Docker/container install</a></strong>
+    (<a href="https://github.com/OpenVoiceOS/ovos-docker"><code>ovos-docker</code></a>): restart a container by name
+    (<code>docker ps</code> lists the names), for example
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>docker<span class="w"> </span>restart<span class="w"> </span>ovos_listener
+</span></code></pre></div>
+    With Podman, use <code>podman ps</code> and <code>podman restart</code>. With Compose, give the project name (<code>-p</code>)
+    and the compose files (<code>-f</code>) that started the stack:
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-p<span class="w"> </span>&lt;project&gt;<span class="w"> </span>-f<span class="w"> </span>&lt;compose-file&gt;<span class="w"> </span>restart<span class="w"> </span>&lt;service-name&gt;
+</span></code></pre></div>
+    Omit the service name to restart every service in those files. <code>ovos-installer</code> uses the
+    project name <code>ovos</code> (<code>hivemind</code> for a satellite). It puts the compose files in
+    <code>/tmp/ovos-docker/compose</code> (<code>/tmp/hivemind-docker/compose</code> for a satellite).</li>
+<li><strong>Manual/development run</strong>: stop (Ctrl-C) and start again the process that reads the changed
+    setting. <code>ovos-dinkum-listener</code> handles the microphone, wake word and STT. <code>ovos-audio</code>
+    handles TTS and audio output. <code>ovos-core</code> handles skills and intents. <code>ovos_PHAL</code> runs the
+    hardware plugins. If you are not sure, restart all of them.</li>
+</ul>
+</div>
+<p>With the persona stage in this position, high-confidence skill intents match first. While a persona is active, its stage takes every utterance that reaches it, so the stages after it do not run. When no persona is active, those stages work as usual. See <a href="../persona-pipeline/">Persona pipeline</a> for other positions.</p>
+<p>The session field <code>persona_id</code> selects the persona of a device. A client can set <code>persona_id</code> in the session that it sends, with no voice command. The persona is active for each message that carries the field.</p>
+<p>The persona service also keeps, in memory, the persona that each session id summons by voice. A release command ends that persona. A session without <code>persona_id</code> does not clear it.</p>
+<p>On a <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> mesh, each <a href="../satellites/">satellite</a> has its own session id. The HiveMind Python client does not send <code>persona_id</code> back to the server. Thus a satellite keeps its persona through the memory of the persona service. The persona stays until a release command, a restart of <code>ovos-core</code>, or a restart of the satellite. A restarted satellite takes a new session id.</p>
+<p>The HiveMind server must run the full OVOS agent (<a href="https://github.com/JarbasHiveMind/hivemind-ovos-agent-plugin">hivemind-ovos-agent-plugin</a>). With <a href="https://github.com/JarbasHiveMind/hivemind-persona-agent-plugin">hivemind-persona-agent-plugin</a>, the server has one persona, and the summon and release commands do not apply. See <a href="../hivemind-agents/">HiveMind agents</a>.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1409,9 +1516,14 @@ everything.</p>
 <td>Give each device its own session id</td>
 </tr>
 <tr>
-<td>The summon does nothing</td>
-<td>The name does not match a loaded persona</td>
+<td>The assistant says that it does not know the persona</td>
+<td>The name does not match a loaded persona. The session keeps the persona that it had</td>
 <td>Use the name from the persona file. Look in the log for <code>Failed to load</code></td>
+</tr>
+<tr>
+<td>The summon has no effect</td>
+<td>No persona stage is in <code>intents.pipeline</code></td>
+<td>Add <code>ovos-persona-pipeline-plugin-high</code>. See <a href="../persona-pipeline/">Persona pipeline</a></td>
 </tr>
 </tbody>
 </table>
@@ -1419,7 +1531,10 @@ everything.</p>
 <ul>
 <li><a href="../personas-and-memory/">Personas and Memory</a></li>
 <li><a href="../personas/">Personas</a></li>
+<li><a href="../persona-pipeline/">Persona pipeline</a></li>
 <li><a href="../persona-several-on-one-server/">Run several personas on one server</a></li>
+<li><a href="https://github.com/OpenVoiceOS/ovos-persona">ovos-persona on GitHub</a></li>
+<li><a href="https://github.com/OpenVoiceOS/ovos-openai-plugin">ovos-openai-plugin on GitHub</a></li>
 </ul>
 
 

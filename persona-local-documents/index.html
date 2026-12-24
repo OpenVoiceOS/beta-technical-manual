@@ -955,6 +955,24 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#use-it-in-the-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      Use it in the assistant
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#search-by-meaning" class="md-nav__link">
+    <span class="md-ellipsis">
+      Search by meaning
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#documents-shared-by-several-users" class="md-nav__link">
     <span class="md-ellipsis">
       Documents shared by several users
@@ -1273,6 +1291,24 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#use-it-in-the-assistant" class="md-nav__link">
+    <span class="md-ellipsis">
+      Use it in the assistant
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#search-by-meaning" class="md-nav__link">
+    <span class="md-ellipsis">
+      Search by meaning
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#documents-shared-by-several-users" class="md-nav__link">
     <span class="md-ellipsis">
       Documents shared by several users
@@ -1320,7 +1356,7 @@
 <h1 id="answer-from-your-own-documents">Answer From Your Own Documents<a class="headerlink" href="#answer-from-your-own-documents" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: a persona that answers from local documents
-source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/lexical.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/vector_stores.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/base.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/chat.py
+source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/lexical.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/vector_stores.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/base.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/chat.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/local_rag.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/composite.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/rag_memory.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/persona-local-documents.md
 see: persona-memory.md
@@ -1338,9 +1374,9 @@ stable release of a package, and that release can lack this content.</p>
 <h2 id="what-the-setup-includes">What the setup includes<a class="headerlink" href="#what-the-setup-includes" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The <code>lexical</code> memory indexes your documents in a local SQLite full-text index (BM25).</li>
-<li>For each question, the memory adds the matching passages to the prompt.</li>
+<li>For each question, the memory adds the matching entries to the prompt. One entry is the whole text of one <code>store()</code> call.</li>
 </ul>
-<p>The chat model in this example is the public demo server <code>https://llama.smartgic.io/v1</code>. For a fully local setup, set <code>api_url</code> to an OpenAI-compatible chat server on your own machine.</p>
+<p>The chat model in this example is the public demo server <code>https://llama.smartgic.io/v1</code>. The text that matches a question goes to the chat server with the question. With the public demo server, your document text leaves your machine. Do not index private documents for this test. For a fully local setup, set <code>api_url</code> to an OpenAI-compatible chat server on your own machine.</p>
 <div class="admonition warning">
 <p class="admonition-title">Community servers are best-effort demos</p>
 <p>The public OVOS servers exist for easy onboarding and demos only. They are best-effort,
@@ -1382,50 +1418,133 @@ everything.</p>
 <p>Index the document:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python<span class="w"> </span>index_docs.py<span class="w"> </span>~/docs.db<span class="w"> </span>bakery.md
 </span></code></pre></div>
+<p>The memory does not split a file. A match adds the whole entry to the prompt. For a long manual, store one entry for each paragraph. Replace the <code>for</code> loop in <code>index_docs.py</code> with this one:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">2</span><span class="p">:]:</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n\n</span><span class="s2">&quot;</span><span class="p">):</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>        <span class="n">mem</span><span class="o">.</span><span class="n">store</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="n">session_id</span><span class="o">=</span><span class="s2">&quot;docs&quot;</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="n">path</span><span class="p">})</span>
+</span></code></pre></div>
+<p>Each run adds entries. It does not replace old entries. After you change a document or the script, delete <code>~/docs.db</code> and index all your documents again. This also deletes the exchanges that the memory stored.</p>
 </li>
 <li>
 <p>Save the persona as <code>~/personas/librarian.json</code>. Replace <code>/home/me</code> with your home directory:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;librarian&quot;</span><span class="p">,</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">],</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://llama.smartgic.io/v1&quot;</span><span class="p">,</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-none&quot;</span><span class="p">,</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;qwen2.5:7b&quot;</span><span class="p">,</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">    </span><span class="nt">&quot;allow_system_prompts&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">    </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Answer in at most twenty words.&quot;</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">  </span><span class="nt">&quot;memory_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-lexical&quot;</span><span class="p">,</span>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">  </span><span class="nt">&quot;ovos-memory-plugin-lexical&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">    </span><span class="nt">&quot;db_path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/home/me/docs.db&quot;</span><span class="p">,</span>
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">    </span><span class="nt">&quot;retrieval&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;max_num_results&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">}</span>
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;librarian&quot;</span><span class="p">,</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nt">&quot;handlers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">],</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span><span class="nt">&quot;ovos-chat-openai-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://llama.smartgic.io/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="nt">&quot;key&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;sk-none&quot;</span><span class="p">,</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;qwen2.5:7b&quot;</span><span class="p">,</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">    </span><span class="nt">&quot;allow_system_prompts&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">    </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Answer in at most twenty words.&quot;</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span><span class="p">},</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span><span class="nt">&quot;memory_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-lexical&quot;</span><span class="p">,</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">  </span><span class="nt">&quot;ovos-memory-plugin-lexical&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">    </span><span class="nt">&quot;db_path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/home/me/docs.db&quot;</span><span class="p">,</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">    </span><span class="nt">&quot;retrieval&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;max_num_results&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">}</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="p">}</span>
 </span></code></pre></div>
 </li>
 <li>
 <p>Ask questions:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span> <span class="nn">os</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.session</span> <span class="kn">import</span> <span class="n">Session</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span> <span class="nn">ovos_persona</span> <span class="kn">import</span> <span class="n">PersonaService</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="kn">from</span> <span class="nn">ovos_utils.fakebus</span> <span class="kn">import</span> <span class="n">FakeBus</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">svc</span> <span class="o">=</span> <span class="n">PersonaService</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">FakeBus</span><span class="p">(),</span> <span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;personas_path&quot;</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">expanduser</span><span class="p">(</span><span class="s2">&quot;~/personas&quot;</span><span class="p">)})</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;When does the Pixel Bakery close on Saturday?&quot;</span><span class="p">,</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>          <span class="s2">&quot;What is the house speciality at the Pixel Bakery?&quot;</span><span class="p">):</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Q&quot;</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">svc</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="s2">&quot;librarian&quot;</span><span class="p">,</span> <span class="n">Session</span><span class="p">(</span><span class="s2">&quot;kitchen&quot;</span><span class="p">))))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span> <span class="nn">os</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span> <span class="nn">ovos_bus_client.session</span> <span class="kn">import</span> <span class="n">Session</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span> <span class="nn">ovos_persona</span> <span class="kn">import</span> <span class="n">PersonaService</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kn">from</span> <span class="nn">ovos_utils.fakebus</span> <span class="kn">import</span> <span class="n">FakeBus</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">svc</span> <span class="o">=</span> <span class="n">PersonaService</span><span class="p">(</span><span class="n">bus</span><span class="o">=</span><span class="n">FakeBus</span><span class="p">(),</span> <span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;personas_path&quot;</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">expanduser</span><span class="p">(</span><span class="s2">&quot;~/personas&quot;</span><span class="p">)})</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;When does the Pixel Bakery close on Saturday?&quot;</span><span class="p">,</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>          <span class="s2">&quot;What is the house speciality at the Pixel Bakery?&quot;</span><span class="p">):</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Q&quot;</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">svc</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="s2">&quot;librarian&quot;</span><span class="p">,</span> <span class="n">Session</span><span class="p">(</span><span class="s2">&quot;kitchen&quot;</span><span class="p">))))</span>
 </span></code></pre></div>
 </li>
 </ol>
 <p>Output of a run:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Q When does the Pixel Bakery close on Saturday?
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>A The Pixel Bakery closes at 14:30 on Saturdays.
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>Q What is the house speciality at the Pixel Bakery?
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>A The house specialty at the Pixel Bakery is the cardamom bun.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>Q When does the Pixel Bakery close on Saturday?
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>A The Pixel Bakery closes at 14:30 on Saturdays.
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>Q What is the house speciality at the Pixel Bakery?
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>A The house specialty at the Pixel Bakery is the cardamom bun.
 </span></code></pre></div>
+<h2 id="use-it-in-the-assistant">Use it in the assistant<a class="headerlink" href="#use-it-in-the-assistant" title="Permanent link">&para;</a></h2>
+<p>The script in step 6 runs the persona outside the assistant. To use the persona by voice:</p>
+<ol>
+<li>Install the packages of step 1 where <code>ovos-core</code> runs.</li>
+<li>Copy <code>librarian.json</code> to <code>~/.config/ovos_persona/</code>. By default, the assistant reads persona files from this directory, not from <code>~/personas</code>.</li>
+<li>
+<p>Add this block to <code>mycroft.conf</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;intents&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">    </span><span class="nt">&quot;ovos-persona-pipeline-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">      </span><span class="nt">&quot;default_persona&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;librarian&quot;</span><span class="p">,</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">      </span><span class="nt">&quot;handle_fallback&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="p">}</span>
+</span></code></pre></div>
+</li>
+<li>
+<p>Add the persona stages to <code>intents.pipeline</code>. The <code>ovos-persona-pipeline-plugin-low</code> stage sends an utterance that no earlier stage matched to <code>librarian</code>. <a href="../persona-pipeline/">Persona Pipeline</a> shows a complete <code>mycroft.conf</code>.</p>
+</li>
+<li>Restart <code>ovos-core</code>.</li>
+</ol>
+<h2 id="search-by-meaning">Search by meaning<a class="headerlink" href="#search-by-meaning" title="Permanent link">&para;</a></h2>
+<p><code>ovos-memory-plugin-local-rag</code> searches by meaning. It has its own vector index and does not read the SQLite file, so you must store the documents in it too.</p>
+<ol>
+<li>
+<p>Install the extra:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span><span class="s1">&#39;ovos-memory-plugins[local-rag]&#39;</span>
+</span></code></pre></div>
+</li>
+<li>
+<p>Save this script as <code>index_vectors.py</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">import</span> <span class="nn">sys</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="kn">from</span> <span class="nn">ovos_memory_plugins.local_rag</span> <span class="kn">import</span> <span class="n">LocalRAGMemory</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">mem</span> <span class="o">=</span> <span class="n">LocalRAGMemory</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;embeddings_db_config&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;path&quot;</span><span class="p">:</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">]}})</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">2</span><span class="p">:]:</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>    <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n\n</span><span class="s2">&quot;</span><span class="p">):</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>        <span class="n">mem</span><span class="o">.</span><span class="n">store</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="n">session_id</span><span class="o">=</span><span class="s2">&quot;docs&quot;</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="n">path</span><span class="p">})</span>
+</span></code></pre></div>
+</li>
+<li>
+<p>Index all your documents in one run:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>python<span class="w"> </span>index_vectors.py<span class="w"> </span>/home/me/docs-vectors<span class="w"> </span>bakery.md
+</span></code></pre></div>
+<p>The first run downloads the <code>labse</code> embeddings model. The script prints no result. When an entry fails, the log says <code>failed to store document</code>. Each run numbers the entries from zero, so a second run replaces the entries that have the same numbers. After you change a document, delete the directory and index all your documents again.</p>
+</li>
+<li>
+<p>In the persona file, replace the <code>memory_module</code> key and the <code>ovos-memory-plugin-lexical</code> block with these keys. Use a full path, not <code>~</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">{</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">&quot;memory_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-composite&quot;</span><span class="p">,</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="nt">&quot;ovos-memory-plugin-composite&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">    </span><span class="nt">&quot;members&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">      </span><span class="p">{</span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-lexical&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;db_path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/home/me/docs.db&quot;</span><span class="p">}},</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">      </span><span class="p">{</span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-local-rag&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;embeddings_db_config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/home/me/docs-vectors&quot;</span><span class="p">}}}</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">    </span><span class="p">],</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">    </span><span class="nt">&quot;max_num_results&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="p">}</span>
+</span></code></pre></div>
+</li>
+</ol>
+<p>The composite memory merges the results of the two members. See <a href="../persona-memory/#ovos-memory-plugin-local-rag">local-rag</a>.</p>
 <h2 id="documents-shared-by-several-users">Documents shared by several users<a class="headerlink" href="#documents-shared-by-several-users" title="Permanent link">&para;</a></h2>
-<p>The <code>lexical</code> memory also stores every exchange in the same index. With one user, that is harmless. With several users, set <code>scope</code> to <code>session</code> for the conversation, and keep shared documents in a vector store on <code>ovos-persona-server</code>. The <code>ovos-openai-rag-memory-plugin</code> reads that store and writes nothing to it. See <a href="../persona-server/">Persona Server</a>.</p>
+<p>In the assistant, the <code>lexical</code> memory also stores every exchange in the same index. Stored exchanges compete with your documents for the <code>max_num_results</code> places, and the memory can recall an old or wrong answer again. The <code>query()</code> call in step 6 stores nothing.</p>
+<p>With several users, set <code>scope</code> to <code>session</code> for the conversation, and keep shared documents in a vector store on <code>ovos-persona-server</code>. The <code>ovos-openai-rag-memory-plugin</code> reads that store and writes nothing to it. See <a href="../persona-server/">Persona Server</a>.</p>
+<p>A persona has one <code>memory_module</code>. To use the two memories together, load them through the composite memory:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="p">{</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="nt">&quot;memory_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-composite&quot;</span><span class="p">,</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="nt">&quot;ovos-memory-plugin-composite&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">    </span><span class="nt">&quot;scope&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;session&quot;</span><span class="p">,</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">    </span><span class="nt">&quot;members&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">      </span><span class="p">{</span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-lexical&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;db_path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;/home/me/chat.db&quot;</span><span class="p">}},</span>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="w">      </span><span class="p">{</span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-openai-rag-memory-plugin&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;http://localhost:8337/openai/v1&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;vector_store_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;vs_...&quot;</span><span class="p">}}</span>
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="w">    </span><span class="p">]</span>
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The RAG plugin requires <code>api_url</code> and <code>vector_store_id</code>. See <a href="../openai-plugin/#rag-memory-opmagentsmemory">RAG Memory</a> for its main keys.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1444,12 +1563,12 @@ everything.</p>
 <tr>
 <td>No passage is found</td>
 <td>BM25 matches words, not meaning</td>
-<td>Use the words of the document. Or add <code>ovos-memory-plugin-local-rag</code> in a composite memory</td>
+<td>Use the words of the document. For search by meaning, see <a href="#search-by-meaning">Search by meaning</a></td>
 </tr>
 <tr>
 <td>One user sees another user's exchanges</td>
 <td><code>scope</code> is <code>global</code></td>
-<td>Set <code>scope</code> to <code>session</code>. The search then finds only documents stored under the id of the caller's session. A document stored under another id, such as <code>docs</code> in step 3, is hidden. Store it with the <code>session_id</code> of each user who needs it</td>
+<td>Set <code>"scope": "session"</code> in the <code>ovos-memory-plugin-lexical</code> block, not in <code>retrieval</code>. The search takes the best entries of all sessions, 4 x <code>max_num_results</code> of them. Then it keeps the entries of the caller's session id. A document stored under another id, such as <code>docs</code> in step 3, is hidden. A copy for each user is not reliable with many users. Use a shared vector store (see <a href="#documents-shared-by-several-users">Documents shared by several users</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -1458,7 +1577,10 @@ everything.</p>
 <li><a href="../personas-and-memory/">Personas and Memory</a></li>
 <li><a href="../persona-memory/">Persona Memory</a></li>
 <li><a href="../persona-family-memory/">Give each person their own memory</a></li>
+<li><a href="../persona-pipeline/">Persona Pipeline</a></li>
+<li><a href="../openai-plugin/#rag-memory-opmagentsmemory">RAG Memory</a></li>
 </ul>
+<p>Source code: <a href="https://github.com/OpenVoiceOS/ovos-persona">ovos-persona</a>, <a href="https://github.com/OpenVoiceOS/ovos-memory-plugins">ovos-memory-plugins</a>, <a href="https://github.com/OpenVoiceOS/ovos-openai-plugin">ovos-openai-plugin</a>, <a href="https://github.com/OpenVoiceOS/ovos-persona-server">ovos-persona-server</a>.</p>
 
 
 

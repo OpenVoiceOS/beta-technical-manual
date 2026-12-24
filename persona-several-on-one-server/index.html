@@ -1302,7 +1302,7 @@
 <h1 id="run-several-personas-on-one-server">Run Several Personas on One Server<a class="headerlink" href="#run-several-personas-on-one-server" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: several persona files behind one ovos-persona-server
-source: OpenVoiceOS/ovos-persona-server:ovos_persona_server/__main__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/config.py
+source: OpenVoiceOS/ovos-persona-server:ovos_persona_server/__main__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__init__.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/persona.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/chat.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/ollama.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/config.py, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/memory.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/persona-several-on-one-server.md
 see: persona-server.md
@@ -1316,12 +1316,19 @@ stable release of a package, and that release can lack this content.</p>
 <p><code>--pre</code> alone does not upgrade an installed package. To upgrade it, add
 <code>-U</code>. Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
 </div>
-<p>This page serves several personas from one <code>ovos-persona-server</code> process, with a separate memory for each user. You want to reach your personas over HTTP, from apps that speak the OpenAI or Ollama API.</p>
+<p>This page serves several <a href="../personas/">personas</a> from one <a href="https://github.com/OpenVoiceOS/ovos-persona-server"><code>ovos-persona-server</code></a> process. You want to reach your personas over HTTP, from apps that speak the OpenAI or Ollama API. Of these two APIs, only the OpenAI API can keep a separate memory for each user, because only an OpenAI request has a <code>user</code> field.</p>
 <h2 id="what-the-setup-includes">What the setup includes<a class="headerlink" href="#what-the-setup-includes" title="Permanent link">&para;</a></h2>
 <ul>
 <li>The <code>model</code> field of each request selects the persona.</li>
 <li>With <code>CHAT_MEMORY=transparent</code>, the <code>user</code> field selects the memory of one person.</li>
 <li>Each persona keeps its own memory, so a user has a separate history with each persona.</li>
+<li>The default memory comes from <a href="https://github.com/OpenVoiceOS/ovos-persona"><code>ovos-persona</code></a>. It is in RAM, so a server restart erases it.</li>
+<li>For each user and persona, the default memory holds 5 messages. A request gets the last 2 complete exchanges.</li>
+<li>To keep more, add <code>"ovos-agents-short-term-memory-plugin": {"max_history": 20}</code> to each persona file. These 20 messages are 10 exchanges.</li>
+<li>To keep facts after a restart, see <a href="../persona-remember/">Make a persona remember</a>.</li>
+<li>An OpenAI app uses the base URL <code>http://&lt;server&gt;:8337/openai/v1</code>. An Ollama app uses the host <code>http://&lt;server&gt;:8337/ollama</code>.</li>
+<li>An Ollama request has no <code>user</code> field. With <code>CHAT_MEMORY=transparent</code>, all Ollama users of one persona share one history. OpenAI requests without a <code>user</code> value use the same history.</li>
+<li>Keep <code>CHAT_MEMORY</code> off when more than one person uses an Ollama app.</li>
 </ul>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <div class="admonition warning">
@@ -1337,7 +1344,7 @@ everything.</p>
 </div>
 <ol>
 <li>
-<p>Install the packages:</p>
+<p>Install the server and the <a href="../openai-plugin/">OpenAI-compatible plugin</a>, <a href="https://github.com/OpenVoiceOS/ovos-openai-plugin"><code>ovos-openai-plugin</code></a>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>ovos-persona-server<span class="w"> </span>ovos-openai-plugin
 </span></code></pre></div>
 </li>
@@ -1360,6 +1367,7 @@ everything.</p>
 <p>Start the server. It loads every <code>*.json</code> file in the directory:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">CHAT_MEMORY</span><span class="o">=</span>transparent<span class="w"> </span>ovos-persona-server<span class="w"> </span>--personas-dir<span class="w"> </span>~/personas
 </span></code></pre></div>
+<p>The server has no authentication and listens on all network interfaces. To accept requests from the same machine only, add <code>--host 127.0.0.1</code>.</p>
 </li>
 <li>
 <p>List the personas:</p>
@@ -1413,6 +1421,11 @@ everything.</p>
 <td>Send a different <code>user</code> value for each person</td>
 </tr>
 <tr>
+<td>Users of an Ollama app see the facts of other users</td>
+<td>The Ollama API has no <code>user</code> field, so all its requests use one session</td>
+<td>Use the OpenAI API with a different <code>user</code> value for each person, or start the server without <code>CHAT_MEMORY</code></td>
+</tr>
+<tr>
 <td>The server forgets between requests</td>
 <td><code>CHAT_MEMORY</code> is not <code>transparent</code></td>
 <td>Start the server with <code>CHAT_MEMORY=transparent</code></td>
@@ -1424,6 +1437,9 @@ everything.</p>
 <li><a href="../personas-and-memory/">Personas and Memory</a></li>
 <li><a href="../persona-server/">Persona Server</a></li>
 <li><a href="../persona-family-memory/">Give each person their own memory</a></li>
+<li><a href="../personas/">Personas and PersonaService</a></li>
+<li><a href="../openai-plugin/">OpenAI-compatible plugin</a></li>
+<li><a href="../persona-memory/">Persona Memory Plugins</a></li>
 </ul>
 
 

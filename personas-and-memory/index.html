@@ -901,9 +901,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#one-setting-that-every-memory-recipe-needs" class="md-nav__link">
+  <a href="#a-setting-for-facts-summaries-and-recalled-passages" class="md-nav__link">
     <span class="md-ellipsis">
-      One setting that every memory recipe needs
+      A setting for facts, summaries and recalled passages
     </span>
   </a>
   
@@ -1282,9 +1282,9 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#one-setting-that-every-memory-recipe-needs" class="md-nav__link">
+  <a href="#a-setting-for-facts-summaries-and-recalled-passages" class="md-nav__link">
     <span class="md-ellipsis">
-      One setting that every memory recipe needs
+      A setting for facts, summaries and recalled passages
     </span>
   </a>
   
@@ -1318,6 +1318,14 @@
 
 
 <h1 id="personas-and-memory">Personas and Memory<a class="headerlink" href="#personas-and-memory" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: the index of the persona and memory task pages, the memory plugin table and the allow_system_prompts setting
+source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/memory.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/base.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/entity.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/longterm.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/recency.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/local_rag.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/chat.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/rag_memory.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/persona.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/config.py, OpenVoiceOS/ovos-chromadb-embeddings-plugin:ovos_chromadb_embeddings/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: persona-memory.md
+-->
+
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The prerelease channel carries this content. A stable or testing install
@@ -1354,7 +1362,7 @@ stable release of a package, and that release can lack this content.</p>
 <td><a href="https://github.com/OpenVoiceOS/ovos-memory-plugins/blob/dev/docs/overview.md">Recall scope</a></td>
 </tr>
 <tr>
-<td>Answer from your own documents with no cloud service</td>
+<td>Answer from your own documents with a local index. For no cloud service, run your own chat server</td>
 <td><a href="../persona-local-documents/">Answer from your own documents</a></td>
 <td><code>ovos-memory-plugins</code></td>
 <td><a href="https://github.com/OpenVoiceOS/ovos-memory-plugins/blob/dev/docs/lexical.md">Lexical memory</a></td>
@@ -1380,8 +1388,11 @@ stable release of a package, and that release can lack this content.</p>
 </tbody>
 </table>
 <h2 id="how-memory-works">How memory works<a class="headerlink" href="#how-memory-works" title="Permanent link">&para;</a></h2>
-<p>A persona sends a list of messages to its chat engine for each answer. The memory plugin builds that list. It adds the history of the session, and it can add recalled facts, a summary or passages from your documents.</p>
-<p>Each conversation has a session id. A device has its own session, and the persona server uses the OpenAI <code>user</code> field as the session. The memory plugin keeps a separate history for each session. The persona server trusts the <code>user</code> value and does not check it, so it fits trusted clients only.</p>
+<p>A persona sends a list of messages to its chat engine for each answer. The memory plugin builds that list. Most plugins add the history of the session. A plugin can also add recalled facts, a summary or passages from your documents. The <code>entity</code> memory adds facts and no history.</p>
+<p>Each conversation has a session id. The memory plugin stores the history or the facts of each session under that id. A device has its own session.</p>
+<p>The OpenAI routes of the persona server use the <code>user</code> field as the session. A request with no <code>user</code> field uses one shared session named <code>default</code>. The Anthropic, Ollama, Gemini, Cohere, Bedrock and Text Generation Inference routes always use that shared session. The A2A (Agent2Agent) endpoint uses the A2A context id. The persona server trusts the <code>user</code> value and does not check it, so it fits trusted clients only.</p>
+<p>The persona server applies the memory plugin only when it starts with <code>CHAT_MEMORY=transparent</code>. The default is <code>off</code>: the client sends the full message list, and the server applies no memory plugin. See <a href="../persona-server/#memory-rag-embeddings">Memory, RAG &amp; embeddings</a>.</p>
+<p>Recall is not limited to one session. By default, the <code>lexical</code> and <code>local-rag</code> memories recall exchanges from every session, alone or in a composite. When several people share a persona, set <code>scope</code> to <code>session</code>. See <a href="../persona-family-memory/">Give each person their own memory</a>.</p>
 <pre class="mermaid"><code>flowchart LR
     U[Utterance and session id] --&gt; M[Memory plugin]
     M --&gt;|history, facts, passages| C[Chat engine]
@@ -1410,12 +1421,12 @@ stable release of a package, and that release can lack this content.</p>
 </tr>
 <tr>
 <td><code>ovos-memory-plugin-entity</code></td>
-<td>Facts about the user, which the chat model extracts</td>
+<td>Facts about the user, which a model extracts. The plugin calls its own <code>api_url</code></td>
 <td>Yes</td>
 </tr>
 <tr>
 <td><code>ovos-memory-plugin-longterm</code></td>
-<td>A rolling summary of each session</td>
+<td>A rolling summary of each session, which a model writes. The plugin calls its own <code>api_url</code></td>
 <td>Yes</td>
 </tr>
 <tr>
@@ -1426,7 +1437,7 @@ stable release of a package, and that release can lack this content.</p>
 <tr>
 <td><code>ovos-memory-plugin-local-rag</code></td>
 <td>Exchanges and documents in a local vector index</td>
-<td>Yes</td>
+<td>Yes, with the limit below</td>
 </tr>
 <tr>
 <td><code>ovos-memory-plugin-composite</code></td>
@@ -1435,20 +1446,35 @@ stable release of a package, and that release can lack this content.</p>
 </tr>
 <tr>
 <td><code>ovos-openai-rag-memory-plugin</code></td>
-<td>Nothing. It reads passages from a vector store on <code>ovos-persona-server</code></td>
-<td>Yes, on the server</td>
+<td>The last messages of each session, in RAM. It reads passages from a vector store on <code>ovos-persona-server</code> and writes nothing to that store</td>
+<td>The documents on the server do. The history does not</td>
 </tr>
 </tbody>
 </table>
-<h2 id="one-setting-that-every-memory-recipe-needs">One setting that every memory recipe needs<a class="headerlink" href="#one-setting-that-every-memory-recipe-needs" title="Permanent link">&para;</a></h2>
-<p><code>ovos-chat-openai-plugin</code> removes system messages unless <code>allow_system_prompts</code> is <code>true</code>. Most memory plugins add their context as a system message. Without the setting, the persona answers as if it remembers nothing, and the log says:</p>
+<p>For <code>entity</code> and <code>longterm</code>, set <code>api_url</code> in the block of the memory plugin. The plugin does not read the <code>api_url</code> of the chat engine. The default is <code>http://localhost:8000/v1</code>.</p>
+<div class="admonition danger">
+<p class="admonition-title"><code>local-rag</code> overwrites stored text after a restart</p>
+<p>After a restart, the memory numbers the entries of each session from 0 again. The default vector store, <code>ovos-chromadb-embeddings-plugin</code>, replaces an entry that has the same id. New text then overwrites older text of the same session.</p>
+<p>Also set <code>embeddings_db_config.path</code> to a full path. Without it, the default store is <code>./chromadb_storage</code> in the working directory.</p>
+</div>
+<p>To select a plugin, set <code>memory_module</code> in the persona file to its entry point. Put its settings in a block with the same name. The plugins come from these packages:</p>
+<ul>
+<li><a href="https://github.com/OpenVoiceOS/ovos-persona"><code>ovos-persona</code></a> provides the short-term memory.</li>
+<li><a href="https://github.com/OpenVoiceOS/ovos-openai-plugin"><code>ovos-openai-plugin</code></a> provides <code>ovos-openai-rag-memory-plugin</code>.</li>
+<li><a href="https://github.com/OpenVoiceOS/ovos-memory-plugins"><code>ovos-memory-plugins</code></a> provides the others: <code>pip install --pre ovos-memory-plugins</code>. The <code>local-rag</code> memory needs <code>pip install --pre 'ovos-memory-plugins[local-rag]'</code>.</li>
+</ul>
+<h2 id="a-setting-for-facts-summaries-and-recalled-passages">A setting for facts, summaries and recalled passages<a class="headerlink" href="#a-setting-for-facts-summaries-and-recalled-passages" title="Permanent link">&para;</a></h2>
+<p><code>ovos-chat-openai-plugin</code> removes system messages unless <code>allow_system_prompts</code> is <code>true</code>. By default, these memories add their facts, summary or passages as a system message: <code>entity</code>, <code>longterm</code>, <code>lexical</code>, <code>local-rag</code>, composite and RAG. Without the setting, the persona loses that context. The history of the session still arrives, except with <code>entity</code>, which sends no history.</p>
+<p>The short-term and <code>recency</code> memories send their history as normal messages, so it arrives without the setting. A <code>system_prompt</code> in a memory block is a system message too. When the engine first drops a system message, the log says:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>dropped 1 system message(s) before the request: &#39;allow_system_prompts&#39; is off.
 </span></code></pre></div>
-<p>Set <code>"allow_system_prompts": true</code> in the <code>ovos-chat-openai-plugin</code> block of the persona. A retrieval memory can instead set its <code>inject_mode</code> to <code>"user"</code>, which adds the context to the user message.</p>
+<p>Set <code>"allow_system_prompts": true</code> in the <code>ovos-chat-openai-plugin</code> block of the persona. A retrieval memory (<code>lexical</code>, <code>local-rag</code>, the passages of a composite, or RAG) has a second choice. Set its <code>inject_mode</code> to <code>"user"</code>, which adds the passages to the user message. Then move its <code>system_prompt</code> to the chat engine block.</p>
 <h2 id="related-pages">Related pages<a class="headerlink" href="#related-pages" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../personas/">Personas</a>: the persona file format and the persona service.</li>
-<li><a href="../persona-memory/">Persona Memory</a>: the memory plugin interface and every backend.</li>
+<li><a href="../persona-pipeline/">Persona Pipeline</a>: how the assistant sends utterances to a persona.</li>
+<li><a href="../persona-memory/">Persona Memory</a>: the memory plugin interface and the <code>ovos-memory-plugins</code> backends.</li>
+<li><a href="../openai-plugin/">OpenAI Plugin</a>: the chat engine, <code>allow_system_prompts</code> and the RAG memory plugin.</li>
 <li><a href="../persona-server/">Persona Server</a>: the HTTP server for personas.</li>
 </ul>
 

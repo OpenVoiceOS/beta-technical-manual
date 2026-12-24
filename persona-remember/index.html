@@ -1320,7 +1320,7 @@
 <h1 id="make-a-persona-remember-what-you-said">Make a Persona Remember What You Said<a class="headerlink" href="#make-a-persona-remember-what-you-said" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: short-term and entity memory for a persona
-source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/entity.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/persona.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/chat.py, OpenVoiceOS/ovos-persona:ovos_persona/memory.py
+source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/entity.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/persona.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/chat.py, OpenVoiceOS/ovos-persona:ovos_persona/memory.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/composite.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/recency.py, OpenVoiceOS/ovos-persona-server:ovos_persona_server/__main__.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && python3 tools/check_docs.py syntax docs/persona-remember.md
 see: persona-memory.md
@@ -1334,12 +1334,13 @@ stable release of a package, and that release can lack this content.</p>
 <p><code>--pre</code> alone does not upgrade an installed package. To upgrade it, add
 <code>-U</code>. Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
 </div>
-<p>This page makes a persona use what you said earlier. It also makes the persona keep facts about you after a restart. You talk to an OVOS persona. You want it to remember your name, where you parked, or the name of your cat.</p>
+<p>This page makes a persona use what you said earlier. It also makes the persona keep facts about you after a restart. You talk to an OVOS <a href="../personas/">persona</a>. You want it to remember your name, where you parked, or the name of your cat.</p>
 <h2 id="what-the-setup-includes">What the setup includes<a class="headerlink" href="#what-the-setup-includes" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The default short-term memory. It keeps the last messages of each session in RAM.</li>
+<li>A short-term memory. It keeps the last messages of each session in RAM.</li>
 <li>The <code>entity</code> memory. It keeps facts about each user in a file, so the facts survive a restart.</li>
 </ul>
+<p>The examples load the persona files from a local path. On an OVOS device, save a persona file in <code>~/.config/ovos_persona/</code>. The <a href="../persona-pipeline/">persona pipeline</a> page shows how to select a persona.</p>
 <div class="admonition warning">
 <p class="admonition-title">Community servers are best-effort demos</p>
 <p>The public OVOS servers exist for easy onboarding and demos only. They are best-effort,
@@ -1351,7 +1352,7 @@ send it data that a third party must not receive.</p>
 entirely: fully <a href="../privacy-security/#a-fully-offline-stack">offline plugins</a> exist for
 everything.</p>
 </div>
-<p>The examples use the public demo server <code>https://llama.smartgic.io/v1</code>. Change <code>api_url</code> to your own OpenAI-compatible server.</p>
+<p>The examples use the public demo server <code>https://llama.smartgic.io/v1</code>. Change <code>api_url</code> to your own OpenAI-compatible server. The second persona has two <code>api_url</code> keys, one for the chat engine and one for the <code>entity</code> memory. Change both. The <code>entity</code> memory sends no API key, so its server must accept requests without a key.</p>
 <h2 id="remember-what-you-said-a-few-turns-ago">Remember what you said a few turns ago<a class="headerlink" href="#remember-what-you-said-a-few-turns-ago" title="Permanent link">&para;</a></h2>
 <ol>
 <li>
@@ -1374,7 +1375,7 @@ everything.</p>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="nt">&quot;ovos-agents-short-term-memory-plugin&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;max_history&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="p">}</span>
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="p">}</span>
 </span></code></pre></div>
-<p><code>max_history</code> counts messages, not exchanges. The persona stores each exchange as a question and an answer. A value of <code>6</code> gives the model the last three exchanges and the new question. When the limit cuts an exchange in two, the persona drops the answer that has no question.</p>
+<p><code>max_history</code> counts messages, not exchanges. The default is <code>5</code>, which gives the model the last two exchanges. The persona stores each exchange as a question and an answer. A value of <code>6</code> gives the model the last three exchanges and the new question. When the limit cuts an exchange in two, the persona drops the answer that has no question.</p>
 </li>
 <li>
 <p>Save this script as <code>remember.py</code> and run it from the directory that holds <code>personas</code>. The script sends the <code>persona:query</code> message that <code>ovos-core</code> sends when the persona pipeline matches an utterance. The persona records each exchange when it has finished the answer.</p>
@@ -1443,20 +1444,28 @@ everything.</p>
 </span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">    </span><span class="nt">&quot;allow_system_prompts&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
 </span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">    </span><span class="nt">&quot;system_prompt&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;You are a home assistant. Answer in at most fifteen words.&quot;</span>
 </span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span><span class="p">},</span>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span><span class="nt">&quot;memory_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-entity&quot;</span><span class="p">,</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">  </span><span class="nt">&quot;ovos-memory-plugin-entity&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">    </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://llama.smartgic.io/v1&quot;</span><span class="p">,</span>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">    </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;qwen2.5:7b&quot;</span><span class="p">,</span>
-</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">    </span><span class="nt">&quot;backend&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;json&quot;</span><span class="p">,</span>
-</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">    </span><span class="nt">&quot;db_path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;~/.local/share/ovos/assistant_facts.json&quot;</span>
-</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="p">}</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span><span class="nt">&quot;memory_module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-composite&quot;</span><span class="p">,</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">  </span><span class="nt">&quot;ovos-memory-plugin-composite&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">    </span><span class="nt">&quot;members&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">      </span><span class="p">{</span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-recency&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;max_history&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">6</span><span class="p">}},</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">      </span><span class="p">{</span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-entity&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;config&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">        </span><span class="nt">&quot;api_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://llama.smartgic.io/v1&quot;</span><span class="p">,</span>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="w">        </span><span class="nt">&quot;model&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;qwen2.5:7b&quot;</span><span class="p">,</span>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="w">        </span><span class="nt">&quot;backend&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;json&quot;</span><span class="p">,</span>
+</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="w">        </span><span class="nt">&quot;db_path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;~/.local/share/ovos/assistant_facts.json&quot;</span>
+</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a><span class="w">      </span><span class="p">}}</span>
+</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a><span class="w">    </span><span class="p">],</span>
+</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a><span class="w">    </span><span class="nt">&quot;primary&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-memory-plugin-recency&quot;</span>
+</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a><span class="p">}</span>
 </span></code></pre></div>
+<p>A persona has one <code>memory_module</code>. The <code>entity</code> memory keeps facts, not the turns of the conversation. The <a href="../persona-memory/#ovos-memory-plugin-composite"><code>composite</code> memory</a> joins two members. <code>recency</code> gives the last messages from RAM, and <code>entity</code> gives the facts.</p>
 </li>
 <li>
 <p>Start the server with server-side memory:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">CHAT_MEMORY</span><span class="o">=</span>transparent<span class="w"> </span>ovos-persona-server<span class="w"> </span>--persona<span class="w"> </span>assistant.json<span class="w"> </span>--port<span class="w"> </span><span class="m">8337</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">CHAT_MEMORY</span><span class="o">=</span>transparent<span class="w"> </span>ovos-persona-server<span class="w"> </span>--persona<span class="w"> </span>assistant.json<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8337</span>
 </span></code></pre></div>
+<p><code>--host 127.0.0.1</code> accepts requests from this computer only. The default is <code>0.0.0.0</code>, which also accepts requests from the network.</p>
 </li>
 <li>
 <p>Tell it something. The <code>user</code> field selects your memory. The server trusts the <code>user</code> value and does not check it, so this setup fits trusted clients only. On a server that untrusted clients share, keep <code>CHAT_MEMORY</code> off. See <a href="../persona-server/#memory-rag-embeddings">Memory, RAG &amp; embeddings</a>.</p>
@@ -1483,7 +1492,7 @@ everything.</p>
 </span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>After the restart, the persona adds these facts to every prompt for <code>alice</code>, as a system message. It adds nothing to the prompts of a user who has told it nothing. This script prints the context that the memory builds for each user:</p>
+<p>After the restart, the persona adds these facts to every prompt for <code>alice</code>, as a system message. It adds nothing to the prompts of a user who has told it nothing. This script prints the context that the <code>entity</code> memory builds for each user:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span> <span class="nn">ovos_memory_plugins.entity</span> <span class="kn">import</span> <span class="n">EntityMemory</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">mem</span> <span class="o">=</span> <span class="n">EntityMemory</span><span class="p">(</span><span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;backend&quot;</span><span class="p">:</span> <span class="s2">&quot;json&quot;</span><span class="p">,</span> <span class="s2">&quot;db_path&quot;</span><span class="p">:</span> <span class="s2">&quot;~/.local/share/ovos/assistant_facts.json&quot;</span><span class="p">})</span>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="k">for</span> <span class="n">user</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;alice&quot;</span><span class="p">,</span> <span class="s2">&quot;bob&quot;</span><span class="p">):</span>
@@ -1492,7 +1501,7 @@ everything.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>alice [(&#39;system&#39;, &#39;Known facts about the user:\n- Name: Pixel\n- Location: Lisbon&#39;), (&#39;user&#39;, &#39;What is my cat called?&#39;)]
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>bob [(&#39;user&#39;, &#39;What is my cat called?&#39;)]
 </span></code></pre></div>
-<p>The memory stores and recalls the facts. The chat model decides which facts to extract. The small demo model stored the cat's name as <code>Name: Pixel</code>, which reads like the name of the user. The persona answered <code>I don't have that information, can you tell me about your pet's name?</code> to "What is my cat called?". Use a larger model for fact extraction.</p>
+<p>The memory stores and recalls the facts. The chat model decides which facts to extract. The small demo model stored the cat's name as <code>Name: Pixel</code>, which reads like the name of the user. The persona answered <code>I don't have that information, can you tell me about your pet's name?</code> to "What is my cat called?". For better facts, set a larger model in the <code>model</code> key of the <code>entity</code> memory block. The <code>model</code> key of the chat engine does not change the extraction.</p>
 <p>The <code>longterm</code> memory keeps a rolling summary instead of facts. The chat model decides what a summary keeps, so a summary can drop a detail. Use <code>entity</code> for facts that must survive.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <table>
@@ -1512,7 +1521,7 @@ everything.</p>
 <tr>
 <td>The persona forgets everything after a restart</td>
 <td>The default memory is in RAM</td>
-<td>Use <code>ovos-memory-plugin-entity</code></td>
+<td>Use the <a href="#keep-facts-after-a-restart">second setup</a>. <code>entity</code> alone keeps no conversation turns</td>
 </tr>
 <tr>
 <td>The server forgets between requests</td>
@@ -1521,16 +1530,22 @@ everything.</p>
 </tr>
 <tr>
 <td>The log says <code>dropped 1 system message(s)</code></td>
-<td><code>allow_system_prompts</code> is off</td>
+<td><a href="../openai-plugin/#plugin-specific-keys"><code>allow_system_prompts</code></a> is off</td>
 <td>Set <code>"allow_system_prompts": true</code></td>
 </tr>
 <tr>
 <td>The facts file holds wrong facts</td>
-<td>The chat model is too small</td>
-<td>Use a larger model, or set <code>extraction_prompt</code></td>
+<td>The extraction model is too small</td>
+<td>Set a larger <code>model</code> in the <code>entity</code> memory block, or set <code>extraction_prompt</code>. The prompt must contain <code>{exchange}</code> and ask for a JSON array of strings</td>
+</tr>
+<tr>
+<td>The facts file stays empty, and the log says <code>extraction skipped, so no fact was stored</code></td>
+<td>The extraction request failed, or took longer than <code>request_timeout</code> (default 10 seconds)</td>
+<td>Check <code>api_url</code> in the <code>entity</code> memory block. For a slow server, increase <code>request_timeout</code></td>
 </tr>
 </tbody>
 </table>
+<p>Source code: <a href="https://github.com/OpenVoiceOS/ovos-persona">ovos-persona</a>, <a href="https://github.com/OpenVoiceOS/ovos-memory-plugins">ovos-memory-plugins</a>, <a href="https://github.com/OpenVoiceOS/ovos-persona-server">ovos-persona-server</a>, <a href="https://github.com/OpenVoiceOS/ovos-openai-plugin">ovos-openai-plugin</a>.</p>
 <h2 id="related-pages">Related pages<a class="headerlink" href="#related-pages" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../personas-and-memory/">Personas and Memory</a></li>
