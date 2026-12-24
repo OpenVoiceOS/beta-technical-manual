@@ -39,16 +39,24 @@ The ecosystem-wide dependency swap landed at `b1a9d39e16` (2023-04-11) in
 `ovos-core`, and matching one-line swaps in `ovos-audio` (`426a48b`) and
 `ovos-messagebus` (`a1bc1c1`), all within the same week.
 
-### GUI wire protocol: template rework in development, nothing shipped
+### GUI wire protocol: template rework in the alpha releases
 
-A template-based GUI wire protocol (OVOS-GUI-1 §3-4: `gui.value.set` +
-`gui.page.show` with a `PageTemplates` enum and `show_*` helpers) is being
-built on unmerged `ovos-bus-client` branches. One GUI wire change is on `dev`
-([ovos-bus-client#397](https://github.com/OpenVoiceOS/ovos-bus-client/pull/397)): each GUI
-message carries the context of the message that caused it, with `skill_id`. A remote GUI
-client that reads the message context gets these fields. A client that ignores the context
-needs no change. Read the `ovos-bus-client` release notes
-before you depend on the template primitives.
+No stable release contains the template rework.
+
+!!! warning "Alpha channel only"
+    From `ovos-gui` 1.6.0a1, the WebSocket server for Qt clients on port `18181` is in the adapter
+    `ovos-legacy-mycroft-gui-plugin`, and not in `ovos-gui`. A Qt client needs this adapter in the
+    environment of `ovos-gui`. The adapter has no PyPI release. An `ovos-gui` version below 1.6
+    has the server built in. See [GUI Adapter Plugins](gui-adapters.md#built-in-adapters).
+
+    On the messagebus, an application names a `SYSTEM_*` template in `gui.page.show` instead of a
+    QML page. The `PageTemplates` enum and the matching `show_*` helpers are in the separate
+    package `ovos-gui-api-client`.
+
+    From `ovos-bus-client` 2.11.30a1, each message of its `GUIInterface` carries the context of
+    the message that caused it, with `skill_id`
+    ([ovos-bus-client#397](https://github.com/OpenVoiceOS/ovos-bus-client/pull/397)). A client
+    that ignores the context needs no change.
 
 ### HiveMind agent protocol and messagebus-solver removed from ovos-bus-client
 

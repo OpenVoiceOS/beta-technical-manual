@@ -13,7 +13,7 @@ see: skill-gui.md
 
 !!! danger "The OVOS GUI is deprecated: see [Screens on OVOS](gui-status.md) for the full picture"
     These examples target the legacy Qt5/QML client. OVOS has no generally usable GUI,
-    and the replacement is not released. See [GUI Adapters](gui-adapters.md) for the rework.
+    and no stable release contains the replacement. See [GUI Adapters](gui-adapters.md) for the rework.
 
 ---
 

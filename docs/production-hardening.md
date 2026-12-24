@@ -28,7 +28,7 @@ each one before you open a port on a shared network.
 | Service | Port | Default bind | Auth? | TLS? |
 |---|---|---|---|---|
 | [Messagebus](bus-service.md) | 8181 | `127.0.0.1` | None | Optional (`websocket.ssl`) |
-| [GUI WebSocket](gui-service.md#configuration) | 18181 | `127.0.0.1` (a config written before the loopback default may carry `0.0.0.0`) | None | None |
+| [GUI WebSocket](gui-service.md#configuration) | 18181 | `0.0.0.0` in the stable `ovos-config` 2.1.1, `127.0.0.1` from 2.3.8a2 | None | None |
 | [Skill Settings web UI](skill-settings.md) | 8000 | `0.0.0.0` (all interfaces) | Basic auth, default `ovos`/`ovos` | None (put a proxy in front for TLS) |
 | [STT server](stt-server.md) | 8080 | `0.0.0.0` | None | None (put a proxy in front for TLS) |
 | [TTS server](tts-server.md) | 9666 | `0.0.0.0` | None | None (put a proxy in front for TLS) |
@@ -37,11 +37,10 @@ each one before you open a port on a shared network.
 | [HiveMind](hivemind-agents.md) listener | 5678 | `0.0.0.0` | Access key + password (Noise handshake) | Optional (`ssl` + `cert_dir`/`cert_name` in server config) |
 
 !!! warning "The GUI WebSocket has no authentication, origin check, or TLS"
-    Like the bus, the GUI WebSocket ships bound to `127.0.0.1` — but it has no
-    authentication, no origin check, and no TLS option at all, and anything it receives is
-    forwarded straight onto the core bus. Widen `gui_websocket.host` to `0.0.0.0` only if a
-    remote display genuinely needs network access, and re-check configs from before the
-    loopback default, which may carry `0.0.0.0`. See
+    The GUI WebSocket has no authentication, no origin check, and no TLS option. It forwards
+    all that it receives to the core bus. `gui_websocket.host` is `0.0.0.0` (all interfaces)
+    in the stable `ovos-config` 2.1.1, and `127.0.0.1` from 2.3.8a2. Set `127.0.0.1` in your
+    configuration unless a remote display needs network access. See
     [GUI Service: Configuration](gui-service.md#configuration) for the full warning and the
     VPN/reverse-proxy alternative.
 

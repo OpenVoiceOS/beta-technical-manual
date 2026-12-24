@@ -42,7 +42,7 @@ pip install ovos-microphone-plugin-<name>
 | [ovos-microphone-plugin-sounddevice](https://github.com/OpenVoiceOS/ovos-microphone-plugin-sounddevice) | Built on [python-sounddevice](https://github.com/spatialaudio/python-sounddevice). Offers cross-platform support. | Linux, macOS, Windows | Stable |
 | [ovos-microphone-plugin-files](https://github.com/OpenVoiceOS/ovos-microphone-plugin-files) | Uses audio files as input instead of a live microphone. Ideal for testing and debugging. | Linux, macOS, Windows | Stable |
 
-Maturity reflects repository health (age, activity, open issues/PRs, in-repo docs), not version. See the [Maturity Scale](maturity.md).
+--8<-- "snippets/maturity-disclaimer.md"
 
 
 !!! tip "Writing your own microphone plugin"

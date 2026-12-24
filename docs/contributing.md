@@ -24,7 +24,12 @@ Every OVOS repository publishes through the same shared pipeline, described in f
 2. **Pull request into `dev`**: opening a PR against `dev` triggers the shared **OVOS PR
    Checks**: build/install/test, license and dependency scanning, plugin-manifest detection
    (for plugin repos), coverage, and a version-bump preview. These checks post their results
-   as a single comment on the PR. A PR merges once they pass.
+   as a single comment on the PR. A maintainer then decides on the merge. The checks are
+   advisory: no repository of the OpenVoiceOS organisation requires a check on `dev`, so
+   GitHub lets a maintainer merge a PR that has a failed check. Fix each failure before you ask
+   for the merge, because the code on `dev` goes into the next alpha. Push the fix to the same
+   branch, and the checks run again. See
+   [What GitHub enforces](gh-automations-overview.md#what-github-enforces).
 3. **Merge to `dev`**: a merged PR triggers an automatic alpha release to PyPI, so the change
    is installable (as a pre-release) right away.
 4. **Promotion to stable**: each alpha release opens a release PR to `master` from a
@@ -54,8 +59,8 @@ the message-spec definitions fit together.
 The harness also runs a **mixed-version back-compat matrix**: two package sets alive at once
 (a skill container and a core in separate venvs, talking through a real `ovos-messagebus`),
 covering old/new version boundaries and cells pinned to the live release channels' constraints
-files. Heavier tiers run on a schedule rather than blocking every PR. If your change touches a
-wire surface (bus topics, session fields, registration payloads), expect it to land as a matrix
+files. Heavier tiers run on pushes to `dev` and on a schedule, not on every PR. If your change
+touches a wire surface (bus topics, session fields, registration payloads), expect it to land as a matrix
 cell — see [ovos-test-harness](spec-test-harness.md) for the full grid and what each cell pins.
 
 ## Testing your change locally
