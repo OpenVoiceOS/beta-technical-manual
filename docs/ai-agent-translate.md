@@ -1,5 +1,13 @@
 # Translate Text From an AI Agent (MCP and UTCP)
 
+<!-- agent-hint
+covers: translation and language detection for an AI agent over MCP and UTCP with ovos-translate-server
+source: OpenVoiceOS/ovos-translate-server:ovos_translate_server/__main__.py, OpenVoiceOS/ovos-translate-server:ovos_translate_server/__init__.py, OpenVoiceOS/ovos-translate-server:ovos_translate_server/mcp_server.py, OpenVoiceOS/ovos-translate-server:ovos_translate_server/utcp.py, OpenVoiceOS/ovos-translate-server:docs/ai-agents.md, OpenVoiceOS/ovos-google-translate-plugin:ovos_google_translate_plugin/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: translate-server.md
+-->
+
 Connect an AI agent to the OVOS translate server, so the agent can translate text and detect its language. Use the translate server when Claude Code, Claude Desktop, opencode, Mistral Vibe, or your own MCP or UTCP agent must translate through a translation plugin that you choose.
 
 ## What you get
@@ -10,20 +18,23 @@ Connect an AI agent to the OVOS translate server, so the agent can translate tex
 ## Start the server
 
 !!! warning "Alpha channel only"
-    The `mcp` extra is only in the prerelease channel. Install the server
-    from that channel:
+    The `mcp` extra and the `/utcp` manual are only in the prerelease channel.
+    Install the server from that channel:
 
     ```bash
-    pip install --pre "ovos-translate-server[mcp]" ovos-google-translate-plugin
+    pip install --pre "ovos-translate-server[mcp]>=0.11.3a1" ovos-google-translate-plugin
     ```
 
 1. Start the server with a translation plugin, a language detection plugin and the `--mcp` flag:
 
     ```bash
-    ovos-translate-server --tx-engine ovos-google-translate-plugin --detect-engine ovos-google-lang-detector-plugin --mcp
+    ovos-translate-server --host 127.0.0.1 --tx-engine ovos-google-translate-plugin --detect-engine ovos-google-lang-detector-plugin --mcp
     ```
 
-The `ovos-google-translate-plugin` package also installs the `ovos-google-lang-detector-plugin` detector. Both send the text to Google.
+The [`ovos-google-translate-plugin`](https://github.com/OpenVoiceOS/ovos-google-translate-plugin) package also installs the `ovos-google-lang-detector-plugin` detector. Both send the text to Google. For other plugins, see [Translation plugins](translation-plugins.md).
+
+!!! danger "The server has no authentication"
+    Without `--host`, the server listens on all network interfaces (`0.0.0.0`). Any client that can reach the port can use it. To serve other computers, put a reverse proxy with authentication in front of the server.
 
 ## Translate from Claude Code
 
@@ -103,6 +114,12 @@ Add the `mcp-remote` bridge to `claude_desktop_config.json`, then restart Claude
 
 ## Translate from your own MCP client
 
+This script needs version 2 of the `mcp` SDK:
+
+```bash
+pip install "mcp>=2.3.0"
+```
+
 ```python
 import asyncio
 from mcp import ClientSession
@@ -170,13 +187,15 @@ The translate server names its UTCP tools `ovos_translate.<tool>`. When the manu
 | `ovos_translate.classify_language` | UTCP | `utterance` | A map of language tag to score |
 | `ovos_translate.supported_languages` | UTCP | none | `{"plugin", "langs"}` |
 
+`langs` is the list that the translation plugin reports. `ovos-google-translate-plugin` reports an empty list and still translates.
+
 ## If it fails
 
 | What you see | Cause | What to do |
 |---|---|---|
 | `detect_language` fails with `has no attribute 'detect'` | The server started without `--detect-engine`, and the translation plugin cannot detect languages | Start the server with a detection plugin, for example `--detect-engine ovos-google-lang-detector-plugin`. |
 | `/mcp` returns `404` | The server started without `--mcp`, or the `mcp` extra is not installed | Install the `mcp` extra. Start the server with `--mcp`. The server log shows a warning when the extra is missing. |
-| The UTCP client registers no tools for `http` | `utcp-http` is not installed | Install `utcp-http`. |
+| `UtcpClient.create` fails with `Invalid call template type: http` | `utcp-http` is not installed | Install `utcp-http`. |
 
 ## More information
 
@@ -185,4 +204,4 @@ The translate server names its UTCP tools `ovos_translate.<tool>`. When the manu
 
 ---
 **Read next:** [Talk to an OVOS persona over A2A](ai-agent-a2a-server.md)
-**Related:** [AI Agents](ai-agents.md) · [Give a persona MCP and UTCP tools](ai-agent-persona-uses-tools.md) · [Translate Server](translate-server.md)
+**Related:** [AI Agents](ai-agents.md) · [Give a persona MCP and UTCP tools](ai-agent-persona-uses-tools.md) · [Transcribe audio from an AI agent](ai-agent-transcribe.md) · [Translate Server](translate-server.md)
