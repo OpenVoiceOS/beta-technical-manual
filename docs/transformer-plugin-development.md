@@ -182,8 +182,9 @@ Then add the entry-point name under the matching section of `mycroft.conf`, for 
 
 The key in this section is the entry-point name from `pyproject.toml`, not the class name. Use
 the same string as the default `name` in `__init__`. The stable `ovos-dinkum-listener` 0.5.0
-reads `audio_transformers` only inside the `listener` section, as
-[Audio Transformers](audio-transformers.md) describes.
+loads only the plugins that have a block in `listener.audio_transformers`. The plugins read their
+settings from the top-level `audio_transformers` section. With this release, put the block in both
+sections. See [Audio Transformers](audio-transformers.md#configuration).
 
 ---
 **Read next:** [Transformer Plugins](transformer-plugins.md)

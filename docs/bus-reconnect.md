@@ -131,7 +131,9 @@ this interacts with `systemd`'s own `Restart=`/`After=` ordering across the OVOS
     The process stays up and still logs `Message bus service started!`, so look for the
     `RuntimeError` traceback in its error output.
 
-    Clients built on `ovos-bus-client` use `wss://` when they have the same `websocket.ssl: true`.
+    Clients built on `ovos-bus-client` 2.11.31a1 or later use `wss://` when they have the same
+    `websocket.ssl: true`. The `MessageBusClient()` of the stable 1.5.0 release ignores the key and
+    connects to `ws://`, unless the code passes `ssl=True`.
     They verify the server certificate, so they reject the self-signed certificate until they
     trust it. Add `ovos-messagebus.crt` to the system trust store of each client machine. As an
     alternative, set the environment variable `WEBSOCKET_CLIENT_CA_BUNDLE` of each client service

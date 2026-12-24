@@ -36,8 +36,8 @@ context.
 
 !!! warning "Alpha channel only"
     The loading of `.blacklist`, `<slot>.blacklist` and `.required` files is prerelease-only. A
-    stable install does not load them. There, the `voc_blacklist=` argument of `@intent_handler`
-    suppresses an intent.
+    stable install does not load them. There, Padatious also ignores the `voc_blacklist=` argument of
+    `@intent_handler`, so check the utterance in the handler.
 
 ## Directory Layout
 

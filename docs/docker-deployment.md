@@ -196,8 +196,11 @@ private bridge network and no inter-container DNS: a container reaches the bus a
     container. See [Satellites](satellites.md#thin-clients-a-shared-speech-backend)
     for the same warning applied to a thin-client fleet.
 
-The bus listens on port `8181` and ships bound to `127.0.0.1`. In the `testing` and `stable`
-images, the GUI service listens on a separate port, `18181` by default (config key
+The bus listens on port `8181`. The `ovos-config` default binds it to `127.0.0.1`, but a
+`containers` install of [`ovos-installer`](ovos-installer.md) binds it to `0.0.0.0`, which puts
+the unauthenticated bus on the whole LAN (see
+[Privacy & Security](privacy-security.md#the-messagebus-is-a-trust-boundary-not-a-security-boundary)).
+In the `testing` and `stable` images, the GUI service listens on a separate port, `18181` by default (config key
 `gui_websocket.base_port`, see [Bus Service](bus-service.md)). The `ovos-config` version in
 those images binds the GUI socket to `0.0.0.0`. With host networking, this puts the
 unauthenticated GUI socket on the whole LAN, not just the device. Set `gui_websocket.host` to

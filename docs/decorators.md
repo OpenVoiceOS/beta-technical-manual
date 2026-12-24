@@ -86,7 +86,7 @@ def handle_where(self, message): ...
 ```
 
 !!! warning "Alpha channel only"
-    `requires_context` and `excludes_context` need `ovos-workshop>=9.6.0a1`. `required_slots` needs `ovos-workshop>=9.9.0a1`. A stable install raises `TypeError` on these arguments. Prerelease `ovos-core` and the prerelease intent engines apply them. To get them, run `pip install --pre -U ovos-core ovos-workshop ovos-adapt-parser ovos-padatious`.
+    `requires_context` and `excludes_context` need `ovos-workshop>=9.6.0a1`. `required_slots` needs `ovos-workshop>=9.9.0a1`. A stable install raises `TypeError` on these arguments. A stable install accepts `voc_blacklist`, but Padatious ignores it there, so check the utterance in the handler. Prerelease `ovos-core` and the prerelease intent engines apply them. To get them, run `pip install --pre -U ovos-core ovos-workshop ovos-adapt-parser ovos-padatious`.
 
 A method can have multiple `@intent_handler` decorators to handle multiple intents with the same function.
 

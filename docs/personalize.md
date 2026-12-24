@@ -200,7 +200,7 @@ their pace.
 This one line sets the language of the assistant. A voice or a speech-to-text model that your
 config names stays in use. If the block of your TTS plugin has a `voice` value, remove it or
 set a voice of the new language. `ovos-config autoconfigure` with `--male` writes such a value.
-The raspOVOS image builds run that command, so check your file on raspOVOS.
+The raspOVOS image builds run that command as root, so its result is not in the config file of the user `ovos`.
 
 Want the *recommended* plugins and voice for that language? Run this command afterwards, with
 `--male` or `--female`:
@@ -223,8 +223,9 @@ Full picture, supported-language table, and gaps to watch for:
 !!! tip "Switching language"
     `lang` sets the primary language. `secondary_langs` lists the other languages that OVOS
     accepts and loads resources for. This key alone does not make OVOS recognize speech in
-    them. The speech step must tag the utterance with the language, for example with
-    `stt_lang` on a second wake word or with a language-detection plugin. See
+    them. The speech step must tag the utterance with the language, for example with a
+    language-detection plugin. The `stt_lang` key of a wake word does not change the language of
+    the command that follows it. See
     [Language Selection](lang-selection.md) for how OVOS picks a language per utterance.
 
 ---

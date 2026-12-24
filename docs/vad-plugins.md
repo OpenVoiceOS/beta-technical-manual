@@ -26,7 +26,7 @@ The listener sends microphone audio to the VAD engine only at some stages. With 
 4.  **Silence removal**: With `listener.remove_silence` (`true` in the shipped config) and a non-streaming STT plugin, VAD trims silence from the recording before transcription.
 
 !!! warning "Alpha channel only"
-    Only a prerelease of `ovos-config`, 2.1.4a2 or later, sets `listener.vad_pre_wake_enabled` to `true`. The stable release 2.1.1 does not set the key, so the pre-wake gate is off. Install the prerelease with `pip install --pre ovos-config`.
+    Only a prerelease of `ovos-config`, 2.1.4a2 or later, sets `listener.vad_pre_wake_enabled` to `true`. The stable release 2.1.1 does not set the key, so the pre-wake gate is off. Install the prerelease with `pip install -U --pre ovos-config`.
 
 ### Timing keys
 
@@ -87,9 +87,9 @@ You can configure the VAD plugin in your `mycroft.conf`. The example below uses
 Install the plugin that you want:
 
 ```bash
-pip install --pre ovos-vad-plugin-silero
-pip install --pre ovos-vad-plugin-webrtcvad
-pip install --pre ovos-vad-plugin-noise
+pip install -U --pre ovos-vad-plugin-silero
+pip install -U --pre ovos-vad-plugin-webrtcvad
+pip install -U --pre ovos-vad-plugin-noise
 ```
 
 These commands install prereleases. The stable release of `ovos-vad-plugin-noise` requires [`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager) below 2.0.0, so it does not fit an install that has version 2 or later. Version 0.1.3a8 of `ovos-vad-plugin-noise` and version 0.0.3a5 of `ovos-vad-plugin-webrtcvad` require `ovos-plugin-manager` 2.1.0 or later and below 3.0.0, so they do not fit an install that has version 3. Version 0.1.6a1 of `ovos-vad-plugin-silero` accepts version 3.
@@ -214,7 +214,7 @@ advertising.
 Register a plugin under `opm.VAD`.
 
 !!! warning "Alpha channel only"
-    Only a prerelease of `ovos-plugin-manager`, 2.6.1a2 or later, accepts the legacy alias `ovos.plugin.VAD`. The stable release 2.2.0 does not find a plugin that is registered under that alias. Install the prerelease with `pip install --pre ovos-plugin-manager`.
+    Only a prerelease of `ovos-plugin-manager`, 2.6.1a2 or later, accepts the legacy alias `ovos.plugin.VAD`. The stable release 2.2.0 does not find a plugin that is registered under that alias. Install the prerelease with `pip install -U --pre ovos-plugin-manager`.
 
 ### 3. Test it without OVOS
 
@@ -296,6 +296,9 @@ Detailed per-plugin configuration for the same roster listed in
 
 - **Description**: Voice activity detection using webrtcvad.
 
+!!! warning "Alpha channel only"
+    The stable `ovos-plugin-manager` does not find the stable release of this plugin. Install the prerelease with `pip install --pre ovos-vad-plugin-webrtcvad`.
+
 | Config key | Default | Effect |
 |---|---|---|
 | `vad_mode` | `3` | How strongly WebRTC filters out non-speech, `0` to `3` |
@@ -311,6 +314,9 @@ Detailed per-plugin configuration for the same roster listed in
 
 
 - **Description**: simple VAD plugin extracted from the archived [ovos-listener](https://github.com/OpenVoiceOS/ovos-listener/blob/dev/ovos_listener/silence.py)
+
+!!! warning "Alpha channel only"
+    The stable `ovos-plugin-manager` does not find the stable release of this plugin. Install the prerelease with `pip install --pre ovos-vad-plugin-noise`.
 
 | Config key | Default | Effect |
 |---|---|---|
@@ -366,7 +372,7 @@ Detailed per-plugin configuration for the same roster listed in
     It has its own `threshold`. See the Pre-Wake VAD blog post below.
 
 !!! warning "Alpha channel only"
-    Only a prerelease of `ovos-dinkum-listener`, 0.6.0a1 or later, loads verifier plugins. The stable release 0.5.0 ignores `listener.ww_verifiers`. The `0.5` default of the verifier's `threshold` and the keys `min_speech_ratio` and `window_seconds` are in `ovos-vad-plugin-silero` 0.1.5a1 and later. The stable release 0.1.0 does not have them. Install the prereleases with `pip install --pre ovos-dinkum-listener` and `pip install --pre ovos-vad-plugin-silero`.
+    Only a prerelease of `ovos-dinkum-listener`, 0.6.0a1 or later, loads verifier plugins. The stable release 0.5.0 ignores `listener.ww_verifiers`. The `0.5` default of the verifier's `threshold` and the keys `min_speech_ratio` and `window_seconds` are in `ovos-vad-plugin-silero` 0.1.5a1 and later. The stable release 0.1.0 does not have them. Install the prereleases with `pip install -U --pre ovos-dinkum-listener` and `pip install -U --pre ovos-vad-plugin-silero`.
 
     The `mycroft.conf` of `ovos-config` 2.1.4a2 and later sets the verifier's `threshold` to `0.1` and disables the verifier, because it turns on the listener's pre-wake VAD gate (`vad_pre_wake_enabled`), which does the same job. With `ovos-config` 2.1.1, which has no `ww_verifiers` entry, a listener that loads verifiers runs this verifier when the plugin is installed.
 

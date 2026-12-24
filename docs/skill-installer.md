@@ -20,7 +20,7 @@ The `SkillsStore` is a built-in subsystem of `ovos-core` that provides runtime s
 
 **In plain terms:** other parts of the system (or you, over the bus) can ask OVOS to `pip install` a skill or library while it is running. No shell access or restart is needed. The `allow_pip` config flag guards it, and the code default is `false`.
 
-`ovos-core` starts the installer. To run it as a separate process, start `ovos-core --disable-installer` and then start `ovos-skill-installer`. Without the flag, the two processes both answer each request. See [Command-line Tools](cli-tools.md) and [Composable Deployments](composable-deployments.md).
+`ovos-core` starts the installer. To run it as a separate process, start `python -m ovos_core --disable-installer` and then start `ovos-skill-installer`. The `ovos-core` command of the stable 2.1.1 ignores this flag. Without the flag, the two processes both answer each request. See [Command-line Tools](cli-tools.md) and [Composable Deployments](composable-deployments.md).
 
 ---
 

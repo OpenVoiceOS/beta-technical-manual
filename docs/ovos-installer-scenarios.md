@@ -58,8 +58,11 @@ your language, then press Enter.
 When the installer finds OVOS or HiveMind on the device, it asks about that install after
 the language screen.
 
-The first question is whether to uninstall. **No** is preselected. **Yes** removes the
-services and the configuration, and no other screen follows. Before you answer **Yes**,
+The first question is whether to uninstall. **No** is preselected. On a
+`virtualenv` install, **Yes** removes the services and the configuration. On a `containers`
+install, **Yes** does not remove the containers: use a scenario file, as
+[Update or uninstall](ovos-installer.md#update-or-uninstall) shows. No other screen follows
+**Yes**. Before you answer **Yes**,
 make your own copy of `mycroft.conf` and of your skill settings. See
 [Backup and Restore](backup-restore.md).
 

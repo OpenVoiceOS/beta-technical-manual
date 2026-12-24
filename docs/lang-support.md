@@ -321,9 +321,9 @@ Translation coverage alone does not ensure accuracy. Native speakers are encoura
 
 You can help by **enabling open data collection** in your OVOS instance by pointing `intent_urls` at a reporting server:
 
-!!! bug "Known fault"
-    The intent service checks `intents.open_data.intent_urls`, but the uploader reads the
-    top-level `open_data` block. Set the URL in both places until this is fixed.
+!!! danger "The intent upload is not anonymized"
+    `ovos-core` sends the text of each matched utterance to each URL in the top-level
+    `open_data.intent_urls` list.
 
 ```jsonc
 "open_data": {

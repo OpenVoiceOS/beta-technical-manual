@@ -112,10 +112,11 @@ your device, select an offline plugin such as `ovos-tts-plugin-phoonnx`.
      }
     }
     ```
-    Leaving out a `"voice"` key like this is a valid, minimal config. The plugin then
-    uses the `lang2voice` entry for the language, then the `PHOONNX_DEFAULT_VOICE_<LANG>`
+    Leaving out a `"voice"` key like this is a valid, minimal config. The stable release of
+    `phoonnx` then loads the first voice-index entry for the language when the plugin starts.
+    A prerelease (`pip install --pre phoonnx`) uses the `lang2voice` entry for the language, then the `PHOONNX_DEFAULT_VOICE_<LANG>`
     environment variable, then the bundled `default_voices.json` entry for the language, then the first voice-index entry for the language. It downloads
-    that voice on the first synthesis. If no voice matches the language, it raises
+    that voice on the first synthesis. If no voice matches the language, both raise
     `ValueError`. See the
     [ovos-tts-plugin-phoonnx](tts-plugins-reference.md#ovos-tts-plugin-phoonnx) entry for how to pin a
     specific voice.

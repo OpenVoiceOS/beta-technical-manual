@@ -155,7 +155,7 @@ self.settings["volume"] = 80
 
 ```
 
-The skill saves changed settings after each of its event handlers and at shutdown. It does not detect a change inside a stored list or dictionary. Call `self.settings.store()` after such a change. `OVOSAbstractApplication` uses `apps/` instead of `skills/`.
+The skill saves changed settings after each intent handler, after each handler that `add_event()` registers, and at shutdown. It does not save after a handler that `schedule_event()` or `schedule_repeating_event()` calls, so call `self.settings.store()` there. It does not detect a change inside a stored list or dictionary. Call `self.settings.store()` after such a change. `OVOSAbstractApplication` uses `apps/` instead of `skills/`.
 See [Skill Settings](skill-settings.md) for change callbacks and file watching.
 
 ### Resources

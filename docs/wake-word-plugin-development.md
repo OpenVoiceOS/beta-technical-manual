@@ -202,7 +202,7 @@ To enable the plugin in the listener, add a block to `mycroft.conf`:
   the block that the key names.
 
 !!! warning "Alpha channel only"
-    In `ovos-dinkum-listener` 0.11.0a1 and later (`pip install --pre ovos-dinkum-listener`),
+    In `ovos-dinkum-listener` 0.11.0a1 and later (`pip install -U --pre ovos-dinkum-listener`),
     a block with no `active` key is also enabled if it is the stop word
     (`listener.stop_word`, default `stop_recording`).
 

@@ -428,6 +428,9 @@ to the next utterance only, declare `requires_context=["confirming"]` on the ans
 Then call `self.set_context('confirming', turns_remaining=1)`. `turns_remaining` applies to
 the entry that the method writes. The copy that `ovos-core` writes for the Adapt `.require()`
 path has no `turns_remaining`, so `.require()` can still match after that utterance.
+`ovos-core` also writes the `<skill_id>:<key>` entry without `turns_remaining`. In the `default`
+session, this write can replace the entry of the skill, and `requires_context` then passes until
+`expires_at`. To close the gate, call `self.remove_context('confirming')` in the answer handler.
 
 The decorators are equivalent to calling these methods:
 

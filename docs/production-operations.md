@@ -276,9 +276,11 @@ services that actually apply:
 [Skill Runtime Requirements](skill-runtime-requirements.md) for more about readiness.
 
 !!! warning "Alpha channel only"
-    From `ovos-gui` 1.6.0a1, no component sends `mycroft.gui.available`. Do not add
-    `gui_connected` with such a release: the device never reports ready. The stable `ovos-gui`
-    sends the message when a GUI client connects, or at start when its GUI extension preloads.
+        From `ovos-gui` 1.6.0a1, no component sends `mycroft.gui.available`. With such a release,
+    `gui_connected` needs `ovos-skill-boot-finished` 0.9.5a1 or later, which also asks `ovos-gui`
+    if a GUI client is connected. With an older skill, the device never reports ready. The stable
+    `ovos-gui` sends the message when a GUI client connects, or at start when its GUI extension
+    preloads.
 
 !!! warning "`mycroft.ready` only covers what you list"
     `mycroft.ready` only tracks the components named in `ready_settings`. By default that is `skills` and each

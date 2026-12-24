@@ -175,6 +175,10 @@ service from an editable checkout of its own repo while fixing a bug in it, see
 | `ovos-skill-installer` | The [skill installer](skill-installer.md), run standalone | [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) |
 | `ovos-ocp-standalone` | The [OCP media player](ocp-audio-plugin.md#standalone-mode), run standalone | [`ovos-plugin-common-play`](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin) |
 
+The commands `ovos-intent-service` and `ovos-skill-installer`, and the options below, need `ovos-core`
+2.1.0 or higher. The stable [constraints file](release-channels.md) installs `ovos-core` 1.3, which
+does not have them.
+
 `ovos-core` starts its own intent service and skill installer. Before you run
 `ovos-intent-service` or `ovos-skill-installer` as a separate process, start the skills service
 with `python -m ovos_core --disable-intent-service` or `python -m ovos_core --disable-installer`.

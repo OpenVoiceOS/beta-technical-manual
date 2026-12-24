@@ -238,6 +238,12 @@ These functions write `skills.blacklisted_skills` to the user configuration file
 (`~/.config/mycroft/mycroft.conf`). They return `True` when they change the list and
 `False` when they do not.
 
+!!! warning "Alpha channel only"
+    `whitelist_skill()` works only in `ovos-workshop` 8.0.3a1 and later (`pip install --pre ovos-workshop`).
+    In stable `ovos-workshop` 8.0.0, it raises `TypeError` when the skill is in the list, and the
+    list does not change. On a stable install, remove the skill ID from `skills.blacklisted_skills`
+    in the configuration file yourself.
+
 `ovos-core` checks the list when it loads a skill. A skill that you add to the list stays
 loaded until you restart `ovos-core`. A skill that you remove from the list loads at the
 next skill scan, which runs every 30 seconds.

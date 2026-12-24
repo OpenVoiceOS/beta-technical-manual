@@ -99,7 +99,7 @@ class MySkill(OVOSSkill):
 - **"gui_connected"**: Waits for a `mycroft.gui.available` message that arrives after the skill loads. With the default GUI extension, the stable `ovos-gui` sends this message when a GUI client connects. To wait for the GUI service, use `"gui_service"`.
 
     !!! warning "Alpha channel only"
-        A prerelease `ovos-gui` (`pip install --pre ovos-gui`), 1.6.0a1 and later, does not send this message. With such a version, this entry does not resolve, and the skill does not emit `mycroft.ready`.
+        A prerelease `ovos-gui` (`pip install --pre ovos-gui`), 1.6.0a1 and later, does not send this message. With such a version, this entry does not resolve in `ovos-skill-boot-finished` before 0.9.5a1, and the skill does not emit `mycroft.ready`. Version 0.9.5a1 and later also ask `ovos-gui` if a client is connected, so the entry resolves.
 
 
 - **"voice"**: Waits for `ovos-dinkum-listener` to report ready.
@@ -126,6 +126,12 @@ sends these messages only when the connection state changes. `ovos-core` also se
 `skills.use_deferred_loading` is `true`, but it does so before it loads this skill. If no message
 arrives after the skill loads, a network or internet entry does not resolve, and the skill does not
 emit `mycroft.ready`.
+
+!!! warning "Alpha channel only"
+    `ovos-skill-boot-finished` 0.9.5a1 and later ask for the current state with
+    `ovos.PHAL.internet_check`. If no plugin answers, the skill checks the connection itself. A
+    network or internet entry then resolves when the device is connected.
+
 
 > ⚠️ **Note**: If `ready_settings` is not configured, the skill defaults to
 > waiting for `skills` plus every installed skill_id. Because OVOS
@@ -174,8 +180,9 @@ default GUI extension, the stable `ovos-gui` sends that message when a GUI clien
 !!! warning "`mycroft.ready` needs internet when deferred loading is on"
     `ovos-skill-boot-finished` keeps the default `RuntimeRequirements`, which include
     `internet_before_load=True`. With `skills.use_deferred_loading: true`, `ovos-core` does not
-    load it until the internet is available. An offline device therefore does not emit
-    `mycroft.ready`.
+        load it until the internet is available. An offline device therefore does not emit
+    `mycroft.ready`. This applies to versions before 0.9.5a1. The prerelease versions 0.9.5a1
+    and later load without a connection.
 
 ### Benefits (when deferred loading is enabled):
 

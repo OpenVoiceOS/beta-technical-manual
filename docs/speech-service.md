@@ -244,6 +244,9 @@ ignores the audio in the message.
 
 The speech service is configured in the `listener`, `hotwords`, and `stt` sections of `mycroft.conf`, and by some top-level keys. The [audio-transformer](audio-transformers.md) chain reads its plugins from the `audio_transformers` section. The default configuration does not contain this section.
 
+!!! warning "Alpha channel only"
+    The listener reads only the top-level `audio_transformers` section in `ovos-dinkum-listener` 0.10.1a1 or later. The stable `ovos-dinkum-listener` 0.5.0 loads only the plugins that have a block in `listener.audio_transformers`. Those plugins read their settings from the top-level section. With the stable release, put the plugin block in both sections.
+
 ```json
 {
   "listener": {

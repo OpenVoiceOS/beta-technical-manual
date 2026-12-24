@@ -130,9 +130,6 @@ The pipeline is **configurable**. The default `intents.pipeline` list has this o
 
 --8<-- "snippets/default-pipeline.md"
 
-!!! warning "Alpha channel only"
-    This is the default list of the prerelease `ovos-config`. The default list of the stable `ovos-config` 2.1.1 has no `ovos-padatious-pipeline-plugin-medium` entry. The other entries and their order are the same.
-
 One matcher can appear several times with decreasing confidence tiers (high, medium, low). See [Pipelines Overview](pipelines-overview.md) for how to customize the list. The main matcher families, in the order of their first appearance, are:
 
 1.  **[Stop](stop-pipeline.md)**: "stop" is checked first, so that you can always interrupt the assistant.

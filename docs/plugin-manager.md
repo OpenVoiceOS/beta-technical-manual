@@ -259,8 +259,10 @@ MY_STT_CONFIGS = {
     helpers call `.items()` on it.
 
     The two mistakes show in different ways. With a wrong name, OPM logs the warning
-    `Could not find the plugin ...`, and `get_plugin_language_configs()` and
-    `get_plugin_supported_languages()` list nothing for your plugin. With a class or a
+    `Could not find the plugin ...`, and
+    `get_plugin_supported_languages()` lists nothing for your plugin. In the stable
+    `ovos-plugin-manager` 2.2.0, `get_plugin_language_configs()` then raises `AttributeError`.
+    In the prerelease channel, it lists nothing for your plugin. With a class or a
     function as the target, these two functions raise `AttributeError`, and they return no
     result for any plugin of that type.
 

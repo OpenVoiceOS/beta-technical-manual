@@ -418,10 +418,6 @@ order:
 
 --8<-- "snippets/default-pipeline.md"
 
-!!! warning "Alpha channel only"
-    `ovos-padatious-pipeline-plugin-medium` is in the default list of `ovos-config` 2.3.9a1 and
-    later. The default list of the stable `ovos-config` 2.1.1 does not have it.
-
 If nothing matches, every matcher in that list logs a
 miss (as `no match from <bound method ...>`, naming the matcher's Python function) before the
 utterance falls through to the next stage, and eventually to nothing:
@@ -493,8 +489,8 @@ Before blaming the skill's vocabulary, rule out the two upstream causes of
     `ovos-workshop` 7.0.7a1 and later catches an error from the skill constructor. `skills.log`
     then shows `Skill loading failed with` (a traceback follows) and
     `Skill <skill_id> failed to load`, and the bus carries `mycroft.skills.loading_failure`.
-    The stable `ovos-core` 2.1.1 accepts only `ovos-workshop` versions below 8.0.0, so a stable
-    install has `ovos-workshop` 7.0.6. There, an error in the skill's own `__init__` usually logs
+    The `ovos-core` 2.1.1 of the testing channel accepts only `ovos-workshop` versions below 8.0.0,
+    so a testing install has `ovos-workshop` 7.0.6. There, an error in the skill's own `__init__` usually logs
     `Load of skill <skill_id> failed!` and emits no bus event. An error in `initialize()` logs
     `Skill __init__ failed with` (a traceback follows) and `Skill <skill_id> failed to load`, and
     emits `mycroft.skills.loading_failure`.
@@ -650,7 +646,8 @@ in the [user configuration](config.md).
     layer order.
 
 This applies to every service (they all watch the same configuration and pick up the change
-without a restart). To raise the level for only one service, add the nested `"logging"` section
+without a restart). If you created the file while OVOS ran, restart OVOS one time: on the stable
+and testing channels, the services watch only a file that existed when they started. To raise the level for only one service, add the nested `"logging"` section
 instead. The same first-time caveat applies, so add it directly to the user config file:
 
 ```json

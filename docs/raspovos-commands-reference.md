@@ -20,7 +20,7 @@ see: cli-tools.md
 - `ovos-yaml-editor`: web editor for [OVOS configuration](config.md), at `http://<device-ip>:9210`.
 - `ovos-skill-config-tool`: web editor for individual skill settings, at `http://<device-ip>:8000`. See [Skill settings web UI](skill-settings.md#web-based-settings-ui-community).
 
-Both editors start at boot as user services (`ovos-yaml-editor.service` and `ovos-skill-settings-ui.service`). You do not run a command to start them. Open the address in a browser. Log in with the user `ovos` and the password `ovos`.
+`ovos-skill-config-tool` starts at boot as the user service `ovos-skill-settings-ui.service`. `ovos-yaml-editor` starts at boot as `ovos-yaml-editor.service`, but some published images, for example the `offline` images, do not start it. If port 9210 does not answer, see [Make It Yours](personalize.md). Open the address in a browser. Log in with the user `ovos` and the password `ovos`.
 
 !!! danger "Default password on your network"
     Both editors accept connections from your whole network. On a network that you do not trust, change the password. Set `EDITOR_PASSWORD` in `~/.config/systemd/user/ovos-yaml-editor.service`. Set `OVOS_CONFIG_PASSWORD` in `~/.config/systemd/user/ovos-skill-settings-ui.service`. Then run `systemctl --user daemon-reload` and `ovos-restart`.

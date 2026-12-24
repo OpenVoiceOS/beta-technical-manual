@@ -148,6 +148,8 @@ tier (see [STT Plugins](stt-plugins.md), [TTS Plugins](tts-plugins.md),
 
     Every variant installs `ovos-stt-plugin-fasterwhisper`, so you can select it with a larger
     model. To use `ovos-tts-plugin-phoonnx` on a published image, first run `ovos-install phoonnx`.
+    Many voices, the default English and German ones included, also need the `espeak-ng` program:
+    run `sudo apt-get install espeak-ng`.
 
   ```jsonc
   // ~/.config/mycroft/mycroft.conf — Pi 5-class tier: shipped Citrinet STT, Piper TTS

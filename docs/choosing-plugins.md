@@ -28,7 +28,7 @@ see: plugins-index.md
 
     ```bash
     pip install --pre ovos-microphone-plugin-alsa ovos-vad-plugin-silero \
-                ovos-ww-plugin-precise-onnx "ovos-stt-plugin-onnx-asr[cpu]" phoonnx \
+                ovos-ww-plugin-precise-onnx "ovos-stt-plugin-onnx-asr[cpu]" "phoonnx[espeak]" \
                 ovos-translate-plugin-nllb ovos-lang-detector-fasttext-plugin "numpy<2"
     ```
 

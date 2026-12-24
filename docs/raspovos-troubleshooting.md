@@ -9,7 +9,7 @@ see: troubleshooting.md
 -->
 
 !!! abstract "In a nutshell"
-    raspOVOS is the ready-made, actively maintained OVOS image for the Raspberry Pi mini-computer. This fix-it guide covers the common things that go wrong on those devices: weak power supplies, no sound, a wake word that won't trigger, or wrong speech-to-text results. It walks through hands-on commands you type into a terminal to diagnose and correct each problem. See the [Glossary](glossary.md) for unfamiliar terms.
+    raspOVOS is the ready-made OVOS image for the Raspberry Pi mini-computer. Its stable images do not receive updates: read the [image status](install-raspovos.md). This fix-it guide covers the common things that go wrong on those devices: weak power supplies, no sound, a wake word that won't trigger, or wrong speech-to-text results. It walks through hands-on commands you type into a terminal to diagnose and correct each problem. See the [Glossary](glossary.md) for unfamiliar terms.
 
 !!! warning "raspOVOS-specific commands"
     This guide applies to raspOVOS and may assume some raspOVOS-exclusive utilities are available. If you are not using raspOVOS, [some command line utilities](https://github.com/OpenVoiceOS/raspOVOS/tree/dev/overlays/base_ovos/usr/local/bin) will not be available.

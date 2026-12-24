@@ -302,13 +302,12 @@ path). The CSV file has one header line, then one `label,value` pair on each lin
 The config block is read from `intents.ovos-ocp-pipeline-plugin`, the plugin's entry-point ID.
 
 !!! warning "Key your config by the plugin ID, not `OCP`"
-    The plugin-ID key wins: the plugin resolves its config as
-    `intents["ovos-ocp-pipeline-plugin"] or intents["OCP"]`, so anything you set under
-    `intents.OCP` is **shadowed** the moment the plugin-ID key exists — and the bundled
-    `mycroft.conf` always ships that key (including `min_score: 40`), so in practice
-    `intents.OCP` entries change nothing on a stock install. `intents.OCP` survives only
-    as a back-compat fallback for configs that define nothing under the plugin ID. Put
-    yours under the plugin ID:
+    The stable plugin 1.1.18 reads only the plugin-ID section. The stable `ovos-config` 2.1.1
+    ships its block under `intents.OCP`, so that block has no effect and `min_score` is `50`.
+    A prerelease plugin resolves its config as
+    `intents["ovos-ocp-pipeline-plugin"] or intents["OCP"]`, so it reads `intents.OCP` only when
+    the plugin-ID section is absent. The `mycroft.conf` of `ovos-config` 2.3.8a2 and later ships
+    the plugin-ID section with `min_score: 40`. Put your settings under the plugin ID:
 
     ```json
     {"intents": {"ovos-ocp-pipeline-plugin": {"min_score": 40}}}

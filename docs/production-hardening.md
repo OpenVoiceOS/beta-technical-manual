@@ -28,7 +28,7 @@ network. Check each service before you start it on a shared network.
 
 | Service | Port | Default bind | Auth? | TLS? |
 |---|---|---|---|---|
-| [Messagebus](bus-service.md) | 8181 | `127.0.0.1` | None | Optional (`websocket.ssl`), in prereleases only. The stable release has none |
+| [Messagebus](bus-service.md) | 8181 | `127.0.0.1`, but `0.0.0.0` in a `containers` install of `ovos-installer` | None | Optional (`websocket.ssl`), in prereleases only. The stable release has none |
 | [GUI WebSocket](gui-service.md#configuration) | 18181 | `0.0.0.0` in the stable `ovos-config`, `127.0.0.1` in its prereleases | None | None |
 | [Skill Settings web UI](skill-settings.md) | 8000 | `0.0.0.0` (all interfaces) | Basic auth, default `ovos`/`ovos` | None (put a proxy in front for TLS) |
 | [STT server](stt-server.md) | 8080 | `0.0.0.0` | None | None (put a proxy in front for TLS) |

@@ -117,22 +117,28 @@ the network.
 Install the six plugins first — note the one naming trap: the TTS module
 `ovos-tts-plugin-phoonnx` ships in the pip package **`phoonnx`**, not under its
 module name (every other entry's pip name matches its module name). The STT plugin needs
-its `[cpu]` extra for the ONNX runtime. The NLLB-200 model weights are
+its `[cpu]` extra for the ONNX runtime, and `phoonnx` needs its `[espeak]` extra for eSpeak
+voices. The NLLB-200 model weights are
 [CC-BY-NC-4.0](https://creativecommons.org/licenses/by-nc/4.0/), for non-commercial use only.
 
 On a `virtualenv` install from the `alpha` channel, install them into the OVOS environment (see
 [Install more packages later](ovos-installer.md#install-more-packages-later)):
 
 ```bash
-~/.venvs/ovos/bin/pip install --pre phoonnx "ovos-stt-plugin-onnx-asr[cpu]" \
+~/.venvs/ovos/bin/pip install --pre "phoonnx[espeak]" "ovos-stt-plugin-onnx-asr[cpu]" \
             ovos-vad-plugin-silero ovos-ww-plugin-precise-onnx \
-            ovos-translate-plugin-nllb ovos-lang-detector-fasttext-plugin
+            ovos-translate-plugin-nllb ovos-lang-detector-fasttext-plugin "numpy<2"
 ```
+
+Use Python 3.11 or 3.12. The fastText detector
+[fails with NumPy 2](https://github.com/OpenVoiceOS/ovos-lang-detector-fasttext-plugin/issues/33),
+so the command pins `numpy<2`.
 
 !!! warning "Alpha channel only"
     The `[cpu]` extra exists from `ovos-stt-plugin-onnx-asr` 1.0.0a1. The pip of a `testing`
     channel install holds this plugin below 1.0.0, so there the command installs a version
-    that has no `[cpu]` extra.
+    that has no `[cpu]` extra. The `[espeak]` extra of `phoonnx` is also in prereleases only:
+    stable `phoonnx` 1.3.3 does not have it.
 
 !!! warning "'Offline' means no network at inference time — first run still downloads models"
     `ovos-stt-plugin-onnx-asr`, `phoonnx`, the NLLB translation plugin, and the fastText

@@ -72,9 +72,10 @@ plugin to try when the first fails to load:
 
 To use a second plugin when the first does not load, add `"fallback_module": "<plugin name>"` and
 an entry `"<plugin name>": {}` to the `g2p` section. A stable install of `ovos-plugin-manager` uses
-the fallback only when the `g2p` section has an entry with the name of that plugin. Do not set the
-`fallback_module` key, not even to an empty string, when the module is
-`ovos-scriptconv-g2p-plugin`, and do not use that plugin as the fallback. In both cases the plugin
+the fallback only when the `g2p` section has an entry with the name of that plugin. With
+`ovos-scriptconv-g2p-plugin` 0.0.2a4 or an earlier version, do not set the `fallback_module` key,
+not even to an empty string, when that plugin is the module, and do not use that plugin as the
+fallback. In both cases the plugin
 receives the key and passes it to its phonemizer backend, and a backend such as `orthography2ipa`
 then raises `TypeError`.
 
@@ -147,7 +148,8 @@ The plugin passes each other key to the backend constructor. This includes each 
 ```
 
 !!! warning "Version limit"
-    `ovos-scriptconv-g2p-plugin` requires `ovos-plugin-manager<3.0.0`. An install replaces
+        `ovos-scriptconv-g2p-plugin` 0.0.1, and its prereleases up to 0.0.2a4, require
+    `ovos-plugin-manager<3.0.0`. An install of one of these versions replaces
     `ovos-plugin-manager` 3.x with 2.x, and conflicts with packages that require 3.x, such as the
     `ovos-gui` prereleases. With 2.x, a Mark 1 faceplate shows only the first mouth shape of each
     sentence that this plugin processes.

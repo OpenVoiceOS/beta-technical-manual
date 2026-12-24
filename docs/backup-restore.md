@@ -154,8 +154,8 @@ device's [readiness probe](production-operations.md#knowing-when-the-assistant-i
 individually. A restore that succeeded on the canary can still fail on a device whose
 hardware config differs.
 
-Each device holds its own state: `mycroft.conf` and `runtime.conf`, the skills' settings and
-persistent files, and the other items in the table above that the device uses. Anything
+Each device holds its own state: `mycroft.conf` (and `runtime.conf` on the alpha channel), the
+skills' settings and persistent files, and the other items in the table above that the device uses. Anything
 fleet-wide belongs in the system config layer instead (`/etc/mycroft/mycroft.conf`, see
 [one config for many devices](production-operations.md#one-config-for-many-devices-the-system-config-layer)),
 which you back up once rather than 40 times.
