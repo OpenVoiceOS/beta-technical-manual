@@ -185,7 +185,7 @@ Use alongside [`ovoscope.yml`](#ovoscopeyml): `ovoscope.yml` for hand-written E2
 
 ## `tts-intelligibility.yml`
 
-End-to-end TTS intelligibility scoring. Synthesises speech with the TTS plugin under test, transcribes it back with a reference STT (faster-whisper tiny), and scores the round-trip with WER/CER. Posts a `🗣️ TTS Intelligibility` section. **Gates by default**, the job fails when mean WER exceeds `max_wer` or the test errors. Set `warn_only: true` for engines/langs still being tuned.
+End-to-end TTS intelligibility scoring. Synthesises speech with the TTS plugin under test, transcribes it back with a reference STT (faster-whisper tiny), and scores the round-trip with WER/CER. Posts a `🗣️ TTS Intelligibility` section. **Fails by default**: the job fails when mean WER exceeds `max_wer` or the test errors. Set `warn_only: true` for engines/langs still being tuned.
 
 **Source:** `.github/workflows/tts-intelligibility.yml`
 
