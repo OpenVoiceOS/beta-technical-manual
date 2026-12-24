@@ -93,7 +93,7 @@ The `ovos-g2p-plugin-mimic` entry point comes from the package
     does not work with `ovos-plugin-manager` 2.x or 3.x. Install the prerelease:
 
     ```bash
-    pip install --pre ovos-tts-plugin-mimic
+    pip install -U --pre ovos-tts-plugin-mimic
     ```
 
 The plugin also needs the [Mimic 1](https://github.com/MycroftAI/mimic1) binary `mimic`, which
@@ -148,7 +148,7 @@ The plugin passes each other key to the backend constructor. This includes each 
 ```
 
 !!! warning "Version limit"
-        `ovos-scriptconv-g2p-plugin` 0.0.1, and its prereleases up to 0.0.2a4, require
+                            `ovos-scriptconv-g2p-plugin` 0.0.1, and its prereleases up to 0.0.2a4, require
     `ovos-plugin-manager<3.0.0`. An install of one of these versions replaces
     `ovos-plugin-manager` 3.x with 2.x, and conflicts with packages that require 3.x, such as the
     `ovos-gui` prereleases. With 2.x, a Mark 1 faceplate shows only the first mouth shape of each
@@ -172,7 +172,7 @@ The plugin passes each other key to the backend constructor. This includes each 
     From `phoonnx` 1.91.1a1, a prerelease, the engine delegates phonemization to
     [`scriptconv`](https://github.com/TigreGotico/scriptconv). A release before 1.91.1a1, which a
     stable install has, uses phonemizers of its own. To install the prerelease, use
-    `pip install --pre phoonnx`.
+    `pip install -U --pre phoonnx`.
 
 ---
 

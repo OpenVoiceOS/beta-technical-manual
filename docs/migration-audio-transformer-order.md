@@ -18,7 +18,7 @@ see: audio-transformers.md
     The ascending order and the `order` list are in prerelease versions only.
     The stable releases `ovos-dinkum-listener` 0.5.0, `ovos-core` 2.1.1 and `ovos-audio` 1.2.0 run the highest `priority` number first.
     `ovos-dinkum-listener` 0.5.0 loads only the plugins that are in the `listener.audio_transformers` section, but the plugins read their settings from the top-level `audio_transformers` section.
-    To install a listener that has the ascending order and the `order` list, run `pip install --pre "ovos-dinkum-listener>=0.8.2a2"`.
+    To install a listener that has the ascending order and the `order` list, run `pip install -U --pre "ovos-dinkum-listener>=0.8.2a2"`.
 
 ### Audio-transformer chain-order flip
 

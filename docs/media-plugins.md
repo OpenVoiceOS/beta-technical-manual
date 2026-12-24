@@ -86,6 +86,10 @@ The types are `ovos_spotify`, `ovos_chromecast`, `ovos_vlc`, `ovos_mplayer`, `ov
 
 For media playback, [OCP](ocp-audio-plugin.md) picks the entry from
 `Audio.backends.OCP.preferred_audio_services`. The default list is `["mpv", "vlc", "simple"]`.
+OCP keeps the order that it stored at an earlier start, and a change in `mycroft.conf` only adds
+names to the end of it. To change the order, stop `ovos-audio`, remove `preferred_audio_services`
+from `~/.config/mycroft/apps/ovos.common_play/settings.json`, set the key in `mycroft.conf`, and
+start `ovos-audio`. See [OCP configuration](ocp-audio-plugin.md#configuration).
 `default-backend` names the entry that the audio service uses when a request prefers none.
 
 [`ovos-media`](ovos-media.md) reads `media.audio_players` and `media.video_players`. The `module`
@@ -120,7 +124,7 @@ pip install ovos-media-plugin-spotify
 !!! warning "Alpha channel only"
     The stable release of this plugin requires `ovos-plugin-manager` below 3.0.
     `ovos-media` requires 3.1 or later, so the stable release serves only the legacy `ovos-audio` service.
-    For `ovos-media`, install the prerelease with `pip install --pre ovos-media-plugin-spotify`.
+    For `ovos-media`, install the prerelease with `pip install -U --pre ovos-media-plugin-spotify`.
 
 Playback needs a Spotify Premium account, a Spotify developer application with the redirect URI
 `https://127.0.0.1:8888`, and a Spotify Connect device that is online. Then run:
@@ -153,7 +157,7 @@ Then [select the backend](#select-a-backend). See [Media playback: legacy vs. ov
   [ovos-plugin-vlc](#ovos-plugin-vlc) still exists as a separate package.
 
 ```bash
-pip install --pre ovos-media-plugin-vlc
+pip install -U --pre ovos-media-plugin-vlc
 ```
 
 !!! warning "Needs the native `libvlc` system library"
@@ -180,7 +184,7 @@ playback: legacy vs. ovos-media](ovos-media.md).
 - **Description**: Cast audio/video to a Chromecast. Ships entry points for **both** the old audio service and [ovos-media](https://github.com/OpenVoiceOS/ovos-media) (`opm.media.audio` / `opm.media.video`).
 
 ```bash
-pip install --pre ovos-media-plugin-chromecast
+pip install -U --pre ovos-media-plugin-chromecast
 ```
 
 !!! warning "Alpha channel only"
@@ -188,7 +192,7 @@ pip install --pre ovos-media-plugin-chromecast
     requires 3.1 or later. The legacy `ovos-audio` service does not load the stable release either:
     its entry point names a class, and the service needs a module with a `load_service` or
     `autodetect` function. For both services, install the prerelease with
-    `pip install --pre ovos-media-plugin-chromecast`.
+    `pip install -U --pre ovos-media-plugin-chromecast`.
 
 Each entry needs an `identifier`, the name that the Chromecast announces on the network. Without
 it, the backend does not load. `ovos-chromecast-autoconfigure` finds the devices and writes the
@@ -239,7 +243,7 @@ Then select it in your audio/media backend config. See [Media playback: legacy v
   and the old audio service (`mycroft.plugin.audioservice`, type `ovos_mplayer`).
 
 ```bash
-pip install --pre ovos-media-plugin-mplayer
+pip install -U --pre ovos-media-plugin-mplayer
 ```
 
 The plugin runs the `mplayer` program. Install it on the system, for example with
@@ -261,7 +265,7 @@ Then [select the backend](#select-a-backend). See [Media playback: legacy vs. ov
   and the old audio service (`mycroft.plugin.audioservice`, type `ovos_mpv`).
 
 ```bash
-pip install --pre ovos-media-plugin-mpv
+pip install -U --pre ovos-media-plugin-mpv
 ```
 
 The plugin controls the `mpv` program. Install it on the system, for example with
@@ -282,7 +286,7 @@ Then [select the backend](#select-a-backend). See [Media playback: legacy vs. ov
   `ovos_ffplay`). Direct programmatic access is available via `FFPlayAudioPlayer`.
 
 ```bash
-pip install --pre ovos-media-plugin-ffplay
+pip install -U --pre ovos-media-plugin-ffplay
 ```
 
 A good default for a headless box: it only needs `ffmpeg`/`ffplay` on the `PATH`, which most
@@ -321,7 +325,7 @@ The legacy entry point also serves the types `cli`, `simple`, `ovos_simple` and
     channel alone:
 
     ```bash
-    pip install --pre ovos-media-plugin-cli
+    pip install -U --pre ovos-media-plugin-cli
     ```
 
 [Select the backend](#select-a-backend). You can set the `command` key to
@@ -341,7 +345,7 @@ a specific CLI player. See [Media playback: legacy vs. ovos-media](ovos-media.md
   The reverse direction, Music Assistant playing on an OVOS device, is [ovos-ma-player](https://pypi.org/project/ovos-ma-player/), a Music Assistant player provider.
 
 ```bash
-pip install --pre ovos-media-plugin-mass
+pip install -U --pre ovos-media-plugin-mass
 ```
 
 The plugin needs Python 3.12 or later. `ovos-mass-autoconfigure` writes an `ovos-media` entry for
@@ -350,7 +354,7 @@ Only the entry of the default player that you select is `active`. It also writes
 for that player.
 
 You can also write an entry by hand. `url` and `identifier` (the Music Assistant `player_id`) are
-required. Music Assistant 2.11 and later also needs `token`:
+required. Music Assistant 2.7 and later also needs `token`:
 
 ```json
 {
@@ -401,8 +405,8 @@ ovos-media](ovos-media.md).
   only touched when actually used.
 
 ```bash
-pip install --pre ovos-media-classifier          # keyword backend only
-pip install --pre ovos-media-classifier[ner]     # adds the Aho-Corasick NER backend
+pip install -U --pre ovos-media-classifier          # keyword backend only
+pip install -U --pre ovos-media-classifier[ner]     # adds the Aho-Corasick NER backend
 ```
 
 ```python

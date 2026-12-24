@@ -33,7 +33,7 @@ cd ovos-core
 git remote add upstream https://github.com/OpenVoiceOS/ovos-core.git
 uv venv --python 3.11 .venv
 source .venv/bin/activate
-uv pip install --pre -e .
+uv pip install -U --pre -e .
 ```
 
 `ovos-core` needs Python 3.11 or later. Its `dev` branch depends on prerelease versions of
@@ -58,7 +58,7 @@ declares these optional-dependency groups (`[project.optional-dependencies]`):
 Install the combination you need. To hack on `ovos-core` itself with a full local stack:
 
 ```bash
-uv pip install --pre -e ".[mycroft,plugins,skills-essential]"
+uv pip install -U --pre -e ".[mycroft,plugins,skills-essential]"
 ```
 
 Other core repos follow the same pattern but define their own extras. `ovos-dinkum-listener`
@@ -110,7 +110,7 @@ For example, to debug a skill loading problem, install `ovos-core` editable. The
 other three services:
 
 ```bash
-uv pip install --pre ovos-messagebus "ovos-audio[extras]" "ovos-dinkum-listener[extras]"
+uv pip install -U --pre ovos-messagebus "ovos-audio[extras]" "ovos-dinkum-listener[extras]"
 ```
 
 For a different component, name the other services in the command, `ovos-core` included. You
@@ -215,7 +215,7 @@ Install the repo's `test` extra (check the exact name, since some repos use `tes
 run `pytest`:
 
 ```bash
-uv pip install --pre -e ".[test]"
+uv pip install -U --pre -e ".[test]"
 pytest
 ```
 

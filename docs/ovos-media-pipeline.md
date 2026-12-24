@@ -111,7 +111,7 @@ The OCP matcher contributes several confidence-ranked pipeline stages: `ovos-ocp
 
 !!! warning "Alpha channel only"
     The `MediaProvider` base class is only in the prereleases of `ovos-plugin-manager`. Install the
-    prereleases: `pip install --pre ovos-plugin-manager ovos-ocp-pipeline-plugin`.
+    prereleases: `pip install -U --pre ovos-plugin-manager ovos-ocp-pipeline-plugin`.
 
 A media catalog is a **MediaProvider** plugin, not a skill. To write one:
 

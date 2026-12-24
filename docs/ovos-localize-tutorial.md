@@ -175,7 +175,7 @@ Translators never need it.
     `ovos-localize` has only prerelease versions. It needs Python 3.11 or later.
 
     ```bash
-    pip install --pre ovos-localize
+    pip install -U --pre ovos-localize
     ovos-localize-cli --repo . --report-format github
     ```
 

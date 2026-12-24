@@ -105,7 +105,7 @@ The slot value is the matched text, which can be a number word.
 requirements of the skill.
 
 !!! warning "Alpha channel only"
-    PyPI has only prereleases of `numtag`. Install it with `pip install --pre numtag`.
+    PyPI has only prereleases of `numtag`. Install it with `pip install -U --pre numtag`.
 
 The skill needs the files that follow. See [Resource Files](resource-files.md)
 for the folder layout, and [Padatious Intents](intents-padatious.md) for the

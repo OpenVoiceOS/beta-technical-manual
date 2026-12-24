@@ -119,7 +119,7 @@ All settings live under the `websocket` key in `mycroft.conf`:
 | `max_msg_size` | `25` | Max WebSocket frame size in megabytes. |
 
 !!! warning "Alpha channel only"
-    TLS on the server needs a prerelease: `pip install --pre "ovos-messagebus[ssl]>=0.2.7a1"`.
+    TLS on the server needs a prerelease: `pip install -U --pre "ovos-messagebus[ssl]>=0.2.7a1"`.
     The stable `ovos-messagebus` 0.0.10 ignores `websocket.ssl`, `ssl_cert` and `ssl_key`, and
     serves `ws://`. It also does not have the checks for malformed frames that this page
     describes. With `websocket.filter` on, it does not relay a frame that it cannot deserialize.
@@ -161,6 +161,8 @@ part of the shipped `mycroft.conf` `websocket` section.
         The `ovos-config` prereleases ship `gui_websocket.host` as `127.0.0.1`, like the bus.
         Widen it to `0.0.0.0` only for a remote display. Without a remote display, make sure
         that your config does not carry a `0.0.0.0` value.
+        `ovos-gui` 1.6.0a1 and later does not open this socket. Only the adapter
+        `ovos-legacy-mycroft-gui-plugin` opens it.
 
     See [Privacy & Security](privacy-security.md) for the full trust model.
 
@@ -407,7 +409,12 @@ deployment with several satellites.
 
 Source code: [OpenVoiceOS/ovos-messagebus](https://github.com/OpenVoiceOS/ovos-messagebus) (server) and [OpenVoiceOS/ovos-bus-client](https://github.com/OpenVoiceOS/ovos-bus-client) (client).
 
-GUI clients connect to `ovos-gui`'s own WebSocket (`ws://localhost:18181/gui`), not directly to the messagebus.
+On the stable and testing channels, GUI clients connect to `ovos-gui`'s own WebSocket (`ws://localhost:18181/gui`), not directly to the messagebus.
+
+!!! warning "Alpha channel only"
+    `ovos-gui` 1.6.0a1 and later has no WebSocket server. The adapter
+    `ovos-legacy-mycroft-gui-plugin` serves this socket. See
+    [GUI Adapter Plugins](gui-adapters.md#built-in-adapters).
 
 ---
 
@@ -444,7 +451,7 @@ A separate, drop-in Rust implementation exists as its own project for deployment
     prerelease channel. It runs in place of the Tornado server:
 
     ```bash
-    pip install --pre "ovos-messagebus[webrockets]>=0.2.1a1"
+    pip install -U --pre "ovos-messagebus[webrockets]>=0.2.1a1"
     python -m ovos_messagebus.backends.webrockets_backend
     ```
 

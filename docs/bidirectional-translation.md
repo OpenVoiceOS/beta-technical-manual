@@ -98,7 +98,7 @@ Translation runs offline after the first use, which downloads the models. The tr
 Run the command in the environment of OVOS. For an install by the [`ovos-installer`](ovos-installer.md), use `~/.venvs/ovos/bin/pip`.
 
 ```bash
-pip install --pre -U ovos-bidirectional-translation-plugin ovos-translate-plugin-nllb ovos-plugin-linguonnx
+pip install -U --pre -U ovos-bidirectional-translation-plugin ovos-translate-plugin-nllb ovos-plugin-linguonnx
 ```
 
 Merge this into [`~/.config/mycroft/mycroft.conf`](config.md), then restart OVOS. If the file already has one of these keys, change that key and do not add it a second time. This configuration lets an English-only skill answer in Spanish:
@@ -148,7 +148,7 @@ The configuration names each transformer by its **entry point**. Both come from 
 The Speech-to-Text (STT) plugin must transcribe Spanish as Spanish before anything can translate it. By default, it transcribes in the primary language, here English. An [audio transformer](audio-transformers.md) that detects the language of the speech corrects this:
 
 ```bash
-pip install --pre ovos-audio-transformer-plugin-speechbrain-langdetect
+pip install -U --pre ovos-audio-transformer-plugin-speechbrain-langdetect
 ```
 
 Add this section to the same `mycroft.conf`:
@@ -176,7 +176,7 @@ Two other settings look right but do not help:
 Set a fixed voice in the TTS plugin to prevent this. This example uses [phoonnx](tts-plugins-reference.md#ovos-tts-plugin-phoonnx), and its Spanish voice needs the `espeak` extra:
 
 ```bash
-pip install --pre "phoonnx[espeak]"
+pip install -U --pre "phoonnx[espeak]"
 ```
 
 ```json
@@ -221,7 +221,7 @@ In ovos-docker, write the packages in `skills.list` for `ovos-core`, `audio.list
 - **Voter detector**: `ovos-lang-detector-plugin-voter` [often names the wrong language for a short sentence](https://github.com/OpenVoiceOS/ovos-lang-detector-classics-plugin/issues/30), so it is a poor match for `verify_lang`. The voter needs three packages that it does not install, and it fails to load without them:
 
     ```bash
-    pip install --pre ovos-lang-detector-classics-plugin pycld2 langdetect fastlang
+    pip install -U --pre ovos-lang-detector-classics-plugin pycld2 langdetect fastlang
     ```
 
 - **Remote**: `ovos-translate-plugin-server` for translation and `ovos-lang-detector-plugin-server` for detection. Both come from `ovos-translate-server-plugin` and use an [ovos-translate-server](https://github.com/OpenVoiceOS/ovos-translate-server).

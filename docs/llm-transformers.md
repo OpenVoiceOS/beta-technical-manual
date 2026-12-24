@@ -35,7 +35,7 @@ transformer comes from
     This page describes the prerelease of the two dialog transformer plugins:
 
     ```bash
-    pip install --pre ovos-openai-plugin ovos-gguf-plugin
+    pip install -U --pre ovos-openai-plugin ovos-gguf-plugin
     ```
 
     The stable `ovos-openai-plugin` has the same transformer in the module
@@ -47,7 +47,7 @@ transformer comes from
     `ovos-core` and `ovos-audio`:
 
     ```bash
-    pip install --pre ovos-core ovos-audio
+    pip install -U --pre ovos-core ovos-audio
     ```
 
     The stable releases of these two services ignore `"order"` and run the higher `priority`
@@ -56,7 +56,7 @@ transformer comes from
     The `/openai/v1` URL on this page needs the prerelease of `ovos-persona-server`:
 
     ```bash
-    pip install --pre ovos-persona-server
+    pip install -U --pre ovos-persona-server
     ```
 
     The stable `ovos-persona-server` has its chat route at `/v1`.

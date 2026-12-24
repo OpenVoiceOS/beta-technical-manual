@@ -45,7 +45,7 @@ entry-point group.
     (`pip install -U --pre ovos-persona`). The stable release reads only the `solvers` key and
     loads only the deprecated solver plugins. A skill loads the yes/no and option matcher engines
     only with the prerelease of `ovos-workshop` (`pip install -U --pre ovos-workshop`).
-    `ovos-wikipedia-plugin` has only prereleases (`pip install --pre ovos-wikipedia-plugin`).
+    `ovos-wikipedia-plugin` has only prereleases (`pip install -U --pre ovos-wikipedia-plugin`).
 
 **For advanced users:** every agent engine subclasses an abstract base in
 `ovos_plugin_manager.templates.agents` and registers under one `opm.agents.*` group (each with a
@@ -212,7 +212,7 @@ Implementations: `OpenAISummarizer` from the [OpenAI plugin](openai-plugin.md) (
     `OpenAISummarizer` implements this type only in the prerelease of `ovos-openai-plugin`
     (`pip install -U --pre ovos-openai-plugin`). The stable release registers it in the deprecated
     `opm.solver.summarization` group. `ovos-gguf-plugin` has only prereleases
-    (`pip install --pre ovos-gguf-plugin`).
+    (`pip install -U --pre ovos-gguf-plugin`).
 
 ---
 
@@ -368,7 +368,7 @@ manager.update_history([user_msg, assistant_msg], session_id)
 [`ovos-memory-plugins`](https://github.com/OpenVoiceOS/ovos-memory-plugins):
 
 ```bash
-pip install --pre ovos-memory-plugins
+pip install -U --pre ovos-memory-plugins
 ```
 
 A persona selects it with these keys:

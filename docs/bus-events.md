@@ -60,7 +60,7 @@ messages as the audio pipeline runs, and handles the requests. See
 |---|---|---|
 | `ovos.listener.record.started` (legacy: `recognizer_loop:record_begin`) | none | Command recording started |
 | `ovos.listener.record.ended` (legacy: `recognizer_loop:record_end`) | none | Command recording ended |
-| `recognizer_loop:wakeword` | `{"utterance": str, "key_phrase": str, …}` | Wake word detected, capture is opening. Legacy-only: no `ovos.listener.*` counterpart exists, see [Speech Service](speech-service.md) |
+| `recognizer_loop:wakeword` | `{"utterance": str, "key_phrase": str, …}` | Wake word detected, capture is opening. Legacy name only: OVOS-AUDIO-IN-1 names this event `ovos.listener.wakeword`, but the listener does not emit that name, see [Speech Service](speech-service.md) |
 | `recognizer_loop:speech.recognition.unknown` | none | STT returned nothing (silence / failure) |
 | `ovos.listener.sleep` (legacy: `recognizer_loop:sleep`) | none | Request the listener enter sleep mode and suspend capture: device-scoped, see [Speech Service](speech-service.md) |
 | `ovos.listener.awoken` (legacy: `mycroft.awoken`) | none | Listener woke from sleep |
@@ -224,7 +224,7 @@ there is no legacy alias for this surface. For behavior notes on the service-lev
 [ovos-media: Service-level bus messages](ovos-media.md#service-level-bus-messages).
 
 !!! warning "Alpha channel only"
-    Each `ovos-media` release is a prerelease: `pip install --pre ovos-media`. The search of
+    Each `ovos-media` release is a prerelease: `pip install -U --pre ovos-media`. The search of
     MediaProvider plugins needs a prerelease of `ovos-ocp-pipeline-plugin` and
     `ovos-plugin-manager`. On the stable and testing channels, the pipeline plugin searches only
     the loaded OCP skills.

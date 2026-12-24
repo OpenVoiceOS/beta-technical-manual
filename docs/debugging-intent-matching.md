@@ -139,7 +139,7 @@ The pipeline claimed the utterance, and something spoke, but it was not the skil
 
 !!! warning "Alpha channel only"
     The domain and hierarchical Adapt plugins need `ovos-adapt-parser` 1.3.0a1 or later. To
-    install it, run `pip install --pre "ovos-adapt-parser>=1.3.0a1"`.
+    install it, run `pip install -U --pre "ovos-adapt-parser>=1.3.0a1"`.
 
 **Bus events to watch**: `ovos.intent.matched` (its payload names the skill and intent that
 claimed the utterance, so filter on this first). For an intent parser match, also watch

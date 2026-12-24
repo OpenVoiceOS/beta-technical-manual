@@ -40,7 +40,7 @@ For the setup of `hivemind-core`, satellites and permissions, see the [HiveMind 
 | A2A | `GET /a2a/.well-known/agent-card.json` | JSON-RPC 2.0 `SendMessage` | The `a2a` extra and the `--a2a-base-url` flag |
 
 !!! warning "Alpha channel only"
-    The packages `ovos-PHAL-plugin-tools`, `ovos-a2a-solver-plugin` (from the `ovos-a2a-agent-plugin` repository) and `hivemind-a2a-agent-plugin` have prerelease versions only. The stable releases of `ovos-stt-http-server`, `ovos-translate-server` and `ovos-persona-server` do not have these agent endpoints. To get the UTCP endpoint, install a prerelease with `pip install --pre <name>`. For MCP, add the extra: `pip install --pre "<name>[mcp]"`. For A2A, use `pip install --pre "ovos-persona-server[a2a]"`.
+    The packages `ovos-PHAL-plugin-tools`, `ovos-a2a-solver-plugin` (from the `ovos-a2a-agent-plugin` repository) and `hivemind-a2a-agent-plugin` have prerelease versions only. The stable releases of `ovos-stt-http-server`, `ovos-translate-server` and `ovos-persona-server` do not have these agent endpoints. To get the UTCP endpoint, install a prerelease with `pip install -U --pre <name>`. For MCP, add the extra: `pip install -U --pre "<name>[mcp]"`. For A2A, use `pip install -U --pre "ovos-persona-server[a2a]"`.
 
 ```mermaid
 flowchart LR

@@ -34,7 +34,7 @@ For your own code, call [`numtag`](https://github.com/TigreGotico/numtag) direct
     `numtag` has only prereleases. Install it with the `--pre` flag.
 
 ```bash
-pip install --pre numtag
+pip install -U --pre numtag
 ```
 
 ```python
@@ -114,7 +114,7 @@ for the full list. To add a language, read [Adding a New Language](lang-support.
 To install OVOS Number Parser, use:
 
 ```bash
-pip install --pre ovos-number-parser
+pip install -U --pre ovos-number-parser
 ```
 
 !!! warning "Alpha channel only"

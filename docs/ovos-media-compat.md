@@ -78,7 +78,7 @@ The bridge is legacy-support code with no confirmed removal date.
 
 !!! warning "Alpha channel only"
     `ovos-media` and `ovos-media-plugin-mass` have prereleases only. Install them with
-    `pip install --pre ovos-media` and `pip install --pre ovos-media-plugin-mass`.
+    `pip install -U --pre ovos-media` and `pip install -U --pre ovos-media-plugin-mass`.
 
 ### OCPVoiceSkill is a skill
 

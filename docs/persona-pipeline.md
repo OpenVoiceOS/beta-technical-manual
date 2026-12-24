@@ -20,7 +20,7 @@ Not in the default pipeline. Add its stage IDs to `intents.pipeline` explicitly 
     This page describes the prerelease of `ovos-persona`. The stable release does not have the `persona_id` session field, the `ovos.persona.*` bus messages or `memory_module`. It keeps one active persona for all sessions. It records `recognizer_loop:utterance` and `speak` as conversation history. To install the prerelease:
 
     ```bash
-    pip install --pre -U ovos-persona ovos-openai-plugin
+    pip install -U --pre -U ovos-persona ovos-openai-plugin
     ```
 
 The sections below are for people who deploy or customize OVOS.
@@ -268,7 +268,7 @@ Personas are loaded from the XDG persona config directory (typically `~/.config/
     The `handlers` key and the `ovos-chat-openai-plugin` engine of [ovos-openai-plugin](https://github.com/OpenVoiceOS/ovos-openai-plugin) need the prerelease:
 
     ```bash
-    pip install --pre -U ovos-persona ovos-openai-plugin
+    pip install -U --pre -U ovos-persona ovos-openai-plugin
     ```
 
     The stable `ovos-persona` reads only the `solvers` key.

@@ -44,7 +44,7 @@ The skill installer allows for dynamic installation and uninstallation of skills
 To prevent issues with concurrent package management, a named lock (`ovos_pip.lock`) is used during all install and uninstall operations.
 
 !!! warning "Alpha channel only"
-    Parts of this page need a prerelease of `ovos-core` (`pip install --pre ovos-core`).
+    Parts of this page need a prerelease of `ovos-core` (`pip install -U --pre ovos-core`).
     The stable release `ovos-core` 2.1.1 differs in these points:
 
     - `ovos.skills.uninstall` replies `.failed` with the error `not implemented`.
@@ -182,7 +182,7 @@ ovos.pip.uninstall         data: {"packages": ["some-lib"]}
 
     Four services run their own installer. Each one needs a prerelease of its package and
     `ovos-utils` 0.15.0a1 or later, for example
-    `pip install --pre ovos-audio "ovos-utils>=0.15.0a1"`. With an older `ovos-utils`, the
+    `pip install -U --pre ovos-audio "ovos-utils>=0.15.0a1"`. With an older `ovos-utils`, the
     installer does not read `data.service_name` and acts on each request. The stable releases of
     the four services have no installer. The four services are:
     [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio) (service name `ovos_audio`),

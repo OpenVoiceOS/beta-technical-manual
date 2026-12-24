@@ -321,7 +321,7 @@ language, `autoconfigure` prints an error for STT.
     For the offline recommendations of the alpha `ovos-config`, install these packages:
 
     ```bash
-    pip install --pre "ovos-stt-plugin-onnx-asr[cpu]" "phoonnx[espeak]"
+    pip install -U --pre "ovos-stt-plugin-onnx-asr[cpu]" "phoonnx[espeak]"
     ```
 
     The `ovos-tts-plugin-phoonnx` plugin is part of the `phoonnx` package. No package has the
@@ -437,7 +437,7 @@ Explore public tools that show the state of each language:
 - Translators: Use [OVOS Localize](https://openvoiceos.github.io/ovos-localize/)'s side-by-side editor, which shows the skill code behind each phrase, to keep intent logic intact.
 
 
-- Developers: Review the uploaded intent matches and intent failures on the [open data dashboard](https://metrics.openvoiceos.pt) to improve skill performance.
+- Developers: Review the uploaded intent matches on the [open data dashboard](https://metrics.openvoiceos.pt) to improve skill performance. `ovos-core` does not upload an utterance that no intent matched.
 
 
 - Curious users: Explore the translation coverage in [OVOS Localize](https://openvoiceos.github.io/ovos-localize/) to see how much of OVOS is translated into your language.

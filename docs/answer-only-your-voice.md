@@ -28,7 +28,7 @@ The listener can run more than one verifier. For example, the Silero verifier `o
 1. Install the plugin into the environment that OVOS runs in:
 
     ```bash
-    pip install --pre ovos-ww-verifier-plugin-speaker
+    pip install -U --pre ovos-ww-verifier-plugin-speaker
     ```
 
 2. Enroll each person. Give a name, then the clips:

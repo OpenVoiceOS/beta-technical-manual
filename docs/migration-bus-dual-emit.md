@@ -26,7 +26,7 @@ see: bus-namespace-migration.md
     producer. Upgrade a process before you move it to the `ovos.*` topics:
 
     ```bash
-    pip install --pre "ovos-bus-client>=2.8.4a1"
+    pip install -U --pre "ovos-bus-client>=2.8.4a1"
     ```
 
 !!! warning "A canonical emit sends two frames"

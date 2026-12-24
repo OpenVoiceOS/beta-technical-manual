@@ -33,14 +33,14 @@ The companion client plugin [`ovos-translate-server-plugin`](https://github.com/
     Install the server from the prerelease channel:
 
     ```bash
-    pip install --pre "ovos-translate-server>=0.11.4a1"
+    pip install -U --pre "ovos-translate-server>=0.11.4a1"
     ```
 
 Install the translation plugin(s) you intend to serve:
 
 ```bash
-pip install --pre ovos-translate-plugin-nllb
-pip install --pre ovos-lang-detector-classics-plugin pycld2 langdetect fastlang
+pip install -U --pre ovos-translate-plugin-nllb
+pip install -U --pre ovos-lang-detector-classics-plugin pycld2 langdetect fastlang
 ```
 
 Source: [ovos-translate-plugin-nllb](https://github.com/OpenVoiceOS/ovos-translate-plugin-nllb), [ovos-lang-detector-classics-plugin](https://github.com/OpenVoiceOS/ovos-lang-detector-classics-plugin).
@@ -217,7 +217,7 @@ A Model Context Protocol endpoint exposes the translate/detect tools to MCP clie
 the third-party `fastmcp` package (`fastmcp>=4.1.1`). It requires the `mcp` extra:
 
 ```bash
-pip install --pre 'ovos-translate-server[mcp]>=0.11.4a1'
+pip install -U --pre 'ovos-translate-server[mcp]>=0.11.4a1'
 ```
 
 !!! note "The server uses `fastmcp`"
@@ -325,9 +325,9 @@ A minimal Dockerfile for serving one translation plugin and one detection plugin
 ```dockerfile
 FROM python:3.11
 
-RUN pip install --pre "ovos-translate-server>=0.11.4a1"
-RUN pip install --pre <plugin-package>
-RUN pip install --pre <detector-package>
+RUN pip install -U --pre "ovos-translate-server>=0.11.4a1"
+RUN pip install -U --pre <plugin-package>
+RUN pip install -U --pre <detector-package>
 
 ENTRYPOINT ovos-translate-server --tx-engine <plugin-name> --detect-engine <detector-name>
 ```

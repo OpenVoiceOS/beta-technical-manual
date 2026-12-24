@@ -33,7 +33,7 @@ see: ovos-media.md
     `mpv` plugin also needs the `mpv` program.
 
     ```bash
-    pip install --pre ovos-media ovos-media-plugin-mpv
+    pip install -U --pre ovos-media ovos-media-plugin-mpv
     ovos-media
     ```
 

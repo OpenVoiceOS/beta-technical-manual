@@ -63,7 +63,7 @@ flowchart TD
 !!! tip "Recommended: phoonnx"
     For fully offline, on-device synthesis, `ovos-tts-plugin-phoonnx` is the recommended
     starting point. It is OVOS's own ONNX-based multilingual neural TTS engine. Install it with
-    `pip install --pre "phoonnx[espeak]"`. The `espeak` extra is necessary for eSpeak voices.
+    `pip install -U --pre "phoonnx[espeak]"`. The `espeak` extra is necessary for eSpeak voices.
     The offline English voices that `ovos-config autoconfigure` selects are eSpeak voices. The plugin
     downloads a voice model the first time it uses the voice, so there is no separate download
     step. Cloud plugins like `ovos-tts-plugin-polly`,
@@ -114,14 +114,14 @@ your device, select an offline plugin such as `ovos-tts-plugin-phoonnx`.
     ```
     Leaving out a `"voice"` key like this is a valid, minimal config. The stable release of
     `phoonnx` then loads the first voice-index entry for the language when the plugin starts.
-    A prerelease (`pip install --pre phoonnx`) uses the `lang2voice` entry for the language, then the `PHOONNX_DEFAULT_VOICE_<LANG>`
+    A prerelease (`pip install -U --pre phoonnx`) uses the `lang2voice` entry for the language, then the `PHOONNX_DEFAULT_VOICE_<LANG>`
     environment variable, then the bundled `default_voices.json` entry for the language, then the first voice-index entry for the language. It downloads
     that voice on the first synthesis. If no voice matches the language, both raise
     `ValueError`. See the
     [ovos-tts-plugin-phoonnx](tts-plugins-reference.md#ovos-tts-plugin-phoonnx) entry for how to pin a
     specific voice.
 
-    Installing a plugin's package (like `pip install --pre "phoonnx[espeak]"`) only makes it available to
+    Installing a plugin's package (like `pip install -U --pre "phoonnx[espeak]"`) only makes it available to
     OVOS if it lands in the same Python environment OVOS itself runs in. Activate that venv
     or container first, the same way [Your First Skill](first-skill.md) does before installing
     a skill.
@@ -169,7 +169,7 @@ separately-licensed model or a paid cloud service, that is called out under "mod
 | [ovos-tts-plugin-matxa-multispeaker-cat](tts-plugins-reference.md#ovos-tts-plugin-matxa-multispeaker-cat) | [Matxa-TTS](https://huggingface.co/projecte-aina/matxa-tts-cat-multiaccent), the multispeaker, multidialectal neural TTS model. It works together with the vocoder model [alVoCat](https://huggingface.co/projecte-aina/alvocat-vocos-22khz) to generate speech in four Catalan dialects. Warning: archived, deprecated. Use the [phoonnx](tts-plugins-reference.md#ovos-tts-plugin-phoonnx) voice `OpenVoiceOS/matxa-cat-multiaccent-wavenext` with `speaker_id` 0 to 7 (it needs `phoonnx[espeak]`). | Apache-2.0 (model: see model card) | Deprecated |
 | [ovos-tts-plugin-marytts](tts-plugins-reference.md#ovos-tts-plugin-marytts) | TTS Plugin for [MaryTTS](https://github.com/marytts/marytts) | Apache-2.0 | Stable |
 | [ovos-tts-plugin-piper](tts-plugins-reference.md#ovos-tts-plugin-piper) | Offline neural TTS with the [Piper](https://github.com/rhasspy/piper) engine. Warning: archived, deprecated — [phoonnx](https://github.com/TigreGotico/phoonnx) is the maintained successor. | Apache-2.0 | Deprecated |
-| [ovos-tts-plugin-espeakNG](tts-plugins-reference.md#ovos-tts-plugin-espeakng) | eSpeak NG offline text-to-speech (robotic, supports many languages). Set `module` to `ovos-tts-plugin-espeakng`, in lower case. | GPL-3.0 | Mature |
+| [ovos-tts-plugin-espeakNG](tts-plugins-reference.md#ovos-tts-plugin-espeakng) | eSpeak NG offline text-to-speech (robotic, supports many languages). Install the prerelease: `pip install -U --pre ovos-tts-plugin-espeakng`. Then set `module` to `ovos-tts-plugin-espeakng`, in lower case. The stable `0.0.2` has a different plugin id. | GPL-3.0 | Mature |
 | [ovos-tts-plugin-beepspeak](tts-plugins-reference.md#ovos-tts-plugin-beepspeak) | Novelty R2-D2-style beep text-to-speech. | see repo (no license file) | Stable |
 | [ovos-tts-plugin-cotovia](tts-plugins-reference.md#ovos-tts-plugin-cotovia) | OVOS TTS plugin for [Cotovia TTS](https://web.archive.org/web/2023/http://gtm.uvigo.es/cotovia) | Apache-2.0 (plugin); GPL-3.0+ (Cotovia program) | Mature |
 | [ovos-tts-plugin-mimic](tts-plugins-reference.md#ovos-tts-plugin-mimic) | OVOS TTS plugin for [Mimic](https://github.com/MycroftAI/mimic1) | Apache-2.0 | Mature |

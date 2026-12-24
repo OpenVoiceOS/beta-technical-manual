@@ -54,7 +54,7 @@ clause-for-clause.
 | `ovos-spec-lint` | [OVOS-INTENT-1](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md) / [-2](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-2.md) | A linter that validates a `locale/` folder against the resource-format specs, including `.blacklist`/`.entity` naming and slot-free constraints |
 
 ```bash
-pip install --pre ovos-spec-tools   # core, needs only linguatag (Python 3.10+)
+pip install -U --pre ovos-spec-tools   # core, needs only linguatag (Python 3.10+)
 ```
 
 Language matching needs no extra. The `langcodes` extra installs nothing. It

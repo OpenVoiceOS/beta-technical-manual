@@ -125,7 +125,7 @@ On a `virtualenv` install from the `alpha` channel, install them into the OVOS e
 [Install more packages later](ovos-installer.md#install-more-packages-later)):
 
 ```bash
-~/.venvs/ovos/bin/pip install --pre "phoonnx[espeak]" "ovos-stt-plugin-onnx-asr[cpu]" \
+~/.venvs/ovos/bin/pip install -U --pre "phoonnx[espeak]" "ovos-stt-plugin-onnx-asr[cpu]" \
             ovos-vad-plugin-silero ovos-ww-plugin-precise-onnx \
             ovos-translate-plugin-nllb ovos-lang-detector-fasttext-plugin "numpy<2"
 ```

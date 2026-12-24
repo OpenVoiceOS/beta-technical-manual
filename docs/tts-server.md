@@ -30,7 +30,7 @@ glue code is required.
 **Install the server**
 
 ```bash
-pip install --pre ovos-tts-server
+pip install -U --pre ovos-tts-server
 
 ```
 
@@ -52,7 +52,7 @@ In your `mycroft.conf` (or equivalent) under the `tts` section:
 
 `--engine` is mandatory, because the server does not read `tts.module`. In the `tts` section, it reads only the block
 that has the name of the engine. Install the TTS plugin in the same environment as the server. For example, the package `phoonnx` provides
-the engine `ovos-tts-plugin-phoonnx`: `pip install --pre phoonnx`.
+the engine `ovos-tts-plugin-phoonnx`: `pip install -U --pre phoonnx`.
 
 **Launch the server**  
 
@@ -190,7 +190,7 @@ the server runs no transformers:
 ```
 
 The package [ovos-openai-plugin](https://github.com/OpenVoiceOS/ovos-openai-plugin) provides this plugin
-(`pip install --pre ovos-openai-plugin`). Without `rewrite_prompt`, the plugin does not change the text.
+(`pip install -U --pre ovos-openai-plugin`). Without `rewrite_prompt`, the plugin does not change the text.
 
 TTS transformers go in the `tts_transformers` section. Do not load `ovos-tts-transformer-sox-plugin` in this server.
 With SoX installed and no `default_effects` in the block of the plugin, the plugin returns no audio file, and every
@@ -239,7 +239,7 @@ but ignored. A self-hosted server has no keys to check.
 
 - **Audio formats**: the native endpoints return the file that the plugin writes, usually WAV. The compatibility
   routes can convert it to mp3, OGG or FLAC. For this, install the `audio` extra
-  (`pip install --pre "ovos-tts-server[audio]"`) and `ffmpeg`. Without the extra, the routes return WAV data, also
+  (`pip install -U --pre "ovos-tts-server[audio]"`) and `ffmpeg`. Without the extra, the routes return WAV data, also
   when the client asks for mp3. mp3 is the default of the OpenAI and ElevenLabs routes. The Amazon Polly route labels
   this WAV data with the requested type. The Coqui and MaryTTS routes do no conversion. The ElevenLabs `pcm_*` and
   `ulaw_*` formats need no extra.

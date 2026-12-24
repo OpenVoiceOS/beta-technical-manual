@@ -232,7 +232,7 @@ builds.
     From `ovos-utils` `0.10.0a1`, `ovos_utils.lang.get_language_dir()` is
     deprecated. To match a language tag to a folder yourself, use
     `ovos_spec_tools.closest_lang()`. `ovos-spec-tools` has only prereleases:
-    `pip install --pre ovos-spec-tools`.
+    `pip install -U --pre ovos-spec-tools`.
 
 Lifecycle:
 
@@ -279,7 +279,7 @@ Details and the either-side-modernizes rule:
     from `9.3.2a1` to `9.3.11a1` register both spellings. Stable
     `ovos-workshop` `8.0.0` registers the topics with the `.intent` suffix. The
     bridge starts at `ovos-bus-client` `2.8.0a1`; stable `1.5.0` does not have it.
-    `ovos-spec-tools` has only prereleases: `pip install --pre ovos-spec-tools`.
+    `ovos-spec-tools` has only prereleases: `pip install -U --pre ovos-spec-tools`.
 
 Lifecycle:
 

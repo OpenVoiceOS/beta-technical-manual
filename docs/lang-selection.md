@@ -101,7 +101,7 @@ Developers should use the language helpers from **[`ovos-spec-tools`](https://gi
 `ovos-core` itself uses.
 
 !!! warning "Alpha channel only"
-    `ovos-spec-tools` has prereleases only: `pip install --pre ovos-spec-tools`. A stable
+    `ovos-spec-tools` has prereleases only: `pip install -U --pre ovos-spec-tools`. A stable
     `ovos-core` uses `standardize_lang_tag` from `ovos_utils.lang`, and a stable `ovos-utils`
     does not mark the helpers below as deprecated.
 

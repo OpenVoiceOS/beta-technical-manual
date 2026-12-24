@@ -34,7 +34,7 @@ The OpenVoiceOS STT HTTP Server wraps your chosen OVOS STT plugin inside a FastA
     from the prerelease channel:
 
     ```bash
-    pip install --pre ovos-stt-http-server
+    pip install -U --pre ovos-stt-http-server
     ```
 
 **Choose your STT plugin**
@@ -118,7 +118,7 @@ The short help text leaves out the defaults: the port defaults to `8080` and the
   `--multi` loads one engine instance per language on demand (one model per `lang`), instead of a single shared model.
 
 - **Compatibility routers**  
-  Beyond the native endpoints, the app mounts drop-in compatible routers so existing cloud-STT clients work unchanged. Examples are Wit.ai (`POST /wit/speech`, override the SDK host with the `WIT_URL` env var) and Chromium speech-api (`POST /speech-api/v2/recognize`). The app also routes for OpenAI Whisper, Whisper.cpp server, Deepgram, Google, AssemblyAI, Azure, IBM Watson, AWS Transcribe, Vosk, Speechmatics, Gladia, ElevenLabs Scribe, Groq, and Kaldi GStreamer. See `/docs` for the authoritative set. A `GET /utcp` manual advertises the endpoints to UTCP agents. An MCP endpoint mounts at `/mcp` on the same port when the server is started with `--mcp` (requires `pip install --pre 'ovos-stt-http-server[mcp]'`). The extra alone does not mount it.
+  Beyond the native endpoints, the app mounts drop-in compatible routers so existing cloud-STT clients work unchanged. Examples are Wit.ai (`POST /wit/speech`, override the SDK host with the `WIT_URL` env var) and Chromium speech-api (`POST /speech-api/v2/recognize`). The app also routes for OpenAI Whisper, Whisper.cpp server, Deepgram, Google, AssemblyAI, Azure, IBM Watson, AWS Transcribe, Vosk, Speechmatics, Gladia, ElevenLabs Scribe, Groq, and Kaldi GStreamer. See `/docs` for the authoritative set. A `GET /utcp` manual advertises the endpoints to UTCP agents. An MCP endpoint mounts at `/mcp` on the same port when the server is started with `--mcp` (requires `pip install -U --pre 'ovos-stt-http-server[mcp]'`). The extra alone does not mount it.
 
     !!! note "The `mcp` extra depends on `fastmcp`"
         The extra is called `mcp` and it requires `fastmcp>=4.1.1`. `fastmcp` installs the
@@ -164,7 +164,7 @@ after transcribing, the request runs an extra translate step with an OVOS transl
 `ovos-translate-plugin-server`. Install it on the server host:
 
 ```bash
-pip install --pre ovos-translate-server-plugin
+pip install -U --pre ovos-translate-server-plugin
 ```
 
 If this plugin does not load, the default configuration tries `ovos-google-translate-plugin`.
@@ -252,7 +252,7 @@ To point a OpenVoiceOS (or compatible project) to a STT server you can use the c
 **Install**  
 
 ```bash
-pip install --pre ovos-stt-plugin-server
+pip install -U --pre ovos-stt-plugin-server
 
 ```
 
@@ -291,8 +291,11 @@ is actually talking to your server:
 # raspOVOS
 ovos-restart
 
-# any other systemd-managed install
+# ovos-installer, virtualenv method on Linux
 systemctl --user restart ovos.service
+
+# ovos-installer, virtualenv method with Raspberry Pi tuning (system units)
+sudo systemctl restart ovos.service
 ```
 
 Set `"log_level": "DEBUG"` in `mycroft.conf`, restart the client, and say a command. Then read
@@ -310,7 +313,7 @@ The `/lang_detect` endpoint needs a language detector on the server. Install one
 host and name it with `--lang-engine`:
 
 ```bash
-pip install --pre ovos-audio-transformer-plugin-speechbrain-langdetect
+pip install -U --pre ovos-audio-transformer-plugin-speechbrain-langdetect
 ovos-stt-server --engine ovos-stt-plugin-xxx \
  --lang-engine ovos-audio-transformer-plugin-speechbrain-langdetect
 ```
@@ -416,8 +419,8 @@ the fallback engine runs.
 
 ```dockerfile
 FROM python:3.11-slim
-RUN pip install --pre ovos-stt-http-server
-RUN pip install --pre {YOUR_STT_PLUGIN}
+RUN pip install -U --pre ovos-stt-http-server
+RUN pip install -U --pre {YOUR_STT_PLUGIN}
 ENTRYPOINT ["ovos-stt-server", "--engine", "{YOUR_STT_PLUGIN}"]
 
 ```
@@ -446,7 +449,7 @@ Pre-built containers are also available via the [ovos-docker-stt](https://github
     - `/stt/json` reads a WAV header.
     - The OpenAI, ElevenLabs and Groq routers read WAV. They also read FLAC, MP3, OGG, M4A and
       WebM when the server has the `audio` extra
-      (`pip install --pre 'ovos-stt-http-server[audio]'`) and the `ffmpeg` program. Without the
+      (`pip install -U --pre 'ovos-stt-http-server[audio]'`) and the `ffmpeg` program. Without the
       extra or `ffmpeg`, they answer HTTP **501**.
     - The Whisper.cpp routes need the same extra and program for formats other than WAV.
     - The Deepgram `POST /deepgram/v1/listen` route and the Gladia and Speechmatics upload routes

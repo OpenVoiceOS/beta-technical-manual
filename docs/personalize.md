@@ -17,10 +17,10 @@ see: config.md
 
 !!! tip "Want to do this by voice instead of editing files?"
     Everything below needs opening a text file. The services watch this file. They load a
-    changed wake word, voice or speech rate by themselves. If you create the file while OVOS
+    changed voice or speech rate by themselves. If you create the file while OVOS
     runs, restart OVOS one time: on the stable and testing channels, the services watch only a
     file that existed when they started. [Change your voice](#change-your-voice) gives another
-    exception on those channels. Restart OVOS after you change the language. If you'd rather
+    exception on those channels. Restart OVOS after you change the wake word or the language. If you'd rather
     change your wake word, voice, or volume by *talking* to your assistant, see
     [What can I say?](skill-examples.md) and [It's Not Working: Quick Fixes](everyday-help.md)
     for what's already possible hands-free (e.g. volume) versus what still needs a config edit
@@ -78,9 +78,10 @@ lines that you changed last.
 To see the value that OVOS reads, run `ovos-config show --section <name>`. The command is part
 of [`ovos-config`](https://github.com/OpenVoiceOS/ovos-config). See
 [Configuration Management](config.md#cli-reference) for the full CLI. When the file parses, the
-services load a changed wake word, voice or speech rate.
-[Change your voice](#change-your-voice) gives one exception. Restart OVOS after a language
-change. On the stable and testing channels, also restart it if you created the file while OVOS
+services load a changed voice or speech rate.
+[Change your voice](#change-your-voice) gives one exception. Restart OVOS after a change of the
+wake word or the language. Without the restart, a wake word change can make the listener use the
+wrong microphone plugin. On the stable and testing channels, also restart it if you created the file while OVOS
 ran:
 
 --8<-- "snippets/restart-ovos.md"
@@ -139,7 +140,7 @@ for example with `sudo apt-get install espeak-ng`.
     The prerelease of `phoonnx` needs the `espeak` extra for these voices:
 
     ```bash
-    pip install --pre "phoonnx[espeak]"
+    pip install -U --pre "phoonnx[espeak]"
     ```
 
 Make sure to install it into the same Python environment OVOS itself runs in. See the

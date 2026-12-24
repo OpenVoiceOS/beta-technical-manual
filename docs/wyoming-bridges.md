@@ -43,7 +43,7 @@ entry-point group and re-exposes it over the Wyoming protocol.
 
 All three bridges:
 
-- Are installed via `pip install --pre <package-name>`, with Python 3.11 or later
+- Are installed via `pip install -U --pre <package-name>`, with Python 3.11 or later
 
 
 - Read plugin configuration from `mycroft.conf` (standard OVOS config file)
@@ -55,9 +55,9 @@ No bridge installs an OVOS plugin. Install the plugin in the same environment as
 example:
 
 ```bash
-pip install --pre wyoming-ovos-stt ovos-stt-plugin-fasterwhisper
-pip install --pre wyoming-ovos-tts ovos-tts-plugin-espeakng   # also needs the espeak-ng system program
-pip install --pre wyoming-ovos-wakeword ovos-ww-plugin-precise-onnx
+pip install -U --pre wyoming-ovos-stt ovos-stt-plugin-fasterwhisper
+pip install -U --pre wyoming-ovos-tts ovos-tts-plugin-espeakng   # also needs the espeak-ng system program
+pip install -U --pre wyoming-ovos-wakeword ovos-ww-plugin-precise-onnx
 ```
 
 The STT and TTS bridges stop at startup if the plugin that `--plugin-name` names is not installed.
@@ -107,7 +107,7 @@ one request for each connection.
 ### Running
 
 ```bash
-pip install --pre wyoming-ovos-stt
+pip install -U --pre wyoming-ovos-stt
 wyoming-ovos-stt --plugin-name <ovos-stt-plugin-name> --uri tcp://0.0.0.0:7891
 ```
 
@@ -239,7 +239,7 @@ writes a WAV file. The WAV is split into chunks (1024 samples by default) and st
 ### Running
 
 ```bash
-pip install --pre wyoming-ovos-tts
+pip install -U --pre wyoming-ovos-tts
 wyoming-ovos-tts --plugin-name <ovos-tts-plugin-name> --uri tcp://0.0.0.0:7892
 ```
 

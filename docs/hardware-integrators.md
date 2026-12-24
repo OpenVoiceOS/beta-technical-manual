@@ -124,7 +124,7 @@ not from `ovos_plugin_manager.hardware.led`.
     In the prereleases of `ovos-plugin-manager`, the `ovos_plugin_manager.hardware.led` path
     is deprecated and logs a warning. The prereleases of `ovos-PHAL-plugin-dotstar` import
     `AbstractLed` from `ovos_hardware_helpers.led`. To install them, run
-    `pip install --pre ovos-plugin-manager ovos-PHAL-plugin-dotstar`.
+    `pip install -U --pre ovos-plugin-manager ovos-PHAL-plugin-dotstar`.
 
 `AbstractLed` also ships a `scale_brightness(color_val, bright_val)` static helper for dimming.
 The library's `eval_color()` helper (in `ovos_hardware_helpers.led`) turns a color name or a

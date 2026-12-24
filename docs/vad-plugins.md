@@ -297,7 +297,7 @@ Detailed per-plugin configuration for the same roster listed in
 - **Description**: Voice activity detection using webrtcvad.
 
 !!! warning "Alpha channel only"
-    The stable `ovos-plugin-manager` does not find the stable release of this plugin. Install the prerelease with `pip install --pre ovos-vad-plugin-webrtcvad`.
+    The stable `ovos-plugin-manager` does not find the stable release of this plugin. Install the prerelease with `pip install -U --pre ovos-vad-plugin-webrtcvad`.
 
 | Config key | Default | Effect |
 |---|---|---|
@@ -316,7 +316,7 @@ Detailed per-plugin configuration for the same roster listed in
 - **Description**: simple VAD plugin extracted from the archived [ovos-listener](https://github.com/OpenVoiceOS/ovos-listener/blob/dev/ovos_listener/silence.py)
 
 !!! warning "Alpha channel only"
-    The stable `ovos-plugin-manager` does not find the stable release of this plugin. Install the prerelease with `pip install --pre ovos-vad-plugin-noise`.
+    The stable `ovos-plugin-manager` does not find the stable release of this plugin. Install the prerelease with `pip install -U --pre ovos-vad-plugin-noise`.
 
 | Config key | Default | Effect |
 |---|---|---|

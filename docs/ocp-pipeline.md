@@ -52,7 +52,7 @@ OCP does the selection and the playback.
     The default pipeline of a stable `ovos-config` does not have `ovos-padatious-pipeline-plugin-medium`.
 
 ```bash
-pip install --pre "ovos-ocp-pipeline-plugin[providers]"
+pip install -U --pre "ovos-ocp-pipeline-plugin[providers]"
 ```
 
 The `providers` extra installs a set of published MediaProvider plugins. Some of them
@@ -60,7 +60,7 @@ need credentials or a server. To install only some providers, leave out the extr
 and name each one:
 
 ```bash
-pip install --pre ovos-ocp-pipeline-plugin ovos-media-provider-somafm ovos-media-provider-local
+pip install -U --pre ovos-ocp-pipeline-plugin ovos-media-provider-somafm ovos-media-provider-local
 ```
 
 The plugin exposes confidence-tiered matchers (`ovos-ocp-pipeline-plugin-high`,
@@ -183,7 +183,7 @@ pipeline, or put it after your other intent stages.
 ### MediaProvider plugins
 
 !!! warning "Alpha channel only"
-    MediaProvider plugins need the prerelease of `ovos-ocp-pipeline-plugin` and of `ovos-plugin-manager`. The stable releases do not load them. `pip install --pre ovos-ocp-pipeline-plugin` installs both.
+    MediaProvider plugins need the prerelease of `ovos-ocp-pipeline-plugin` and of `ovos-plugin-manager`. The stable releases do not load them. `pip install -U --pre ovos-ocp-pipeline-plugin` installs both.
 
 In-process `MediaProvider` plugins (entry-point group `opm.media.provider`) run
 alongside the legacy bus `@ocp_search` window rather than replacing it —

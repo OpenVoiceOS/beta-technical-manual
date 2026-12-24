@@ -147,7 +147,9 @@ transformer cannot cancel, because `IntentTransformersService` passes only the
     that flag. The stable `hivemind-core`, `ovos-stt-http-server` and `ovos-tts-server` run no
     transformer chain.
 
-    The stable listener reads audio transformers only from `listener.audio_transformers`.
+    The stable listener loads only the audio transformers that have a block in
+    `listener.audio_transformers`. Those plugins read their settings from the top-level
+    `audio_transformers` section, so put the block in both sections.
     `ovos-dinkum-listener` 0.10.1a1 and later read only the top-level `audio_transformers`.
 
 ### Language Processing Plugins

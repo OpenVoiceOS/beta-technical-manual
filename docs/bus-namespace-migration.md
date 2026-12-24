@@ -28,7 +28,7 @@ see: bus-events.md
     handler twice for a canonical emit of a migrated topic from a 2.8.3a1 or later client.
 
     ```bash
-    pip install --pre "ovos-bus-client>=2.11.23a1" "ovos-utils>=0.13.10a1"
+    pip install -U --pre "ovos-bus-client>=2.11.23a1" "ovos-utils>=0.13.10a1"
     ```
 
 ## Namespace migration

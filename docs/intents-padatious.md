@@ -190,7 +190,7 @@ you get depends on the Speech-to-Text (STT) engine. Add `numtag` to the dependen
 skill:
 
 !!! warning "Alpha channel only"
-    PyPI has only prereleases of `numtag`. Install it with `pip install --pre numtag`.
+    PyPI has only prereleases of `numtag`. Install it with `pip install -U --pre numtag`.
 
 ```text
 Count to {number}.
@@ -240,7 +240,7 @@ A slot with `five` and a slot with `5` both give `n == 5`. A free-form numeric s
     `ovos-core[plugins]` extra, or by itself:
 
     ```bash
-    pip install --pre ovos-typed-slots-transformer
+    pip install -U --pre ovos-typed-slots-transformer
     ```
 
     Without it, `typed_slot` returns `None`. The plugin computes a type only when a registered

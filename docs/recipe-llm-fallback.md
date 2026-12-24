@@ -99,7 +99,7 @@ that it sends, and must be `1` or more: with `0`, the solver sends all the pairs
     On the prerelease channel, the skill loads a chat engine. Install the prerelease of the plugin:
 
     ```bash
-    pip install --pre ovos-openai-plugin
+    pip install -U --pre ovos-openai-plugin
     ```
 
     ```python

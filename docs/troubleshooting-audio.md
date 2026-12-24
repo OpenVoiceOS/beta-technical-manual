@@ -54,7 +54,7 @@ has no media skills.
     or [`ovos-media-provider-local`](https://github.com/OpenVoiceOS/ovos-media-provider-local):
 
     ```bash
-    pip install --pre -U ovos-ocp-pipeline-plugin ovos-media-provider-youtube-music
+    pip install -U --pre -U ovos-ocp-pipeline-plugin ovos-media-provider-youtube-music
     ```
 
     Checks for providers:

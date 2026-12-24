@@ -72,7 +72,7 @@ install and uninstall request unless `skills.installer.allow_pip` is `true`.
 !!! warning "Alpha channel only"
     [`ovos-media`](https://github.com/OpenVoiceOS/ovos-media) is a separate, opt-in media
     playback service with its own console script, `ovos-media`. Install it with
-    `pip install --pre ovos-media`. See [ovos-media](ovos-media.md) for how to enable it. A stable
+    `pip install -U --pre ovos-media`. See [ovos-media](ovos-media.md) for how to enable it. A stable
     install plays media through `ovos-audio`.
 
 !!! note "Names are exact"
@@ -200,7 +200,7 @@ engines from configuration. Nothing about the returned object requires a bus. In
 and numpy for this example:
 
 ```bash
-pip install --pre ovos-vad-plugin-noise numpy
+pip install -U --pre ovos-vad-plugin-noise numpy
 ```
 
 ```python

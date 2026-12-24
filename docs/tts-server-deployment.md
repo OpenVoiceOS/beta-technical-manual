@@ -18,7 +18,7 @@ Point your OVOS instance at this TTS server with the companion client plugin
 `ovos-tts-plugin-server`):
 
 ```bash
-pip install --pre ovos-tts-plugin-server
+pip install -U --pre ovos-tts-plugin-server
 
 ```
 
@@ -110,7 +110,7 @@ Like the [STT](stt-server.md), [translate](translate-server.md) and
 when started with the `--mcp` flag (installing the `mcp` extra alone is not enough):
 
 ```bash
-pip install --pre 'ovos-tts-server[mcp]'
+pip install -U --pre 'ovos-tts-server[mcp]'
 ovos-tts-server --engine {YOUR_TTS_PLUGIN} --mcp
 ```
 
@@ -155,8 +155,8 @@ The [`ovos-tts-server`](https://github.com/OpenVoiceOS/ovos-tts-server) reposito
 
 ```dockerfile
 FROM python:3.11-slim
-RUN pip install --pre ovos-tts-server
-RUN pip install --pre {YOUR_TTS_PLUGIN}
+RUN pip install -U --pre ovos-tts-server
+RUN pip install -U --pre {YOUR_TTS_PLUGIN}
 ENTRYPOINT ["ovos-tts-server", "--engine", "{YOUR_TTS_PLUGIN}"]
 
 ```

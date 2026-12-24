@@ -100,7 +100,7 @@ The pre-wake VAD gate of the listener also cuts false activations with any wake-
 1. Install the plugin:
 
     ```bash
-    pip install --pre ovos-ww-plugin-vosk
+    pip install -U --pre ovos-ww-plugin-vosk
     ```
 
 2. Add the wake word to `~/.config/mycroft/mycroft.conf`:

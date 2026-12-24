@@ -151,7 +151,7 @@ Use HiveMind when satellites need auth, need to cross an untrusted network, or n
 be told apart from one another. This manual covers only the OVOS side. HiveMind is a
 separate project with its own protocol and docs.
 
-1. Install and run the server: `pip install --pre hivemind-core`, then `hivemind-core listen`.
+1. Install and run the server: `pip install -U --pre hivemind-core`, then `hivemind-core listen`.
     By default it bridges to a local `ovos-core` through `hivemind-ovos-agent-plugin`.
 
     !!! warning "Alpha channel only"
@@ -175,7 +175,7 @@ separate project with its own protocol and docs.
     reads the identity `mic-satellite`, and HiveMind-voice-relay reads `voice-relay`.
 
     ```bash
-    pip install --pre hivemind-bus-client
+    pip install -U --pre hivemind-bus-client
     hivemind-client --app mic-satellite set-identity --key <access_key> --password <password> --host <hostname-or-ip> --port 5678
     ```
 
@@ -194,7 +194,7 @@ separate project with its own protocol and docs.
       both:
 
         ```bash
-        pip install --pre hivemind-mic-satellite ovos-microphone-plugin-alsa ovos-vad-plugin-silero
+        pip install -U --pre hivemind-mic-satellite ovos-microphone-plugin-alsa ovos-vad-plugin-silero
         ```
 
         Silero runs on onnxruntime and needs no torch. PyPI has onnxruntime wheels for 64-bit ARM
@@ -206,7 +206,7 @@ separate project with its own protocol and docs.
     - The **server** needs
       [`hivemind-audio-binary-protocol`](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol)
       ([docs](https://jarbashivemind.github.io/HiveMind-community-docs/server/audio-binary-protocol/)).
-      Run `pip install --pre hivemind-audio-binary-protocol`. The stable release of that
+      Run `pip install -U --pre hivemind-audio-binary-protocol`. The stable release of that
       package replaces a prerelease `hivemind-core` with 4.0.0. Then set
       `"binary_protocol": {"module": "hivemind-audio-binary-protocol-plugin"}` in
       `~/.config/hivemind-core/server.json`. The default is no binary protocol, so
@@ -216,7 +216,7 @@ separate project with its own protocol and docs.
       configuration, install these on the server:
 
         ```bash
-        pip install --pre ovos-stt-plugin-server ovos-tts-plugin-server ovos-vad-plugin-silero ovos-ww-plugin-precise-onnx
+        pip install -U --pre ovos-stt-plugin-server ovos-tts-plugin-server ovos-vad-plugin-silero ovos-ww-plugin-precise-onnx
         ```
 
     - The satellite's run command is **`hivemind-mic-sat`** (after the same
@@ -243,7 +243,7 @@ The mDNS/UPnP presence announcements need the optional `presence` extra, which t
 channel carries. mDNS also needs the `zeroconf` package:
 
 ```bash
-pip install --pre "hivemind-core[presence]" zeroconf
+pip install -U --pre "hivemind-core[presence]" zeroconf
 ```
 
 UPnP is off until you set `presence.upnp` to `true` in `server.json`. Without these packages,

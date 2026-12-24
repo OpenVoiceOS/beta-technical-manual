@@ -158,7 +158,7 @@ self.cancel_scheduled_event("my-tick")
 !!! warning "Alpha channel only"
     The SCHEDULER-1 scheduler needs a prerelease of `ovos-bus-client`, and `ovos-workshop` uses it only in
     its prereleases, which also add `repeating_schedules_outlive_the_skill`. Install them with
-    `pip install --pre -U ovos-core ovos-workshop ovos-bus-client`. A stable install has the older
+    `pip install -U --pre -U ovos-core ovos-workshop ovos-bus-client`. A stable install has the older
     scheduler. There, `update_scheduled_event` has no effect.
 
 - **`schedule_event(handler, when, data=None, name=None, context=None)`**: single-shot.
@@ -232,14 +232,14 @@ default is `false`, and then these values do not delay a load.
 
 !!! warning "Alpha channel only"
     The `skills.use_deferred_loading` option needs a prerelease of `ovos-core`
-    (`pip install --pre ovos-core`). The stable `ovos-core` has no such option. It always waits for
+    (`pip install -U --pre ovos-core`). The stable `ovos-core` has no such option. It always waits for
     the connectivity that `network_before_load` and `internet_before_load` ask for.
 
 ## System Bus Events Handled (per skill)
 
 !!! warning "Alpha channel only"
     The `ovos.stop`, `ovos.stop.ping` and `ovos.converse.ping` subscriptions need a prerelease of
-    `ovos-workshop` (`pip install --pre ovos-workshop`). In the stable release a skill subscribes to
+    `ovos-workshop` (`pip install -U --pre ovos-workshop`). In the stable release a skill subscribes to
     `mycroft.stop` in place of `ovos.stop` and answers `{skill_id}.stop.ping` with `skill.stop.pong`.
     There, only a `ConversationalSkill` answers a converse poll, on `{skill_id}.converse.ping`.
 

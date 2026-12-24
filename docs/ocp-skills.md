@@ -35,7 +35,7 @@ see: ocp-pipeline.md
     To install a provider, run:
 
     ```bash
-    pip install --pre "ovos-ocp-pipeline-plugin>=1.3.0a1" ovos-media-provider-somafm
+    pip install -U --pre "ovos-ocp-pipeline-plugin>=1.3.0a1" ovos-media-provider-somafm
     ```
 
 ??? info "📐 Formal specification"

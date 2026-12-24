@@ -45,7 +45,7 @@ The pieces:
 !!! warning "Alpha channel only"
     Only the prerelease of `ovos-ocp-pipeline-plugin` loads MediaProvider plugins. Its stable
     releases search OCP skills and do not load these plugins. Install the prerelease with
-    `pip install --pre ovos-ocp-pipeline-plugin`.
+    `pip install -U --pre ovos-ocp-pipeline-plugin`.
 
 ```mermaid
 flowchart TD
@@ -116,7 +116,7 @@ this plugin.
     In the prerelease of `ovos-plugin-common-play`, a skip backwards in a shuffled queue plays the
     previous track in queue order. The stable releases select a random track of the queue instead.
     On the last track, or with a queue of one track, they select the next search result. Install the
-    prerelease with `pip install --pre ovos-plugin-common-play`.
+    prerelease with `pip install -U --pre ovos-plugin-common-play`.
 
 !!! warning "Planned removal: breaking"
     This legacy audioservice subsystem, including the OCP backend,
@@ -234,7 +234,7 @@ When no OCP player is available, the OCP pipeline plugin sends its requests on t
 legacy audio service.
 
 !!! warning "Alpha channel only"
-    `ovos-media` publishes prerelease versions only. Install it with `pip install --pre ovos-media`.
+    `ovos-media` publishes prerelease versions only. Install it with `pip install -U --pre ovos-media`.
 
 To switch to `ovos-media`: set **`"enable_old_audioservice": false`** in `mycroft.conf` and run
 the `ovos-media` daemon. See the [ovos-media](ovos-media.md) page for the full setup and the list

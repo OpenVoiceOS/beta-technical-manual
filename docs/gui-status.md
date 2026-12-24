@@ -83,12 +83,12 @@ The stable `ovos-gui` release has the Qt WebSocket server built in.
     and installs the newest version below 1.6. An installer run can install 1.6.x again.
 
     ```bash
-    env -u PIP_CONSTRAINT PIP_CONFIG_FILE=/dev/null ~/.venvs/ovos/bin/pip install --pre "ovos-gui<1.6"
+    env -u PIP_CONSTRAINT PIP_CONFIG_FILE=/dev/null ~/.venvs/ovos/bin/pip install -U --pre "ovos-gui<1.6"
     ```
 
     From `ovos-gui` 1.6.0a1, the Qt screen uses the adapter `ovos-legacy-mycroft-gui-plugin`.
-    This adapter has the WebSocket server on port 18181 that `ovos-shell` connects to, and the
-    `HomescreenManager`. The adapter has no PyPI release. Install the `dev` branch of its
+    This adapter has the WebSocket server on port 18181 that `ovos-shell` connects to. It does
+    not show a [homescreen](homescreen.md) skill. The adapter has no PyPI release. Install the `dev` branch of its
     [source repository](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin) into the
     environment of `ovos-gui` (`~/.venvs/ovos`). The default branch, `master`, requires
     `ovos-plugin-manager<3.0.0`, so do not install it.
@@ -135,7 +135,7 @@ No stable release contains the GUI adapter rework.
 | Shell application | Deprecated, in use on Mark 2 | `ovos-shell`, the full-screen Kirigami app wrapping the Qt5 client | [OVOS Shell](ovos-shell.md) |
 | Home screen | Deprecated, in use on Mark 2 | The idle/resting screen skill shown when nothing else is displayed | [Home Screen](homescreen.md) |
 | Skill GUI API | Legacy API, what skills use | `self.gui` / `GUIInterface`, the Python API a skill uses to push data to a screen | [GUI Skills](skill-gui.md) |
-| Adapter rework (OVOS-GUI-1) | Alpha releases only, no adapter on PyPI | Planned replacement: skills declare `SYSTEM_*` templates, interchangeable render backends draw them | [GUI Adapter Plugins](gui-adapters.md) |
+| Adapter rework (OVOS-GUI-1) | Alpha releases only, no OVOS adapter on PyPI | Planned replacement: skills declare `SYSTEM_*` templates, interchangeable render backends draw them | [GUI Adapter Plugins](gui-adapters.md) |
 
 ---
 **Read next:** [GUI Service (legacy)](gui-service.md) · [PHAL](phal.md)

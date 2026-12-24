@@ -86,7 +86,7 @@ def handle_where(self, message): ...
 ```
 
 !!! warning "Alpha channel only"
-    `requires_context` and `excludes_context` need `ovos-workshop>=9.6.0a1`. `required_slots` needs `ovos-workshop>=9.9.0a1`. A stable install raises `TypeError` on these arguments. A stable install accepts `voc_blacklist`, but Padatious ignores it there, so check the utterance in the handler. Prerelease `ovos-core` and the prerelease intent engines apply them. To get them, run `pip install --pre -U ovos-core ovos-workshop ovos-adapt-parser ovos-padatious`.
+    `requires_context` and `excludes_context` need `ovos-workshop>=9.6.0a1`. `required_slots` needs `ovos-workshop>=9.9.0a1`. A stable install raises `TypeError` on these arguments. A stable install accepts `voc_blacklist`, but Padatious ignores it there, so check the utterance in the handler. Prerelease `ovos-core` and the prerelease intent engines apply them. To get them, run `pip install -U --pre -U ovos-core ovos-workshop ovos-adapt-parser ovos-padatious`.
 
 A method can have multiple `@intent_handler` decorators to handle multiple intents with the same function.
 
@@ -103,7 +103,7 @@ Register a Padatious `.intent` file as a converse-only matcher. Requires the ski
 The handler can run only when the skill is active and `can_converse()` returns `True` for the utterance. The skill then matches the utterance against its conversational `.intent` files with Padacioso. The minimum confidence is the skill setting `min_intent_conf`, default `0.5`. If no file matches, the skill calls `converse()`, so define both methods. See [Converse](converse.md).
 
 !!! warning "Alpha channel only"
-    `@conversational_intent` needs `ovos-workshop>=9.8.13a1`: `pip install --pre ovos-workshop`. On stable `ovos-workshop`, a skill that uses the decorator fails to load. There, check the utterance in `can_converse()` and handle it in `converse()`.
+    `@conversational_intent` needs `ovos-workshop>=9.8.14a1`: `pip install -U --pre ovos-workshop`. On stable `ovos-workshop`, a skill that uses the decorator fails to load. There, check the utterance in `can_converse()` and handle it in `converse()`.
 
 ```python
 from ovos_workshop.decorators import conversational_intent
@@ -187,7 +187,7 @@ The skill must also define `can_converse`. A skill without it declines every con
 When `can_converse` returns `True`, the skill must handle the utterance fully: ovos-core does not read the return value of the handler.
 
 !!! warning "Alpha channel only"
-    `@converse_handler` needs `ovos-workshop>=9.10.7a1`: `pip install --pre ovos-workshop`. In stable `ovos-workshop`, the decorator has no effect. There, override `converse()`.
+    `@converse_handler` needs `ovos-workshop>=9.10.7a1`: `pip install -U --pre ovos-workshop`. In stable `ovos-workshop`, the decorator has no effect. There, override `converse()`.
 
 ```python
 from ovos_workshop.decorators import converse_handler
@@ -250,7 +250,7 @@ They are documented on [Advanced Decorators](decorators-advanced.md).
 Do not write an OCP skill for media search or playback. Write a [MediaProvider plugin](ocp-pipeline.md#mediaprovider-plugins).
 
 !!! warning "Alpha channel only"
-    MediaProvider plugins need a prerelease of `ovos-plugin-manager` and `ovos-ocp-pipeline-plugin`: `pip install --pre ovos-plugin-manager ovos-ocp-pipeline-plugin`.
+    MediaProvider plugins need a prerelease of `ovos-plugin-manager` and `ovos-ocp-pipeline-plugin`: `pip install -U --pre ovos-plugin-manager ovos-ocp-pipeline-plugin`.
 
 ---
 

@@ -60,7 +60,7 @@ The handler contract:
 - **Time limit:** the pipeline ignores an answer that arrives after its deadline. `OVOSSkill` reports that it is searching before it calls your handler. In the stable plugin, each such report sets the deadline to `extension_time` seconds after the report. `extension_time` is `3` in the shipped `mycroft.conf`, and `1` if the key is not set. Set a shorter timeout on each network call in the handler. See [Common Query Pipeline: Configuration](cq-pipeline.md#configuration).
 
 !!! warning "Alpha channel only"
-    In `ovos-common-query-pipeline-plugin` 1.1.16a1 and later, a report never moves the deadline earlier, and the pipeline waits at most `max_response_wait` seconds. `max_response_wait` is `6` in the shipped `mycroft.conf`, and `4` if the key is not set. To install it, run `pip install --pre ovos-common-query-pipeline-plugin`.
+    In `ovos-common-query-pipeline-plugin` 1.1.16a1 and later, a report never moves the deadline earlier, and the pipeline waits at most `max_response_wait` seconds. `max_response_wait` is `6` in the shipped `mycroft.conf`, and `4` if the key is not set. To install it, run `pip install -U --pre ovos-common-query-pipeline-plugin`.
 
 !!! warning "Alpha channel only"
     `ovos-workshop` 8.0.4a3 and later do not have the classic `CommonQuerySkill` / `UniversalCommonQuerySkill` base classes or the `CQS_match_query_phrase()` / `CQSMatchLevel` API. `ovos-workshop` 8.0.0 has them. Use the `@common_query` decorator on a plain `OVOSSkill`, which works on both. See [CommonQuerySkill removal](migration-workshop-7.md#commonqueryskill-removal).

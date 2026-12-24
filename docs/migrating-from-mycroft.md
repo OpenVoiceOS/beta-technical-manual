@@ -155,7 +155,7 @@ What changed, line by line:
     | `extract_datetime`, `extract_duration` from `mycroft.util.parse` | `extract_timespan`, `extract_duration` from `chronologia.extract` in [chronologia](https://github.com/TigreGotico/chronologia) |
 
     !!! warning "Alpha channel only"
-        `numtag` has only prereleases. Install it with `pip install --pre numtag`.
+        `numtag` has only prereleases. Install it with `pip install -U --pre numtag`.
 
     These functions are not drop-in replacements. `tag_numbers` returns a list of number mentions.
     `extract_timespan` returns a `(span, remainder)` result, where the span is a date span, not a

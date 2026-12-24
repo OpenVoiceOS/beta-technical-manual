@@ -178,7 +178,7 @@ The plugin name and the name of the settings entry are different. `thresh` is th
 * **Installation**:
 
 ```bash
-pip install --pre ovos-utterance-plugin-cancel
+pip install -U --pre ovos-utterance-plugin-cancel
 
 ```
 
@@ -224,7 +224,7 @@ pip install --pre ovos-utterance-plugin-cancel
 * **Installation**:
 
 ```bash
-pip install --pre -U ovos-bidirectional-translation-plugin
+pip install -U --pre -U ovos-bidirectional-translation-plugin
 
 ```
 

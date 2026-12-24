@@ -109,7 +109,7 @@ remote (`web_cache.json`), distribution, system, user, in-memory patch. Covered 
 !!! warning "Alpha channel only"
     Prereleases of `ovos-config` from 3.0.0a1 have no remote layer. They have an assistant layer
     (`runtime.conf`) between system and user: default, distribution, system, assistant, user,
-    in-memory patch. This stack needs a prerelease: `pip install --pre "ovos-config>=3.0.0a1"`.
+    in-memory patch. This stack needs a prerelease: `pip install -U --pre "ovos-config>=3.0.0a1"`.
 
 - Source: [OpenVoiceOS/ovos-config](https://github.com/OpenVoiceOS/ovos-config)
 - API docs: `ovos-config`'s `docs/` folder holds only a `prerelease-quirks.md` page, not
@@ -133,7 +133,7 @@ but the repository ships no `LICENSE` file (see [Licensing](license.md) for how 
 !!! warning "Alpha channel only"
     The matcher scores a match by the share of query tokens that the template's literal words
     cover, with no fuzzy matching. This score needs a prerelease:
-    `pip install --pre "keyword-template-matcher>=0.1.9a1"`. The stable release scores a match by
+    `pip install -U --pre "keyword-template-matcher>=0.1.9a1"`. The stable release scores a match by
     fuzzy similarity with `rapidfuzz`, and drops a match that scores below 0.4.
 
 - Source: [OpenVoiceOS/kw-template-matcher](https://github.com/OpenVoiceOS/kw-template-matcher)

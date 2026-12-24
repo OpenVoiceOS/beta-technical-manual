@@ -14,7 +14,7 @@ see: skill-manager.md
 `RuntimeRequirements` lets a skill declare, up front, what conditions (internet, network, GUI) it needs. Override the `runtime_requirements` classproperty on your skill to declare them. [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) applies it only when `skills.use_deferred_loading` is `true` (the default is `false`). Then it loads the skill only after the connection that `network_before_load` or `internet_before_load` asks for is available. There is no load gate for a GUI.
 
 !!! warning "Alpha channel only"
-    The `skills.use_deferred_loading` option needs a prerelease of `ovos-core` (`pip install --pre ovos-core`). The stable `ovos-core` has no such option. It always waits for the connection that `network_before_load` and `internet_before_load` ask for. For a stable `ovos-core`, read each statement on this page about `skills.use_deferred_loading: true` as the only behaviour.
+    The `skills.use_deferred_loading` option needs a prerelease of `ovos-core` (`pip install -U --pre ovos-core`). The stable `ovos-core` has no such option. It always waits for the connection that `network_before_load` and `internet_before_load` ask for. For a stable `ovos-core`, read each statement on this page about `skills.use_deferred_loading: true` as the only behaviour.
 
 ---
 
@@ -99,7 +99,7 @@ class MySkill(OVOSSkill):
 - **"gui_connected"**: Waits for a `mycroft.gui.available` message that arrives after the skill loads. With the default GUI extension, the stable `ovos-gui` sends this message when a GUI client connects. To wait for the GUI service, use `"gui_service"`.
 
     !!! warning "Alpha channel only"
-        A prerelease `ovos-gui` (`pip install --pre ovos-gui`), 1.6.0a1 and later, does not send this message. With such a version, this entry does not resolve in `ovos-skill-boot-finished` before 0.9.5a1, and the skill does not emit `mycroft.ready`. Version 0.9.5a1 and later also ask `ovos-gui` if a client is connected, so the entry resolves.
+        A prerelease `ovos-gui` (`pip install -U --pre ovos-gui`), 1.6.0a1 and later, does not send this message. With such a version, this entry does not resolve in `ovos-skill-boot-finished` before 0.9.5a1, and the skill does not emit `mycroft.ready`. Version 0.9.5a1 and later also ask `ovos-gui` if a client is connected. The entry then resolves only when a GUI adapter reports its clients. The Qt adapter `ovos-legacy-mycroft-gui-plugin` does not report them (see [Connection status](gui-adapters.md#connection-status)).
 
 
 - **"voice"**: Waits for `ovos-dinkum-listener` to report ready.
@@ -165,7 +165,7 @@ deferred loading on, it runs a load sweep when it receives `mycroft.gui.availabl
 default GUI extension, the stable `ovos-gui` sends that message when a GUI client connects.
 
 !!! warning "Alpha channel only"
-    A prerelease `ovos-gui` (`pip install --pre ovos-gui`), 1.6.0a1 and later, does not send
+    A prerelease `ovos-gui` (`pip install -U --pre ovos-gui`), 1.6.0a1 and later, does not send
     `mycroft.gui.available`.
 
 ```json
@@ -180,9 +180,10 @@ default GUI extension, the stable `ovos-gui` sends that message when a GUI clien
 !!! warning "`mycroft.ready` needs internet when deferred loading is on"
     `ovos-skill-boot-finished` keeps the default `RuntimeRequirements`, which include
     `internet_before_load=True`. With `skills.use_deferred_loading: true`, `ovos-core` does not
-        load it until the internet is available. An offline device therefore does not emit
-    `mycroft.ready`. This applies to versions before 0.9.5a1. The prerelease versions 0.9.5a1
-    and later load without a connection.
+            load it until the internet is available. An offline device therefore does not emit
+    `mycroft.ready`. The prerelease versions 0.9.5a1 and later load without a connection, but by
+    default they wait for each installed skill. If one of those skills waits for the internet, an
+    offline device still does not emit `mycroft.ready`. To prevent this, set `ready_settings`.
 
 ### Benefits (when deferred loading is enabled):
 

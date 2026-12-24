@@ -108,7 +108,7 @@ ovos-demo-pipeline-plugin = "ovos_demo_pipeline_plugin:DemoPipeline"
 ```
 
 !!! warning "Alpha channel only"
-    `IntentHandlerMatch.lang` is in `ovos-plugin-manager` 3.2.0a1 and later. Install your package with `pip install --pre -e .`.
+    `IntentHandlerMatch.lang` is in `ovos-plugin-manager` 3.2.0a1 and later. Install your package with `pip install -U --pre -e .`.
 
     The stable `ovos-core` 2.1.1 requires an `ovos-plugin-manager` version below 3.0.0. For a stable install, remove the version floor from `dependencies` and remove `lang=lang` from the example.
 

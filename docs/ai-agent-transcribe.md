@@ -23,7 +23,7 @@ Connect an AI agent to the OVOS speech-to-text (STT) server, so the agent can tr
     from that channel:
 
     ```bash
-    pip install --pre "ovos-stt-http-server[mcp]" ovos-stt-plugin-vosk
+    pip install -U --pre "ovos-stt-http-server[mcp]" ovos-stt-plugin-vosk
     ```
 
 The examples use the [ovos-stt-plugin-vosk](https://github.com/OpenVoiceOS/ovos-stt-plugin-vosk) engine. The [Vosk plugin reference](stt-plugins-reference.md#ovos-stt-plugin-vosk) shows its configuration. For other engines, see [STT plugins](stt-plugins.md).

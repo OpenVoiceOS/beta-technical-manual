@@ -67,6 +67,11 @@ The `intents.pipeline` defines the order in which matchers are evaluated.
 
 ```
 
+!!! warning "Alpha channel only"
+    This list is the default of a prerelease `ovos-config`. The default list of the stable
+    `ovos-config` 2.1.1 does not have `ovos-padatious-pipeline-plugin-medium`. To use that stage
+    on a stable install, add it to `intents.pipeline`.
+
 ### Adapt Settings
 
 These keys live under `intents.ovos-adapt-pipeline-plugin`. See [Adapt Pipeline](adapt-pipeline.md).
@@ -250,7 +255,7 @@ The `gui` key controls the on-screen interface. The `gui_websocket` key controls
 | `gui.idle_display_skill` | `"ovos-skill-homescreen.openvoiceos"` | Skill ID of the homescreen shown when no skill is active. |
 | `gui.extension` | `"generic"` | GUI platform extension. Enclosures can set a different one for their own screen. |
 | `gui.generic.homescreen_supported` | `true` | Read when the `generic` extension loads. `false` does not hide the homescreen: `ovos-gui` still shows the skill in `gui.idle_display_skill`. |
-| `gui.disable_gui` | `false` | On a headless device, set to `true` to stop all GUI bus messages. |
+| `gui.disable_gui` | `false` | On a headless device, set to `true` to stop the page, value and event messages of skills. The notification methods and `gui.release()` still send their messages. |
 | `gui.default_qt_version` | `5` | Qt version assumed for a client that connects to the GUI websocket and states neither a framework nor a Qt version. The shipped `mycroft.conf` does not set this key. |
 | `gui_websocket.host` | `"0.0.0.0"` | Host the GUI websocket binds to. The stable `ovos-config` 2.1.1 release ships this value: set `"127.0.0.1"` unless a display client runs on another machine. See [Bus Service](bus-service.md) for network-exposure guidance. |
 | `gui_websocket.base_port` | `18181` | Port of the GUI websocket. All GUI clients connect to this one port. |

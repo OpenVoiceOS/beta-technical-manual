@@ -40,7 +40,7 @@ plugin, nothing appears on the faceplate.
     Install the prerelease of the plugin on the device:
 
     ```bash
-    pip install --pre ovos-PHAL-plugin-mk1
+    pip install -U --pre ovos-PHAL-plugin-mk1
     ```
 
     To change the serial port, set `port` under `PHAL` > `ovos-phal-mk1` in `mycroft.conf`.
@@ -128,7 +128,7 @@ pip install ovos-mark1-utils ovos-lingua-franca
     `Eyes()` raises `TimeoutError`. Install the prerelease of the plugin on the device:
 
     ```bash
-    pip install --pre ovos-PHAL-plugin-mk1
+    pip install -U --pre ovos-PHAL-plugin-mk1
     ```
 
 ```python
@@ -232,7 +232,7 @@ for grid in a:
     where the control panel runs, then restart the panel. Its page replaces the plain page.
 
     ```bash
-    pip install --pre ovos-control-panel-mark1
+    pip install -U --pre ovos-control-panel-mark1
     ```
 
 ---

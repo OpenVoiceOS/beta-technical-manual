@@ -64,13 +64,13 @@ stateDiagram-v2
 ## Installation
 
 ```bash
-pip install --pre ovos-agentic-loop
+pip install -U --pre ovos-agentic-loop
 
 # The brain that the configuration example uses
-pip install --pre ovos-openai-plugin
+pip install -U --pre ovos-openai-plugin
 
 # Optional: web search support
-pip install --pre 'ovos-agentic-loop[web]'
+pip install -U --pre 'ovos-agentic-loop[web]'
 ```
 
 !!! warning "Alpha channel only"
@@ -275,7 +275,7 @@ A persona with read-only file tools:
 
 ## External Tool Servers
 
-Use [`ovos-tool-adapters`](https://github.com/OpenVoiceOS/ovos-tool-adapters) to connect an MCP server (`ovos-mcp-toolbox`) or a UTCP manual (`ovos-utcp-toolbox`) to the loop as a `ToolBox`. Install it with `pip install --pre 'ovos-tool-adapters[mcp,utcp]'`. See [Give a persona MCP and UTCP tools](ai-agent-persona-uses-tools.md).
+Use [`ovos-tool-adapters`](https://github.com/OpenVoiceOS/ovos-tool-adapters) to connect an MCP server (`ovos-mcp-toolbox`) or a UTCP manual (`ovos-utcp-toolbox`) to the loop as a `ToolBox`. Install it with `pip install -U --pre 'ovos-tool-adapters[mcp,utcp]'`. See [Give a persona MCP and UTCP tools](ai-agent-persona-uses-tools.md).
 
 ---
 

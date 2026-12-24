@@ -42,10 +42,7 @@ TTS Transformers operate in step 4.
 They run inside the [ovos-audio](https://github.com/OpenVoiceOS/ovos-audio) [service](audio-service.md), in the playback path. Once the TTS engine has written an audio file, each loaded transformer's `transform(wav_file, context)` is called. It returns a tuple `(wav_file, context)`: the path of the audio file to play, and the message context. Transformers run in **ascending priority** order (lower `priority` first), each receiving the previous one's output path.
 
 !!! warning "Alpha channel only"
-    The ascending order needs the prerelease `ovos-audio`. The stable release runs the chain in descending `priority` order, so a higher number runs first.
-
-!!! warning "Alpha channel only"
-    The ascending order needs a prerelease of `ovos-audio`. The stable release runs the transformer with the higher `priority` first.
+        The ascending order needs a prerelease of `ovos-audio`. The stable release runs the chain in descending `priority` order, so a higher number runs first.
 
     A prerelease of [ovos-tts-server](tts-server.md) also runs the chain, on the audio that it returns. The stable release of the server does not run it.
 
@@ -119,7 +116,7 @@ Replace `"plugin_name"` with the entry-point name of the plugin, and add the par
 * **Installation**:
 
 ```bash
-  pip install --pre ovos-tts-transformer-sox-plugin
+  pip install -U --pre ovos-tts-transformer-sox-plugin
 
 ```
 
@@ -166,7 +163,7 @@ Replace `"plugin_name"` with the entry-point name of the plugin, and add the par
 
 ```bash
 git clone https://github.com/OpenVoiceOS/ovos-tts-transformer-audiosr
-pip install --pre ./ovos-tts-transformer-audiosr
+pip install -U --pre ./ovos-tts-transformer-audiosr
 ```
 
 The plugin requires `ovos-plugin-manager<3.0.0`. On a system with `ovos-plugin-manager` 3.x,

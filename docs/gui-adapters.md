@@ -230,7 +230,7 @@ No adapter comes inside `ovos-gui`, and neither OVOS adapter is on PyPI.
     environment of `ovos-gui`.
 
     The `gui` extra of `ovos-gui` names the Qt adapter, which has no PyPI release. Thus
-    `pip install --pre "ovos-gui[gui]"` installs `ovos-gui` 1.5.4a1, which has no router. Install
+    `pip install -U --pre "ovos-gui[gui]"` installs `ovos-gui` 1.5.4a1, which has no router. Install
     `ovos-gui` without the extra.
 
 The known limits of the Qt adapter are:
@@ -318,7 +318,7 @@ The router that loads the adapter is in the alpha releases of `ovos-gui`.
 
         ```bash
         pip install -U --pre ovos-gui ovos-messagebus ovos-gui-api-client
-        pip install --pre .
+        pip install -U --pre .
         ```
 
     2. Start the messagebus. Keep it running:

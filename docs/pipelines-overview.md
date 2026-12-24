@@ -60,7 +60,7 @@ yourself.
     of the prerelease does, and `pip` needs `--pre` to install it:
 
     ```bash
-    pip install --pre "ovos-core[plugins]"
+    pip install -U --pre "ovos-core[plugins]"
     ```
 
 ---
@@ -225,7 +225,7 @@ Below is a list of available pipeline components, grouped by confidence level. T
 
 !!! warning "Alpha channel only"
     The prototype tier and `ovos-m2v-prototype-pipeline` need the prerelease of
-    `ovos-m2v-pipeline` (`pip install --pre ovos-m2v-pipeline`). In the stable release,
+    `ovos-m2v-pipeline` (`pip install -U --pre ovos-m2v-pipeline`). In the stable release,
     `ovos-m2v-pipeline-low` uses the classifier, as the other two tiers do.
 
 ---
@@ -250,10 +250,10 @@ the others are OpenVoiceOS projects. Most expose the same high/medium/low confid
 
 !!! warning "Alpha channel only"
     The Palavreado pipeline plugin and the hierarchical Nebulento matcher need the prerelease
-    packages (`pip install --pre "palavreado[ovos]"`, `pip install --pre "nebulento[ovos]"`). The stable
+    packages (`pip install -U --pre "palavreado[ovos]"`, `pip install -U --pre "nebulento[ovos]"`). The stable
     `palavreado` has no pipeline plugin. `ovos-markov-pipeline-plugin` has prereleases only.
     `ovos-hivemind-pipeline-plugin` also needs the prerelease
-    (`pip install --pre ovos-hivemind-pipeline-plugin`), because the stable release does not
+    (`pip install -U --pre ovos-hivemind-pipeline-plugin`), because the stable release does not
     complete the connection to hivemind-core.
 
 ---

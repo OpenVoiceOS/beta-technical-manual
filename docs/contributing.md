@@ -128,7 +128,7 @@ slow way to find out. Run the same kind of check locally first:
   Some repos have no test extra: run `uv pip install -e . pytest`. For `ovos-utils`, run
   `uv pip install -e ".[extras]" pytest`. `ovos-core` needs more extras. On Debian or Ubuntu,
   install the system packages `swig`, `libssl-dev`, `portaudio19-dev` and `libpulse-dev`. Then
-  run `uv pip install --prerelease=allow -e ".[mycroft,plugins,skills-essential,test]"`,
+  run `uv pip install -U --prerelease=allow -e ".[mycroft,plugins,skills-essential,test]"`,
   `pytest test/unittests` and `pytest test/end2end`.
   See [Development Environment](dev-environment.md) for the full local setup.
 

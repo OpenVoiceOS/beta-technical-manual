@@ -190,7 +190,7 @@ language. It does not mean that the library reads every phrasing.
 
 !!! warning "Alpha channel only"
     `numtag` has prereleases only, so the number parser column applies to prereleases. Install
-    it with `pip install --pre numtag`.
+    it with `pip install -U --pre numtag`.
 
 This matrix tracks the original, longest-supported languages. See the
 [Supported Languages](#supported-languages) table above for the full, larger set of
@@ -233,7 +233,7 @@ run ahead of STT/TTS.
 
 !!! warning "Alpha channel only"
     `numtag` and `chronologia` read Japanese in their prereleases. Install them with
-    `pip install --pre numtag chronologia`. Call `numtag.tag_numbers(text, "ja")` to read
+    `pip install -U --pre numtag chronologia`. Call `numtag.tag_numbers(text, "ja")` to read
     Japanese numbers. Call `chronologia.extract_timespan(text, "ja")` to read Japanese dates.
 
 ---

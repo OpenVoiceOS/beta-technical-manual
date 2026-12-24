@@ -43,7 +43,7 @@ With the stable `ovos-dinkum-listener` 0.5.0, `transform()` receives only the on
     Changed audio reaches STT with `ovos-dinkum-listener` 0.11.4a1 or later:
 
     ```bash
-    pip install --pre "ovos-dinkum-listener>=0.11.4a1"
+    pip install -U --pre "ovos-dinkum-listener>=0.11.4a1"
     ```
 
     Only an STT plugin that does not stream transcribes the changed audio. A plugin built on the `StreamingSTT` class transcribes its own stream and does not read the changed audio. The listener gives the language in `stt_lang` to both types of STT plugin. A streaming plugin gets it only after the end of the command, and its stream starts in the configured language.
@@ -96,7 +96,7 @@ The skill enables the listener by voice, but it cannot disable it by voice. The 
 * **Installation**:
 
 ```bash
-  pip install --pre ovos-audio-transformer-plugin-ggwave
+  pip install -U --pre ovos-audio-transformer-plugin-ggwave
 
 ```
 
@@ -169,7 +169,7 @@ For more information, visit the [GitHub repository](https://github.com/OpenVoice
 * **Installation**:
 
 ```bash
-  pip install --pre ovos-audio-transformer-plugin-speechbrain-langdetect
+  pip install -U --pre ovos-audio-transformer-plugin-speechbrain-langdetect
 
 ```
 
@@ -215,7 +215,7 @@ The audio chain applies this filter two times to each utterance. The roll-off is
 * **Installation**:
 
 ```bash
-  pip install --pre ovos-audio-transformer-plugin-bandpass
+  pip install -U --pre ovos-audio-transformer-plugin-bandpass
 
 ```
 

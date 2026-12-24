@@ -264,7 +264,7 @@ The [`@conversational_intent` decorator](decorators.md#conversational_intent) de
 These intents only trigger after an initial interaction. They are essentially follow-up questions.
 
 !!! warning "Alpha channel only"
-    `@conversational_intent` needs prerelease `ovos-workshop` (`pip install --pre ovos-workshop`). On stable `ovos-workshop`, a skill that uses the decorator fails to load. On the stable channel, check the utterance in `can_converse()` and handle it in `converse()`.
+    `@conversational_intent` needs prerelease `ovos-workshop` (`pip install -U --pre ovos-workshop`). On stable `ovos-workshop`, a skill that uses the decorator fails to load. On the stable channel, check the utterance in `can_converse()` and handle it in `converse()`.
 
 ```python
 from ovos_workshop.skills.converse import ConversationalSkill

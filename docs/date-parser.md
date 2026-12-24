@@ -34,7 +34,7 @@ The readers and writers take a BCP-47 language code in `lang`. Pass it in every 
 For your own code, call `chronologia` directly. It is the library that reads dates and durations for `ovos-date-parser`, and it also writes them.
 
 ```bash
-pip install --pre chronologia
+pip install -U --pre chronologia
 ```
 
 !!! warning "Alpha channel only"
@@ -84,7 +84,7 @@ print(spoken_time("en", 15, 0, clock="12h", style="phrase"))
 ## Installation
 
 ```bash
-pip install --pre ovos-date-parser
+pip install -U --pre ovos-date-parser
 ```
 
 !!! warning "Alpha channel only"

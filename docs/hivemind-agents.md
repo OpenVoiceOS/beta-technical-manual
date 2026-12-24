@@ -77,7 +77,7 @@ flowchart TD
 The server needs Python 3.11 or later.
 
 ```bash
-pip install --pre hivemind-core
+pip install -U --pre hivemind-core
 ```
 
 !!! warning "Alpha channel only"
@@ -166,7 +166,7 @@ utterance.
 issued in step 1. This step makes everything else work:
 
 ```bash
-pip install --pre hivemind-bus-client   # repo name is hivemind-websocket-client;
+pip install -U --pre hivemind-bus-client   # repo name is hivemind-websocket-client;
 # --pre is required: the satellite and the server must speak the same protocol
 hivemind-client --shared set-identity --key <access_key> --password <password> --host <hostname-or-ip> --port 5678
 ```
@@ -223,7 +223,7 @@ LLM-fallback deployment: the remote node just forwards chat to that endpoint.
     `ovos-openai-plugin`. Install it and the persona agent on the server:
 
     ```bash
-    pip install --pre hivemind-persona-agent-plugin ovos-openai-plugin
+    pip install -U --pre hivemind-persona-agent-plugin ovos-openai-plugin
     ```
 
 ```json
@@ -265,7 +265,7 @@ sentinel.
     `hivemind-player-protocol` has prereleases only. Install it on the node with `--pre`:
 
     ```bash
-    pip install --pre hivemind-player-protocol
+    pip install -U --pre hivemind-player-protocol
     ```
 
 ---
@@ -287,7 +287,7 @@ Install the audio protocol on the server and select it.
     `hivemind-core` version below 5.
 
     ```bash
-    pip install --pre hivemind-audio-binary-protocol
+    pip install -U --pre hivemind-audio-binary-protocol
     ```
 
 Set this key in `~/.config/hivemind-core/server.json`, then restart `hivemind-core`. The
@@ -385,7 +385,7 @@ delegating hard questions or surviving local outages.
     app `ovos-solver-hivemind-plugin`.
 
     ```bash
-    pip install --pre ovos-solver-hivemind-plugin
+    pip install -U --pre ovos-solver-hivemind-plugin
     ```
 
 The solver reads the identity of the app `ovos-solver-hivemind-plugin`. It reads the shared
@@ -444,7 +444,7 @@ On the OpenVoiceOS device, install the plugin in the environment of `ovos-core`.
     `ovos-hivemind-pipeline-plugin`.
 
     ```bash
-    pip install --pre ovos-hivemind-pipeline-plugin
+    pip install -U --pre ovos-hivemind-pipeline-plugin
     ```
 
 The plugin reads the identity of the app `ovos-hivemind-pipeline-plugin`. It reads the shared

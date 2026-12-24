@@ -67,7 +67,7 @@ and [`ovos-tts-plugin-edge-tts`](tts-plugins-reference.md#ovos-tts-plugin-edge-t
 check its own repository before falling back to SSML below.
 
 !!! warning "Alpha channel only"
-    Install the `phoonnx` prerelease with `pip install --pre phoonnx`. It reads the SSML
+    Install the `phoonnx` prerelease with `pip install -U --pre phoonnx`. It reads the SSML
     `<prosody rate>` tag, and the stable release does not. Some phoonnx engines cannot change
     their pace, for example Orpheus and Llasa. For a voice of such an engine, also set
     `tts.ovos-tts-plugin-phoonnx.stretch_pace` to `true`. If you do not, `length-scale` has no
@@ -91,7 +91,9 @@ ssml_text = builder.say_slow("Here is the reminder you asked for.").build()
 self.speak(ssml_text)
 ```
 
-Sending SSML is always safe. An unsupported voice just ignores it and speaks the plain text. But
+A plugin that declares no SSML tags gets the plain text, so SSML is safe there. A plugin that
+declares SSML tags gets the markup. If the markup is not valid, or the engine does not support a
+value in it, the engine can return an error and the user hears nothing. See [SSML](ssml.md). Also,
 don't rely on it as your primary rate-control mechanism. Prefer a plugin's own rate or speed
 config key where one exists.
 

@@ -42,7 +42,7 @@ To try a port, do these steps:
 1. Install the packages:
 
     ```bash
-    pip install --pre ovos-persona ovos-openai-plugin
+    pip install -U --pre ovos-persona ovos-openai-plugin
     ```
 
 2. Run this script. It runs a solver and its port side by side:
@@ -99,7 +99,7 @@ A persona file names plugins by their entry point names. [`ovos-persona`](https:
 Install the package for each name that the persona lists. This command installs all five:
 
 ```bash
-pip install --pre ovos-openai-plugin ovos-wikipedia-plugin ovos-ddg-plugin ovos-wolfram-alpha-plugin ovos-wordnet-plugin
+pip install -U --pre ovos-openai-plugin ovos-wikipedia-plugin ovos-ddg-plugin ovos-wolfram-alpha-plugin ovos-wordnet-plugin
 ```
 
 A persona with one unknown or uninstalled name does not load. The log says:

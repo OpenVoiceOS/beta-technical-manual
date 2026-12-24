@@ -41,7 +41,7 @@ With no category, the type of joke depends on the language.
 !!! warning "Alpha channel only"
     From version 0.4.1a3, a request for a pun also gets a joke in English.
     From version 0.27.0a1, you can also ask for blonde, crude and edgy jokes in English.
-    To install it, use `pip install --pre ovos-skill-icanhazdadjokes`.
+    To install it, use `pip install -U --pre ovos-skill-icanhazdadjokes`.
 
 ??? note "Install"
     [:material-github: OpenVoiceOS/ovos-skill-icanhazdadjokes](https://github.com/OpenVoiceOS/ovos-skill-icanhazdadjokes) · `pip install ovos-skill-icanhazdadjokes` · Maturity: Stable
@@ -108,7 +108,7 @@ Wikipedia.
     - Trivia about tomorrow
     - Fact about yesterday
 
-    To install it, use `pip install --pre ovos-skill-days-in-history`.
+    To install it, use `pip install -U --pre ovos-skill-days-in-history`.
 
 ??? note "Install"
     [:material-github: OpenVoiceOS/ovos-skill-days-in-history](https://github.com/OpenVoiceOS/ovos-skill-days-in-history) · `pip install ovos-skill-days-in-history` · Maturity: Stable
@@ -163,7 +163,7 @@ movie with your voice.
     - Find comedy movies.
     - Find crime TV shows.
 
-    To install it, use `pip install --pre ovos-skill-moviemaster`.
+    To install it, use `pip install -U --pre ovos-skill-moviemaster`.
 
 ??? note "Install"
     [:material-github: OpenVoiceOS/ovos-skill-moviemaster](https://github.com/OpenVoiceOS/ovos-skill-moviemaster) · `pip install ovos-skill-moviemaster` · Maturity: Stable
@@ -259,7 +259,7 @@ Set it as `api_key` in the [skill settings](skill-settings.md) file
 !!! warning "Alpha channel only"
     From version 0.6.0a1, the skill reads the AppID from `appid`, not from `api_key`.
     With `ovos-wolfram-alpha-plugin` 1.1.5a1 or later, there is no built-in AppID, so without yours the skill gives no answer.
-    To install it, use `pip install --pre ovos-skill-wolfie`.
+    To install it, use `pip install -U --pre ovos-skill-wolfie`.
 
     ```json
     {

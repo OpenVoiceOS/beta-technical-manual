@@ -31,7 +31,7 @@ see: persona-pipeline.md
     packages:
 
     ```bash
-    pip install --pre ovos-persona ovos-openai-plugin
+    pip install -U --pre ovos-persona ovos-openai-plugin
     ```
 
     The stable [`ovos-persona`](https://github.com/OpenVoiceOS/ovos-persona) reads only the `solvers` key. It loads a persona file that has
@@ -148,7 +148,7 @@ history across turns.
     The stable `ovos-persona` does not read `memory_module`. Install the prerelease packages:
 
     ```bash
-    pip install --pre ovos-persona ovos-memory-plugins
+    pip install -U --pre ovos-persona ovos-memory-plugins
     ```
 
 The long-term memory plugin comes from
@@ -219,7 +219,7 @@ log shows `Failed to load`. Install the plugins of this example.
     DuckDuckGo and Wolfram Alpha plugins have only prereleases:
 
     ```bash
-    pip install --pre ovos-persona ovos-wikipedia-plugin ovos-ddg-plugin ovos-wolfram-alpha-plugin ovos-wordnet-plugin
+    pip install -U --pre ovos-persona ovos-wikipedia-plugin ovos-ddg-plugin ovos-wolfram-alpha-plugin ovos-wordnet-plugin
     ```
 
 `ovos-persona` installs
@@ -392,7 +392,7 @@ name the `ovos-messagebus` chat engine in the persona.
     `ovos-messagebus-chat-plugin` has only prereleases:
 
     ```bash
-    pip install --pre ovos-persona ovos-messagebus-chat-plugin
+    pip install -U --pre ovos-persona ovos-messagebus-chat-plugin
     ```
 
 **Note:** routing OVOS back through itself creates an infinite loop if this engine is used inside

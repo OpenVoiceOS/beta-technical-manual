@@ -27,7 +27,7 @@ sudo apt-get install espeak-ng
     The steps on this page need `ovos-tts-server` 1.15.4a1 or later, which is on the prerelease channel:
 
     ```bash
-    pip install --pre "ovos-tts-server[mcp]>=1.15.4a1" ovos-tts-plugin-espeakng
+    pip install -U --pre "ovos-tts-server[mcp]>=1.15.4a1" ovos-tts-plugin-espeakng
     ```
 
 1. Start the server with the `--mcp` flag:

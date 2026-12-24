@@ -26,7 +26,7 @@ Models load from a [Hugging Face Hub](https://huggingface.co) repository (downlo
 use) or from a local `.gguf` file path. Each engine loads its own `llama_cpp.Llama` instance.
 You can share one `Llama` between engines by passing `gguf_engine=` in code.
 
-Install: `pip install --pre ovos-gguf-plugin`
+Install: `pip install -U --pre ovos-gguf-plugin`
 
 PyPI has `llama-cpp-python` as source code only, so the install compiles it. Install a C and C++
 compiler first. On Debian or Raspberry Pi OS, run `sudo apt install build-essential`.
@@ -164,7 +164,7 @@ Add the [persona pipeline](persona-pipeline.md) to your pipeline configuration (
 
 !!! warning "Alpha channel only"
     The `handlers` key and the `ovos-chat-gguf-plugin` engine need the `ovos-persona`
-    prerelease: `pip install --pre ovos-persona`. The stable `ovos-persona` reads only the
+    prerelease: `pip install -U --pre ovos-persona`. The stable `ovos-persona` reads only the
     `solvers` key.
 
 ```json
@@ -263,7 +263,7 @@ Priority: `10`. The plugin ignores a `priority` config key. See
     To set the order of the transformers, use the `order` list under `dialog_transformers`. A
     transformer that is not in the list does not run.
 
-    The `order` list needs the `ovos-audio` prerelease: `pip install --pre ovos-audio`. The
+    The `order` list needs the `ovos-audio` prerelease: `pip install -U --pre ovos-audio`. The
     stable `ovos-audio` ignores `order` and runs the higher `priority` first.
 
 ```json

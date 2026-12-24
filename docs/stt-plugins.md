@@ -49,7 +49,7 @@ between the [listener](https://github.com/OpenVoiceOS/ovos-dinkum-listener) and 
 Install a plugin and point your [`mycroft.conf`](config.md) at it:
 
 ```bash
-pip install --pre "ovos-stt-plugin-onnx-asr[cpu]"
+pip install -U --pre "ovos-stt-plugin-onnx-asr[cpu]"
 ```
 
 ```json

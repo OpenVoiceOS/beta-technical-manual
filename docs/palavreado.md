@@ -34,8 +34,8 @@ configuration. Replace `ovos-adapt-pipeline-plugin-high` with `palavreado-high`.
     required slots match. Install from the prerelease channel:
 
     ```bash
-    pip install --pre "palavreado>=1.7.8a1"          # the library
-    pip install --pre "palavreado[ovos]>=1.7.8a1"    # with the dependencies of the pipeline plugins
+    pip install -U --pre "palavreado>=1.7.8a1"          # the library
+    pip install -U --pre "palavreado[ovos]>=1.7.8a1"    # with the dependencies of the pipeline plugins
     ```
 
 ## Usage

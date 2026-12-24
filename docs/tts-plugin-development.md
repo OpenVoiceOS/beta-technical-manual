@@ -106,7 +106,7 @@ the `mimic` binary, which `pip` does not install. The plugin README tells you ho
 use a `mimic` binary that is not on the `PATH`, set the `binary` config key.
 
 !!! warning "Alpha channel only"
-    Install a prerelease: `pip install --pre ovos-tts-plugin-mimic`. The stable `0.3.0` requires
+    Install a prerelease: `pip install -U --pre ovos-tts-plugin-mimic`. The stable `0.3.0` requires
     `ovos-plugin-manager<1.0.0`.
 
 ```python

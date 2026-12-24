@@ -111,7 +111,8 @@ For a device with a microphone and a speaker, add three more units. Give each on
 | `ovos-listener.service` | `%h/.venvs/ovos/bin/ovos-dinkum-listener` |
 | `ovos-phal.service` | `%h/.venvs/ovos/bin/ovos_PHAL` |
 
-`Type=simple` means systemd calls this unit active as soon as the process starts, which is
+The service units above set no `Type=`, so systemd uses `Type=simple`. With
+`Type=simple`, systemd calls a unit active as soon as the process starts, which is
 well before the skills finish loading. raspOVOS avoids that with a `Type=notify` unit running
 an image-specific wrapper that signals readiness once skills are actually up. Without such a
 wrapper, treat "active" as "the process started" and use a readiness probe for anything that
@@ -276,9 +277,12 @@ services that actually apply:
 [Skill Runtime Requirements](skill-runtime-requirements.md) for more about readiness.
 
 !!! warning "Alpha channel only"
-        From `ovos-gui` 1.6.0a1, no component sends `mycroft.gui.available`. With such a release,
+                        From `ovos-gui` 1.6.0a1, no component sends `mycroft.gui.available`. With such a release,
     `gui_connected` needs `ovos-skill-boot-finished` 0.9.5a1 or later, which also asks `ovos-gui`
-    if a GUI client is connected. With an older skill, the device never reports ready. The stable
+    if a GUI client is connected. With an older skill, the device never reports ready. The entry
+    also needs a GUI adapter that reports its clients. The Qt adapter
+    `ovos-legacy-mycroft-gui-plugin` does not report them (see
+    [Connection status](gui-adapters.md#connection-status)). The stable
     `ovos-gui` sends the message when a GUI client connects, or at start when its GUI extension
     preloads.
 
@@ -427,7 +431,7 @@ probe, is on its own page: **[Observability](observability.md)**.
 
 !!! warning "Alpha channel only"
     `ovos-core` has a Prometheus metrics endpoint that is off by default. Install the release that
-    has it with `pip install --pre -U ovos-core`. Set `OVOS_METRICS_ENABLED=true` in the
+    has it with `pip install -U --pre -U ovos-core`. Set `OVOS_METRICS_ENABLED=true` in the
     environment of the service. Then scrape `http://127.0.0.1:9474/metrics` for the latency of
     utterance processing and intent matching. `OVOS_METRICS_HOST` and `OVOS_METRICS_PORT` change
     the address.

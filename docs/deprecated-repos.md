@@ -27,7 +27,7 @@ For the replacement topics, see [Media Plugins](media-plugins.md), [OCP Pipeline
 To list every archived repository, run `gh repo list OpenVoiceOS --archived --limit 1000`. The repositories are grouped by area below. Each row gives the reason and the current replacement where one exists.
 
 !!! warning "Alpha channel only"
-    Some replacements in the tables are on the prerelease channel only. Install them with `pip install --pre <name>`.
+    Some replacements in the tables are on the prerelease channel only. Install them with `pip install -U --pre <name>`.
 
     - The `ovos-media-provider-*` plugins have no stable release. The stable release of `ovos-ocp-pipeline-plugin` does not read `media_providers`, so install it with `--pre` too.
     - `ovos-media-plugin-mpv`, `ovos-media-plugin-vlc`, `ovos-gguf-plugin`, `numtag`, `wakeforge` and `ovos-phal-plugin-sj201-leds` (the PHAL LED plugin of `mycroft-sj201-dkms`) have no stable release.
@@ -124,7 +124,7 @@ To list every archived repository, run `gh repo list OpenVoiceOS --archived --li
 | [precise_lite_runner](https://github.com/OpenVoiceOS/precise_lite_runner) | Standalone runner library for using Precise Lite wake-word models outside OVOS | [ovos-ww-plugin-precise-onnx](https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-onnx) |
 
 !!! warning "Alpha channel only"
-    In the prerelease of `ovos-config` (`pip install --pre ovos-config`), the bundled `mycroft.conf` does not use precise-lite. Its `hey_mycroft` chain is `ovos-ww-plugin-precise-onnx`, then `ovos-ww-plugin-wakeforge` with the streaming wakehubert model, then `ovos-ww-plugin-wakeforge` with the wakehubert model, then `ovos-ww-plugin-vosk`.
+    In the prerelease of `ovos-config` (`pip install -U --pre ovos-config`), the bundled `mycroft.conf` does not use precise-lite. Its `hey_mycroft` chain is `ovos-ww-plugin-precise-onnx`, then `ovos-ww-plugin-wakeforge` with the streaming wakehubert model, then `ovos-ww-plugin-wakeforge` with the wakehubert model, then `ovos-ww-plugin-vosk`.
 
 ## PHAL & GUI plugins (17)
 
@@ -190,7 +190,7 @@ To list every archived repository, run `gh repo list OpenVoiceOS --archived --li
 | [precise-lite-models](https://github.com/OpenVoiceOS/precise-lite-models) | Free models for precise-lite | Archived, but the bundled `mycroft.conf` of the stable `ovos-config` release still downloads `hey_mycroft.tflite` from this repository for `ovos-ww-plugin-precise-lite` |
 
 !!! warning "Alpha channel only"
-    In the prerelease of `ovos-config` (`pip install --pre ovos-config`), the bundled `mycroft.conf` downloads `hey_mycroft.onnx` from `precise-lite-models` for `ovos-ww-plugin-precise-onnx`.
+    In the prerelease of `ovos-config` (`pip install -U --pre ovos-config`), the bundled `mycroft.conf` downloads `hey_mycroft.onnx` from `precise-lite-models` for `ovos-ww-plugin-precise-onnx`.
 
 ## Test, template & internal repos (14)
 

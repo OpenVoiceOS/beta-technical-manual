@@ -45,7 +45,7 @@ Model2Vec or [Nebulento](nebulento.md).
 Install the plugin:
 
 ```bash
-pip install --pre ovos-m2v-pipeline
+pip install -U --pre ovos-m2v-pipeline
 ```
 
 The default `intents.pipeline` in `mycroft.conf` already contains `ovos-m2v-pipeline-high`.

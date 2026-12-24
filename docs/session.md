@@ -61,12 +61,13 @@ class MySkill(OVOSSkill):
 
 !!! warning "Alpha channel only"
     The session behavior on this page needs prerelease packages:
-    `pip install --pre ovos-bus-client ovos-core`, and `pip install --pre hivemind-core` on a
+    `pip install -U --pre ovos-bus-client ovos-core`, and `pip install -U --pre hivemind-core` on a
     HiveMind server. The stable `ovos-bus-client` 1.5.0 has no `SessionManager.fold_inbound`.
     Its `SessionManager.get(message)` stores each named session in `SessionManager.sessions`.
     Its session holds the nested `location` of `mycroft.conf`, `city` included, when the
     message carries no `location`. The stable `hivemind-core` 4.0.0 adds no prefix to the
-    `session_id` of a client.
+        `session_id` of a client. The stable `ovos-dinkum-listener` 0.5.0 does not write
+    `context.stt_lang` for a wake word. It writes only `context.lang`.
 
 A message that originates on the device itself normally carries the reserved `session_id` `"default"`. An external client chooses its own `session_id`. It is an opaque string, not necessarily a UUID. For a non-admin client, [`hivemind-core`](https://github.com/JarbasHiveMind/HiveMind-core) adds a prefix that identifies the client (`<namespace>:<session_id>`), so two clients that declare the same id do not share a session. An admin client keeps the id that it declares. The `"default"` session is special: it is the device-local session whose state the orchestrator holds and persists in-process, rather than receiving it from a client on every message (OVOS-SESSION-2 §5).
 
@@ -251,7 +252,7 @@ keep the satellite's own timezone is to declare it, not to file a specification 
 
 !!! warning "Alpha channel only"
     `ovos-bus-client` 2.11.19a1 or later stamps the field
-    (`pip install --pre ovos-bus-client`). A process that creates a session and passes no
+    (`pip install -U --pre ovos-bus-client`). A process that creates a session and passes no
     `location` declares the `lat`, `lon` and `tz` of its configuration. The default
     `mycroft.conf` sets a location (Lawrence, Kansas, `America/Chicago`). A satellite that
     creates its session with this library and the stock configuration declares that

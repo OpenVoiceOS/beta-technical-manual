@@ -238,7 +238,7 @@ finally:
 - **Performance**: For best results on Linux, the ALSA plugin typically provides the lowest latency.
 
 
-- **Cross-platform development**: Use the `sounddevice` or `files` plugin when developing on non-Linux systems.
+- **Cross-platform development**: Use the `sounddevice` plugin when developing on non-Linux systems. The `files` plugin works on Linux only.
 
 
 - **Testing**: The `files` plugin is ideal for automated testing environments where live input isn't available.

@@ -13,8 +13,8 @@ see: gui-protocol.md
 
 !!! danger "The OVOS GUI is deprecated: see [Screens on OVOS](gui-status.md) for the full picture"
     The legacy protocol follows. There is no generally usable OVOS GUI,
-    and a replacement is planned. Building a remote client? Skip this legacy protocol
-    and see [Screens on OVOS](gui-status.md) for the current approach.
+    and no stable release contains the replacement. Building a remote client for a stable release?
+    This protocol is the only one that `ovos-gui` 1.3.x serves. Read [Screens on OVOS](gui-status.md) before you start.
 
 ---
 

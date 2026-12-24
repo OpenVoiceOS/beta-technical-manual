@@ -113,7 +113,7 @@ Then open `http://127.0.0.1:8005`. For configuration and security notes, see
     `ovos-bus-client` ships an async/await-native `AsyncMessageBusClient` beside the
     threaded `MessageBusClient` used in the recipes above. Use it when the caller already runs an
     asyncio event loop (e.g. FastAPI servers) and must avoid a background thread. It needs the
-    `async` extra: `pip install --pre "ovos-bus-client[async]"`.
+    `async` extra: `pip install -U --pre "ovos-bus-client[async]"`.
 
 ## From a non-Python client: the JSON round trip
 
@@ -125,7 +125,7 @@ The [HiveMind docs](https://jarbashivemind.github.io/HiveMind-community-docs/) d
 and the client libraries.
 
 !!! warning "Alpha channel only"
-    Install `hivemind-core` with `pip install --pre hivemind-core`. A prerelease `hivemind-core`
+    Install `hivemind-core` with `pip install -U --pre hivemind-core`. A prerelease `hivemind-core`
     denies each message type that you did not allow for the client.
 
 Grant each type that the client sends. In this example, `CLIENT_ID` is the node ID that

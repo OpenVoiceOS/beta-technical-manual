@@ -109,7 +109,7 @@ The normalizer and the translation plugin have a `priority` of 5. The OpenAI and
 * **Installation** (Python 3.11 or later):
 
 ```bash
-pip install --pre -U ovos-dialog-normalizer-plugin
+pip install -U --pre -U ovos-dialog-normalizer-plugin
 
 ```
 
@@ -149,7 +149,7 @@ pip install --pre -U ovos-dialog-normalizer-plugin
 * **Installation**:
 
 ```bash
-pip install --pre -U ovos-openai-plugin
+pip install -U --pre -U ovos-openai-plugin
 
 ```
 
@@ -187,7 +187,7 @@ See [OpenAI Plugin: dialog transformer](openai-plugin.md#dialog-transformer-opmt
 * **Installation**:
 
 ```bash
-pip install --pre -U ovos-gguf-plugin
+pip install -U --pre -U ovos-gguf-plugin
 
 ```
 
@@ -217,7 +217,7 @@ pip install --pre -U ovos-gguf-plugin
 * **Installation**:
 
 ```bash
-pip install --pre -U ovos-bidirectional-translation-plugin
+pip install -U --pre -U ovos-bidirectional-translation-plugin
 
 ```
 

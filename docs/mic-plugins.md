@@ -70,7 +70,7 @@ The default configuration also names `ovos-microphone-plugin-pyaudio` as the fal
 --8<-- "snippets/maturity-disclaimer.md"
 
 !!! warning "Alpha channel only"
-    `ovos-microphone-plugin-pyaudio` has no stable release. Install it with `pip install --pre ovos-microphone-plugin-pyaudio`.
+    `ovos-microphone-plugin-pyaudio` has no stable release. Install it with `pip install -U --pre ovos-microphone-plugin-pyaudio`.
 
 !!! tip "Writing your own microphone plugin"
     Building a plugin for a new audio backend instead of using one from the table? The

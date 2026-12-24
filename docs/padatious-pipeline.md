@@ -32,7 +32,7 @@ The plugin is the `ovos_padatious` package.
     The numpy backend is in the `ovos_padatious` 2.x releases, which are all prereleases. A plain `pip install ovos_padatious` installs a 1.x release, which needs the `fann2` library. This page describes the 2.x plugin. The `plugins` extra of an `ovos-core` prerelease installs it. To install it alone:
 
     ```bash
-    pip install --pre "ovos_padatious>=2.3.9a1"
+    pip install -U --pre "ovos_padatious>=2.3.9a1"
     ```
 
 In OVOS-PIPELINE-1 terms Padatious is a pipeline plugin exposing `match(utterances, lang, session) → Match | None`. The orchestrator iterates `session.pipeline` and takes the first match. The `conf_high`, `conf_med` and `conf_low` thresholds are Padatious's own per-stage accept gate, not a cross-plugin ranking. INTENT-1 §4 and INTENT-3 §1.1 leave generalization and scoring entirely engine-specific. This is exactly why a capable engine recognizes phrasings beyond its training samples.

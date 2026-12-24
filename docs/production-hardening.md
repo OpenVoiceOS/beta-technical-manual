@@ -48,25 +48,26 @@ The HiveMind HTTP listener runs when `network_protocol` in the server config nam
 run, `hivemind-core` names it when `hivemind-http-protocol` is installed.
 
 !!! warning "Alpha channel only"
-    The OVOS Control Panel has prereleases only (`pip install --pre ovos-control-panel`). The
+    The OVOS Control Panel has prereleases only (`pip install -U --pre ovos-control-panel`). The
     `--mcp` flag of the STT, translate and persona servers is in prereleases only. So is the
     standalone translate MCP process. The stable TTS server has `--mcp`. The STT and translate
     server prereleases also accept requests from every web origin.
 
-    HiveMind needs prereleases on both sides (`pip install --pre hivemind-core` on the server).
+    HiveMind needs prereleases on both sides (`pip install -U --pre hivemind-core` on the server).
     The Noise handshake and the first-run rule for the HTTP listener describe that channel.
-    Messagebus TLS (`websocket.ssl`) needs `pip install --pre ovos-messagebus`. With no
+    Messagebus TLS (`websocket.ssl`) needs `pip install -U --pre ovos-messagebus`. With no
     `websocket.ssl_cert` and `websocket.ssl_key`, the messagebus makes a self-signed certificate.
-    That step needs `pip install --pre "ovos-messagebus[ssl]"`.
+    That step needs `pip install -U --pre "ovos-messagebus[ssl]"`.
 
     The `127.0.0.1` default of the GUI WebSocket is in the `ovos-config` prereleases only. The
     stable `ovos-gui` accepts only `ovos-config` versions below 3.0.0, and the stable
     `ovos-messagebus` accepts only versions below 2.0.0. On a stable install, keep the stable
     `ovos-config` and set `gui_websocket.host` to `127.0.0.1` in `mycroft.conf`. The GUI
     WebSocket itself belongs to the stable `ovos-gui`: the prereleases from `1.6.0a1` start no
-    WebSocket server and do not listen on port 18181. The `uvicorn` translate server needs
-    `pip install --pre ovos-translate-server`. The `/openai/v1/models` route of the persona
-    server needs `pip install --pre ovos-persona-server`.
+    WebSocket server themselves. If you install the adapter `ovos-legacy-mycroft-gui-plugin`,
+    it opens this WebSocket on port 18181 and reads the same `gui_websocket.host`. The `uvicorn` translate server needs
+    `pip install -U --pre ovos-translate-server`. The `/openai/v1/models` route of the persona
+    server needs `pip install -U --pre ovos-persona-server`.
 
 !!! warning "The GUI WebSocket has no authentication, origin check, or TLS"
     The GUI WebSocket has no authentication, no origin check, and no TLS option at all, and

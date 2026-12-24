@@ -68,7 +68,7 @@ Set `use_cuda` to `true` to run the model on a GPU.
 `westeurope`). `profanity` is `raw` (default), `masked` or `removed`.
 
 !!! warning "Alpha channel only"
-    This plugin has only prereleases on PyPI. Install it with `pip install --pre ovos-stt-plugin-azure`.
+    This plugin has only prereleases on PyPI. Install it with `pip install -U --pre ovos-stt-plugin-azure`.
 
 ---
 
@@ -437,7 +437,7 @@ The path in the example is a custom local model. With no `model` configured, the
 ### Install
 
 ```bash
-pip install --pre "ovos-stt-plugin-onnx-asr[cpu]"
+pip install -U --pre "ovos-stt-plugin-onnx-asr[cpu]"
 ```
 
 For an NVIDIA GPU, use the `[gpu]` extra in place of `[cpu]`. Install only one of the two.

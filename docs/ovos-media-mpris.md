@@ -12,7 +12,7 @@ see: ovos-media.md
     [`ovos-media`](https://github.com/OpenVoiceOS/ovos-media) can register on the D-Bus session bus as an MPRIS player (so tools like `playerctl` and desktop media widgets can control it) and, opt-in, can also reflect and take over other MPRIS players already running on the machine. For the core `ovos-media` service this extends, see [ovos-media](ovos-media.md).
 
 !!! warning "Alpha channel only"
-    `ovos-media` has prereleases only. Install it with `pip install --pre ovos-media`.
+    `ovos-media` has prereleases only. Install it with `pip install -U --pre ovos-media`.
 
 !!! note "The legacy stack has MPRIS too, but it ships disabled"
     The sections below describe `ovos-media`'s implementation. The default legacy stack

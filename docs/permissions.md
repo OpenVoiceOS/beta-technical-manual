@@ -188,7 +188,7 @@ different skill sets against one shared core. See [Session](session.md).
 
 !!! warning "Alpha channel only"
     `session.blacklisted_pipelines` and `intents.blacklisted_pipelines` need `ovos-core`
-    2.6.0a1 or later (`pip install --pre ovos-core`). A stable `ovos-core` ignores both.
+    2.6.0a1 or later (`pip install -U --pre ovos-core`). A stable `ovos-core` ignores both.
 
 A [`hivemind-core`](https://github.com/JarbasHiveMind/HiveMind-core) server can also add
 exclusions for each client:
@@ -199,7 +199,7 @@ hivemind-core blacklist-intent <intent_id> <node_id>
 ```
 
 !!! warning "Alpha channel only"
-    `hivemind-core` 4.3.0a1 and later (`pip install --pre hivemind-core`) applies these lists
+    `hivemind-core` 4.3.0a1 and later (`pip install -U --pre hivemind-core`) applies these lists
     through its `policy.chain`. When the server configuration has a `policy.chain`, keep the
     `hivemind-ovos-agent-policy` entry in it. Without that entry, these lists have no effect.
     The default chain contains it.
@@ -239,7 +239,7 @@ These functions write `skills.blacklisted_skills` to the user configuration file
 `False` when they do not.
 
 !!! warning "Alpha channel only"
-    `whitelist_skill()` works only in `ovos-workshop` 8.0.3a1 and later (`pip install --pre ovos-workshop`).
+    `whitelist_skill()` works only in `ovos-workshop` 8.0.3a1 and later (`pip install -U --pre ovos-workshop`).
     In stable `ovos-workshop` 8.0.0, it raises `TypeError` when the skill is in the list, and the
     list does not change. On a stable install, remove the skill ID from `skills.blacklisted_skills`
     in the configuration file yourself.

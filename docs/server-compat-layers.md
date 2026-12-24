@@ -61,7 +61,7 @@ The default ports are:
 ## STT Server Compat Routes
 
 !!! warning "Alpha channel only"
-    The stable `ovos-stt-http-server` has none of these routes and no `audio` extra. Install the server from the prerelease channel: `pip install --pre 'ovos-stt-http-server[audio]'`.
+    The stable `ovos-stt-http-server` has none of these routes and no `audio` extra. Install the server from the prerelease channel: `pip install -U --pre 'ovos-stt-http-server[audio]'`.
 
 Routers are implemented in `ovos_stt_http_server.routers`.
 
@@ -103,7 +103,7 @@ See [STT Server](stt-server.md#tips-caveats).
 
 ## TTS Server Compat Routes
 
-`pip install --pre 'ovos-tts-server[audio]'`. Routers are implemented in `ovos_tts_server.routers`.
+`pip install -U --pre 'ovos-tts-server[audio]'`. Routers are implemented in `ovos_tts_server.routers`.
 
 The `audio` extra installs `pydub`, which needs the `ffmpeg` program on the server host.
 Without the extra, the server cannot encode MP3, Ogg or FLAC, and it returns WAV audio.
@@ -128,7 +128,7 @@ See [TTS Server](tts-server.md#tips-caveats) and [TTS Server Deployment](tts-ser
 ## Translate Server Compat Routes
 
 !!! warning "Alpha channel only"
-    The stable `ovos-translate-server` has none of these routes. Install the server from the prerelease channel: `pip install --pre "ovos-translate-server>=0.11.4a1"`.
+    The stable `ovos-translate-server` has none of these routes. Install the server from the prerelease channel: `pip install -U --pre "ovos-translate-server>=0.11.4a1"`.
 
 Routers are implemented in `ovos_translate_server.routers`.
 
@@ -154,7 +154,7 @@ See [Translate Server](translate-server.md).
 ## Persona Server Compat Routes
 
 !!! warning "Alpha channel only"
-    Install the persona server from the prerelease channel: `pip install --pre ovos-persona-server`.
+    Install the persona server from the prerelease channel: `pip install -U --pre ovos-persona-server`.
 
 `create_persona_app()` mounts the routes below, the Anthropic, Gemini, Cohere, HuggingFace TGI and AWS Bedrock routers included.
 It mounts a chat router at prefix `/openai/v1` (`POST /openai/v1/chat/completions`,

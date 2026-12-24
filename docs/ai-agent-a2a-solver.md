@@ -18,7 +18,7 @@ The persona handler `ovos-a2a-solver` from the [`ovos-a2a-solver-plugin`](https:
 1. Install the plugin and [`ovos-persona`](https://github.com/OpenVoiceOS/ovos-persona), which loads the persona file:
 
     ```bash
-    pip install --pre -U "ovos-persona>=0.9.0a3" ovos-a2a-solver-plugin
+    pip install -U --pre -U "ovos-persona>=0.9.0a3" ovos-a2a-solver-plugin
     ```
 
     !!! warning "Alpha channel only"

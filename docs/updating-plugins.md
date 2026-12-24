@@ -249,7 +249,7 @@ on them, a VAD plugin must declare `opm.VAD`.
 !!! warning "Alpha channel only"
     This deprecation and the agent engine classes that replace the solvers start
     in `ovos-plugin-manager` `2.2.1a5`. No stable release has them. Install with
-    `pip install --pre ovos-plugin-manager`.
+    `pip install -U --pre ovos-plugin-manager`.
 
 The entire `templates/solvers.py` family (`QuestionSolver`, `CorpusSolver`,
 `TldrSolver`, `EvidenceSolver`, `MultipleChoiceSolver`, `EntailmentSolver`)
@@ -285,7 +285,7 @@ Lifecycle:
     removes its parallel `opm.py` chat class (`d526e99`, #207), which was a
     `neon.plugin.solver` plugin. Migrate to
     [`ovos-messagebus-chat-plugin`](https://github.com/OpenVoiceOS/ovos-messagebus-chat-plugin):
-    `pip install --pre ovos-messagebus-chat-plugin`. The plugin has only
+    `pip install -U --pre ovos-messagebus-chat-plugin`. The plugin has only
     pre-releases. A stable `ovos-bus-client` still has the class.
 
 ### `MediaBackend` v2

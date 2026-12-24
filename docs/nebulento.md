@@ -42,8 +42,8 @@ pip install nebulento            # the library
     which does not have the hierarchical pipeline plugin. Install from the prerelease channel:
 
     ```bash
-    pip install --pre "nebulento>=0.10.6a1"          # the library
-    pip install --pre "nebulento[ovos]>=0.10.6a1"    # with the dependencies of the pipeline plugins
+    pip install -U --pre "nebulento>=0.10.6a1"          # the library
+    pip install -U --pre "nebulento[ovos]>=0.10.6a1"    # with the dependencies of the pipeline plugins
     ```
 
     The base package registers the pipeline entry points. The `ovos` extra adds the dependencies

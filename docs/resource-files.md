@@ -100,7 +100,7 @@ slots, put it in a different `.dialog` file.
 
 !!! warning "Alpha channel only"
     `ovos-spec-lint` reports a mix of slot names as an error. The command is part of
-    `ovos-spec-tools`, which has no stable release: `pip install --pre ovos-spec-tools`.
+    `ovos-spec-tools`, which has no stable release: `pip install -U --pre ovos-spec-tools`.
 
 Mustache template variables are filled from the `data` dict:
 
@@ -191,7 +191,7 @@ keyword-capturing resources as `.intent` slots or `.entity` files instead.
 
 !!! warning "Alpha channel only"
     `ovos-spec-tools` has no stable release. A prerelease `ovos-workshop` installs it. With a
-    stable install, run `pip install --pre ovos-spec-tools`.
+    stable install, run `pip install -U --pre ovos-spec-tools`.
 
 ```python
 from ovos_spec_tools import LocaleResources, render_prompt

@@ -26,7 +26,7 @@ types are in [`mediavocab`](https://github.com/TigreGotico/mediavocab).
     To get a pipeline that loads them, run:
 
     ```bash
-    pip install --pre "ovos-ocp-pipeline-plugin>=1.3.0a1"
+    pip install -U --pre "ovos-ocp-pipeline-plugin>=1.3.0a1"
     ```
 
 !!! tip "No code: play files from a folder"
@@ -34,7 +34,7 @@ types are in [`mediavocab`](https://github.com/TigreGotico/mediavocab).
     [`ovos-media-provider-local`](https://github.com/OpenVoiceOS/ovos-media-provider-local):
 
     ```bash
-    pip install --pre ovos-media-provider-local
+    pip install -U --pre ovos-media-provider-local
     ```
 
     Then list the folder in `intents.ovos-ocp-pipeline-plugin.media_providers.local.paths`.
@@ -88,7 +88,7 @@ office_playlist = "ovos_media_provider_office:OfficePlaylistProvider"
 Install the package from its folder, then restart OVOS:
 
 ```bash
-pip install --pre .
+pip install -U --pre .
 ```
 
 ### Moving parts

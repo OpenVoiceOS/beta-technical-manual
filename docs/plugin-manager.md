@@ -352,7 +352,7 @@ The satellite software for each profile is:
 
 Plain `hivemind-core` does no audio processing. For an audio server, install
 [hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol)
-on the server with `pip install --pre hivemind-audio-binary-protocol`, and set
+on the server with `pip install -U --pre hivemind-audio-binary-protocol`, and set
 `binary_protocol.module` to `hivemind-audio-binary-protocol-plugin` in
 `~/.config/hivemind-core/server.json`. A server for voice relays can run `ovos-dinkum-listener` and
 `ovos-audio` beside `hivemind-core` as an alternative. See

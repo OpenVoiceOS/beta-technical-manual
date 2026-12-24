@@ -45,7 +45,7 @@ wake words of the `hotwords` section in `mycroft.conf`. This lets Home Assistant
 at, say, an OVOS STT plugin without knowing anything about the OVOS plugin system underneath.
 
 !!! warning "Alpha channel only"
-    The prerelease of the wake-word bridge (`pip install --pre wyoming-ovos-wakeword`) exposes
+    The prerelease of the wake-word bridge (`pip install -U --pre wyoming-ovos-wakeword`) exposes
     only the wake words that have an installed plugin, or an installed fallback plugin. It does
     not expose a wake word that has `"active": false`.
 

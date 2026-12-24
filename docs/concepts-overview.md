@@ -72,7 +72,7 @@ Start with the overview to learn where config files live and how they layer, the
 Speech, audio, GUI and PHAL run as their own processes on the bus, separate from `ovos-core`. By default, media playback runs inside the audio service. The opt-in `ovos-media` daemon moves it to its own process. Some pages in this section cover one part of a service. The OCP pipeline plugin is an exception: it runs inside `ovos-core`, as part of the intent pipeline. Start with the page for the part of the system that you want to study.
 
 !!! warning "Alpha channel only"
-    `ovos-media` has prereleases only. Install it with `pip install --pre ovos-media`.
+    `ovos-media` has prereleases only. Install it with `pip install -U --pre ovos-media`.
 
 - [Speech Service](speech-service.md), [Audio Service](audio-service.md), [Media Service](ovos-media.md).
 - A first task with the media service: [Play a local file with ovos-media](ovos-media-story.md).

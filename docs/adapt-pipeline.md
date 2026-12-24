@@ -108,7 +108,7 @@ As your skill library grows or if you operate in a multilingual setup, these pro
 
 !!! warning "Alpha channel only"
     The Palavreado pipeline plugin reads the same registration messages as Adapt. To install it, run
-    `pip install --pre "palavreado[ovos]>=1.7.8a1"`. It is not a full replacement. It treats `one_of`
+    `pip install -U --pre "palavreado[ovos]>=1.7.8a1"`. It is not a full replacement. It treats `one_of`
     groups as optional, so an intent with only `one_of` groups does not match. It does not use `.rx`
     entities.
 
@@ -163,7 +163,7 @@ Avoid using Adapt for public-facing or general-purpose assistant skills. Modern 
 !!! warning "Alpha channel only"
     The stable release has only the flat plugin. `ovos-adapt-parser>=1.3.0a1` registers two more
     `opm.pipeline` entry points over the same Adapt engine. To install them, run
-    `pip install --pre "ovos-adapt-parser>=1.3.0a1"`.
+    `pip install -U --pre "ovos-adapt-parser>=1.3.0a1"`.
 
     ```toml
     [project.entry-points."opm.pipeline"]

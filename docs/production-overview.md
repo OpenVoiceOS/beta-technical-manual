@@ -52,7 +52,7 @@ Run your own STT, TTS, or translation backend instead of depending on a third pa
 
 !!! warning "Alpha channel only"
     The vendor APIs of the STT and translation servers are in prereleases only. Install them with
-    `pip install --pre ovos-stt-http-server` and `pip install --pre ovos-translate-server`.
+    `pip install -U --pre ovos-stt-http-server` and `pip install -U --pre ovos-translate-server`.
     The stable TTS server has its vendor APIs.
 
 ## Home Assistant
@@ -75,7 +75,7 @@ Read these pages:
 
 !!! warning "Alpha channel only"
     The packages that search and play media on a Music Assistant server are in prereleases only.
-    Install them with `pip install --pre ovos-media-provider-mass ovos-media-plugin-mass` on an
+    Install them with `pip install -U --pre ovos-media-provider-mass ovos-media-plugin-mass` on an
     OVOS stack from the alpha channel.
 
 New to OVOS and just want it working on one device? That's the Get Started tab. Building the agent that runs on your fleet? That's the Agents tab.

@@ -18,7 +18,7 @@ see: context.md
 
 !!! warning "Alpha channel only"
     The context-gated layers on this page need `ovos-workshop` 9.0.0a1 and `ovos-core` 2.2.3a1, or later:
-    `pip install --pre ovos-workshop ovos-core`. Stable `ovos-core` 2.1 does not accept `ovos-workshop` 9
+    `pip install -U --pre ovos-workshop ovos-core`. Stable `ovos-core` 2.1 does not accept `ovos-workshop` 9
     and ignores the `exclude_pipeline` argument of the `can_converse` example.
     In `ovos-workshop` 8.0.0, `activate_layer` and
     `deactivate_layer` enable and disable intents for all sessions. A `requires_context` gate

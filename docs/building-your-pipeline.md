@@ -41,7 +41,7 @@ They need the pipeline plugins that they name.
     the plugins that these configs name, use the prerelease:
 
     ```bash
-    pip install --pre "ovos-core[plugins]"
+    pip install -U --pre "ovos-core[plugins]"
     ```
 
     The prerelease of `ovos-core` can also keep an installed plugin from loading: put its plugin

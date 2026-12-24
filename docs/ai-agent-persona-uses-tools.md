@@ -28,7 +28,7 @@ You need:
     The loop and the adapters install from the prerelease channel:
 
     ```bash
-    pip install --pre ovos-persona-server ovos-agentic-loop "ovos-tool-adapters[mcp,utcp]" ovos-openai-plugin
+    pip install -U --pre ovos-persona-server ovos-agentic-loop "ovos-tool-adapters[mcp,utcp]" ovos-openai-plugin
     ```
 
 ## Use tools from an MCP server

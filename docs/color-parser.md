@@ -15,7 +15,7 @@ see: lang-parser.md
 [`ovos-color-parser`](https://github.com/OpenVoiceOS/ovos-color-parser) is OpenVoiceOS's multilingual color parsing and color-space conversion library. It turns natural-language color descriptions ("bright, slightly warm muted blue") into concrete RGB/HLS/HSV values, and provides color-space utilities needed for smart-light control and similar voice-driven color applications.
 
 ```bash
-pip install --pre ovos-color-parser
+pip install -U --pre ovos-color-parser
 ```
 
 !!! warning "Alpha channel only"

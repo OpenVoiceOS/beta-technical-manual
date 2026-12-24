@@ -123,7 +123,7 @@ others) always use that table's fixed TLD instead, no matter what `tld` is set t
 The replacement is [ovos-tts-plugin-phoonnx](#ovos-tts-plugin-phoonnx).
 
 !!! warning "Alpha channel only"
-    Install `phoonnx` with its eSpeak extra: `pip install --pre "phoonnx[espeak]"`. Set `voice`
+    Install `phoonnx` with its eSpeak extra: `pip install -U --pre "phoonnx[espeak]"`. Set `voice`
     to `OpenVoiceOS/matxa-cat-multiaccent-wavenext`. Set `speaker_id` to one of these
     values: `0` balear/quim, `1` balear/olga, `2` central/grau, `3` central/elia,
     `4` nord-occidental/pere, `5` nord-occidental/emma, `6` valencia/lluc, `7` valencia/gina.
@@ -152,7 +152,7 @@ The replacement is [ovos-tts-plugin-phoonnx](#ovos-tts-plugin-phoonnx).
 
 !!! warning "Alpha channel only"
     A `phoonnx` prerelease accepts Piper voice names such as `en_US-lessac-medium`. These voices
-    need the eSpeak extra: `pip install --pre "phoonnx[espeak]"`. The `kusal` model of the Piper
+    need the eSpeak extra: `pip install -U --pre "phoonnx[espeak]"`. The `kusal` model of the Piper
     catalog `v1.0.0` has the id `piper_community/swqg-messiah/en-US_chitti`.
 
 ## ovos-tts-plugin-marytts
@@ -193,7 +193,7 @@ example `apt-get install espeak-ng`. Without the program, the plugin does not lo
 selects the eSpeak voice variant. `f1` is a female variant.
 
 !!! warning "Alpha channel only"
-    Install a prerelease: `pip install --pre ovos-tts-plugin-espeakng`. A prerelease has the
+    Install a prerelease: `pip install -U --pre ovos-tts-plugin-espeakng`. A prerelease has the
     plugin id `ovos-tts-plugin-espeakng` and uses the variant `m1` when `voice` is not set. It
     also accepts the `espeak` program, and reads the path of the program from `binary`.
 
@@ -437,7 +437,7 @@ speaks German, English (US and GB), Spanish, French and Italian.
 
 !!! warning "Alpha channel only"
     A prerelease also accepts the `nanotts` or `pico-tts` program in place of `pico2wave`.
-    Install the prerelease with `pip install --pre ovos-tts-plugin-pico`.
+    Install the prerelease with `pip install -U --pre ovos-tts-plugin-pico`.
 
 ---
 
@@ -449,7 +449,7 @@ speaks German, English (US and GB), Spanish, French and Italian.
 - **Description**: OVOS's own multilingual, ONNX-based neural TTS engine, distributed as part of the `phoonnx` package. Install a prerelease of the package. Model files are fetched and cached automatically the first time a voice is used.
 
 ```bash
-pip install --pre phoonnx
+pip install -U --pre phoonnx
 ```
 
 !!! warning "Alpha channel only"

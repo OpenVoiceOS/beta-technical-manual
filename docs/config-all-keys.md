@@ -14,7 +14,7 @@ see: config-reference.md
 
 !!! warning "Alpha channel only"
     The table lists the `mycroft.conf` of the `ovos-config` prerelease
-    (`pip install --pre ovos-config`). The stable `ovos-config` 2.1.1 ships a different file.
+    (`pip install -U --pre ovos-config`). The stable `ovos-config` 2.1.1 ships a different file.
     For example, it sets `gui_websocket.host` to `"0.0.0.0"`, and it names the pipeline sections
     `intents.adapt`, `intents.padatious`, `intents.common_query` and `intents.OCP`. It does not
     have `typed_slots_transformers`, `listener.ww_verifiers`, `listener.vad_pre_wake_enabled`,

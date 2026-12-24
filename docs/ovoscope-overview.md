@@ -56,7 +56,7 @@ Padacioso intent). `ovoscope` solves this by running a **MiniCroft** instance, a
 Install `ovoscope` and the skill under test:
 
 ```bash
-pip install --pre ovoscope ovos-skill-hello-world
+pip install -U --pre ovoscope ovos-skill-hello-world
 ```
 
 !!! warning "Alpha channel only"
@@ -177,7 +177,7 @@ that subsystem (see the next section).
 | `ovoscope generate` | Writes golden rows, or intent-case files, from the `locale/<lang>/*.intent` and `*.entity` files of a skill, so a skill with no golden file can still be tested with `ovoscope golden` | [cli.md](https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/cli.md#ovoscope-generate-golden-rows-drafted-from-a-skills-templates) |
 | `ovoscope-setup` | Companion command that installs the ovoscope skill for AI coding assistants (`--claude`, `--gemini`) | [repo docs](https://github.com/OpenVoiceOS/ovoscope/tree/dev/docs) |
 
-Some harnesses need an extra, for example `pip install --pre "ovoscope[audio]"`:
+Some harnesses need an extra, for example `pip install -U --pre "ovoscope[audio]"`:
 
 - `audio`: the audio service and playback service harnesses
 - `media`: the `ovos-media` player harness and backend conformance

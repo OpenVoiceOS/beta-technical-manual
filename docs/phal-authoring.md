@@ -62,7 +62,7 @@ The base class (`PHALPlugin`) is a `threading.Thread`. Key points:
 !!! warning "Alpha channel only"
     Only the prerelease of `ovos-plugin-manager` records every `(topic, handler)` pair that
     `PHALPlugin` registers, so that `shutdown()` removes exactly those pairs. Install it
-    with `pip install --pre ovos-plugin-manager`. In the stable release, `shutdown()`
+    with `pip install -U --pre ovos-plugin-manager`. In the stable release, `shutdown()`
     removes a fixed list of pairs, and some handlers of the base class stay registered.
 
 An admin plugin subclasses `AdminPlugin`, which is a subclass of `PHALPlugin`:

@@ -24,7 +24,7 @@ version. The service commands and web UIs ignore arguments, so `--help` starts t
 
 !!! warning "Alpha channel only"
     In the prerelease channel, `ovos-core` and the four `ovos-bus-client` commands also take
-    `--help` (`pip install --pre ovos-core ovos-bus-client`).
+    `--help` (`pip install -U --pre ovos-core ovos-bus-client`).
 
 ---
 
@@ -42,7 +42,7 @@ Shipped by **[`ovos-config`](config.md)**. Inspect and edit the layered
 | `ovos-config telemetry --enable` / `--disable` | Opt in or out of intent telemetry. When it is on, `ovos-core` sends the text of each request that a pipeline matches to each address in `open_data.intent_urls`. It also sends the intent name, the language and the match data. See [Privacy & Security](privacy-security.md). |
 
 !!! warning "Alpha channel only"
-    `--platform termux` is in the `ovos-config` prerelease (`pip install --pre ovos-config`). A
+    `--platform termux` is in the `ovos-config` prerelease (`pip install -U --pre ovos-config`). A
     stable `ovos-config` rejects that value.
 
 `ovos-config autoconfigure --help` is the recommended first stop after an install to set
@@ -69,7 +69,7 @@ configuration.
 
 !!! warning "Alpha channel only"
     The `--help` option of the four `ovos-bus-client` commands is in the prerelease
-    (`pip install --pre ovos-bus-client`). A stable install reads `--help` as the phrase or the
+    (`pip install -U --pre ovos-bus-client`). A stable install reads `--help` as the phrase or the
     language, and `ovos-listen --help` starts the microphone.
 
 ---
@@ -137,7 +137,7 @@ subcommands.
 
 !!! warning "Alpha channel only"
     The `golden`, `generate` and `known-misroutes` subcommands are in the `ovoscope` prerelease
-    (`pip install --pre ovoscope`). A stable `ovoscope` does not have them.
+    (`pip install -U --pre ovoscope`). A stable `ovoscope` does not have them.
 
 See the [ovoscope guide](ovoscope-overview.md) for the full workflow, including `End2EndTest` for
 writing an assertion once a fixture is captured.
@@ -186,13 +186,13 @@ with `python -m ovos_core --disable-intent-service` or `python -m ovos_core --di
 `--disable-event-scheduler`.
 
 !!! warning "Alpha channel only"
-    The `ovos-core` command reads these options in the prerelease (`pip install --pre ovos-core`).
+    The `ovos-core` command reads these options in the prerelease (`pip install -U --pre ovos-core`).
     A stable `ovos-core` command ignores them and starts every part.
 
 !!! warning "Alpha channel only"
     `ovos-media` starts the [ovos-media](ovos-media.md) playback service (opt-in). The package
     [`ovos-media`](https://github.com/OpenVoiceOS/ovos-media) publishes prerelease versions only
-    (`pip install --pre ovos-media`) and is not part of a standard OVOS install. The command
+    (`pip install -U --pre ovos-media`) and is not part of a standard OVOS install. The command
     takes `--help`.
 
 ---

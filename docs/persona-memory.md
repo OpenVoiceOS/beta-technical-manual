@@ -19,7 +19,7 @@ Persona memory is managed through the `AgentContextManager` interface (entry-poi
 [`ovos-memory-plugins`](https://github.com/OpenVoiceOS/ovos-memory-plugins) is **local-first**: most backends need no external service at all. Only `longterm` and `entity` call an OpenAI-compatible chat endpoint. They send no API key and have no key setting. The endpoint must therefore accept requests without authentication, for example your own local LLM server.
 
 ```bash
-pip install --pre ovos-memory-plugins
+pip install -U --pre ovos-memory-plugins
 ```
 
 ---
@@ -116,7 +116,7 @@ In a persona JSON file, set `memory_module` to the plugin entry point, and give 
 Set `api_url` and `model` to your own server. The chat engine needs `allow_system_prompts: true`, or it removes the summary (see [Inject modes](#inject-modes)). Install the persona service and the chat engine too:
 
 ```bash
-pip install --pre ovos-persona ovos-openai-plugin
+pip install -U --pre ovos-persona ovos-openai-plugin
 ```
 
 The default storage paths and the default collection are the same for each persona. `ovos-persona` keys the memory by session id only. Give each persona its own `db_path` (`longterm`, `entity`, `lexical`) or `collection` (`local-rag`). Without this, the personas share facts, summaries and recalled exchanges.
@@ -266,7 +266,7 @@ Class `LocalRAGMemory`. Runs Retrieval-Augmented Generation **entirely in-proces
 Install the known-good local stack with the extra:
 
 ```bash
-pip install --pre 'ovos-memory-plugins[local-rag]'
+pip install -U --pre 'ovos-memory-plugins[local-rag]'
 ```
 
 which pulls `ovos-gguf-plugin` (whose `ovos-gguf-embeddings-plugin` entry point provides labse

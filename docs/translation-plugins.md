@@ -81,12 +81,12 @@ Install only the plugins that you need.
     below 3.0.
 
 ```bash
-pip install --pre ovos-translate-server-plugin
-pip install --pre ovos-translate-plugin-nllb
-pip install --pre ovos-lang-detector-fasttext-plugin "numpy<2"
-pip install --pre ovos-lang-detector-classics-plugin pycld2 langdetect fastlang
-pip install --pre ovos-plugin-linguonnx
-pip install --pre ovos-google-translate-plugin
+pip install -U --pre ovos-translate-server-plugin
+pip install -U --pre ovos-translate-plugin-nllb
+pip install -U --pre ovos-lang-detector-fasttext-plugin "numpy<2"
+pip install -U --pre ovos-lang-detector-classics-plugin pycld2 langdetect fastlang
+pip install -U --pre ovos-plugin-linguonnx
+pip install -U --pre ovos-google-translate-plugin
 ```
 
 ### Configuring `ovos-translate-plugin-server`

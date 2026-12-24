@@ -47,7 +47,7 @@ packages. The library runs the `i2cdetect` command from `i2c-tools`. It has chec
 
 !!! warning "Alpha channel only"
     The stable package does not have `is_hifiberry_dac_pro`. To get this check, run
-    `pip install --pre ovos-i2c-detection ovos-utils`.
+    `pip install -U --pre ovos-i2c-detection ovos-utils`.
 
 Import a check, for example `from ovos_i2c_detection import is_sj201_v6`. [PHAL](phal.md) plugins
 use the library. The Mark 1 plugin calls `is_mark_1`. The Mark 2 dev kit fan plugin calls

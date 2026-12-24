@@ -37,7 +37,7 @@ pip install padacioso
     The stable release of Padacioso is 1.0.0, and parts of this page do not apply to it. It has no `require_keywords`, no `max_expansions`, no `{type:name}` slots (its typed form is `{name:type}`) and no OVOS template grammar check. Its pipeline plugin does not read context gates. In 1.0.0, the `workers` key sets the maximum number of processes that match intents in parallel. Also, a template with a wildcard has a fixed penalty of `0.15`. To get the behaviour that this page describes, install a prerelease:
 
     ```bash
-    pip install --pre "padacioso>=2.5.4a1"
+    pip install -U --pre "padacioso>=2.5.4a1"
     ```
 
     The stable `ovos-workshop` requires a Padacioso version below 2.0.0. Do not install this prerelease beside it.

@@ -19,7 +19,7 @@ see: ocp-pipeline.md
     restart `ovos-core`:
 
     ```bash
-    pip install --pre "ovos-ocp-pipeline-plugin>=1.3.0a1"
+    pip install -U --pre "ovos-ocp-pipeline-plugin>=1.3.0a1"
     ```
 
     The `stable` constraints of `ovos-releases` keep the pipeline below 1.2.0, so a stable install
@@ -42,7 +42,7 @@ stations.
 - play tsf jazz radio
 
 ```bash
-pip install --pre ovos-media-provider-pyradios
+pip install -U --pre ovos-media-provider-pyradios
 ```
 
 [:material-github: OpenVoiceOS/ovos-media-provider-pyradios](https://github.com/OpenVoiceOS/ovos-media-provider-pyradios)
@@ -58,7 +58,7 @@ Listen to a variety of commercial-free internet radio stations from SomaFM.
 - play secret agent
 
 ```bash
-pip install --pre ovos-media-provider-somafm
+pip install -U --pre ovos-media-provider-somafm
 ```
 
 [:material-github: OpenVoiceOS/ovos-media-provider-somafm](https://github.com/OpenVoiceOS/ovos-media-provider-somafm)
@@ -75,7 +75,7 @@ News streams from around the globe.
 - play portuguese news
 
 ```bash
-pip install --pre ovos-media-provider-news
+pip install -U --pre ovos-media-provider-news
 ```
 
 Some feeds, such as EuroNews and France24, are YouTube live streams. To play them, the audio player
@@ -91,7 +91,7 @@ Browse and play audio/video files from local folders. Uses `tinytag` for metadat
 rather than the GPL-licensed `mutagen`.
 
 ```bash
-pip install --pre ovos-media-provider-local
+pip install -U --pre ovos-media-provider-local
 ```
 
 The provider searches `~/Music` and `~/Videos`. The `XDG_MUSIC_DIR` and `XDG_VIDEOS_DIR`

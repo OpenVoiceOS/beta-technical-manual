@@ -197,7 +197,7 @@ The loop sends the tool list to the brain in a system message. If `allow_system_
 Install these packages in the same environment as your package:
 
 ```bash
-pip install --pre ovos-persona ovos-agentic-loop ovos-openai-plugin
+pip install -U --pre ovos-persona ovos-agentic-loop ovos-openai-plugin
 ```
 
 ---
@@ -223,7 +223,7 @@ tool-capable brain as `tools`. Such a chat engine turns the list into one OpenAI
 [OpenVoiceOS/ovos-PHAL-plugin-tools](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-tools) is a [PHAL plugin](phal.md) that loads all installed `ToolBox` plugins and registers them on the messagebus. Any component that can emit bus messages can then use them.
 
 ```bash
-pip install --pre ovos-PHAL-plugin-tools
+pip install -U --pre ovos-PHAL-plugin-tools
 ```
 
 Entry point group: `opm.phal`; plugin name `ovos-phal-plugin-tools`.
@@ -303,7 +303,7 @@ Wire them into a persona. Install the loop with the `web` extra, which `ovos-web
 needs:
 
 ```bash
-pip install --pre 'ovos-agentic-loop[web]' ovos-openai-plugin ovos-persona
+pip install -U --pre 'ovos-agentic-loop[web]' ovos-openai-plugin ovos-persona
 ```
 
 ```json
@@ -357,8 +357,8 @@ into the `ToolBox` interface, so a persona can call it like any native toolbox:
 | `ovos-utcp-toolbox` | `ovos-tool-adapters` | A UTCP-manual-advertising HTTP server |
 
 ```bash
-pip install --pre 'ovos-tool-adapters[mcp]'     # for ovos-mcp-toolbox
-pip install --pre 'ovos-tool-adapters[utcp]'    # for ovos-utcp-toolbox
+pip install -U --pre 'ovos-tool-adapters[mcp]'     # for ovos-mcp-toolbox
+pip install -U --pre 'ovos-tool-adapters[utcp]'    # for ovos-utcp-toolbox
 ```
 
 Each takes its own config section, keyed by plugin name **inside the loop's section**, beside
@@ -476,7 +476,7 @@ Save this persona as `tool-test.json` and run it in the [Persona Server](persona
 offers the installed toolboxes to the model:
 
 ```bash
-pip install --pre ovos-persona-server ovos-openai-plugin ovos-wordnet-plugin
+pip install -U --pre ovos-persona-server ovos-openai-plugin ovos-wordnet-plugin
 ovos-persona-server --persona tool-test.json
 ```
 
@@ -490,7 +490,7 @@ different port (`llama-server --port 8081` and adjust `api_url` to match).
 
 !!! warning "Entry-point name vs. package name"
     The entry point is **`ovos-chat-openai-plugin`**, not the package name
-    (`ovos-openai-plugin`, `pip install --pre ovos-openai-plugin`). Writing the package name into
+    (`ovos-openai-plugin`, `pip install -U --pre ovos-openai-plugin`). Writing the package name into
     `handlers` instead of the entry-point name raises `ImportError: 'ovos-openai-plugin' not
     installed` — which reads like the package genuinely isn't installed, when the actual problem
     is the wrong key.

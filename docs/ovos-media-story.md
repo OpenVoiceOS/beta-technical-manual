@@ -121,7 +121,7 @@ Install FFmpeg, which provides `ffmpeg`, `ffplay` and `ffprobe`. The example use
 
 ```bash
 uv venv --python 3.12 --seed .venv
-.venv/bin/pip install --pre ovos-media ovos-media-plugin-cli ovos-messagebus
+.venv/bin/pip install -U --pre ovos-media ovos-media-plugin-cli ovos-messagebus
 ```
 
 Check the installed packages:

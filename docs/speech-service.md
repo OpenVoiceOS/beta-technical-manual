@@ -24,7 +24,7 @@ see: wake-word-plugins.md
 A third option is [`mycroft-classic-listener`](https://github.com/OpenVoiceOS/mycroft-classic-listener), the original mycroft-core listener ported to the OVOS plugin ecosystem. It emits the same wake word, record and utterance events. When STT fails, it emits `mycroft.speech.recognition.unknown`, not `recognizer_loop:speech.recognition.unknown`. It does **not** handle `recognizer_loop:state.get`, `recognizer_loop:state.set`, `recognizer_loop:record_stop`, `mycroft.mic.mute.toggle` or the base64 audio commands. It does **not** support `instant_listen`, multiple wake words, VAD, listening modes or fallback STT. Fallback wake words through the OVOS Plugin Manager (OPM) are supported.
 
 !!! warning "Alpha channel only"
-    This page describes the prerelease channel of the three listeners. Install a prerelease with `pip install --pre <name>`. The spec `ovos.*` topics need `ovos-dinkum-listener` 0.8.0a1 or later. The stable `ovos-dinkum-listener` 0.5.0, `ovos-simple-listener` 0.1.0 and `mycroft-classic-listener` 0.1.0 emit `recognizer_loop:utterance`, `recognizer_loop:record_begin` and `recognizer_loop:record_end`, not the `ovos.*` names, and the stable `ovos-bus-client` 1.5.0 has no namespace bridge. `ovos-dinkum-listener` 0.5.0 listens for `mycroft.mic.listen` and `recognizer_loop:sleep`, and it emits `mycroft.awoken`. In that release, `mycroft.stop` does not end a recording, `bus_event` has no effect, a stop hotword emits `recognizer_loop:hotword`, the wake word context has `lang` but no `stt_lang`, the base64 audio commands ignore `sample_rate` and `sample_width`, and there is no `open_data` sample upload.
+    This page describes the prerelease channel of the three listeners. Install a prerelease with `pip install -U --pre <name>`. The spec `ovos.*` topics need `ovos-dinkum-listener` 0.8.0a1 or later. The stable `ovos-dinkum-listener` 0.5.0, `ovos-simple-listener` 0.1.0 and `mycroft-classic-listener` 0.1.0 emit `recognizer_loop:utterance`, `recognizer_loop:record_begin` and `recognizer_loop:record_end`, not the `ovos.*` names, and the stable `ovos-bus-client` 1.5.0 has no namespace bridge. `ovos-dinkum-listener` 0.5.0 listens for `mycroft.mic.listen` and `recognizer_loop:sleep`, and it emits `mycroft.awoken`. In that release, `mycroft.stop` does not end a recording, `bus_event` has no effect, a stop hotword emits `recognizer_loop:hotword`, the wake word context has `lang` but no `stt_lang`, the base64 audio commands ignore `sample_rate` and `sample_width`, and there is no `open_data` sample upload.
 
 ---
 
@@ -48,7 +48,7 @@ The speech service is the "ears" of OpenVoiceOS. It continuously listens to the 
 Install the listener and run it:
 
 ```bash
-pip install --pre "ovos-dinkum-listener[linux,extras]"
+pip install -U --pre "ovos-dinkum-listener[linux,extras]"
 ovos-dinkum-listener
 ```
 
@@ -96,7 +96,7 @@ over the bus with `recognizer_loop:state.set` and a `mode` field:
 - **States** (`ListeningState`): a command after a wake word goes `wakeword` →
   `confirmation` (only when the wake word has a listen sound) → `before_cmd` → `in_cmd` →
   `after_cmd`. In `wakeword` mode, the loop then waits for the next wake word.
-  When `listener.vad_pre_wake_enabled` is `true` (the default configuration), it waits in
+  When `listener.vad_pre_wake_enabled` is `true` (the default of `ovos-config` 2.1.4a2 and later), it waits in
   `pre_wake_vad`, and goes to `wakeword` when VAD finds speech. `recording` is the
   dictation state, not a step of a command. `sleeping` and `wake_up` belong to sleep.
   `WAITING_CMD = "continuous"` is the state in which continuous or hybrid listening waits
@@ -269,7 +269,7 @@ The main keys, with the values of the default configuration. `listener.min_stt_c
 | Key | Default | Effect |
 | :--- | :--- | :--- |
 | `listener.wake_word` | `"hey_mycroft"` | Main wake word. |
-| `listener.vad_pre_wake_enabled` | `true` | The wake word engines get audio only after VAD finds speech. |
+| `listener.vad_pre_wake_enabled` | `true` | The wake word engines get audio only after VAD finds speech. Only `ovos-config` 2.1.4a2 or later sets this key. With the stable `ovos-config` 2.1.1, the gate is off. |
 | `listener.instant_listen` | `true` | Capture starts without a wait for the listen sound to end. |
 | `listener.speech_begin` | `0.3` | Seconds of speech that start a command. |
 | `listener.silence_end` | `0.7` | Seconds of silence that end a command. |
@@ -280,7 +280,7 @@ The main keys, with the values of the default configuration. `listener.min_stt_c
 | `listener.mute_during_output` | `false` | Mutes the microphone while the device plays audio output. |
 | `listener.fake_barge_in` | `true` | Lowers the volume to `listener.barge_in_volume` (`30`) during capture. |
 | `listener.save_utterances` | `false` | Saves each command under `<save_path>/utterances`. |
-| `stt.fallback_module` | `""` | STT plugin to use when the main plugin returns nothing or fails. |
+| `stt.fallback_module` | `""` | STT plugin to use when the `transcribe()` method of the main plugin raises an error or returns an empty list. An empty text does not start it. |
 | `confirm_listening` | `true` | Plays `sounds.start_listening` when capture starts, unless the wake word has its own `sound`. |
 
 !!! tip "Saving wake-word audio locally"

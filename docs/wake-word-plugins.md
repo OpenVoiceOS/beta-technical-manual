@@ -510,7 +510,7 @@ The plugin reads these keys from the `hotwords` entry:
 
 !!! warning "Alpha channel only"
     The `wakehubert_<word>` ready models and the zero-shot engine are in the prerelease channel
-    of the plugin only. Install it with `pip install --pre ovos-ww-plugin-wakeforge`. The plugin
+    of the plugin only. Install it with `pip install -U --pre ovos-ww-plugin-wakeforge`. The plugin
     downloads a model from Hugging Face the first time it uses it.
 
 To use a ready model, set `model` to its name:

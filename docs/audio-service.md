@@ -66,7 +66,7 @@ music while it talks.
     unaffected either way.
 
 !!! warning "Alpha channel only"
-    `ovos-media` has prereleases only. Install it with `pip install --pre ovos-media`.
+    `ovos-media` has prereleases only. Install it with `pip install -U --pre ovos-media`.
 
 ---
 
@@ -252,7 +252,7 @@ start the service. The extra holds the server TTS plugin and the mpv backend tha
 uses. The mpv backend also needs the `mpv` program on the system.
 
 ```bash
-pip install --pre "ovos-audio[extras]"
+pip install -U --pre "ovos-audio[extras]"
 ovos-audio
 ```
 

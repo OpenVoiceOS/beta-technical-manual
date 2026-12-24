@@ -49,7 +49,7 @@ see: agent-plugins.md
 
 - **GitHub**: [OpenVoiceOS/ovos-solver-plugin-aiml](https://github.com/OpenVoiceOS/ovos-solver-plugin-aiml)
 
-- **Install**: `pip install --pre ovos-solver-aiml-plugin`. The package and handler name put the words in a different order from the repo name. The stable release has no `opm.agents.chat` engine.
+- **Install**: `pip install -U --pre ovos-solver-aiml-plugin`. The package and handler name put the words in a different order from the repo name. The stable release has no `opm.agents.chat` engine.
 
 
 - **Entry point**: `ovos-solver-aiml-plugin` (group `opm.agents.chat`).
@@ -80,7 +80,7 @@ After you add or change AIML files, stop the program and delete `bot_brain.brn`.
 - **GitHub**: [OpenVoiceOS/ovos-persona](https://github.com/OpenVoiceOS/ovos-persona)
 
 
-- **Install**: `pip install --pre ovos-persona`.
+- **Install**: `pip install -U --pre ovos-persona`.
 
 - **Entry point**: `ovos-persona-pipeline-plugin` (group `opm.pipeline`).
 
@@ -97,7 +97,7 @@ After you add or change AIML files, stop the program and delete `bot_brain.brn`.
 - **GitHub**: [OpenVoiceOS/ovos-openai-plugin](https://github.com/OpenVoiceOS/ovos-openai-plugin)
 
 
-- **Install**: `pip install --pre ovos-openai-plugin`. The chat engine, the translator, the
+- **Install**: `pip install -U --pre ovos-openai-plugin`. The chat engine, the translator, the
   language detector and the RAG memory are only in the prerelease.
 
 
@@ -109,7 +109,7 @@ After you add or change AIML files, stop the program and delete `bot_brain.brn`.
 
 - **GitHub**: [OpenVoiceOS/ovos-messagebus-chat-plugin](https://github.com/OpenVoiceOS/ovos-messagebus-chat-plugin)
 
-- **Install**: `pip install --pre ovos-messagebus-chat-plugin`.
+- **Install**: `pip install -U --pre ovos-messagebus-chat-plugin`.
 
 - **Entry point**: `ovos-messagebus` → `OVOSMessagebusChatAgent` (group `opm.agents.chat`).
 
@@ -152,7 +152,7 @@ For a persona example, see [ovos-core as a Chat Engine](personas.md#ovos-core-as
 - **GitHub**: [OpenVoiceOS/ovos-chromadb-embeddings-plugin](https://github.com/OpenVoiceOS/ovos-chromadb-embeddings-plugin)
 
 
-- **Install**: `pip install --pre ovos-chromadb-embeddings-plugin`. The stable release does not
+- **Install**: `pip install -U --pre ovos-chromadb-embeddings-plugin`. The stable release does not
   read the config keys below.
 
 - **Description**: The `ChromaEmbeddingsDB` plugin integrates with the [ChromaDB](https://www.trychroma.com/) database to store, retrieve, and query embeddings. This plugin extends the abstract `EmbeddingsDB` class, using ChromaDB's capabilities.
@@ -218,7 +218,7 @@ A non-English question gets no answer when translation is off or fails.
 
 
 !!! warning "Alpha channel only"
-    Install the plugin from the prerelease channel: `pip install --pre ovos-wordnet-plugin`.
+    Install the plugin from the prerelease channel: `pip install -U --pre ovos-wordnet-plugin`.
     The stable release registers the toolbox as `ovos-wordnet-tool`.
 
 - **Description**: Answers word-knowledge questions from the local WordNet corpus. Registers a `RetrievalEngine` (`opm.agents.retrieval`, entry point `ovos-wordnet-plugin`) that matches locale intent patterns such as "what are the antonyms of dog?" and falls back to multi-sense definition passages for bare word lookups, plus the `ovos-wordnet-tools` toolbox (`define_word`, `word_relations`) documented on [Tool Plugins](tool-plugins.md#available-toolboxes).
@@ -241,7 +241,7 @@ A non-English question gets no answer when translation is off or fails.
 
 !!! note "Deprecated"
     Use [ovos-YesNo-plugin](https://github.com/OpenVoiceOS/ovos-YesNo-plugin) instead:
-    `pip install --pre ovos-yes-no-plugin`, entry point `ovos-yes-no-plugin`
+    `pip install -U --pre ovos-yes-no-plugin`, entry point `ovos-yes-no-plugin`
     (group `opm.agents.yesno`). The stable release requires `ovos-plugin-manager` below 3.0.
     See [Deprecated Repos](deprecated-repos.md).
 
@@ -252,7 +252,7 @@ A non-English question gets no answer when translation is off or fails.
 - **GitHub**: [OpenVoiceOS/ovos-solver-failure-plugin](https://github.com/OpenVoiceOS/ovos-solver-failure-plugin)
 
 
-- **Install**: `pip install --pre ovos-solver-failure-plugin`. The stable release has no
+- **Install**: `pip install -U --pre ovos-solver-failure-plugin`. The stable release has no
   `opm.agents.chat` engine.
 
 - **Entry point**: `ovos-solver-failure-plugin` (group `opm.agents.chat`).
@@ -279,7 +279,7 @@ A non-English question gets no answer when translation is off or fails.
 - **Install**: see [Persona server](persona-server.md).
 
     !!! warning "Alpha channel only"
-        Install the server from the prerelease channel: `pip install --pre ovos-persona-server`.
+        Install the server from the prerelease channel: `pip install -U --pre ovos-persona-server`.
 
 
 - **Description**: Standalone server that exposes an OVOS persona over an HTTP API.
@@ -299,7 +299,7 @@ A non-English question gets no answer when translation is off or fails.
 
 - **GitHub**: [OpenVoiceOS/ovos-solver-plugin-rivescript](https://github.com/OpenVoiceOS/ovos-solver-plugin-rivescript)
 
-- **Install**: `pip install --pre ovos-solver-rivescript-plugin`. The package and handler name put the words in a different order from the repo name. The stable release has no `opm.agents.chat` engine.
+- **Install**: `pip install -U --pre ovos-solver-rivescript-plugin`. The package and handler name put the words in a different order from the repo name. The stable release has no `opm.agents.chat` engine.
 
 
 - **Entry point**: `ovos-solver-rivescript-plugin` (group `opm.agents.chat`).

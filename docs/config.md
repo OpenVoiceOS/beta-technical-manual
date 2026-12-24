@@ -265,8 +265,11 @@ To restart all services on [raspOVOS](install-raspovos.md) or on another systemd
 # raspOVOS
 ovos-restart
 
-# any other systemd-managed install
+# ovos-installer, virtualenv method on Linux
 systemctl --user restart ovos.service
+
+# ovos-installer, virtualenv method with Raspberry Pi tuning (system units)
+sudo systemctl restart ovos.service
 ```
 
 Then make sure that the new value is in use. For an STT or TTS server change,

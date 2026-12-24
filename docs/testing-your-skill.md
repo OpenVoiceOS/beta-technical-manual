@@ -44,7 +44,7 @@ to run, only to be tested.
     Step 5.
 
     ```bash
-    pip install --pre ovoscope
+    pip install -U --pre ovoscope
     ```
 
     `ovoscope` requires `ovos-core[plugins]>=3.0.1a1`. If the environment holds an older
@@ -52,7 +52,7 @@ to run, only to be tested.
     environment for the tests. Install your skill and `ovoscope` there.
 
 For a real skill repository, list it under a `[project.optional-dependencies]` "test" extra in
-`pyproject.toml` instead of installing it loose, so `pip install --pre -e .[test]` pulls in
+`pyproject.toml` instead of installing it loose, so `pip install -U --pre -e .[test]` pulls in
 everything a contributor needs:
 
 ```toml
@@ -415,7 +415,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install skill + test deps
-        run: pip install --pre -e .[test]
+        run: pip install -U --pre -e .[test]
       - name: Run ovoscope end-to-end tests
         run: |
           export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1

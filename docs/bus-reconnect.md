@@ -46,7 +46,7 @@ In the stable client, a socket error does not emit `close` before the reconnect.
     A prerelease `ovos-bus-client` changes the reconnect mechanics:
 
     ```bash
-    pip install --pre "ovos-bus-client>=2.11.30a1"
+    pip install -U --pre "ovos-bus-client>=2.11.30a1"
     ```
 
     - `on_error` and `on_close` both clear the "connected" flag and schedule a reconnect. A close
@@ -110,7 +110,7 @@ this interacts with `systemd`'s own `Restart=`/`After=` ordering across the OVOS
     `websocket.ssl` and serves plaintext `ws://`.
 
     ```bash
-    pip install --pre "ovos-messagebus[ssl]>=0.2.7a1"
+    pip install -U --pre "ovos-messagebus[ssl]>=0.2.7a1"
     ```
 
     Set `websocket.ssl: true` and the Tornado `ovos-messagebus` serves `wss://` itself, so nothing
@@ -134,7 +134,7 @@ this interacts with `systemd`'s own `Restart=`/`After=` ordering across the OVOS
     Clients built on `ovos-bus-client` 2.11.31a1 or later use `wss://` when they have the same
     `websocket.ssl: true`. The `MessageBusClient()` of the stable 1.5.0 release ignores the key and
     connects to `ws://`, unless the code passes `ssl=True`.
-    They verify the server certificate, so they reject the self-signed certificate until they
+    Clients that use `wss://` verify the server certificate, so they reject the self-signed certificate until they
     trust it. Add `ovos-messagebus.crt` to the system trust store of each client machine. As an
     alternative, set the environment variable `WEBSOCKET_CLIENT_CA_BUNDLE` of each client service
     to the path of that file. The client then trusts only the certificates in that file.

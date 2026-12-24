@@ -13,7 +13,7 @@ see: deprecated-repos.md
 To list every public, non-archived repository in the [`OpenVoiceOS`](https://github.com/OpenVoiceOS) organization, run `gh repo list OpenVoiceOS --visibility public --no-archived --limit 1000`. Browse them by category below. Click any name to open it on GitHub. Entries marked ⚠️ are experimental or pre-release. Read the repository's own README before you adopt them. An entry names the `opm.*` group of a plugin. The stable release of some plugins registers under the legacy name of that group (`mycroft.plugin.*`, `neon.plugin.*` or `ovos.plugin.*`), and the plugin manager loads it as the same plugin type, unless the entry says otherwise.
 
 !!! warning "Alpha channel only"
-    These packages have no stable release. Install them with `pip install --pre <name>`: `ovos-control-panel`, `ovos-google-translate-plugin`, `ovos-localize`, `ovos-markov-pipeline-plugin`, `ovos-media`, `ovos-media-classifier`, `ovos-media-plugin-cli`, `ovos-media-plugin-ffplay`, `ovos-media-plugin-mass`, `ovos-media-plugin-mplayer`, `ovos-media-plugin-mpv`, `ovos-media-plugin-vlc`, `ovos-messagebus-chat-plugin`, `ovos-microphone-plugin-pyaudio`, `ovos-PHAL-plugin-app-launcher`, `ovos-PHAL-plugin-gpsd`, `ovos-phal-plugin-sj201-leds`, `ovos-PHAL-plugin-tools`, `ovos-PHAL-sensors`, `ovos-plugin-linguonnx`, `ovos-qdrant-embeddings-plugin`, `ovos-spec-tools`, `ovos-stt-plugin-azure`, `ovos-tts-plugin-beepspeak`, `ovos-tts-plugin-omnivoice`, `ovos-voice-embeddings-plugin`, `ovos-wikipedia-plugin`, `ovos-wolfram-alpha-plugin`, `ovos-ww-plugin-efficientword-net`, `ovos-ww-plugin-local-wake`, `ovos-ww-plugin-microwakeword` and `ovos-ww-verifier-plugin-speaker`.
+    These packages have no stable release. Install them with `pip install -U --pre <name>`: `ovos-control-panel`, `ovos-google-translate-plugin`, `ovos-localize`, `ovos-markov-pipeline-plugin`, `ovos-media`, `ovos-media-classifier`, `ovos-media-plugin-cli`, `ovos-media-plugin-ffplay`, `ovos-media-plugin-mass`, `ovos-media-plugin-mplayer`, `ovos-media-plugin-mpv`, `ovos-media-plugin-vlc`, `ovos-messagebus-chat-plugin`, `ovos-microphone-plugin-pyaudio`, `ovos-PHAL-plugin-app-launcher`, `ovos-PHAL-plugin-gpsd`, `ovos-phal-plugin-sj201-leds`, `ovos-PHAL-plugin-tools`, `ovos-PHAL-sensors`, `ovos-plugin-linguonnx`, `ovos-qdrant-embeddings-plugin`, `ovos-spec-tools`, `ovos-stt-plugin-azure`, `ovos-tts-plugin-beepspeak`, `ovos-tts-plugin-omnivoice`, `ovos-voice-embeddings-plugin`, `ovos-wikipedia-plugin`, `ovos-wolfram-alpha-plugin`, `ovos-ww-plugin-efficientword-net`, `ovos-ww-plugin-local-wake`, `ovos-ww-plugin-microwakeword` and `ovos-ww-verifier-plugin-speaker`.
 
     No stable `ovos-persona` release loads chat or retrieval plugins from the `opm.agents.*` groups. To use such a plugin in a persona, install `ovos-persona` with `--pre` too.
 
@@ -132,7 +132,7 @@ To list every public, non-archived repository in the [`OpenVoiceOS`](https://git
     | [ovos-ocp-rss-plugin](https://github.com/OpenVoiceOS/ovos-ocp-rss-plugin) | allows OCP to play rss feeds, the plugin will extract the first playable stream. | [Media / OCP plugins](#media-ocp-plugins-29) |
     | [ovos-ocp-youtube-plugin](https://github.com/OpenVoiceOS/ovos-ocp-youtube-plugin) | allows OCP to play youtube urls. | [Media / OCP plugins](#media-ocp-plugins-29) |
     | [ovos-openai-plugin](https://github.com/OpenVoiceOS/ovos-openai-plugin) | Provides OpenAI-Chat-Completions-compatible solver/persona plugins, usable against OpenAI... | [Meta & infrastructure / other components](#meta-infrastructure-other-components-47) |
-    | [ovos-opendata-server](https://github.com/OpenVoiceOS/ovos-opendata-server) | An optional FastAPI server that receives opt-in, anonymized telemetry from OVOS devices... | [Core services & libraries](#core-services-libraries-20) |
+    | [ovos-opendata-server](https://github.com/OpenVoiceOS/ovos-opendata-server) | An optional FastAPI server that receives opt-in telemetry from OVOS devices... | [Core services & libraries](#core-services-libraries-20) |
     | [ovos-option-matcher-fuzzy-plugin](https://github.com/OpenVoiceOS/ovos-option-matcher-fuzzy-plugin) | A fuzzy-matching `OptionMatcherEngine` plugin, used to pick the closest matching item... | [Meta & infrastructure / other components](#meta-infrastructure-other-components-47) |
     | [ovos-org-website](https://github.com/OpenVoiceOS/ovos-org-website) | Test repo for ovos webpage. | [Project infrastructure (web/blog)](#project-infrastructure-webblog-4) |
     | [ovos-padatious-pipeline-plugin](https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin) | An efficient and agile neural network intent parser. | [Pipeline / Intent plugins](#pipeline-intent-plugins-11) |
@@ -337,7 +337,7 @@ To list every public, non-archived repository in the [`OpenVoiceOS`](https://git
 :   The consumer/listener half of the legacy Mark 1 hardware-enclosure protocol: it defines `EnclosureProtocolListener`, a mix-in that wires the `enclosure.*` bus messages (LED eyes, mouth/faceplate, system LEDs) to overridable handlers. The producer half (`EnclosureAPI`) lives in ovos-gui-api-client. A hardware enclosure plugin can inherit the mix-in. [ovos-PHAL-plugin-mk1](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-mk1) does not import this package. It gets its `enclosure.*` command subscriptions from the `PHALPlugin` base class of ovos-plugin-manager.
 
     !!! warning "Alpha channel only"
-        In the prerelease (`pip install --pre ovos-ui-enclosure-protocol`), `EnclosureProtocolListener` is not a mix-in. A plugin creates an instance and passes one callback for each message that it handles.
+        In the prerelease (`pip install -U --pre ovos-ui-enclosure-protocol`), `EnclosureProtocolListener` is not a mix-in. A plugin creates an instance and passes one callback for each message that it handles.
 
 **[ovos-audio](https://github.com/OpenVoiceOS/ovos-audio)**
 :   The "mouth" of the OVOS assistant: it handles text-to-speech generation and audio playback of the resulting speech. Core runtime component of the OVOS stack. Other services and skills import it directly or run it as a daemon.
@@ -379,10 +379,10 @@ To list every public, non-archived repository in the [`OpenVoiceOS`](https://git
 :   Convert numbers between digits and spoken words. To do this, call [numtag](https://github.com/TigreGotico/numtag): `tag_numbers` reads numbers, and `spell` writes a value as words in many of its languages. ovos-number-parser stays for existing callers. See its [language support table](https://github.com/OpenVoiceOS/ovos-number-parser/blob/dev/docs/languages.md). Core runtime component of the OVOS stack. Other services and skills import it directly.
 
     !!! warning "Alpha channel only"
-        numtag has no stable release. Install it with `pip install --pre numtag`.
+        numtag has no stable release. Install it with `pip install -U --pre numtag`.
 
 **[ovos-opendata-server](https://github.com/OpenVoiceOS/ovos-opendata-server)**
-:   An optional FastAPI server that receives opt-in, anonymized telemetry from OVOS devices: wake-word audio, STT utterances and intent matches. It publishes the data as open datasets and has a web dashboard. A device sends nothing unless its user turns this on.
+:   An optional FastAPI server that receives opt-in telemetry from OVOS devices: wake-word audio, STT utterances and intent matches. `ovos-core` does not anonymize the text of the utterances that it sends. It publishes the data as open datasets and has a web dashboard. A device sends nothing unless its user turns this on.
 
 **[ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager)**
 :   OPM can be used to load and create plugins for the OpenVoiceOS ecosystem! Core runtime component of the OVOS stack. Other services and skills import it directly.
@@ -547,13 +547,13 @@ to by the intent service once installed on a device.
 :   Wikipedia skill for OpenVoiceOS. Adds a voice interface for Wikipedia search and retrieval.
 
     !!! warning "Alpha channel only"
-        The prerelease (`pip install --pre ovos-skill-wikipedia`) uses ovos-wikipedia-plugin for Wikipedia search and article retrieval. The stable release uses a different package, `ovos-wikipedia-solver`.
+        The prerelease (`pip install -U --pre ovos-skill-wikipedia`) uses ovos-wikipedia-plugin for Wikipedia search and article retrieval. The stable release uses a different package, `ovos-wikipedia-solver`.
 
 **[ovos-skill-wolfie](https://github.com/OpenVoiceOS/ovos-skill-wolfie)**
 :   Wolfram Alpha skill for OpenVoiceOS. Adds a voice interface for Wolfram Alpha queries.
 
     !!! warning "Alpha channel only"
-        The prerelease (`pip install --pre ovos-skill-wolfie`) uses ovos-wolfram-alpha-plugin for all Wolfram Alpha queries. The stable release uses a different package, `ovos-wolfram-alpha-solver`.
+        The prerelease (`pip install -U --pre ovos-skill-wolfie`) uses ovos-wolfram-alpha-plugin for all Wolfram Alpha queries. The stable release uses a different package, `ovos-wolfram-alpha-solver`.
 
 **[ovos-skill-word-of-the-day](https://github.com/OpenVoiceOS/ovos-skill-word-of-the-day)**
 :   Get Word of the Day from Dictionary.com., Dicionário Priberam, Portal das Palabras or RodaMots.cat.
@@ -562,7 +562,7 @@ to by the intent service once installed on a device.
 :   WordNet skill for OpenVoiceOS. Adds a voice interface for WordNet lookups.
 
     !!! warning "Alpha channel only"
-        The prerelease (`pip install --pre ovos-skill-wordnet`) uses ovos-wordnet-plugin for all WordNet lookups and for the translation of definitions. The stable release has its own WordNet solver in the skill.
+        The prerelease (`pip install -U --pre ovos-skill-wordnet`) uses ovos-wordnet-plugin for all WordNet lookups and for the translation of definitions. The stable release has its own WordNet solver in the skill.
 
 **[ovos-skill-youtube](https://github.com/OpenVoiceOS/ovos-skill-youtube)**
 :   **Archived.** Replaced by the MediaProvider plugin [ovos-media-provider-youtube](https://github.com/OpenVoiceOS/ovos-media-provider-youtube). See [Deprecated & Archived Repositories](deprecated-repos.md).
@@ -644,7 +644,7 @@ Most register under the `opm.tts` entry-point group and are loaded by ovos-audio
 :   Text-to-speech through Microsoft Azure. Needs an Azure Speech resource and its API key. Registers under `opm.tts`.
 
     !!! warning "Alpha channel only"
-        This plugin has no stable release. Install it with `pip install --pre ovos-tts-plugin-azure`.
+        This plugin has no stable release. Install it with `pip install -U --pre ovos-tts-plugin-azure`.
 
 **[ovos-tts-plugin-beepspeak](https://github.com/OpenVoiceOS/ovos-tts-plugin-beepspeak)**
 :   OpenVoiceOS R2D2 TTS plugin.
@@ -689,7 +689,7 @@ Most register under the `opm.tts` entry-point group and are loaded by ovos-audio
 :   A TTS transformer that applies SoX (Sound eXchange) effects to the generated audio before playback. It is not a TTS engine: it registers under `opm.transformer.tts`, and ovos-audio loads it. See [TTS transformers](tts-transformers.md).
 
     !!! warning "Alpha channel only"
-        This plugin has no stable release. Install it with `pip install --pre ovos-tts-transformer-sox-plugin`.
+        This plugin has no stable release. Install it with `pip install -U --pre ovos-tts-transformer-sox-plugin`.
 
 
 ## Wake-word plugins (11)
@@ -741,7 +741,7 @@ See [VAD plugins](vad-plugins.md).
 :   simple VAD plugin extracted from the old ovos-listener. Loaded by ovos-dinkum-listener to decide when speech starts and stops.
 
     !!! warning "Alpha channel only"
-        The stable `ovos-plugin-manager` does not find the stable release of this plugin. The prerelease (`pip install --pre ovos-vad-plugin-noise`) registers under `opm.VAD`.
+        The stable `ovos-plugin-manager` does not find the stable release of this plugin. The prerelease (`pip install -U --pre ovos-vad-plugin-noise`) registers under `opm.VAD`.
 
 **[ovos-vad-plugin-silero](https://github.com/OpenVoiceOS/ovos-vad-plugin-silero)**
 :   Silero Voice Activity Detection (VAD) plugin. Registers under `opm.VAD`; loaded by ovos-dinkum-listener to decide when speech starts and stops.
@@ -753,7 +753,7 @@ See [VAD plugins](vad-plugins.md).
 :   WebRTC VAD plugin for OpenVoiceOS. Loaded by ovos-dinkum-listener to decide when speech starts and stops.
 
     !!! warning "Alpha channel only"
-        The stable `ovos-plugin-manager` does not find the stable release of this plugin. The prerelease (`pip install --pre ovos-vad-plugin-webrtcvad`) registers under `opm.VAD`.
+        The stable `ovos-plugin-manager` does not find the stable release of this plugin. The prerelease (`pip install -U --pre ovos-vad-plugin-webrtcvad`) registers under `opm.VAD`.
 
 
 ## Microphone plugins (4)
@@ -781,13 +781,13 @@ See [Agent engines](agent-plugins.md).
 :   An OVOS ChatEngine plugin that lets an ovos-persona delegate its reasoning to any external agent that speaks the Agent2Agent (A2A) protocol. It registers one plugin, `ovos-a2a-solver`, in the `opm.agents.chat` entry-point group. ovos-persona loads it as a persona handler.
 
     !!! warning "Alpha channel only"
-        This plugin has no stable release, and only the `ovos-persona` prerelease loads the `opm.agents.chat` group. Install both with `pip install --pre ovos-persona ovos-a2a-solver-plugin`.
+        This plugin has no stable release, and only the `ovos-persona` prerelease loads the `opm.agents.chat` group. Install both with `pip install -U --pre ovos-persona ovos-a2a-solver-plugin`.
 
 **[ovos-agentic-loop](https://github.com/OpenVoiceOS/ovos-agentic-loop)**
 :   Agent-loop ChatEngine plugins for OVOS. Implements eight agentic reasoning patterns (ReAct, Native-ToolCall, Plan-and-Execute, Reflexion, Self-Ask, Chain-of-Thought, CRITIC, Tree-of-Thoughts), six built-in toolboxes, SKILL.md integration, and AGENTS.md context management — all as standard OPM plugins. Loaded by ovos-persona, which answers free-form questions with it.
 
     !!! warning "Alpha channel only"
-        These plugins register under `opm.agents.chat`. Only the `ovos-persona` prerelease loads that group. The Native-ToolCall pattern is not in the stable `ovos-agentic-loop` release. Install both with `pip install --pre ovos-persona ovos-agentic-loop`.
+        These plugins register under `opm.agents.chat`. Only the `ovos-persona` prerelease loads that group. The Native-ToolCall pattern is not in the stable `ovos-agentic-loop` release. Install both with `pip install -U --pre ovos-persona ovos-agentic-loop`.
 
 **[ovos-flashrank-reranker-plugin](https://github.com/OpenVoiceOS/ovos-flashrank-reranker-plugin)**
 :   Reranker plugins built on FlashRank. As a multiple-choice solver, it picks the best answer from a list of candidates, and the common query framework can use it to rank skill answers. It can also extract the most relevant sentence from a passage.
@@ -796,7 +796,7 @@ See [Agent engines](agent-plugins.md).
 :   Give your OpenVoiceOS persona a memory. Loaded by ovos-persona as the memory of a persona.
 
     !!! warning "Alpha channel only"
-        This package has no stable release, and no stable `ovos-persona` release loads memory plugins. Install both with `pip install --pre ovos-persona ovos-memory-plugins`.
+        This package has no stable release, and no stable `ovos-persona` release loads memory plugins. Install both with `pip install -U --pre ovos-persona ovos-memory-plugins`.
 
 **[ovos-persona](https://github.com/OpenVoiceOS/ovos-persona)**
 :   The persona pipeline (the `PersonaService` class) brings multi-persona management to OpenVoiceOS (OVOS), enabling interactive conversations with virtual assistants. 🎙️ With personas, you can customize how queries are handled by assigning specific solvers to each persona.
@@ -805,7 +805,7 @@ See [Agent engines](agent-plugins.md).
 :   A single HTTP server that exposes one or more OVOS personas as eight concurrent API surfaces — so any LLM client (OpenAI SDK, LangChain, Ollama tools, Anthropic SDK, Google Gemini SDK, Cohere SDK, HuggingFace TGI client, AWS Bedrock client, or any A2A agent) can talk to your OVOS persona without changes.
 
     !!! warning "Alpha channel only"
-        The stable release serves one persona through the OpenAI and Ollama APIs only. The eight API surfaces and more than one persona need `pip install --pre ovos-persona-server`.
+        The stable release serves one persona through the OpenAI and Ollama APIs only. The eight API surfaces and more than one persona need `pip install -U --pre ovos-persona-server`.
 
 **[ovos-solver-BM25-plugin](https://github.com/OpenVoiceOS/ovos-solver-BM25-plugin)**
 :   Solver plugins that retrieve answers from a corpus of documents with the BM25 algorithm. They give a lightweight baseline for question answering, summarization and reranking. Registers under the `opm.solver.question`, `opm.solver.summarization`, `opm.solver.reading_comprehension` and `opm.solver.multiple_choice` groups.
@@ -948,7 +948,7 @@ These register under the `opm.media.provider` plugin type (see [ovos-media](ovos
 :   A self-describing, pluggable media-intent classifier that decides what kind of media a request wants ("play some music", "watch an anime") so the OCP pipeline can route it to the right provider. Registers under the `opm.media.classifier` entry point; not loaded by the `ovos-media` daemon itself.
 
     !!! warning "Alpha channel only"
-        The `ovos-ocp-pipeline-plugin` prerelease (`pip install --pre ovos-ocp-pipeline-plugin`) installs this classifier as a dependency. A stable `ovos-ocp-pipeline-plugin` release does not use it.
+        The `ovos-ocp-pipeline-plugin` prerelease (`pip install -U --pre ovos-ocp-pipeline-plugin`) installs this classifier as a dependency. A stable `ovos-ocp-pipeline-plugin` release does not use it.
 
 **[ovos-media-plugin-mpv](https://github.com/OpenVoiceOS/ovos-media-plugin-mpv)**
 :   An audio/video backend plugin that drives the MPV media player, with play/pause/stop/seek controls and volume management. Loaded by ovos-media (or the legacy ovos-audio service) when MPV is configured as the active playback backend.
@@ -1010,7 +1010,7 @@ Unless noted otherwise, these register under `opm.lang.translate` / `opm.lang.de
 :   Language detectors built on CLD2, CLD3, fastlang and langdetect, plus a voting detector that averages their predictions.
 
     !!! warning "Alpha channel only"
-        This plugin has no stable release. Install it with `pip install --pre ovos-lang-detector-classics-plugin`.
+        This plugin has no stable release. Install it with `pip install -U --pre ovos-lang-detector-classics-plugin`.
 
 **[ovos-lang-detector-fasttext-plugin](https://github.com/OpenVoiceOS/ovos-lang-detector-fasttext-plugin)**
 :   fasttext-language-identification is the companion language detector for the NLLB model.
@@ -1054,7 +1054,7 @@ Unless noted otherwise, these register under `opm.pipeline` and are loaded by ov
 :   Sends an utterance that reaches it in the pipeline to a remote [HiveMind](https://jarbashivemind.github.io/HiveMind-community-docs/) server (hivemind-core), which answers with its own skills or agent.
 
     !!! warning "Alpha channel only"
-        The stable release does not complete the connection to hivemind-core. Install the prerelease with `pip install --pre ovos-hivemind-pipeline-plugin`.
+        The stable release does not complete the connection to hivemind-core. Install the prerelease with `pip install -U --pre ovos-hivemind-pipeline-plugin`.
 
 **[ovos-m2v-pipeline](https://github.com/OpenVoiceOS/ovos-m2v-pipeline)**
 :   An intent matching pipeline for OpenVoiceOS (OVOS), powered by the Model2Vec model for intent classification.
@@ -1063,7 +1063,7 @@ Unless noted otherwise, these register under `opm.pipeline` and are loaded by ov
 :   An efficient and agile neural network intent parser.
 
     !!! warning "Alpha channel only"
-        The prerelease (`pip install --pre ovos-padatious`) is implemented in pure numpy with a FANN-compatible model format. The stable release needs the native FANN library through the `fann2` package.
+        The prerelease (`pip install -U --pre ovos-padatious`) is implemented in pure numpy with a FANN-compatible model format. The stable release needs the native FANN library through the `fann2` package.
 
 **[ovos-tool-adapters](https://github.com/OpenVoiceOS/ovos-tool-adapters)**
 :   Bridges MCP (Model Context Protocol) and UTCP (Universal Tool Calling Protocol) servers into the OVOS agentic loop as standard ToolBox plugins.
@@ -1295,7 +1295,7 @@ on, and assets used across projects.
 :   An SVM-based intent engine that adds and removes intents at run time without retraining the whole set. It registers two `opm.pipeline` plugins: flat and domain. None is in the default pipeline.
 
     !!! warning "Alpha channel only"
-        The prerelease (`pip install --pre linha-fina`) also registers a hierarchical pipeline plugin.
+        The prerelease (`pip install -U --pre linha-fina`) also registers a hierarchical pipeline plugin.
 
 **[message_spec](https://github.com/OpenVoiceOS/message_spec)**
 :   Reference material describing OVOS messagebus message shapes. Superseded in practice by [ovos-pydantic-models](https://github.com/OpenVoiceOS/ovos-pydantic-models), which is the actively maintained, machine-readable version of the same specification.
@@ -1322,7 +1322,7 @@ on, and assets used across projects.
 :   ⚠️ Early-stage — bundles an utterance-transformer and a dialog-transformer plugin that together let OVOS understand a request in one language and reply in the user's own language. It registers an utterance transformer, which ovos-core loads, and a dialog transformer under `opm.transformer.dialog`, which ovos-audio loads, when enabled. The stable release registers the utterance transformer under the legacy `neon.plugin.text` group, which the plugin manager loads as an utterance transformer. See [Bidirectional Translation](bidirectional-translation.md) for the design.
 
     !!! warning "Alpha channel only"
-        The prerelease (`pip install --pre ovos-bidirectional-translation-plugin`) registers the utterance transformer under `opm.transformer.text`.
+        The prerelease (`pip install -U --pre ovos-bidirectional-translation-plugin`) registers the utterance transformer under `opm.transformer.text`.
 
 **[ovos-chromadb-embeddings-plugin](https://github.com/OpenVoiceOS/ovos-chromadb-embeddings-plugin)**
 :   A ChromaDB-backed vector-store plugin implementing the `EmbeddingsDB` interface. Loaded by persona/memory components (such as ovos-memory-plugins' RAG backend) that need a persistent embeddings store.
@@ -1331,7 +1331,7 @@ on, and assets used across projects.
 :   A DuckDuckGo Instant Answers plugin. Registers a retrieval engine (`opm.agents.retrieval`) and a toolbox (`opm.agents.toolbox`). Used by ovos-persona and by [ovos-skill-ddg](https://github.com/OpenVoiceOS/ovos-skill-ddg).
 
     !!! warning "Alpha channel only"
-        `ovos-ddg-plugin` has no stable release. Install it with `pip install --pre ovos-ddg-plugin`.
+        `ovos-ddg-plugin` has no stable release. Install it with `pip install -U --pre ovos-ddg-plugin`.
 
 **[ovos-dialog-normalizer-plugin](https://github.com/OpenVoiceOS/ovos-dialog-normalizer-plugin)**
 :   A dialog-transformer plugin that normalizes the text OVOS is about to speak (expanding abbreviations, numbers, etc.) before it reaches TTS. Registers under `opm.transformer.dialog`; loaded by ovos-audio before TTS.
@@ -1340,7 +1340,7 @@ on, and assets used across projects.
 :   A unified GGUF/llama-cpp-python wrapper providing chat, summarization, dialog rewriting, translation, language detection, and text embeddings from quantized local models. Registers multiple `opm.*` plugin types (chat and summarizer agent engines, dialog transformer, language translation and detection, text embeddings) backed by the same GGUF runtime, so it can be loaded by ovos-persona, the transformer pipeline, or memory backends depending on which capability is configured.
 
     !!! warning "Alpha channel only"
-        `ovos-gguf-plugin` has no stable release. Install it with `pip install --pre ovos-gguf-plugin`.
+        `ovos-gguf-plugin` has no stable release. Install it with `pip install -U --pre ovos-gguf-plugin`.
 
 **[ovos-legacy-mycroft-gui-plugin](https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin)**
 :   The reference implementation of the `opm.gui_adapter` interface: translates OVOS `SYSTEM_*` page templates into the legacy mycroft-gui Qt WebSocket protocol so existing Qt5/Qt6 clients keep working, rendering pages from its own bundled QML. Despite the name, it is the modern adapter, not a legacy shim.
@@ -1376,7 +1376,7 @@ on, and assets used across projects.
 :   An utterance-transformer plugin that cancels an in-progress utterance when the user appends a cancel/nevermind phrase. Loaded by ovos-core's utterance-transformer pipeline stage.
 
     !!! warning "Alpha channel only"
-        ovos-core does not load the stable release, because that release registers under a group that the plugin manager does not read. The prerelease (`pip install --pre ovos-utterance-plugin-cancel`) registers under `opm.transformer.text`.
+        ovos-core does not load the stable release, because that release registers under a group that the plugin manager does not read. The prerelease (`pip install -U --pre ovos-utterance-plugin-cancel`) registers under `opm.transformer.text`.
 
 **[ovos-wikipedia-plugin](https://github.com/OpenVoiceOS/ovos-wikipedia-plugin)**
 :   Wikipedia integration exposing both a retrieval engine for RAG pipelines and a tool-use toolbox for agentic personas. Loaded by ovos-persona (as a solver/tool).
@@ -1388,13 +1388,13 @@ on, and assets used across projects.
 :   Exposes WordNet as a retrieval engine and an agent toolbox with lookup tools (definitions, synonyms). Loaded by ovos-persona when WordNet is configured as a solver or tool.
 
     !!! warning "Alpha channel only"
-        No stable `ovos-persona` release loads the `opm.agents.*` groups. Install both with `pip install --pre ovos-persona ovos-wordnet-plugin`.
+        No stable `ovos-persona` release loads the `opm.agents.*` groups. Install both with `pip install -U --pre ovos-persona ovos-wordnet-plugin`.
 
 **[ovos-ww-verifier-plugin-speaker](https://github.com/OpenVoiceOS/ovos-ww-verifier-plugin-speaker)**
 :   A wake-word verifier plugin that rejects wake-word triggers from voices that are not enrolled household members. Registers under `opm.wake_word.verifier`; loaded by ovos-dinkum-listener as a second-stage check after the wake-word engine fires.
 
     !!! warning "Alpha channel only"
-        No stable `ovos-dinkum-listener` release loads wake-word verifiers. Install both with `pip install --pre ovos-dinkum-listener ovos-ww-verifier-plugin-speaker`.
+        No stable `ovos-dinkum-listener` release loads wake-word verifiers. Install both with `pip install -U --pre ovos-dinkum-listener ovos-ww-verifier-plugin-speaker`.
 
 **[ovos_assets](https://github.com/OpenVoiceOS/ovos_assets)**
 :   Shared images, icons, and artwork used across OpenVoiceOS repositories and documentation. Referenced (linked or copied) by websites, GUI themes, and READMEs across the organization; not imported by running code.
@@ -1409,7 +1409,7 @@ on, and assets used across projects.
 :   A keyword-based intent parser, an alternative to Adapt.
 
     !!! warning "Alpha channel only"
-        The prerelease (`pip install --pre "palavreado[ovos]"`) registers under `opm.pipeline`. ovos-core's intent service loads it when it is configured as the keyword-matching pipeline stage. The stable release is only the library.
+        The prerelease (`pip install -U --pre "palavreado[ovos]"`) registers under `opm.pipeline`. ovos-core's intent service loads it when it is configured as the keyword-matching pipeline stage. The stable release is only the library.
 
 **[pi-gen](https://github.com/OpenVoiceOS/pi-gen)**
 :   A fork of the official tool that builds Raspberry Pi OS images (formerly Raspbian). The raspOVOS build does not use it; not a runtime dependency.

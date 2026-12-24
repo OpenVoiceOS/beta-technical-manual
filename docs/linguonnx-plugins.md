@@ -27,13 +27,13 @@ Both run on ONNX Runtime. Neither needs torch. Both work offline after the model
 The plugin needs Python 3.11 or newer.
 
 ```bash
-pip install --pre ovos-plugin-linguonnx
+pip install -U --pre ovos-plugin-linguonnx
 ```
 
 A `pt-PT` target, and a `pt-PT` to `pt-BR` request, need the `rules` extra of linguonnx. It adds the `desacordo_ortografico` word converter as the last step:
 
 ```bash
-pip install --pre "linguonnx[rules]"
+pip install -U --pre "linguonnx[rules]"
 ```
 
 Without the extra, the output of the default `en` to `pt-PT` route keeps European nouns, but it has Brazilian grammar and many Brazilian words. A `pt-PT` to `pt-BR` request raises `ValueError`, because the plugin converts the `NoRouteError` of `linguonnx`.

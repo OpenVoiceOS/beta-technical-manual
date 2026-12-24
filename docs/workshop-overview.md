@@ -92,7 +92,7 @@ OVOSSkill                             ovos_workshop/skills/ovos.py
 The two `OVOSAbstractApplication` examples are in [ovos-persona](https://github.com/OpenVoiceOS/ovos-persona) and [ovos-ocp-audio-plugin](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin).
 
 !!! warning "Alpha channel only"
-    `ConversationalGameSkill` derives from `ConversationalSkill` only in prerelease `ovos-workshop`. In stable `ovos-workshop` 8, it derives only from `OVOSGameSkill`. Only a prerelease marks `PassiveSkill` as deprecated. Stable `ovos-workshop` 8 also has the classes `CommonQuerySkill` (deprecated) and `UniversalCommonQuerySkill`, which `ovos-workshop` 8.0.4a3 and later do not have. Do not use them: use the `@common_query` decorator. To install a prerelease, run `pip install --pre ovos-workshop`.
+    `ConversationalGameSkill` derives from `ConversationalSkill` only in prerelease `ovos-workshop`. In stable `ovos-workshop` 8, it derives only from `OVOSGameSkill`. Only a prerelease marks `PassiveSkill` as deprecated. Stable `ovos-workshop` 8 also has the classes `CommonQuerySkill` (deprecated) and `UniversalCommonQuerySkill`, which `ovos-workshop` 8.0.4a3 and later do not have. Do not use them: use the `@common_query` decorator. To install a prerelease, run `pip install -U --pre ovos-workshop`.
 
 !!! warning "Media: write a MediaProvider plugin, not an OCP skill"
     [MediaProvider plugins](ocp-pipeline.md#mediaprovider-plugins) replace OCP media skills (`OVOSCommonPlaybackSkill` with `@ocp_search`). Do not write a new OCP skill for media. A game uses `OVOSGameSkill`, which derives from `OVOSCommonPlaybackSkill`. See [OCP Skills](ocp-skills.md).

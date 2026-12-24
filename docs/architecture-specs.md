@@ -217,7 +217,7 @@ ecosystem adopt the `ovos.*` topics without a flag day.
     prerelease of `ovos-docs-viewer`:
 
     ```bash
-    pip install --pre ovos-spec-tools ovos-bus-client ovos-docs-viewer
+    pip install -U --pre ovos-spec-tools ovos-bus-client ovos-docs-viewer
     ```
 
     Read [Release Channels](release-channels.md) before you mix channels.

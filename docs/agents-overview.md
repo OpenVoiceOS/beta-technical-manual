@@ -30,7 +30,7 @@ This tab is for anyone adding conversational AI or LLM-backed behavior to OVOS, 
 In OVOS, a persona remembers the conversation of each session by default. The pages below cover persona memory. They also show how to run a persona as an HTTP service that other clients can reach.
 
 !!! warning "Alpha channel only"
-    A memory plugin controls what the persona keeps, and the pages below show how to change it. The stable `ovos-persona` has no memory plugins: `pip install --pre ovos-persona`.
+    A memory plugin controls what the persona keeps, and the pages below show how to change it. The stable `ovos-persona` has no memory plugins: `pip install -U --pre ovos-persona`.
 
 - [Persona Memory](persona-memory.md): the memory plugins and their settings
 - [Persona Server](persona-server.md): hosting personas as a standalone service
@@ -50,7 +50,7 @@ Once a persona can talk, it can also act. This group covers how an agent plans o
 A persona can run its language model on a hosted or self-hosted OpenAI-style API. The same LLM backend can also run as a pipeline transformer, without a persona.
 
 !!! warning "Alpha channel only"
-    A persona can also run its language model on a local GGUF model, and the GGUF plugin has a pipeline transformer too. This plugin has no stable release: `pip install --pre ovos-gguf-plugin ovos-persona`.
+    A persona can also run its language model on a local GGUF model, and the GGUF plugin has a pipeline transformer too. This plugin has no stable release: `pip install -U --pre ovos-gguf-plugin ovos-persona`.
 
 - [OpenAI-compatible](openai-plugin.md): hosted or self-hosted OpenAI-style APIs.
 - [GGUF / Local LLM](gguf-plugin.md): running a model locally.

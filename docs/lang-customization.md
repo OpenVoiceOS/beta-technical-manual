@@ -99,7 +99,7 @@ already exists when the skill loads.
 
 !!! warning "Alpha channel only"
     The override behavior on this page needs `ovos-workshop` 9.10.6a1 or later
-    (`pip install --pre ovos-workshop`). The stable `ovos-workshop` 8.0.0 searches the whole
+    (`pip install -U --pre ovos-workshop`). The stable `ovos-workshop` 8.0.0 searches the whole
     `<skill_id>` override folder for a file name, in every language. Its `speak_dialog` does not
     read `.dialog` files from that folder.
 
@@ -162,7 +162,7 @@ the skill has `locale/en-AU/`, the loader does not use a skill file that exists 
 `locale/en-US/`.
 
 !!! warning "Alpha channel only"
-    The `linguatag` distance rule needs the alpha `ovos-workshop` (`pip install --pre ovos-workshop`). The stable
+    The `linguatag` distance rule needs the alpha `ovos-workshop` (`pip install -U --pre ovos-workshop`). The stable
     `ovos-workshop` 8.0.0 measures the distance with `langcodes` and accepts only a distance
     below `10`.
 
@@ -194,7 +194,7 @@ example `{r} and {g} and {b}`. A `.dialog` file may have adjacent slots.
 
 !!! warning "Alpha channel only"
     The check of `.intent` lines and the `.blacklist` and `.required` files need the alpha
-    `ovos-workshop` (`pip install --pre ovos-workshop`). The stable `ovos-workshop` 8.0.0 sends
+    `ovos-workshop` (`pip install -U --pre ovos-workshop`). The stable `ovos-workshop` 8.0.0 sends
     the lines of an `.intent` file to the intent engine without this check, and it does not read
     `.blacklist` or `.required` files.
 
@@ -244,7 +244,7 @@ every install benefits. Local edits to an installed package do not persist acros
     [`ovos-number-parser`](number-parser.md) reads numbers through `numtag` for each language
     that `numtag` reads. [`ovos-date-parser`](date-parser.md) reads dates through `chronologia`
     for each language in `CHRONOLOGIA_LOCALES`. The stable releases of the two parsers do not
-    use these libraries. Install with `pip install --pre ovos-number-parser ovos-date-parser`.
+    use these libraries. Install with `pip install -U --pre ovos-number-parser ovos-date-parser`.
 
     In these alpha releases, spoken output can come from `numtag`, from `chronologia`, or from a
     writer module in a parser repository, for example `numbers_nl.py` or `dates_he.py`. For a

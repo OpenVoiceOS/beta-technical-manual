@@ -465,7 +465,7 @@ installer, which bundles a working default set. For a dev/test environment on th
 common-query matchers. Padatious is in the `lgpl` extra.
 
 !!! warning "Alpha channel only"
-    `pip install --pre "ovos-core[plugins]"` installs Adapt, Padatious, Padacioso and the
+    `pip install -U --pre "ovos-core[plugins]"` installs Adapt, Padatious, Padacioso and the
     Model2Vec, OCP and Common Query matchers.
 
 Before blaming the skill's vocabulary, rule out the two upstream causes of

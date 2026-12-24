@@ -140,7 +140,7 @@ The [`ovos-ww-verifier-plugin-speaker`](https://github.com/OpenVoiceOS/ovos-ww-v
 The plugin has prereleases only. Install it in the environment that OVOS runs in:
 
 ```bash
-pip install --pre ovos-ww-verifier-plugin-speaker
+pip install -U --pre ovos-ww-verifier-plugin-speaker
 ```
 
 Enrollment is a one-time CLI step per person:
@@ -222,7 +222,7 @@ Use case: household authorization, a shared-wake-word deployment where each regi
 
 ## microWakeWord Plugin
 
-> **Status:** [OpenVoiceOS/ovos-ww-plugin-microwakeword](https://github.com/OpenVoiceOS/ovos-ww-plugin-microwakeword) is on PyPI as an alpha: `pip install --pre ovos-ww-plugin-microwakeword`.
+> **Status:** [OpenVoiceOS/ovos-ww-plugin-microwakeword](https://github.com/OpenVoiceOS/ovos-ww-plugin-microwakeword) is on PyPI as an alpha: `pip install -U --pre ovos-ww-plugin-microwakeword`.
 
 OVOS wake-word plugin wrapping [microWakeWord](https://github.com/kahrendt/microWakeWord) TFLite streaming models from the ESPHome ecosystem. Enables zero-cost sub-1 MB wake-word models originally designed for microcontrollers.
 

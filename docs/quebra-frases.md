@@ -30,7 +30,7 @@ quebra_frases.sentence_tokenize("Hi there. How are you?")
 You can install the `quebra_frases` package using pip:
 
 ```bash
-pip install --pre quebra_frases
+pip install -U --pre quebra_frases
 
 ```
 

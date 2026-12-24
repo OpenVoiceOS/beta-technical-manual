@@ -246,7 +246,7 @@ A manual run always bumps the version. With `skip_bot_prs: true` (the default), 
 | `build-tests.yml` | Build/install/test matrix across Python versions. Posts `Build Tests`. The `gh_token` secret authenticates git clones of private dependencies. Set `test_path_strict: true` to fail, not warn, when `test_path` does not cover the tests. |
 | `test.yml` | The CI of this repo: runs its own tests on pushes to `dev` and on pull requests. It is not a reusable workflow. |
 | `channel-compat.yml` | Run the test suite at the versions an OVOS distro [release channel](release-channels.md) pins, to catch what is green on `dev` but broken on the fleet. Posts `Channel Compat — <channel>`. |
-| `coverage.yml` | Run pytest with coverage. Post `Coverage`. Optionally deploy the HTML report to Pages (`deploy_pages: true`). The `timeout_minutes` input sets the job limit (default 45). |
+| `coverage.yml` | Run pytest with coverage. Post `Coverage`. With `deploy_pages: true`, a deploy step removes the files of the `gh-pages` branch and does not commit the report files. See [Behavior notes](gh-automations-coverage-security.md#behavior-notes) before you set it. The `timeout_minutes` input sets the job limit (default 45). |
 | `golden-utterances.yml` | Run a skill's golden-utterance corpus (`test/end2end/golden_utterances*.jsonl`) with `ovoscope golden`, one MiniCroft per locale. |
 | `ovoscope.yml` | Run [ovoscope](ovoscope-overview.md) end-to-end skill tests. Post `Skill Tests (ovoscope)`, and `Bus Coverage` when `bus_coverage` is `true` (the default). |
 | `intent-case-tests.yml` | Run the file-based ovoscope intent-routing accuracy matrix (sharded by language). Post `Intent-Case Accuracy`. |

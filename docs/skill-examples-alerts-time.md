@@ -39,7 +39,7 @@ Remove the Mycroft alarm, reminder and timer skills before you install this skil
 Other skills can list alerts over the bus with `ovos.alerts.get_alerts`. The answer arrives on `ovos.alerts.get_alerts.response`. The fields and answers are in the skill's [bus API page](https://github.com/OpenVoiceOS/ovos-skill-alerts/blob/dev/docs/bus-api.md).
 
 !!! warning "Alpha channel only"
-    Other skills can also create and cancel alerts with `ovos.alerts.create` and `ovos.alerts.cancel`. Each message gets its answer on `<message>.response`. The skill refuses to create an alert whose time is in the past, unless the alert repeats. Install a prerelease for these two messages: `pip install --pre "ovos-skill-alerts>=0.13.5a1"`.
+    Other skills can also create and cancel alerts with `ovos.alerts.create` and `ovos.alerts.cancel`. Each message gets its answer on `<message>.response`. The skill refuses to create an alert whose time is in the past, unless the alert repeats. Install a prerelease for these two messages: `pip install -U --pre "ovos-skill-alerts>=0.13.5a1"`.
 
 ??? note "Install"
     [:material-github: OpenVoiceOS/ovos-skill-alerts](https://github.com/OpenVoiceOS/ovos-skill-alerts) · `pip install ovos-skill-alerts` · Maturity: Mature

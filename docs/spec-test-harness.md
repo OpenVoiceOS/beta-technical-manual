@@ -75,8 +75,8 @@ The `integration` workflow uses Python 3.11. Padatious needs `swig` and
 git clone https://github.com/OpenVoiceOS/ovos-test-harness
 cd ovos-test-harness
 sudo apt-get install -y swig libfann-dev
-pip install --pre -r requirements.txt
-pip install --pre pytest-timeout "ovos-media>=2.0.1a1"
+pip install -U --pre -r requirements.txt
+pip install -U --pre pytest-timeout "ovos-media>=2.0.1a1"
 pytest test/ -v --tb=short --ignore=test/skills_fleet --timeout=180
 ```
 

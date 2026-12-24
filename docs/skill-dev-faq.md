@@ -267,7 +267,7 @@ agent engine plugin directly and call it like any other object:
     The chat engines and `load_chat_plugin` need the prerelease:
 
     ```bash
-    pip install --pre ovos-openai-plugin
+    pip install -U --pre ovos-openai-plugin
     ```
 
 ```python

@@ -51,7 +51,7 @@ built on the OpenVoiceOS [Common Play](ocp-pipeline.md) ([OCP](ocp-pipeline.md))
     `ovos-plugin-manager<3`, so they do not install beside it.
 
 ```bash
-pip install --pre "ovos-media[ner]" ovos-media-plugin-mpv
+pip install -U --pre "ovos-media[ner]" ovos-media-plugin-mpv
 ```
 
 Install at least one audio backend, and the system player that it uses (for example `mpv` or `libvlc`).
@@ -474,7 +474,7 @@ loads in-process and calls `search()` on. See that page for the loading mechanis
 To install the providers, run this command in the environment of `ovos-core`:
 
 ```bash
-pip install --pre "ovos-ocp-pipeline-plugin[providers]"
+pip install -U --pre "ovos-ocp-pipeline-plugin[providers]"
 ```
 
 MediaProvider plugins replace the OCP skills for the eleven media sources below. Install the

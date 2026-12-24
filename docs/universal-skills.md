@@ -20,7 +20,7 @@ Use it when native language support is not feasible. It gives you a simple way t
 !!! warning "Alpha channel only"
     `ovos-workshop` 8.0.4a3 and later do not have the `UniversalCommonQuerySkill` class. See
     [CommonQuerySkill removal](migration-workshop-7.md#commonqueryskill-removal). To install a
-    prerelease, run `pip install --pre ovos-workshop`.
+    prerelease, run `pip install -U --pre ovos-workshop`.
 
 !!! bug "Known fault in `UniversalFallback`"
     `UniversalFallback` calls the handler as `handler(self, message)`. A bound method, such as
@@ -122,7 +122,7 @@ The plugins are clients of [`ovos-translate-server`](translate-server.md). The d
 
 !!! warning "Alpha channel only"
     `ovos-plugin-manager>=3.3.4a1` tries each named `fallback_module` and needs no such key:
-    `pip install --pre ovos-plugin-manager`.
+    `pip install -U --pre ovos-plugin-manager`.
 
 ## Usage
 
@@ -182,7 +182,7 @@ Register intents with the `@intent_handler` decorator, or with `register_intent`
 
 !!! warning "Alpha channel only"
     `@intent_handler` works on a `UniversalSkill` with `ovos-workshop>=9.10.6a1`:
-    `pip install --pre ovos-workshop`. Stable `ovos-workshop` 8 has these faults
+    `pip install -U --pre ovos-workshop`. Stable `ovos-workshop` 8 has these faults
     ([ovos-workshop#745](https://github.com/OpenVoiceOS/ovos-workshop/issues/745)):
 
     - `@intent_handler` raises `TypeError` when the skill loads. `register_intent` with an
@@ -223,7 +223,7 @@ It uses the `UniversalSkill` class to support translations for other languages.
 
 !!! warning "Alpha channel only"
     The `@intent_handler` form in this example needs `ovos-workshop>=9.10.6a1`:
-    `pip install --pre ovos-workshop`. On stable `ovos-workshop` 8, remove the decorator, call
+    `pip install -U --pre ovos-workshop`. On stable `ovos-workshop` 8, remove the decorator, call
     `self.register_intent_file("cat_fact.intent", self.handle_cat_fact_request)` in
     `initialize`, and pass `translate_tags=False` to `super().__init__()`.
 

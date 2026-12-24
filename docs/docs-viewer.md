@@ -44,7 +44,7 @@ Pass `--refresh` to download the selected set again before the viewer opens.
 ## Installation
 
 ```bash
-pip install --pre ovos-docs-viewer
+pip install -U --pre ovos-docs-viewer
 
 # or, from source:
 git clone https://github.com/OpenVoiceOS/ovos-docs-viewer

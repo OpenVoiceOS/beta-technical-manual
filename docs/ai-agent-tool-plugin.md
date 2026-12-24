@@ -91,7 +91,7 @@ A package with one `ToolBox` class. The class declares its tools with Pydantic m
 4. Install the package in the environment of the OVOS component that must use it:
 
     ```bash
-    pip install --pre -e ./my-math-tools
+    pip install -U --pre -e ./my-math-tools
     ```
 
 5. Find the plugin and call the tool:

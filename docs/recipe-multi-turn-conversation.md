@@ -78,7 +78,7 @@ One skill instance serves all sessions. Keep the state per `session_id`. See [Se
     - An answer passes the validator.
     - The user says "cancel".
     - A stop or a `mycroft.skills.abort_question` message arrives for the session.
-    - The user gives no answer the permitted number of times in a row (two times when `num_retries` is `-1`).
+    - The user gives no answer the permitted number of times in a row (one time when `num_retries` is `0`; for `-1`, see the warning below).
 - Each wait for an answer lasts `skills.get_response_timeout` seconds (default `20`). The start or the end of a recording restarts this timer. See [Validated slot collection](recipe-validated-get-response.md) for an example.
 - `converse()` only runs while the skill is **active**: the skill handled an intent, a `converse` turn or a `get_response` answer, or called `self.activate()` as shown above, inside the converse timeout. [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) reads only the skill ID from the activate request. The time that a skill stays active comes from the `skills.converse.timeout` config key (default `300` seconds) and its per-skill override `skills.converse.skill_timeouts`. A non-empty `intents.ovos-converse-pipeline-plugin` config section replaces `skills.converse`. A skill must subclass `ConversationalSkill` (not plain `OVOSSkill`) to be dispatched. The decision is in `can_converse`: `True` claims the utterance, `False` lets normal pipeline processing continue. ovos-core does not read the return value of `converse()`. See [Converse](converse.md) and the [Converse Pipeline](converse-pipeline.md) for how a skill enters and leaves the active list.
 - `self.voc_match(utterance, "yes")` checks against `locale/en-us/vocab/yes.voc`. The sample also needs `no.voc`. `ovos-workshop` ships no `yes.voc` or `no.voc`, so your skill must include both files in each language. Without the file, `voc_match` returns `False`. See [Skill Design Guidelines](skill-design-guidelines.md) for vocab file conventions.
@@ -88,7 +88,7 @@ One skill instance serves all sessions. Keep the state per `session_id`. See [Se
     With `num_retries=-1`, the prerelease of `ovos-workshop` stops the question after two silent
     answers. In the stable `ovos-workshop`, silence never stops the question with `-1`. In the
     prerelease, a global stop (`ovos.stop`) also makes `get_response()` return `None`. In the
-    stable `ovos-workshop`, it does not. If the `stop()` and `stop_session()` methods of the
+    stable `ovos-workshop`, it does not. After a global stop there, if the `stop()` and `stop_session()` methods of the
     skill return `False`, the question continues. If one of them returns `True`, the skill stops
     its wait for an answer, but `get_response()` does not return. The `requires_context` and
     `excludes_context` kwargs also need prerelease packages (see

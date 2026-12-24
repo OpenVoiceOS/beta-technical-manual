@@ -53,7 +53,7 @@ full replacement table.
     `ovos-plugin-manager` 3.
 
     ```bash
-    pip install --pre "ovos-ocp-pipeline-plugin>=1.5.8a1" ovos-media-provider-mass ovos-media-plugin-mass
+    pip install -U --pre "ovos-ocp-pipeline-plugin>=1.5.8a1" ovos-media-provider-mass ovos-media-plugin-mass
     ovos-mass-autoconfigure --url http://<ma-host>:8095 --token <token>
     ```
 
@@ -117,7 +117,7 @@ playback-only device, install the server and the player. You need Python 3.11 or
     requirements conflict with those of the stable `hivemind-core`.
 
     ```bash
-    pip install --pre hivemind-core "hivemind-player-protocol[extras]" "ovos-phal-plugin-alsa>=0.1.9a1"
+    pip install -U --pre hivemind-core "hivemind-player-protocol[extras]" "ovos-phal-plugin-alsa>=0.1.9a1"
     ```
 
 The `extras` set installs the VLC playback plugin and `ovos-PHAL`.

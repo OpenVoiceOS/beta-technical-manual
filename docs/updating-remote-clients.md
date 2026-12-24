@@ -62,7 +62,7 @@ deleted, along with the `hivemind.agent.protocol` entry point.
   configuration needs no change.
 
     !!! warning "Alpha channel only"
-        `pip install --pre hivemind-ovos-agent-plugin`. The stable 0.1.0 requires
+        `pip install -U --pre hivemind-ovos-agent-plugin`. The stable 0.1.0 requires
         `ovos-bus-client<2.0.0`. `hivemind-core` 4.6.2a1 and later prereleases install
         this package as a dependency.
 
@@ -74,7 +74,7 @@ deleted, along with the `hivemind.agent.protocol` entry point.
   [ovos-messagebus-chat-plugin](agent-plugins-reference.md#ovos-messagebus-chat-plugin).
 
     !!! warning "Alpha channel only"
-        `pip install --pre ovos-messagebus-chat-plugin`. The plugin has no stable release.
+        `pip install -U --pre ovos-messagebus-chat-plugin`. The plugin has no stable release.
 
 Lifecycle:
 
@@ -94,7 +94,7 @@ compatibility with legacy producers and consumers comes from the `ovos-bus-clien
 (receive-side re-dispatch plus marked legacy wire twins for canonical emits).
 
 !!! warning "Alpha channel only"
-    `pip install --pre ovos-core ovos-audio`. A raw client has no bridge of its own. Use
+    `pip install -U --pre ovos-core ovos-audio`. A raw client has no bridge of its own. Use
     `ovos.utterance.handle` only against `ovos-core` 2.2.0a2 or later. Use `ovos.utterance.speak`
     only against `ovos-audio` 2.0.0a1 or later. The stable `ovos-core` 2.1.1 listens on
     `recognizer_loop:utterance`, and the stable `ovos-audio` 1.2.0 listens on `speak`. The stable
@@ -150,7 +150,7 @@ satellite reaches it through the bus-client bridge, not through a core-side comp
 ### SESSION-1 spec adoption: shipped
 
 !!! warning "Alpha channel only"
-    This entry applies from `ovos-bus-client` 2.11.4a1 (`pip install --pre ovos-bus-client`). The
+    This entry applies from `ovos-bus-client` 2.11.4a1 (`pip install -U --pre ovos-bus-client`). The
     `SessionManager` of the stable 1.5.0 also stores named sessions.
 
 `SessionManager` stores only the `"default"` session, as one live object. Code that holds a
@@ -199,7 +199,7 @@ release.
 ### Legacy `mycroft.*`/`recognizer_loop:*` topic bridge scheduled for removal
 
 !!! warning "Alpha channel only"
-    `pip install --pre ovos-bus-client`. The bridge is on by default from `ovos-bus-client` 2.3.0a1.
+    `pip install -U --pre ovos-bus-client`. The bridge is on by default from `ovos-bus-client` 2.3.0a1.
     The stable 1.5.0 has no bridge.
 
 The removal of the bridge is planned. No release removes it. Without the bridge,

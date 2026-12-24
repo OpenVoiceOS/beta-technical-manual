@@ -129,7 +129,7 @@ my-custom-transformer = "my_transformer_package:MyCustomTransformer"
         `ovos-plugin-manager>=3.2.0a1`. The stable OVOS services do not accept that version.
 
         ```bash
-        pip install --pre "ovos-plugin-manager>=2.12.0a1"
+        pip install -U --pre "ovos-plugin-manager>=2.12.0a1"
         ```
 
 2. **Install for local development.** Run `pip install -e .` from the plugin's own repository.

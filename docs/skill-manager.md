@@ -23,7 +23,7 @@ The `SkillManager` is a core component of `ovos-core`. It is a daemon `Thread` t
 Before the first load, the manager waits until the intent service is ready. By default, `ovos-core` runs the intent service in the same process. If you start `ovos-core` with `--disable-intent-service`, run `ovos-intent-service` as a separate process. The manager then asks it with `mycroft.intents.is_ready`. The limit of the wait is `skills.intent_service_timeout` seconds (default `300`). After that limit, the manager thread raises `RuntimeError` and loads no skill.
 
 !!! warning "Alpha channel only"
-    This page describes a prerelease of `ovos-core` (`pip install --pre ovos-core`). The stable release `ovos-core` 2.1.1 differs in these points:
+    This page describes a prerelease of `ovos-core` (`pip install -U --pre ovos-core`). The stable release `ovos-core` 2.1.1 differs in these points:
 
     - It always applies the network and internet gate. It has no `skills.use_deferred_loading` setting, and it always listens for the six connectivity events.
     - It waits for the intent service with no time limit. It has no `skills.intent_service_timeout` setting.

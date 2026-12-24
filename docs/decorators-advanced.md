@@ -16,7 +16,7 @@ see: decorators.md
 ## Killable / Abortable Decorators
 
 !!! warning "Alpha channel only"
-    This section describes the prerelease of `ovos-workshop`: `pip install --pre ovos-workshop`.
+    This section describes the prerelease of `ovos-workshop`: `pip install -U --pre ovos-workshop`.
     In `ovos-workshop` 8.0.0, the decorators do not react to `ovos.stop`.
     On each abort, 8.0.0 emits `mycroft.audio.speech.stop` if `stop_tts=True`, and calls `skill.stop()` if `call_stop=True`.
 
@@ -160,7 +160,7 @@ With `check_skill_id=True`, an abort message whose `skill_id` names another skil
 Intent layers let you enable or disable groups of intents at runtime, implementing modal/state-based flows. An active layer is an [intent context](context.md) entry in the session. [Intent Layers](layers.md) describes the model.
 
 !!! warning "Alpha channel only"
-    The context-gated layers in this section need `ovos-workshop` 9.0.0a1 or later: `pip install --pre ovos-workshop`.
+    The context-gated layers in this section need `ovos-workshop` 9.0.0a1 or later: `pip install -U --pre ovos-workshop`.
     In `ovos-workshop` 8.0.0, `activate_layer` and `deactivate_layer` enable and disable intents for all sessions.
     A `requires_context` gate on a `.intent` file also needs `ovos-workshop` 9.6.0a1 and `ovos-core` 3.0.1a1, or later.
 

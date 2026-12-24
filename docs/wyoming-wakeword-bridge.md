@@ -86,7 +86,7 @@ in the same environment. The default OVOS configuration uses
 for the wake word `hey_mycroft`.
 
 ```bash
-pip install --pre wyoming-ovos-wakeword ovos-ww-plugin-precise-onnx
+pip install -U --pre wyoming-ovos-wakeword ovos-ww-plugin-precise-onnx
 wyoming-ovos-wakeword --uri tcp://0.0.0.0:7893
 ```
 

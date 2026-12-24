@@ -33,8 +33,8 @@ playback backends.
 extractors. Install the Bandcamp extractor separately:
 
 ```bash
-pip install --pre "ovos-audio[extras]"    # or "ovos-media[extras]"
-pip install --pre ovos-ocp-bandcamp-plugin
+pip install -U --pre "ovos-audio[extras]"    # or "ovos-media[extras]"
+pip install -U --pre ovos-ocp-bandcamp-plugin
 ```
 
 The stable releases of the Bandcamp and m3u extractors require `ovos-plugin-manager<1.0.0`. The

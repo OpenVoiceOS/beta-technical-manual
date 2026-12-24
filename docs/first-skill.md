@@ -281,7 +281,7 @@ On a stable install, use `constraints-stable.txt` in that command. A 1.x release
     On an alpha install, use this command:
 
     ```bash
-    pip show ovos-padatious || pip install --pre ovos-padatious -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-alpha.txt
+    pip show ovos-padatious || pip install -U --pre ovos-padatious -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-alpha.txt
     ```
 
     Do not run a bare `pip install ovos-padatious` on an alpha install. Without a constraints

@@ -382,7 +382,7 @@ table, with these exceptions:
 - **Description**: looks at the end of the transcribed phrase and drops the utterance when it ends with a cancel phrase of the session language, for example "nevermind that", "cancel it" or "forget it". The [`cancel.voc` files](https://github.com/OpenVoiceOS/ovos-utterance-plugin-cancel/tree/dev/ovos_utterance_plugin_cancel/locale) list the phrases.
 
 !!! warning "Alpha channel only"
-    Install this plugin with `pip install --pre ovos-utterance-plugin-cancel`. The stable
+    Install this plugin with `pip install -U --pre ovos-utterance-plugin-cancel`. The stable
     release registers its entry point in the group `ovos.utterance.transformer`. The plugin
     manager does not search that group, so the stable release does not load. The prerelease
     also keeps an utterance that starts with a phrase of the `cancel.blacklist` file, such as

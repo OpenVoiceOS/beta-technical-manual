@@ -16,7 +16,7 @@ see: skill-cookbook.md
 `ConversationalGameSkill` (from `ovos_workshop.skills.game_skill` in [ovos-workshop](https://github.com/OpenVoiceOS/ovos-workshop)) is a small set of `on_*` hooks over `OVOSCommonPlaybackSkill`. The OCP media pipeline treats a game as `MediaType.GAME`: saying "play guess the number" reaches the skill through the same "play X" matching as music or a podcast. The OCP play, pause, resume and stop bus messages drive the game. A spoken "pause" or "stop" takes a different path, which [Moving parts](#moving-parts) describes.
 
 !!! warning "Alpha channel only"
-    This recipe needs `ovos-workshop>=9.10.7a1` and `ovos-core>=2.2.4a1`. Install them with `pip install --pre "ovos-workshop>=9.10.7a1" "ovos-core>=2.2.4a1"`. In stable `ovos-workshop` 8, the game class has no `can_converse`, so the game gets no free-form input. Stable `ovos-core` 2.1 ignores the list of stages that the own-intent check excludes.
+    This recipe needs `ovos-workshop>=9.10.7a1` and `ovos-core>=2.2.4a1`. Install them with `pip install -U --pre "ovos-workshop>=9.10.7a1" "ovos-core>=2.2.4a1"`. In stable `ovos-workshop` 8, the game class has no `can_converse`, so the game gets no free-form input. Stable `ovos-core` 2.1 ignores the list of stages that the own-intent check excludes.
 
 ```python
 import random

@@ -75,7 +75,7 @@ Network connection information.
     [ovos-PHAL-plugin-network-manager](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager)
     1.4.0a1 or newer and the `nmcli` command. Without an answer, the skill says that network
     information is unavailable. Install the two packages with
-    `pip install --pre ovos-skill-ip ovos-PHAL-plugin-network-manager`.
+    `pip install -U --pre ovos-skill-ip ovos-PHAL-plugin-network-manager`.
 
     With a [HiveMind](https://jarbashivemind.github.io/HiveMind-community-docs/) satellite, allow
     the response on the server:
@@ -229,7 +229,7 @@ is `true` (the default), each command runs through a shell.
     From `ovos-skill-cmd` 0.3.2a2, a phrase with no alias also reaches the skill. The skill says
     that it does not know a script with that name, and runs nothing. The prerelease also lists the
     configured names when you say "which scripts can you run". The stable release matches only the
-    configured aliases. Install the prerelease with `pip install --pre ovos-skill-cmd`.
+    configured aliases. Install the prerelease with `pip install -U --pre ovos-skill-cmd`.
 
 ??? note "Install"
     [:material-github: OpenVoiceOS/ovos-skill-cmd](https://github.com/OpenVoiceOS/ovos-skill-cmd) · `pip install ovos-skill-cmd` · Maturity: Stable

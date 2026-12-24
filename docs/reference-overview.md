@@ -29,7 +29,7 @@ Standalone text-parsing libraries used across OVOS, each usable on its own outsi
 To read or speak numbers, call the [numtag](https://github.com/TigreGotico/numtag) library. To read dates, times and durations from text, call the [chronologia](https://github.com/TigreGotico/chronologia) library. The [Numbers](number-parser.md) and [Dates & Time](date-parser.md) pages describe the OVOS wrapper libraries, `ovos-number-parser` and `ovos-date-parser`.
 
 !!! warning "Alpha channel only"
-    `numtag` has only prereleases: install it with `pip install --pre numtag`. The prereleases of `ovos-number-parser` use `numtag`, and the prereleases of `ovos-date-parser` use `chronologia`. Their stable releases do not.
+    `numtag` has only prereleases: install it with `pip install -U --pre numtag`. The prereleases of `ovos-number-parser` use `numtag`, and the prereleases of `ovos-date-parser` use `chronologia`. Their stable releases do not.
 
 ## Hardware
 
@@ -47,7 +47,7 @@ Standalone utilities: a terminal viewer for OVOS documentation, and a web UI for
 - [ovos-skill-config-tool](skill-settings.md#web-based-settings-ui-community) ([GitHub](https://github.com/OscillateLabsLLC/ovos-skill-config-tool)): a community web UI for editing skill settings.
 
 !!! warning "Alpha channel only"
-    Install `ovos-docs-viewer` with `pip install --pre ovos-docs-viewer`. The stable release 0.0.1 stops with an error on the first launch.
+    Install `ovos-docs-viewer` with `pip install -U --pre ovos-docs-viewer`. The stable release 0.0.1 stops with an error on the first launch.
 
 ## Contributing & Project Infra
 

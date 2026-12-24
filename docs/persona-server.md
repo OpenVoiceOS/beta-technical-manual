@@ -30,14 +30,14 @@ It is a FastAPI app served by `uvicorn`. The server loads a persona from a JSON 
 ## Install
 
 ```bash
-pip install --pre ovos-persona-server
+pip install -U --pre ovos-persona-server
 ```
 
 Install the agent-engine plugin(s) your persona references, e.g.
 [ovos-openai-plugin](https://github.com/OpenVoiceOS/ovos-openai-plugin) (see [OpenAI plugin](openai-plugin.md)):
 
 ```bash
-pip install --pre ovos-openai-plugin
+pip install -U --pre ovos-openai-plugin
 ```
 
 Optional extras: `rag` (a reranker plugin and the `httpx<1` pin that the vector store needs), `mcp`
@@ -47,7 +47,7 @@ Optional extras: `rag` (a reranker plugin and the `httpx<1` pin that the vector 
     The extras are in the prerelease channel only. Install an extra from that channel:
 
     ```bash
-    pip install --pre 'ovos-persona-server[a2a]'
+    pip install -U --pre 'ovos-persona-server[a2a]'
     ```
 
 To create or delete a vector store, to change its files or to search it, the server needs an
@@ -55,7 +55,7 @@ embeddings plugin and a vector-store plugin. The `rag`, `mcp` and `a2a` extras d
 For the default plugins, run:
 
 ```bash
-pip install --pre 'ovos-persona-server[rag]' ovos-gguf-plugin ovos-chromadb-embeddings-plugin
+pip install -U --pre 'ovos-persona-server[rag]' ovos-gguf-plugin ovos-chromadb-embeddings-plugin
 ```
 
 The Files endpoints need no extra.
@@ -83,7 +83,7 @@ ovos-persona-server --persona my_persona.json --host 0.0.0.0 --port 8337
 | `--host` | `0.0.0.0` | Host to bind |
 | `--port` | `8337` | TCP port |
 | `--mcp` | off | Mount the MCP endpoint at `/mcp` (requires the `mcp` extra; the extra alone does not expose it). See [Use persona tools over MCP and UTCP](ai-agent-persona-tools.md) |
-| `--a2a-base-url` | `None` | Mounts an [A2A](https://a2aproject.github.io/A2A/)-compatible endpoint at `/a2a`, using this URL as the public base URL in the Agent Card (e.g. `http://myhost:8337/a2a`). Requires the `a2a` extra (`pip install --pre 'ovos-persona-server[a2a]'`). See [Talk to a persona over A2A](ai-agent-a2a-server.md) |
+| `--a2a-base-url` | `None` | Mounts an [A2A](https://a2aproject.github.io/A2A/)-compatible endpoint at `/a2a`, using this URL as the public base URL in the Agent Card (e.g. `http://myhost:8337/a2a`). Requires the `a2a` extra (`pip install -U --pre 'ovos-persona-server[a2a]'`). See [Talk to a persona over A2A](ai-agent-a2a-server.md) |
 
 Give at least one persona, with `--persona`, `--personas-dir` or the `PERSONA_PATH` environment
 variable (used when no flag is given). Without one, the server builds a persona from environment

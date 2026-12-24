@@ -163,7 +163,7 @@ service answers on the `.response` topic with `{"status": true}` or `{"status": 
     that do this.
 
     This needs ovos-PHAL 0.3.0a1 or later, which is a prerelease:
-    `pip install --pre "ovos-PHAL>=0.3.0a1"`.
+    `pip install -U --pre "ovos-PHAL>=0.3.0a1"`.
 
 ### Configuration
 
@@ -315,12 +315,12 @@ plugins.
 | [ovos-PHAL-plugin-network-manager](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-network-manager) | Provides the network manager interface for NetworkManager-based plugins |
 | [ovos-PHAL-plugin-connectivity-events](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-connectivity-events) | Reports network connectivity changes to the messagebus |
 | [ovos-PHAL-plugin-ipgeo](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-ipgeo) | Autoconfigure default location based on IP address via [ip-api.com](https://ip-api.com) |
-| [ovos-PHAL-plugin-gpsd](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-gpsd) | Provides GPS location to OVOS via gpsd. All releases are prereleases: `pip install --pre ovos-PHAL-plugin-gpsd` |
+| [ovos-PHAL-plugin-gpsd](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-gpsd) | Provides GPS location to OVOS via gpsd. All releases are prereleases: `pip install -U --pre ovos-PHAL-plugin-gpsd` |
 | [ovos-PHAL-plugin-camera](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-camera) | Interact with cameras using OpenCV or libcamera: snapshots, video streams over HTTP, and messagebus control |
 | [ovos-PHAL-plugin-wallpaper-manager](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-wallpaper-manager) | Central wallpaper management interface for homescreens and other desktops |
 | [ovos-PHAL-plugin-oauth](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-oauth) | Handles OAuth authentication flows for OVOS skills and services |
 | [ovos-PHAL-plugin-hotkeys](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-hotkeys) | Keyboard hotkeys: define key combos to trigger bus events |
-| [ovos-PHAL-sensors](https://github.com/OpenVoiceOS/ovos-PHAL-sensors) | Exposes the OVOS device and its sensors to [Home Assistant](home-assistant.md). It needs configuration: set `mqtt_config` for MQTT discovery (extra `mqtt`), or set `disable_ha` to `false` with `ha_host` and `ha_token` (extra `ha`). All releases are prereleases: `pip install --pre "ovos-PHAL-sensors[mqtt,ha]"` |
+| [ovos-PHAL-sensors](https://github.com/OpenVoiceOS/ovos-PHAL-sensors) | Exposes the OVOS device and its sensors to [Home Assistant](home-assistant.md). It needs configuration: set `mqtt_config` for MQTT discovery (extra `mqtt`), or set `disable_ha` to `false` with `ha_host` and `ha_token` (extra `ha`). All releases are prereleases: `pip install -U --pre "ovos-PHAL-sensors[mqtt,ha]"` |
 
 **Read next:** [Writing PHAL Plugins](phal-authoring.md) · [Concepts Overview](concepts-overview.md) · [Hardware Integrators](hardware-integrators.md)
 **Related:** [Security & Trust Model](security-model.md) · [MessageBus Service](bus-service.md) · [Mark 2](mark2.md) · [i2c Sound & Audio Setup](i2c-sound.md) · [Plugins Index](plugins-index.md)
