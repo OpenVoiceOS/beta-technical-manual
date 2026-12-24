@@ -1293,6 +1293,14 @@
   <p>The complete guide to using, building on, and understanding the OVOS voice assistant, from your first install to the deepest internals.</p>
 </div>
 
+<!-- agent-hint
+covers: the home page: what OVOS is, where to start, the paths by goal, the components and the project
+source: OpenVoiceOS/ovos-installer:README.md, OpenVoiceOS/raspOVOS:README.md, OpenVoiceOS/ovos-gui:pyproject.toml, OpenVoiceOS/ovos-foundation:README.md, TigreGotico/numtag:README.md, TigreGotico/chronologia:README.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: start-here.md
+-->
+
 <div class="admonition abstract">
 <p class="admonition-title">In a nutshell</p>
 <p>OpenVoiceOS (OVOS) is a free, open-source voice assistant you run yourself. It is an
@@ -1327,7 +1335,11 @@ it is hands-on.</p>
 <hr />
 <h2 id="start-here">Start here<a class="headerlink" href="#start-here" title="Permanent link">&para;</a></h2>
 <p>If you just want a working voice assistant with the least fuss, install Raspberry Pi OS
-on a Raspberry Pi and run the <strong><a href="ovos-installer/">ovos-installer</a></strong>, a guided wizard.</p>
+on a Raspberry Pi and run the <strong><a href="ovos-installer/">ovos-installer</a></strong>
+(<a href="https://github.com/OpenVoiceOS/ovos-installer">source code</a>), a guided wizard.</p>
+<p>The web wizard at <a href="https://start.openvoiceos.org">start.openvoiceos.org</a> asks for your
+language, device and preferences, and gives you the install command. The
+<a href="start-here/">Start Here</a> page lists the next steps.</p>
 <p>Starting from a Raspberry Pi still in its box, do this first. Write Raspberry Pi OS to an
 SD card with <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a>, the official
 tool. In the Imager, open the settings before writing and set a username and password,
@@ -1335,8 +1347,9 @@ your Wi-Fi network, and <strong>enable SSH</strong>. Without SSH you need a keyb
 attached to the Pi. Raspberry Pi's own
 <a href="https://www.raspberrypi.com/documentation/computers/getting-started.html">getting-started guide</a>
 covers this in full. Then boot the Pi, connect to it, and run the installer.</p>
-<p>The flash-and-boot <strong><a href="install-raspovos/">raspOVOS</a></strong> image is an alternative, but its
-stable images date from mid-2025 and are unmaintained, so check its status first.
+<p>The flash-and-boot <strong><a href="install-raspovos/">raspOVOS</a></strong> image
+(<a href="https://github.com/OpenVoiceOS/raspOVOS">source code</a>) is an alternative. Its stable
+images do not receive updates, so read its status warning first.
 Everyone else, pick your path in the grid below.</p>
 <hr />
 <h2 id="choose-your-path">Choose your path<a class="headerlink" href="#choose-your-path" title="Permanent link">&para;</a></h2>
@@ -1363,7 +1376,8 @@ Everyone else, pick your path in the grid below.</p>
 <hr />
 <p>Put cheap satellites around the house and let one machine do the thinking.</p>
 <p><a href="satellites/"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.22 19.03a.75.75 0 0 1 0-1.06L18.19 13H3.75a.75.75 0 0 1 0-1.5h14.44l-4.97-4.97a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"/></svg></span> Satellites</a> ·
-<a href="hivemind-agents/">HiveMind</a></p>
+<a href="hivemind-agents/">HiveMind</a> ·
+<a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind docs</a></p>
 </li>
 <li>
 <p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 8a4 4 0 0 1-4 4 4 4 0 0 1-4-4 4 4 0 0 1 4-4 4 4 0 0 1 4 4m4 10v2H1v-2c0-2.21 3.58-4 8-4s8 1.79 8 4m3.5-3.5V16H19v-1.5h1.5m-2-5H17V9a3 3 0 0 1 3-3 3 3 0 0 1 3 3c0 .97-.5 1.88-1.29 2.41l-.3.19c-.57.4-.91 1.01-.91 1.7v.2H19v-.2c0-1.19.6-2.3 1.59-2.95l.29-.19c.39-.26.62-.69.62-1.16A1.5 1.5 0 0 0 20 7.5 1.5 1.5 0 0 0 18.5 9v.5Z"/></svg></span> <strong>Coming from Alexa or Google?</strong></p>
@@ -1419,7 +1433,8 @@ Everyone else, pick your path in the grid below.</p>
 <p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m21 9-4-4v3h-7v2h7v3M7 11l-4 4 4 4v-3h7v-2H7v-3Z"/></svg></span> <strong>Coming from Mycroft</strong></p>
 <hr />
 <p>What changed, what stayed the same, and how to migrate a skill.</p>
-<p><a href="migrating-from-mycroft/"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.22 19.03a.75.75 0 0 1 0-1.06L18.19 13H3.75a.75.75 0 0 1 0-1.5h14.44l-4.97-4.97a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"/></svg></span> Migrating from Mycroft</a></p>
+<p><a href="coming-from-mycroft/"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.22 19.03a.75.75 0 0 1 0-1.06L18.19 13H3.75a.75.75 0 0 1 0-1.5h14.44l-4.97-4.97a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"/></svg></span> Coming from Mycroft</a> ·
+<a href="migrating-from-mycroft/">Migrate a skill</a></p>
 </li>
 <li>
 <p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4m0 6c1.4 0 2.8 1.1 2.8 2.5V11c.6 0 1.2.6 1.2 1.3v3.5c0 .6-.6 1.2-1.3 1.2H9.2c-.6 0-1.2-.6-1.2-1.3v-3.5c0-.6.6-1.2 1.2-1.2V9.5C9.2 8.1 10.6 7 12 7m0 1.2c-.8 0-1.5.5-1.5 1.3V11h3V9.5c0-.8-.7-1.3-1.5-1.3Z"/></svg></span> <strong>Privacy &amp; Security</strong></p>
@@ -1443,7 +1458,7 @@ Everyone else, pick your path in the grid below.</p>
 <li>
 <p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 8h2v2h-2V8M4 5h16a2 2 0 0 1 2 2h-3v2H5v4h3v3h11v1h3a2 2 0 0 1-2 2h-4v1h-2v-1h-3v1H7v-1H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2m15 10H9v-5h10v1h3v2h-3v2m-6-3v2h2v-2h-2M5 6v2h1V6H5m2 0v2h1V6H7m2 0v2h1V6H9m2 0v2h1V6h-1m2 0v2h1V6h-1m2 0v2h1V6h-1m5 8h2v2h-2v-2Z"/></svg></span> <strong>I want to build a device</strong></p>
 <hr />
-<p>SBC-agnostic hardware, PHAL, and why on-device screens aren't a serious option.</p>
+<p>SBC-agnostic hardware, PHAL, and how to plan a voice-first device with an optional screen.</p>
 <p><a href="hardware-integrators/"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13.22 19.03a.75.75 0 0 1 0-1.06L18.19 13H3.75a.75.75 0 0 1 0-1.5h14.44l-4.97-4.97a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"/></svg></span> Hardware Integrators</a></p>
 </li>
 </ul>
@@ -1460,7 +1475,7 @@ other over a shared <strong><a href="bus-service/">messagebus</a></strong>. Know
 make the rest of the manual easier to follow:</p>
 <div class="admonition tip">
 <p class="admonition-title">Maturity badges</p>
-<p>Most component and plugin pages open with a <strong>maturity</strong> badge (e.g. ⬤⬤⬤⬤◯ Stable), and
+<p>Most core component and pipeline pages open with a <strong>maturity</strong> badge (e.g. ⬤⬤⬤⬤◯ Stable), and
 the plugin catalogs carry a Maturity column. It tells you how much a component can be
 relied on, judged from repository health rather than version number. See the
 <a href="maturity/">Maturity Scale</a>.</p>
@@ -1501,7 +1516,7 @@ relied on, judged from repository health rather than version number. See the
 </tr>
 <tr>
 <td><strong>GUI</strong></td>
-<td>Shows an optional screen or visuals (<em>legacy/deprecated, <a href="gui-status/">current status</a></em>)</td>
+<td>Manages what an optional screen shows. The Qt5 screen software is deprecated (see <a href="gui-status/">current status</a>)</td>
 <td><a href="gui-service/">GUI Service</a></td>
 </tr>
 <tr>
@@ -1511,13 +1526,19 @@ relied on, judged from repository health rather than version number. See the
 </tr>
 </tbody>
 </table>
+<p>Source code:
+<a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener">ovos-dinkum-listener</a> (the listener),
+<a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a>,
+<a href="https://github.com/OpenVoiceOS/ovos-audio">ovos-audio</a> (speech output),
+<a href="https://github.com/OpenVoiceOS/ovos-gui">ovos-gui</a> and
+<a href="https://github.com/OpenVoiceOS/ovos-messagebus">ovos-messagebus</a>.</p>
 <div class="admonition info">
 <p class="admonition-title">Plugins vs. Skills: the two ways to extend OVOS</p>
 <p>A <strong>skill</strong> adds an <em>ability</em> ("set a timer", "play the news"). A <strong>plugin</strong> swaps
 out a <em>building block</em> (a different speech-to-text engine, a new wake word, another
 voice). See the <strong><a href="plugins-index/">Plugin Ecosystem</a></strong> to explore what's available,
-or the <strong><a href="ecosystem-index/">OVOS Repository Index</a></strong> for a map of every public
-repository in the project.</p>
+or the <strong><a href="ecosystem-index/">OVOS Repository Index</a></strong> for a map of the repositories in the
+<a href="https://github.com/OpenVoiceOS">OpenVoiceOS GitHub organization</a>.</p>
 </div>
 <hr />
 <h2 id="explore-by-topic">Explore by topic<a class="headerlink" href="#explore-by-topic" title="Permanent link">&para;</a></h2>
@@ -1535,16 +1556,20 @@ repository in the project.</p>
 <li><strong><a href="skills-overview/">Skill Development</a></strong>: Learn how to write your first voice skill.</li>
 <li><strong><a href="plugins-index/">Plugin Ecosystem</a></strong>: Explore and create plugins for STT, TTS, VAD, and more.</li>
 <li><strong><a href="pipelines-overview/">Intent Pipelines</a></strong>: Understand how OVOS parses natural language.</li>
-<li><strong><a href="ovoscope-overview/">Skill Testing</a></strong>: Test your skills with <code>ovoscope</code>.</li>
+<li><strong><a href="ovoscope-overview/">Skill Testing</a></strong>: Test your skills with <a href="https://github.com/OpenVoiceOS/ovoscope"><code>ovoscope</code></a>.</li>
 </ul>
 <h3 id="language-support"><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17.9 17.39c-.26-.8-1.01-1.39-1.9-1.39h-1v-3a1 1 0 0 0-1-1H8v-2h2a1 1 0 0 0 1-1V7h2a2 2 0 0 0 2-2v-.41a7.984 7.984 0 0 1 2.9 12.8M11 19.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.22.21-1.79L9 15v1a2 2 0 0 0 2 2m1-16A10 10 0 0 0 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2Z"/></svg></span> Language Support<a class="headerlink" href="#language-support" title="Permanent link">&para;</a></h3>
 <p>OVOS is built for a global community:</p>
 <ul>
 <li><strong><a href="lang-support/">Overview</a></strong>: Current status and requirements for full language support.</li>
-<li><strong><a href="ovos-localize-tutorial/">Contributing Translations</a></strong>: Help translate skills and intents with OVOS Localize. No coding needed.</li>
-<li><strong><a href="lang-parser/">Technical Parsers</a></strong>: How OVOS handles numbers, dates, and colors across languages.</li>
+<li><strong><a href="ovos-localize-tutorial/">Contributing Translations</a></strong>: Help translate skills and intents with <a href="https://github.com/OpenVoiceOS/ovos-localize">OVOS Localize</a>. No coding needed.</li>
+<li><strong>Parsers</strong>: <a href="lang-parser/">language names</a>, <a href="number-parser/">numbers</a>, <a href="date-parser/">dates and times</a> and <a href="color-parser/">colors</a>. To read numbers, call <a href="https://github.com/TigreGotico/numtag">numtag</a>. To read dates, call <a href="https://github.com/TigreGotico/chronologia">chronologia</a>.</li>
 <li><strong><a href="translation-plugins/">Translation Plugins</a></strong>: Explore translation plugins and self-hosting options.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>numtag has prerelease versions only. Install it with <code>pip install --pre numtag</code>.</p>
+</div>
 <hr />
 <h2 id="who-is-behind-ovos">Who is behind OVOS?<a class="headerlink" href="#who-is-behind-ovos" title="Permanent link">&para;</a></h2>
 <p>OVOS is a community project supported by the <strong>OVOS Foundation</strong> (officially <em>Stichting
@@ -1552,13 +1577,15 @@ OVOS</em>), a nonprofit registered in the Netherlands (Dutch Chamber of Commerce
 founded August 2024) that handles the project's legal and financial matters.
 Development happens in the open on
 <a href="https://github.com/OpenVoiceOS">GitHub</a>. There is no commercial entity behind the project;
-day-to-day support is community-based — the <a href="https://matrix.to/#/#openvoiceos-skills:matrix.org">OVOS Chat on Matrix</a>
+day-to-day support is community-based: the
+<a href="https://matrix.to/#/!XFpdtmgyCoPDxOMPpH:matrix.org?via=matrix.org">OVOS Chat on Matrix</a>
 for quick questions and the <a href="https://community.openconversational.ai/">Open Conversational AI forum</a>
-for longer discussions. For paid development or integration work, the community can connect
-you with experienced OVOS developers, including <a href="https://tigregotico.pt">TigreGotico</a>, the
-company of the lead OVOS/HiveMind developer. Vendors embedding OVOS should read
-<a href="maturity/">Maturity</a> and the <a href="timeline/">project timeline</a> to judge activity for
-themselves.</p>
+for longer discussions. Skill developers also have a
+<a href="https://matrix.to/#/#openvoiceos-skills:matrix.org">skills channel</a>. For paid development
+or integration work, the community can connect you with experienced OVOS developers,
+including <a href="https://tigregotico.pt">TigreGotico</a>, the company of the lead OVOS/HiveMind
+developer. Vendors embedding OVOS should read <a href="maturity/">Maturity</a> and the
+<a href="timeline/">project timeline</a> to judge activity for themselves.</p>
 <div class="admonition info">
 <p class="admonition-title">Help improve these docs</p>
 <p>This manual is maintained by the OVOS community. Every page is cross-checked against

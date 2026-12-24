@@ -1537,6 +1537,14 @@
 
 
 <h1 id="glossary-of-terms">Glossary of Terms<a class="headerlink" href="#glossary-of-terms" title="Permanent link">&para;</a></h1>
+<!-- agent-hint
+covers: Short definitions of OVOS and HiveMind terms and acronyms, and the deprecated names for them.
+source: OpenVoiceOS/architecture:pipeline-1.md, OpenVoiceOS/architecture:stop-1.md, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/stop_service.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/pipeline.py, OpenVoiceOS/ovos-config:ovos_config/config.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, JarbasHiveMind/HiveMind-core:hivemind_core/config.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: concepts-overview.md
+-->
+
 <p>This glossary defines common terms, acronyms, and concepts used throughout the OpenVoiceOS (OVOS) ecosystem. New to OVOS? Skim this first. Most pages assume these words.</p>
 <details class="info">
 <summary>Entries that cite a spec</summary>
@@ -1558,11 +1566,17 @@ else here is reference material you can meet when a page links to it.</p>
 <dt><strong><a href="../adapt-pipeline/">Adapt</a></strong></dt>
 <dd>A keyword-based intent parser used for simple, high-confidence commands. Its <code>.voc</code> keywords use the shared template grammar (<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md">OVOS-INTENT-1</a>).</dd>
 <dt><strong><a href="../agent-plugins/">Agent Engine</a></strong></dt>
-<dd>(Formerly <a href="../agent-plugins/">Solver</a>) A plugin that provides answers to questions or interacts with LLMs (e.g., ChatEngine, RetrievalEngine).</dd>
+<dd>
+<p>(Formerly <a href="../agent-plugins/">Solver</a>) A plugin that provides answers to questions or interacts with LLMs (e.g., ChatEngine, RetrievalEngine).</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Only a prerelease of <code>ovos-plugin-manager</code> has the agent engine classes. The stable release has no agent engine class. It has the solver classes.</p>
+</div>
+</dd>
 <dt><strong>ASR (Automatic Speech Recognition)</strong></dt>
 <dd>Another name for <a href="../stt-plugins/">STT</a>: it turns spoken audio into text.</dd>
 <dt><strong>Audio Service</strong></dt>
-<dd>The OVOS component (<code>ovos-audio</code>) responsible for <a href="../tts-plugins/">TTS</a> synthesis and audio playback.</dd>
+<dd>The OVOS component (<a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a>) responsible for <a href="../tts-plugins/">TTS</a> synthesis and audio playback. See <a href="../audio-service/">Audio Service</a>.</dd>
 </dl>
 <h2 id="b">B<a class="headerlink" href="#b" title="Permanent link">&para;</a></h2>
 <dl>
@@ -1589,11 +1603,11 @@ else here is reference material you can meet when a page links to it.</p>
 <dt><strong><a href="../statements/">Dialog</a></strong></dt>
 <dd>A <code>.dialog</code> file holding sentences <strong>OVOS speaks</strong> (often with <code>{variables}</code>). The output counterpart of an intent. Its format is specified by <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-2.md">OVOS-INTENT-2</a>, its grammar by <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-1.md">OVOS-INTENT-1</a>.</dd>
 <dt><strong>Dinkum Listener</strong></dt>
-<dd><code>ovos-dinkum-listener</code>, the default <a href="../speech-service/">voice loop</a>: wake word → record → <a href="../vad-plugins/">VAD</a> → <a href="../stt-plugins/">STT</a>.</dd>
+<dd><a href="https://github.com/OpenVoiceOS/ovos-dinkum-listener"><code>ovos-dinkum-listener</code></a>, the default <a href="../speech-service/">voice loop</a>: wake word → record → <a href="../vad-plugins/">VAD</a> → <a href="../stt-plugins/">STT</a>.</dd>
 <dt><strong>Dispatch-shaped topic</strong></dt>
 <dd>A bus topic containing <code>:</code>, assembled from identifiers to address one specific registered handler: canonically <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code>. The <code>:</code> is the marker. Only a formal specification may define a colon-bearing topic shape. <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/msg-1.md">OVOS-MSG-1 §2.1.1</a>.</dd>
 <dt><strong>Dotted addressed topic</strong></dt>
-<dd>An ordinary <code>:</code>-free dotted topic (<code>&lt;x&gt;.&lt;y&gt;.&lt;verb&gt;</code>) that names a specific recipient in one of its segments, for example the legacy <code>{skill_id}.converse.request</code>. It is an addressed message, not a dispatch. The spec treats these as legacy: per <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/msg-1.md">OVOS-MSG-1 §2.1.1</a> a spec-conformant dotted topic is a static string, and addressing travels in the payload instead (as in <code>ovos.common_query.request</code> naming its target in <code>data.skill_id</code>).</dd>
+<dd>An ordinary <code>:</code>-free dotted topic (<code>&lt;x&gt;.&lt;y&gt;.&lt;verb&gt;</code>) that names a specific recipient in one of its segments, for example the legacy <code>{skill_id}.converse.request</code>. It is an addressed message, not a dispatch. Such a topic is not spec-conformant, with two exceptions. Per <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/msg-1.md">OVOS-MSG-1 §2.1.1</a>, a dotted topic is a static string, or one of two patterns that a spec fixes: a per-component introspection topic (<code>&lt;namespace&gt;.&lt;component_id&gt;.&lt;verb&gt;</code>) and a per-component scheduled event (<code>&lt;component_id&gt;.&lt;name&gt;</code>). In every other case the target of the message travels in the payload (as in <code>ovos.common_query.request</code> naming its target in <code>data.skill_id</code>).</dd>
 </dl>
 <h2 id="e">E<a class="headerlink" href="#e" title="Permanent link">&para;</a></h2>
 <dl>
@@ -1620,7 +1634,13 @@ else here is reference material you can meet when a page links to it.</p>
 <dt><strong>G2P (Grapheme-to-Phoneme)</strong></dt>
 <dd>The process of converting written text into phonetic representations for pronunciation. See <a href="../g2p-plugins/">G2P plugins</a>.</dd>
 <dt><strong>GUI Service</strong></dt>
-<dd>The component (<code>ovos-gui</code>) that manages visual displays and <a href="../qt5-gui/">QML</a>/HTML interfaces. Warning: the current ("legacy") GUI is <a href="../gui-service/">deprecated</a>. There is no usable OVOS GUI. <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1</a> specifies the target display subsystem. <a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin">ovos-legacy-mycroft-gui-plugin</a> is the reference <code>opm.gui_adapter</code> implementation.</dd>
+<dd>
+<p>The component (<a href="https://github.com/OpenVoiceOS/ovos-gui"><code>ovos-gui</code></a>) that manages visual displays and <a href="../qt5-gui/">QML</a>/HTML interfaces. Warning: the current ("legacy") GUI is <a href="../gui-service/">deprecated</a>. There is no usable OVOS GUI. <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/gui-1.md">OVOS-GUI-1</a> specifies the target display subsystem. See <a href="../gui-status/">Screens on OVOS</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Only a prerelease of <code>ovos-plugin-manager</code> has the <code>opm.gui_adapter</code> entry point group. <a href="https://github.com/OpenVoiceOS/ovos-legacy-mycroft-gui-plugin">ovos-legacy-mycroft-gui-plugin</a> is the adapter in that group for the legacy Qt clients, and it has no release on PyPI.</p>
+</div>
+</dd>
 </dl>
 <h2 id="h">H<a class="headerlink" href="#h" title="Permanent link">&para;</a></h2>
 <dl>
@@ -1629,9 +1649,9 @@ else here is reference material you can meet when a page links to it.</p>
 <dt><strong>home.mycroft.ai</strong></dt>
 <dd>The old Mycroft AI cloud account/backend portal used for device pairing, remote skill settings, and STT. OVOS has no equivalent: it is <strong>backendless</strong> by design, with no account or pairing step required. See <a href="../deprecated-repos/">Deprecated &amp; Archived Repositories</a> and <a href="../migrating-from-mycroft/">Migrating from Mycroft</a>.</dd>
 <dt><strong><a href="../hivemind-agents/">HiveMind</a></strong></dt>
-<dd>A protocol and ecosystem for connecting "satellites" (limited hardware) to a central OVOS server.</dd>
+<dd>A protocol and ecosystem that connects satellites and clients to a server, <a href="https://github.com/JarbasHiveMind/HiveMind-core"><code>hivemind-core</code></a>. The server passes their messages to an agent, such as OVOS or a persona. See <a href="../hivemind-agents/">Remote Agents with HiveMind</a> and the <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind community docs</a>.</dd>
 <dt><strong><code>hivemind-core</code></strong></dt>
-<dd>In <a href="../hivemind-agents/">HiveMind</a>, the central server that satellites and clients connect to for the heavy work (skills, <a href="../stt-plugins/">STT</a>/<a href="../tts-plugins/">TTS</a>, LLM).</dd>
+<dd>In <a href="../hivemind-agents/">HiveMind</a>, the server that satellites and clients connect to. It passes their messages to an agent, which does the skill or LLM work. A plain <code>hivemind-core</code> does no audio processing. A mic satellite needs the <a href="https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol"><code>hivemind-audio-binary-protocol</code></a> plugin for <a href="../stt-plugins/">STT</a> and <a href="../tts-plugins/">TTS</a> on the server. By default, a voice relay sends its audio as base64 bus messages. It needs the same plugin, or an OVOS agent that runs <code>ovos-dinkum-listener</code> and <code>ovos-audio</code>.</dd>
 </dl>
 <h2 id="i">I<a class="headerlink" href="#i" title="Permanent link">&para;</a></h2>
 <dl>
@@ -1661,30 +1681,38 @@ else here is reference material you can meet when a page links to it.</p>
 <dt><strong><a href="../mark1/">Mark 1</a> / <a href="../mark2/">Mark 2</a></strong></dt>
 <dd>Mycroft's reference hardware devices. The Mark 1 is a faceplate-only speaker, fully supported; the Mark 2 is a Raspberry Pi 4 device with a touchscreen, discontinued and best-effort. See <a href="../mark1/">Mark 1</a> / <a href="../mark2/">Mark 2</a> for current status.</dd>
 <dt><strong>Match Contract</strong></dt>
-<dd>The single method every <strong>pipeline plugin</strong> exposes: <code>match(utterances, lang, session) → Match \| None</code>. It is the "system-call ABI" of the voice OS: the orchestrator knows nothing about a plugin except this signature. Returning a <code>Match</code> claims the utterance. Returning <code>None</code> declines it. <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1</a>.</dd>
+<dd>The operation that the spec gives every <strong>pipeline plugin</strong>: <code>match(utterances, lang, session) → Match | None</code>. It is the "system-call ABI" of the voice OS. Returning a <code>Match</code> claims the utterance. Returning <code>None</code> declines it. In the plugin base classes, the third argument is the bus <code>Message</code>, which carries the session. A plugin with confidence tiers also has <code>match_high</code>, <code>match_medium</code> and <code>match_low</code>. For such a plugin, the suffix of the <code>session.pipeline</code> entry (<code>-high</code>, <code>-medium</code>, <code>-low</code>) selects the method that <code>ovos-core</code> calls. See <a href="../pipeline-plugin-authoring/">Writing a pipeline plugin</a>. <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1</a>.</dd>
+<dt><strong><a href="../ovos-media/#mediaprovider-plugins-replace-ocp-skills">Media provider</a></strong></dt>
+<dd>
+<p>A plugin (entry point group <code>opm.media.provider</code>) that searches a media catalog and returns candidates for a play request. The <a href="../ocp-pipeline/#mediaprovider-plugins">OCP pipeline</a> loads the installed providers and searches them in its own process. Media providers replace OCP search skills.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>Only a prerelease of <code>ovos-ocp-pipeline-plugin</code> loads media providers. The stable plugin does not load them.</p>
+</div>
+</dd>
 <dt><strong>Message</strong></dt>
 <dd>A JSON object sent over the messagebus, containing a <code>type</code>, <code>data</code>, and <code>context</code>.</dd>
 <dt><strong>MiniCroft</strong></dt>
-<dd>A lightweight, in-process version of <code>ovos-core</code> used for end-to-end testing with <code>ovoscope</code>.</dd>
+<dd>A lightweight, in-process version of <code>ovos-core</code> used for end-to-end testing with <a href="../ovoscope-overview/"><code>ovoscope</code></a>. Source: <a href="https://github.com/OpenVoiceOS/ovoscope">ovoscope</a>.</dd>
 <dt><strong><code>mycroft.conf</code></strong></dt>
-<dd>OVOS's main <a href="../config/">configuration</a> file (JSON). The same filename is layered across system → distribution → user locations, with the user's copy winning.</dd>
+<dd>OVOS's main <a href="../config/">configuration</a> file (JSON). OVOS merges the copies of this file in this order, and a later copy wins: the default inside the <code>ovos-config</code> package, <code>/usr/share/mycroft/mycroft.conf</code> (distribution), <code>/etc/mycroft/mycroft.conf</code> (system), then your <code>~/.config/mycroft/mycroft.conf</code>. A <code>system</code> section in the distribution or system file can restrict what your file changes. See <a href="../config/">Configuration</a> for every layer.</dd>
 </dl>
 <h2 id="o">O<a class="headerlink" href="#o" title="Permanent link">&para;</a></h2>
 <dl>
 <dt><strong>OCP Stream Extractor</strong></dt>
-<dd>A plugin that resolves abstract URIs (like YouTube links) into playable media streams.</dd>
+<dd>A plugin that resolves abstract URIs (like YouTube links) into playable media streams. See <a href="../ocp-plugins/">OCP plugins</a>.</dd>
 <dt><strong>ONNX</strong></dt>
 <dd>An open, portable model format OVOS uses to run STT / TTS / wake-word neural models efficiently across platforms (CPU-friendly).</dd>
 <dt><strong>OPM (<a href="../plugin-manager/">ovos-plugin-manager</a>)</strong></dt>
-<dd>The library responsible for discovering and loading OVOS plugins.</dd>
+<dd>The library responsible for discovering and loading OVOS plugins. Source: <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a>.</dd>
 <dt><strong>Orchestrator</strong></dt>
 <dd>The logical role that drives the <a href="../pipelines-overview/">intent pipeline</a>: it iterates the <strong>pipeline plugins</strong>, dispatches the winning <strong>Match</strong> to the owning handler on <code>&lt;skill_id&gt;:&lt;intent_name&gt;</code>, and emits the handler-lifecycle events (<code>ovos.intent.handler.start</code> / <code>.complete</code> / <code>.error</code>). In OVOS this role is filled by <a href="../core/">ovos-core</a>, but the spec is implementation-agnostic: any conformant orchestrator works. <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1</a>.</dd>
 <dt><strong>OVOS (OpenVoiceOS)</strong></dt>
 <dd>The whole open-source, privacy-respecting voice assistant platform this manual documents.</dd>
 <dt><strong>ovos-core</strong></dt>
-<dd>The "brain" service that runs skills and decides which one should answer an utterance. See <a href="../core/">ovos-core</a>.</dd>
+<dd>The "brain" service that runs skills and decides which one should answer an utterance. See <a href="../core/">ovos-core</a>. Source: <a href="https://github.com/OpenVoiceOS/ovos-core">ovos-core</a>.</dd>
 <dt><strong><a href="../ovos-installer/">ovos-installer</a></strong></dt>
-<dd>The guided installer (a TUI wizard) that sets OVOS up for you: the recommended way to install.</dd>
+<dd>The guided installer (a TUI wizard) that sets OVOS up for you: the recommended way to install. Source: <a href="https://github.com/OpenVoiceOS/ovos-installer">ovos-installer</a>.</dd>
 </dl>
 <h2 id="p">P<a class="headerlink" href="#p" title="Permanent link">&para;</a></h2>
 <dl>
@@ -1697,7 +1725,7 @@ else here is reference material you can meet when a page links to it.</p>
 <dt><strong>pip</strong></dt>
 <dd>Python's package installer: the command you run (<code>pip install ...</code>) to add a library or skill to a Python environment. See <strong>virtual environment (venv)</strong> below for <em>which</em> environment it installs into.</dd>
 <dt><strong>Pipeline Plugin</strong></dt>
-<dd>A matcher that exposes the <strong>match contract</strong>: <code>match(utterances, lang, session) → Match \| None</code>. The <strong>orchestrator</strong> iterates the installed pipeline plugins in <code>session.pipeline</code> order, <strong>first-match-wins</strong>. A plugin returns a <code>Match</code> to claim the utterance, or <code>None</code> to pass. <a href="../adapt-pipeline/">Adapt</a>, <a href="../padatious-pipeline/">Padatious</a>, <a href="../converse-pipeline/">Converse</a>, <a href="../fallback-pipeline/">Fallback</a>, <a href="../ocp-pipeline/">OCP</a> and <a href="../personas/">Persona</a> are all pipeline plugins. <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1</a>.</dd>
+<dd>A matcher that exposes the <strong>match contract</strong> (see <strong>Match Contract</strong> in the M section). It receives the candidate utterances, the language and the session. In <code>ovos-core</code>, the session arrives inside the bus <code>Message</code>, which is the third argument. The <strong>orchestrator</strong> iterates the installed pipeline plugins in <code>session.pipeline</code> order, <strong>first-match-wins</strong>. A plugin returns a <code>Match</code> to claim the utterance, or <code>None</code> to pass. <a href="../adapt-pipeline/">Adapt</a>, <a href="../padatious-pipeline/">Padatious</a>, <a href="../converse-pipeline/">Converse</a>, <a href="../fallback-pipeline/">Fallback</a>, <a href="../ocp-pipeline/">OCP</a> and <a href="../personas/">Persona</a> are all pipeline plugins. <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1</a>.</dd>
 <dt><strong>Plugin</strong></dt>
 <dd>A swappable building block (a <a href="../stt-plugins/">STT</a>, <a href="../tts-plugins/">TTS</a>, <a href="../wake-word-plugins/">wake word</a>, <a href="../vad-plugins/">VAD</a>… engine). Plugins change <em>how</em> OVOS works. <a href="../skill-design-guidelines/">Skills</a> add <em>what</em> it can do.</dd>
 </dl>
@@ -1711,7 +1739,13 @@ else here is reference material you can meet when a page links to it.</p>
 <dt><strong>RAG (Retrieval-Augmented Generation)</strong></dt>
 <dd>Fetching relevant remembered/retrieved context and giving it to an LLM <em>before</em> it answers. See <a href="../persona-memory/">Persona Memory</a>.</dd>
 <dt><strong>Recency-targeted stop</strong></dt>
-<dd>How the stop plugin picks a target: among positive responders to the stoppability poll it stops the entry with the highest <code>activated_at</code> in <code>session.active_handlers</code>. When no handler answers positively it still falls back to recency over the full <code>active_handlers</code> set rather than escalating; a global stop is reserved for explicit global-stop vocabulary and the empty-<code>active_handlers</code> case. <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/stop-1.md">OVOS-STOP-1 §4.1</a>.</dd>
+<dd>
+<p>How the stop plugin picks a target. It asks the candidate skills if they can stop. A skill that holds <code>session.response_mode</code> (it waits for a reply) is the first candidate. The skills in <code>session.active_handlers</code> follow, newest <code>activated_at</code> first. Blacklisted skills are not candidates. The target is the first candidate in this order that answers yes. When no candidate answers yes, the target is the first candidate: the plugin does not escalate to a global stop. A global stop needs explicit global-stop words, or a session with no active skill. <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/stop-1.md">OVOS-STOP-1 §4.1</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A stable <code>ovos-core</code> does not follow this order. It asks the skills in <code>session.active_skills</code> and stops the first one that answers yes. When none answers yes, it stops the first skill in that list.</p>
+</div>
+</dd>
 <dt><strong>Release Channel</strong></dt>
 <dd>A stability track, either <em>stable</em>, <em>testing</em>, or <em>alpha</em>, that controls how new the installed packages are. See <a href="../release-channels/">Release Channels</a>.</dd>
 <dt><strong>Reserved <code>intent_name</code></strong></dt>
@@ -1722,7 +1756,7 @@ else here is reference material you can meet when a page links to it.</p>
 <dt><strong><a href="../scheduler-service/">Scheduled event</a></strong></dt>
 <dd>An event that a skill asks the scheduler to emit at a later time, once or on a repeat. Specified by <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/scheduler-1.md">OVOS-SCHEDULER-1</a>.</dd>
 <dt><strong>Satellite</strong></dt>
-<dd>In <a href="../hivemind-agents/">HiveMind</a>, a lightweight device (e.g. a small Pi) that captures voice and forwards it to <code>hivemind-core</code>.</dd>
+<dd>In <a href="../hivemind-agents/">HiveMind</a>, a device or app that connects to <code>hivemind-core</code>. It ranges from a text-only client to a full local voice stack. A voice satellite runs its own STT and TTS plugins and sends only text to <code>hivemind-core</code>. The default STT and TTS plugins call public servers, so speech stays on the device only with local plugins. A mic satellite sends audio for the server to process. See <a href="../satellites/">Satellites</a> and <a href="https://jarbashivemind.github.io/HiveMind-community-docs/satellites/">Choosing a satellite</a>.</dd>
 <dt><strong><a href="../session/">Session</a></strong></dt>
 <dd>A data structure representing a specific user interaction or conversation state across multiple turns. See <strong>Session (carrier)</strong> below. Its wire shape is <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/session-1.md">OVOS-SESSION-1</a>, its lifecycle <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/session-2.md">OVOS-SESSION-2</a>.</dd>
 <dt><strong>Session (carrier)</strong></dt>
@@ -1734,7 +1768,13 @@ else here is reference material you can meet when a page links to it.</p>
 <dt><strong><code>skill_id</code></strong></dt>
 <dd>A skill's unique identifier (e.g. <code>ovos-skill-weather.openvoiceos</code>), taken from its <a href="../plugin-manager/">entry point</a>. Used to namespace its settings, events, and resources.</dd>
 <dt><strong>Solver</strong></dt>
-<dd>The former name for an <a href="../agent-plugins/">Agent Engine</a>. You'll still see it in older configs and code.</dd>
+<dd>
+<p>The former name for an <a href="../agent-plugins/">Agent Engine</a>. You'll still see it in older configs and code.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The Agent Engine name applies to a prerelease of <code>ovos-plugin-manager</code>. On the stable release, Solver is the current name.</p>
+</div>
+</dd>
 <dt><strong>SSML (Speech Synthesis Markup Language)</strong></dt>
 <dd>Tags that control <em>how</em> <a href="../tts-plugins/">TTS</a> speaks a sentence: pauses, emphasis, pitch, rate. Experimental and engine-dependent: most TTS plugins ignore it. See <a href="../ssml/">SSML</a>.</dd>
 <dt><strong><a href="../stt-plugins/">STT</a> (<a href="../stt-plugins/">Speech-to-Text</a>)</strong></dt>
@@ -1809,10 +1849,13 @@ current name in new writing:</p>
 </tr>
 </tbody>
 </table>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The Solver row of this table applies to a prerelease of <code>ovos-plugin-manager</code>. On the stable release, Solver is the current term.</p>
+</div>
 <hr />
 <p><strong>Read next:</strong> <a href="../start-here/">Start Here</a>
-<strong>Related:</strong> <a href="../concepts-overview/">Concepts Overview</a> · <a href="../architecture-specs/">Formal Specifications</a> · <a href="../timeline/">Project Timeline &amp; History</a>
-</content></p>
+<strong>Related:</strong> <a href="../concepts-overview/">Concepts Overview</a> · <a href="../architecture-specs/">Formal Specifications</a> · <a href="../timeline/">Project Timeline &amp; History</a></p>
 
 
 
