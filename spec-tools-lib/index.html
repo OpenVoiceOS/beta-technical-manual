@@ -1624,9 +1624,10 @@
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The prerelease channel carries this content. A stable or testing install
-does not have it, and a plain <code>pip install</code> does not get it: the install
-needs <code>--pre</code>. Read <a href="../release-channels/">Release Channels</a> before you
-mix channels.</p>
+does not have it. Install with <code>--pre</code>. Without <code>--pre</code>, <code>pip</code> can take a
+stable release of a package, and that release can lack this content.</p>
+<p><code>--pre</code> alone does not upgrade an installed package. To upgrade it, add
+<code>-U</code>. Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Maturity: Beta ⬤⬤⬤◯◯</p>

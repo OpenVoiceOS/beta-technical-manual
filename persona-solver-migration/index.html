@@ -1311,9 +1311,10 @@ see: agent-plugins.md
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The prerelease channel carries this content. A stable or testing install
-does not have it, and a plain <code>pip install</code> does not get it: the install
-needs <code>--pre</code>. Read <a href="../release-channels/">Release Channels</a> before you
-mix channels.</p>
+does not have it. Install with <code>--pre</code>. Without <code>--pre</code>, <code>pip</code> can take a
+stable release of a package, and that release can lack this content.</p>
+<p><code>--pre</code> alone does not upgrade an installed package. To upgrade it, add
+<code>-U</code>. Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
 </div>
 <p>This page ports a solver plugin to the agent engine classes, and updates a persona file that lists solver plugins. You maintain a solver plugin, or a persona file that names solver plugins. Solver plugins still load and answer, and each solver class logs a deprecation warning. A <code>ChatEngine</code> gets the full message list and the session id, so it can use the persona memory. A <code>QuestionSolver</code> gets only the last question.</p>
 <h2 id="class-mapping">Class mapping<a class="headerlink" href="#class-mapping" title="Permanent link">&para;</a></h2>

@@ -1598,15 +1598,29 @@
 </div>
 <div class="admonition info">
 <p class="admonition-title">What OCP means here</p>
-<p>"OCP" names three different things in OVOS. Know which one a page is about:</p>
+<p>"OCP" names several different things in OVOS. Know which one a page is about:</p>
 <ul>
-<li><strong>The OCP pipeline plugin</strong>: matches utterances like "play some jazz" to a media
-  request. See <a href="./">OCP Pipeline</a>.</li>
-<li><strong>The OCP skill base class</strong>: <code>OVOSCommonPlaybackSkill</code>; skills built on it provide
-  or embody media for the pipeline to find. See <a href="../ocp-skills/">OCP Skills</a>.</li>
-<li><strong>The legacy OCP audio plugin</strong>: <code>ovos-plugin-common-play</code>, the default
-  playback engine running inside <code>ovos-audio</code>. See <a href="../ocp-audio-plugin/">The OCP Audio Plugin</a>.</li>
+<li><strong>The OCP pipeline plugin</strong>
+  (<a href="https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin"><code>ovos-ocp-pipeline-plugin</code></a>):
+  matches utterances like "play some jazz" to a media request.
+  See <a href="./">OCP Pipeline</a>.</li>
+<li><strong>The OCP skill base class</strong>: <code>OVOSCommonPlaybackSkill</code>, from
+  <a href="https://github.com/OpenVoiceOS/ovos-workshop"><code>ovos-workshop</code></a>. Use it for a skill
+  that is itself the playable media, such as a game. See <a href="../ocp-skills/">OCP Skills</a>.</li>
+<li><strong>OCP stream extractor plugins</strong> (entry point group <code>opm.ocp.extractor</code>): turn a URL
+  into a playable stream. See <a href="../ocp-plugins/">OCP Plugins</a>.</li>
+<li><strong>The legacy OCP audio plugin</strong>
+  (<a href="https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin"><code>ovos-plugin-common-play</code></a>):
+  the default playback engine running inside <code>ovos-audio</code>.
+  See <a href="../ocp-audio-plugin/">The OCP Audio Plugin</a>. Its planned replacement is
+  <a href="../ovos-media/"><code>ovos-media</code></a>.</li>
 </ul>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>A catalog of external media is a
+<a href="./#mediaprovider-plugins">MediaProvider plugin</a>, not a skill. The OCP
+pipeline of a stable install does not load MediaProvider plugins.</p>
 </div>
 <p>Shipped in the default pipeline.</p>
 <p>The sections below are for people deploying or customizing OVOS.</p>

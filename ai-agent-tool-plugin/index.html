@@ -1405,9 +1405,10 @@
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The prerelease channel carries this content. A stable or testing install
-does not have it, and a plain <code>pip install</code> does not get it: the install
-needs <code>--pre</code>. Read <a href="../release-channels/">Release Channels</a> before you
-mix channels.</p>
+does not have it. Install with <code>--pre</code>. Without <code>--pre</code>, <code>pip</code> can take a
+stable release of a package, and that release can lack this content.</p>
+<p><code>--pre</code> alone does not upgrade an installed package. To upgrade it, add
+<code>-U</code>. Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
 </div>
 <p>Write a tool plugin: a Python package that gives AI agents a typed tool, which every OVOS agent component can find and call. Use a tool plugin when an AI agent must do a task of your own in Python, such as read a sensor or call a service. You write the tool one time, and three OVOS components use it. The persona server serves it over MCP and UTCP. The PHAL plugin shares it on the messagebus. The agentic loop gives it to a language model.</p>
 <h2 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h2>

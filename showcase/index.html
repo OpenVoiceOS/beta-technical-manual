@@ -1573,20 +1573,50 @@ pun every time. Install it with <code>pip install ovos-skill-icanhazdadjokes</co
 ovos-audio, the messagebus, and more) that need to pick up a config change together. How you
 restart them depends on how OVOS was installed:</p>
 <ul>
-<li><strong>systemd install</strong> (the <code>ovos-installer</code> or a RaspOVOS image): restart the whole stack with
-  one command —
-  <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
+<li>
+<p><strong>Linux systemd install</strong> (<a href="../ovos-installer/"><code>ovos-installer</code></a>
+    (<a href="https://github.com/OpenVoiceOS/ovos-installer">GitHub</a>) with the <code>virtualenv</code> method, or a
+    <a href="../install-raspovos/">RaspOVOS image</a> (<a href="https://github.com/OpenVoiceOS/raspOVOS">GitHub</a>)):
+    restart the whole stack with one command —
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
 </span></code></pre></div>
-  <code>ovos.service</code> is a <code>--user</code> target unit that the other services (<code>ovos-messagebus.service</code>,
-  <code>ovos-listener.service</code>, <code>ovos-audio.service</code>, <code>ovos-core.service</code>, <code>ovos-phal.service</code>,
-  and — if installed — <code>ovos-gui.service</code>) declare as <code>PartOf=</code>, so restarting it cascades
-  to all of them. Restarting a single service instead (e.g. only the listener after a
-  wake-word change) works the same way: <code>systemctl --user restart ovos-listener.service</code>.</li>
-<li><strong>Docker/container install</strong>: restart the equivalent service(s) in your compose file, e.g.
-  <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>restart<span class="w"> </span>&lt;service-name&gt;
+    An <code>ovos-installer</code> install with Raspberry Pi tuning puts the units in system scope. There,
+    use <code>sudo systemctl restart ovos.service</code>. In each single-service command below, also replace
+    <code>systemctl --user</code> with <code>sudo systemctl</code>.</p>
+<p><code>ovos.service</code> is a oneshot meta unit. Services such as <code>ovos-messagebus.service</code>,
+<code>ovos-listener.service</code>, <code>ovos-audio.service</code>, <code>ovos-core.service</code> (<code>ovos-skills.service</code> on
+RaspOVOS), <code>ovos-phal.service</code> and, if installed, <code>ovos-gui.service</code> declare
+<code>PartOf=ovos.service</code>. A restart of <code>ovos.service</code> thus restarts them too. To restart one
+service, name it. For example, after a wake-word change, restart only the listener with
+<code>systemctl --user restart ovos-listener.service</code>. To write such units yourself, see
+<a href="../production-operations/">Running OVOS in Production</a>.</p>
+<p>A restart of <code>ovos.service</code> does not restart the root PHAL service, which is a system unit.
+Where it is installed, run <code>sudo systemctl restart ovos-phal-admin.service</code>
+(<code>ovos-admin-phal.service</code> on RaspOVOS).</p>
+<p>A <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellite install has
+no <code>ovos.service</code>. Restart <code>hivemind-satellite.service</code> instead, in the same scope.</p>
+</li>
+<li>
+<p><strong>macOS</strong> (<a href="../ovos-installer/"><code>ovos-installer</code></a>): the installer uses launchd, not systemd, and
+    adds an <code>ovos</code> command for zsh. Open a new terminal. Then run <code>ovos restart ovos</code> for all user
+    services, or <code>ovos restart ovos-listener</code> for one service.</p>
+</li>
+<li><strong><a href="../docker-deployment/">Docker/container install</a></strong>
+    (<a href="https://github.com/OpenVoiceOS/ovos-docker"><code>ovos-docker</code></a>): restart a container by name
+    (<code>docker ps</code> lists the names), for example
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>docker<span class="w"> </span>restart<span class="w"> </span>ovos_listener
 </span></code></pre></div>
-  (or <code>docker compose restart</code> with no name to restart everything).</li>
-<li><strong>Manual/development run</strong>: stop the running <code>ovos-core</code> process (Ctrl-C) and start it again.</li>
+    With Podman, use <code>podman ps</code> and <code>podman restart</code>. With Compose, give the project name (<code>-p</code>)
+    and the compose files (<code>-f</code>) that started the stack:
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-p<span class="w"> </span>&lt;project&gt;<span class="w"> </span>-f<span class="w"> </span>&lt;compose-file&gt;<span class="w"> </span>restart<span class="w"> </span>&lt;service-name&gt;
+</span></code></pre></div>
+    Omit the service name to restart every service in those files. <code>ovos-installer</code> uses the
+    project name <code>ovos</code> (<code>hivemind</code> for a satellite). It puts the compose files in
+    <code>/tmp/ovos-docker/compose</code> (<code>/tmp/hivemind-docker/compose</code> for a satellite).</li>
+<li><strong>Manual/development run</strong>: stop (Ctrl-C) and start again the process that reads the changed
+    setting. <code>ovos-dinkum-listener</code> handles the microphone, wake word and STT. <code>ovos-audio</code>
+    handles TTS and audio output. <code>ovos-core</code> handles skills and intents. <code>ovos_PHAL</code> runs the
+    hardware plugins. If you are not sure, restart all of them.</li>
 </ul>
 </div>
 <h2 id="turn-it-into-a-parrot">Turn it into a parrot<a class="headerlink" href="#turn-it-into-a-parrot" title="Permanent link">&para;</a></h2>
@@ -1621,20 +1651,50 @@ under the <code>tts</code> section of <code>mycroft.conf</code> and restart to h
 ovos-audio, the messagebus, and more) that need to pick up a config change together. How you
 restart them depends on how OVOS was installed:</p>
 <ul>
-<li><strong>systemd install</strong> (the <code>ovos-installer</code> or a RaspOVOS image): restart the whole stack with
-  one command —
-  <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
+<li>
+<p><strong>Linux systemd install</strong> (<a href="../ovos-installer/"><code>ovos-installer</code></a>
+    (<a href="https://github.com/OpenVoiceOS/ovos-installer">GitHub</a>) with the <code>virtualenv</code> method, or a
+    <a href="../install-raspovos/">RaspOVOS image</a> (<a href="https://github.com/OpenVoiceOS/raspOVOS">GitHub</a>)):
+    restart the whole stack with one command —
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
 </span></code></pre></div>
-  <code>ovos.service</code> is a <code>--user</code> target unit that the other services (<code>ovos-messagebus.service</code>,
-  <code>ovos-listener.service</code>, <code>ovos-audio.service</code>, <code>ovos-core.service</code>, <code>ovos-phal.service</code>,
-  and — if installed — <code>ovos-gui.service</code>) declare as <code>PartOf=</code>, so restarting it cascades
-  to all of them. Restarting a single service instead (e.g. only the listener after a
-  wake-word change) works the same way: <code>systemctl --user restart ovos-listener.service</code>.</li>
-<li><strong>Docker/container install</strong>: restart the equivalent service(s) in your compose file, e.g.
-  <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>restart<span class="w"> </span>&lt;service-name&gt;
+    An <code>ovos-installer</code> install with Raspberry Pi tuning puts the units in system scope. There,
+    use <code>sudo systemctl restart ovos.service</code>. In each single-service command below, also replace
+    <code>systemctl --user</code> with <code>sudo systemctl</code>.</p>
+<p><code>ovos.service</code> is a oneshot meta unit. Services such as <code>ovos-messagebus.service</code>,
+<code>ovos-listener.service</code>, <code>ovos-audio.service</code>, <code>ovos-core.service</code> (<code>ovos-skills.service</code> on
+RaspOVOS), <code>ovos-phal.service</code> and, if installed, <code>ovos-gui.service</code> declare
+<code>PartOf=ovos.service</code>. A restart of <code>ovos.service</code> thus restarts them too. To restart one
+service, name it. For example, after a wake-word change, restart only the listener with
+<code>systemctl --user restart ovos-listener.service</code>. To write such units yourself, see
+<a href="../production-operations/">Running OVOS in Production</a>.</p>
+<p>A restart of <code>ovos.service</code> does not restart the root PHAL service, which is a system unit.
+Where it is installed, run <code>sudo systemctl restart ovos-phal-admin.service</code>
+(<code>ovos-admin-phal.service</code> on RaspOVOS).</p>
+<p>A <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellite install has
+no <code>ovos.service</code>. Restart <code>hivemind-satellite.service</code> instead, in the same scope.</p>
+</li>
+<li>
+<p><strong>macOS</strong> (<a href="../ovos-installer/"><code>ovos-installer</code></a>): the installer uses launchd, not systemd, and
+    adds an <code>ovos</code> command for zsh. Open a new terminal. Then run <code>ovos restart ovos</code> for all user
+    services, or <code>ovos restart ovos-listener</code> for one service.</p>
+</li>
+<li><strong><a href="../docker-deployment/">Docker/container install</a></strong>
+    (<a href="https://github.com/OpenVoiceOS/ovos-docker"><code>ovos-docker</code></a>): restart a container by name
+    (<code>docker ps</code> lists the names), for example
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>docker<span class="w"> </span>restart<span class="w"> </span>ovos_listener
 </span></code></pre></div>
-  (or <code>docker compose restart</code> with no name to restart everything).</li>
-<li><strong>Manual/development run</strong>: stop the running <code>ovos-core</code> process (Ctrl-C) and start it again.</li>
+    With Podman, use <code>podman ps</code> and <code>podman restart</code>. With Compose, give the project name (<code>-p</code>)
+    and the compose files (<code>-f</code>) that started the stack:
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-p<span class="w"> </span>&lt;project&gt;<span class="w"> </span>-f<span class="w"> </span>&lt;compose-file&gt;<span class="w"> </span>restart<span class="w"> </span>&lt;service-name&gt;
+</span></code></pre></div>
+    Omit the service name to restart every service in those files. <code>ovos-installer</code> uses the
+    project name <code>ovos</code> (<code>hivemind</code> for a satellite). It puts the compose files in
+    <code>/tmp/ovos-docker/compose</code> (<code>/tmp/hivemind-docker/compose</code> for a satellite).</li>
+<li><strong>Manual/development run</strong>: stop (Ctrl-C) and start again the process that reads the changed
+    setting. <code>ovos-dinkum-listener</code> handles the microphone, wake word and STT. <code>ovos-audio</code>
+    handles TTS and audio output. <code>ovos-core</code> handles skills and intents. <code>ovos_PHAL</code> runs the
+    hardware plugins. If you are not sure, restart all of them.</li>
 </ul>
 </div>
 <h2 id="change-how-it-sounds">Change how it sounds<a class="headerlink" href="#change-how-it-sounds" title="Permanent link">&para;</a></h2>

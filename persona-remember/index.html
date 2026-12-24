@@ -1329,9 +1329,10 @@ see: persona-memory.md
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The prerelease channel carries this content. A stable or testing install
-does not have it, and a plain <code>pip install</code> does not get it: the install
-needs <code>--pre</code>. Read <a href="../release-channels/">Release Channels</a> before you
-mix channels.</p>
+does not have it. Install with <code>--pre</code>. Without <code>--pre</code>, <code>pip</code> can take a
+stable release of a package, and that release can lack this content.</p>
+<p><code>--pre</code> alone does not upgrade an installed package. To upgrade it, add
+<code>-U</code>. Read <a href="../release-channels/">Release Channels</a> before you mix channels.</p>
 </div>
 <p>This page makes a persona use what you said earlier. It also makes the persona keep facts about you after a restart. You talk to an OVOS persona. You want it to remember your name, where you parked, or the name of your cat.</p>
 <h2 id="what-the-setup-includes">What the setup includes<a class="headerlink" href="#what-the-setup-includes" title="Permanent link">&para;</a></h2>
@@ -1343,8 +1344,12 @@ mix channels.</p>
 <p class="admonition-title">Community servers are best-effort demos</p>
 <p>The public OVOS servers exist for easy onboarding and demos only. They are best-effort,
 not optimized, carry no uptime guarantees, and may vanish at any time. OVOS will be slow
-and unreliable if you rely on them. The official recommendation is to self-host — or skip
-servers entirely: fully offline plugins exist for everything.</p>
+and unreliable if you rely on them.</p>
+<p>A public server processes your audio or text on hardware that you do not control. Do not
+send it data that a third party must not receive.</p>
+<p>The official recommendation is to <a href="../public-server-stack/">self-host</a> — or skip servers
+entirely: fully <a href="../privacy-security/#a-fully-offline-stack">offline plugins</a> exist for
+everything.</p>
 </div>
 <p>The examples use the public demo server <code>https://llama.smartgic.io/v1</code>. Change <code>api_url</code> to your own OpenAI-compatible server.</p>
 <h2 id="remember-what-you-said-a-few-turns-ago">Remember what you said a few turns ago<a class="headerlink" href="#remember-what-you-said-a-few-turns-ago" title="Permanent link">&para;</a></h2>

@@ -1550,29 +1550,59 @@ for the full CLI). Once the file parses cleanly, apply the change:</p>
 ovos-audio, the messagebus, and more) that need to pick up a config change together. How you
 restart them depends on how OVOS was installed:</p>
 <ul>
-<li><strong>systemd install</strong> (the <code>ovos-installer</code> or a RaspOVOS image): restart the whole stack with
-  one command —
-  <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
+<li>
+<p><strong>Linux systemd install</strong> (<a href="../ovos-installer/"><code>ovos-installer</code></a>
+    (<a href="https://github.com/OpenVoiceOS/ovos-installer">GitHub</a>) with the <code>virtualenv</code> method, or a
+    <a href="../install-raspovos/">RaspOVOS image</a> (<a href="https://github.com/OpenVoiceOS/raspOVOS">GitHub</a>)):
+    restart the whole stack with one command —
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>systemctl<span class="w"> </span>--user<span class="w"> </span>restart<span class="w"> </span>ovos.service
 </span></code></pre></div>
-  <code>ovos.service</code> is a <code>--user</code> target unit that the other services (<code>ovos-messagebus.service</code>,
-  <code>ovos-listener.service</code>, <code>ovos-audio.service</code>, <code>ovos-core.service</code>, <code>ovos-phal.service</code>,
-  and — if installed — <code>ovos-gui.service</code>) declare as <code>PartOf=</code>, so restarting it cascades
-  to all of them. Restarting a single service instead (e.g. only the listener after a
-  wake-word change) works the same way: <code>systemctl --user restart ovos-listener.service</code>.</li>
-<li><strong>Docker/container install</strong>: restart the equivalent service(s) in your compose file, e.g.
-  <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>restart<span class="w"> </span>&lt;service-name&gt;
+    An <code>ovos-installer</code> install with Raspberry Pi tuning puts the units in system scope. There,
+    use <code>sudo systemctl restart ovos.service</code>. In each single-service command below, also replace
+    <code>systemctl --user</code> with <code>sudo systemctl</code>.</p>
+<p><code>ovos.service</code> is a oneshot meta unit. Services such as <code>ovos-messagebus.service</code>,
+<code>ovos-listener.service</code>, <code>ovos-audio.service</code>, <code>ovos-core.service</code> (<code>ovos-skills.service</code> on
+RaspOVOS), <code>ovos-phal.service</code> and, if installed, <code>ovos-gui.service</code> declare
+<code>PartOf=ovos.service</code>. A restart of <code>ovos.service</code> thus restarts them too. To restart one
+service, name it. For example, after a wake-word change, restart only the listener with
+<code>systemctl --user restart ovos-listener.service</code>. To write such units yourself, see
+<a href="../production-operations/">Running OVOS in Production</a>.</p>
+<p>A restart of <code>ovos.service</code> does not restart the root PHAL service, which is a system unit.
+Where it is installed, run <code>sudo systemctl restart ovos-phal-admin.service</code>
+(<code>ovos-admin-phal.service</code> on RaspOVOS).</p>
+<p>A <a href="https://jarbashivemind.github.io/HiveMind-community-docs/">HiveMind</a> satellite install has
+no <code>ovos.service</code>. Restart <code>hivemind-satellite.service</code> instead, in the same scope.</p>
+</li>
+<li>
+<p><strong>macOS</strong> (<a href="../ovos-installer/"><code>ovos-installer</code></a>): the installer uses launchd, not systemd, and
+    adds an <code>ovos</code> command for zsh. Open a new terminal. Then run <code>ovos restart ovos</code> for all user
+    services, or <code>ovos restart ovos-listener</code> for one service.</p>
+</li>
+<li><strong><a href="../docker-deployment/">Docker/container install</a></strong>
+    (<a href="https://github.com/OpenVoiceOS/ovos-docker"><code>ovos-docker</code></a>): restart a container by name
+    (<code>docker ps</code> lists the names), for example
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>docker<span class="w"> </span>restart<span class="w"> </span>ovos_listener
 </span></code></pre></div>
-  (or <code>docker compose restart</code> with no name to restart everything).</li>
-<li><strong>Manual/development run</strong>: stop the running <code>ovos-core</code> process (Ctrl-C) and start it again.</li>
+    With Podman, use <code>podman ps</code> and <code>podman restart</code>. With Compose, give the project name (<code>-p</code>)
+    and the compose files (<code>-f</code>) that started the stack:
+    <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-p<span class="w"> </span>&lt;project&gt;<span class="w"> </span>-f<span class="w"> </span>&lt;compose-file&gt;<span class="w"> </span>restart<span class="w"> </span>&lt;service-name&gt;
+</span></code></pre></div>
+    Omit the service name to restart every service in those files. <code>ovos-installer</code> uses the
+    project name <code>ovos</code> (<code>hivemind</code> for a satellite). It puts the compose files in
+    <code>/tmp/ovos-docker/compose</code> (<code>/tmp/hivemind-docker/compose</code> for a satellite).</li>
+<li><strong>Manual/development run</strong>: stop (Ctrl-C) and start again the process that reads the changed
+    setting. <code>ovos-dinkum-listener</code> handles the microphone, wake word and STT. <code>ovos-audio</code>
+    handles TTS and audio output. <code>ovos-core</code> handles skills and intents. <code>ovos_PHAL</code> runs the
+    hardware plugins. If you are not sure, restart all of them.</li>
 </ul>
 </div>
 <h2 id="change-your-wake-word">Change your wake word<a class="headerlink" href="#change-your-wake-word" title="Permanent link">&para;</a></h2>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;wake_word&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;hey_computer&quot;</span><span class="w"> </span><span class="p">},</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">&quot;hotwords&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nt">&quot;hey_computer&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-ww-plugin-vosk&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;listen&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">&quot;listener&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;wake_word&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;hey_computer&quot;</span><span class="w"> </span><span class="p">},</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="nt">&quot;hotwords&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nt">&quot;hey_computer&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-ww-plugin-vosk&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;listen&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>To pick your own phrase with no training, see <a href="../change-wake-word-without-training/">Change the Wake Word Without Training</a>. To make the assistant answer only your voice, see <a href="../answer-only-your-voice/">Make OVOS Answer Only Your Voice</a>.</p>
 <p>As with voices below, the plugin must be installed into the same environment OVOS runs in
@@ -1596,15 +1626,15 @@ same Python <a href="../glossary/">virtual environment</a> OVOS runs in
 <em>before</em> running this, or the plugin installs somewhere OVOS never looks. On raspOVOS
 images and ovos-installer setups this is the environment the installer created, for
 example <code>source ~/.venvs/ovos/bin/activate</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pip<span class="w"> </span>install<span class="w"> </span>phoonnx
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pip<span class="w"> </span>install<span class="w"> </span>phoonnx
 </span></code></pre></div>
 <p>Make sure to install it into the same Python environment OVOS itself runs in. See the
 note in <a href="../tts-plugins/#change-your-voice">TTS Plugins</a>.</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">&quot;tts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-tts-plugin-phoonnx&quot;</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="p">}</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;tts&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">    </span><span class="nt">&quot;module&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ovos-tts-plugin-phoonnx&quot;</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="p">}</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>You do not need to restart OVOS for a voice change. <code>ovos-audio</code> watches the configuration
 files. When <code>tts.module</code> or the settings block of that plugin changes, it shuts down the old
@@ -1627,9 +1657,9 @@ config block, under whichever key that plugin exposes, so check its entry in
 slower, steadier voice, <a href="../accessibility/#tuning-speech-for-long-listening-sessions">Accessibility</a>
 walks through picking a voice that stays clear at a reduced rate.</p>
 <h2 id="change-your-language">Change your language<a class="headerlink" href="#change-your-language" title="Permanent link">&para;</a></h2>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;de-DE&quot;</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="p">}</span>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">&quot;lang&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;de-DE&quot;</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>This one line is enough on its own. STT, TTS, and every language-aware plugin follow the
 global <code>lang</code> automatically. Want the <em>recommended</em> plugins/voices for that language instead

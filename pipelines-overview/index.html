@@ -1888,6 +1888,13 @@ this order:</p>
 <code>ovos-stop-pipeline-plugin-medium</code>, <code>ovos-padatious-pipeline-plugin-medium</code>,
 <code>ovos-adapt-pipeline-plugin-medium</code>,
 <code>ovos-fallback-pipeline-plugin-medium</code>, <code>ovos-fallback-pipeline-plugin-low</code></p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>This list is the default of the prerelease <code>ovos-config</code>. The testing default has no
+<code>ovos-padatious-pipeline-plugin-medium</code> entry. The stable default uses short ids, such as
+<code>adapt_high</code>. It includes <code>adapt_low</code> and <code>common_qa</code>. It has no Model2Vec entry and no
+Padatious medium entry.</p>
+</div>
 <p>Note that Padatious/Adapt's low tier, Model2Vec's medium/low tiers, OCP's low tier,
 Common Query, Persona, and the <code>-low</code> tiers of stop/padatious are <strong>not</strong> in the default
 list; you add them yourself if you want them.</p>
