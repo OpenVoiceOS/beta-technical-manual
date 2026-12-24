@@ -1,4 +1,11 @@
 # Session Aware Skills
+<!-- agent-hint
+covers: the session carrier, SessionManager, language signals, presentation preferences and per-session state in skills
+source: OpenVoiceOS/ovos-bus-client:ovos_bus_client/session.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/session.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-skill-parrot:__init__.py, JarbasHiveMind/HiveMind-core:hivemind_core/protocol.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: lang-selection.md
+-->
 
 !!! success "Maturity — Mature ⬤⬤⬤⬤⬤"
     Long-lived and actively maintained. Depend on it freely. Rated by [repository health](maturity.md), not version.
@@ -18,11 +25,11 @@
         Sat["Voice satellite / HiveMind node"] -->|Message + Session| Bus["Messagebus"]
         Bus --> SM["SessionManager"]
         SM -->|"default" session, device-local| Core["ovos-core orchestrator"]
-        SM -->|unique session_id, external client| Core
+        SM -->|named session_id, external client| Core
         Core -->|SessionManager.get message| Skill["Skill"]
     ```
 
-    *Diagram:* The flow starts at the voice satellite or HiveMind node, passes through the messagebus and SessionManager, and ends at the skill, branching on whether the session is the device-local "default" session or a unique external session_id.
+    *Diagram:* The flow starts at the voice satellite or HiveMind node, passes through the messagebus and SessionManager, and ends at the skill, branching on whether the session is the device-local "default" session or a named external session_id.
 
 If you want your skills to handle simultaneous users, make them **Session** aware.
 
@@ -34,10 +41,15 @@ Your skill should keep track of any session-specific state separately, for examp
 
 ## SessionManager
 
-You can access the `Session` in a `Message` object via the `SessionManager` class
+`SessionManager` is part of [ovos-bus-client](https://github.com/OpenVoiceOS/ovos-bus-client).
+[ovos-core](https://github.com/OpenVoiceOS/ovos-core) stores the default session, and
+[ovos-workshop](https://github.com/OpenVoiceOS/ovos-workshop) gives skills the session properties.
+You can access the `Session` in a `Message` object through the `SessionManager` class.
 
 ```python
-from ovos_bus_client.session import SessionManager, Session
+from ovos_bus_client.session import SessionManager
+from ovos_workshop.skills import OVOSSkill
+
 
 class MySkill(OVOSSkill):
 
@@ -47,26 +59,39 @@ class MySkill(OVOSSkill):
 
 ```
 
-If the message originated in the device itself, the `session_id` is always equal to the reserved value `"default"`. If it comes from an external client, it will be a unique uuid. The `"default"` session is special: it is the device-local session whose state the orchestrator holds and persists in-process, rather than receiving it from a client on every message (OVOS-SESSION-2 §5).
+!!! warning "Alpha channel only"
+    The session behavior on this page needs prerelease packages:
+    `pip install --pre ovos-bus-client ovos-core`, and `pip install --pre hivemind-core` on a
+    HiveMind server. The stable `ovos-bus-client` 1.5.0 has no `SessionManager.fold_inbound`.
+    Its `SessionManager.get(message)` stores each named session in `SessionManager.sessions`.
+    Its session holds the nested `location` of `mycroft.conf`, `city` included, when the
+    message carries no `location`. The stable `hivemind-core` 4.0.0 adds no prefix to the
+    `session_id` of a client.
 
-A `session_id` that cannot serve as an identity, absent, `null`, empty, or any non-string value, resolves to `"default"` rather than minting a fresh session. This applies uniformly wherever a session carrier is read.
+A message that originates on the device itself normally carries the reserved `session_id` `"default"`. An external client chooses its own `session_id`. It is an opaque string, not necessarily a UUID. For a non-admin client, [`hivemind-core`](https://github.com/JarbasHiveMind/HiveMind-core) adds a prefix that identifies the client (`<namespace>:<session_id>`), so two clients that declare the same id do not share a session. An admin client keeps the id that it declares. The `"default"` session is special: it is the device-local session whose state the orchestrator holds and persists in-process, rather than receiving it from a client on every message (OVOS-SESSION-2 §5).
+
+A `session_id` that cannot serve as an identity, absent, `null`, empty, or any non-string value, resolves to `"default"` rather than minting a fresh session. This applies wherever OVOS reads a session carrier. `hivemind-core` instead gives a client message with no `session_id` the session id of the connection.
 
 `SessionManager.get(message)` is a pure read. It never writes the store. The default session is folded into the store exactly once per utterance, at intake, by `SessionManager.fold_inbound`. This happens before any handler runs. `SessionManager.get` only returns the live object; it never re-triggers a write. Call it anywhere in a component.
 
 !!! warning "Always pass the message when you read a session"
-    That intake fold happens in the **orchestrator's** process (`ovos-core`). A process
-    whose bus client is not the orchestrator, an out-of-process skill container, the GUI,
-    or a satellite, does not mirror observed default-session traffic into its own local
-    store. Only a named carrier is routed through `update()` there.
+    That intake fold happens in the **orchestrator's** process (`ovos-core`). A separate
+    process (an out-of-process skill container, the GUI, a satellite) does not copy the
+    sessions of the messages that it receives into its own store. The legacy
+    `ovos.session.update_default` message updates its default session.
 
-    Inside a handler this costs you nothing: `SessionManager.get()` with no argument digs
-    out the message being handled, so fields a satellite injected are read from that
-    message's carrier. Outside any handler there is no message to dig, and the read falls
-    back to the deployment default rather than to whatever the orchestrator currently
-    holds. Pass the message explicitly, `SessionManager.get(message)`, wherever you have
-    one. [dig_for_message](dig-for-message.md) explains how that dig finds the
-    message, and why a handler that runs off the dispatch thread can find the
-    wrong one or none at all.
+    For a named session, `SessionManager.get(message)` builds the session from the carrier
+    of the message. A non-admin HiveMind satellite always has a named session. For the
+    `"default"` session, `get` returns the local store of the process and ignores the
+    carrier. In a separate process, use
+    `Session.deserialize(message.context.get("session"))` to read a default-session field
+    that arrived on a message.
+
+    `SessionManager.get()` with no argument finds the message that the handler processes.
+    Outside a handler it returns the local default session. Pass the message explicitly,
+    `SessionManager.get(message)`, wherever you have one.
+    [dig_for_message](dig-for-message.md) explains how that dig finds the message, and why
+    a handler that runs off the dispatch thread can find the wrong one or none at all.
 
 For a named session, repeated calls to `SessionManager.get(message)` for the same message return the same bound `Session` object. A message derived from it, `message.forward(...)`, `message.reply(...)`, or a bus response, carries that bound object's current state, not a stale copy of the carrier the original message arrived with. Mutate the `Session` object `get` returned. Do not edit `message.context["session"]` directly after calling `get`: the bound object wins when a derived message is stamped.
 
@@ -78,34 +103,38 @@ For a named session, repeated calls to `SessionManager.get(message)` for the sam
     which gets its own `session_id`.
 
 !!! warning "A bare `session_id` does not carry state — replay the whole session"
-    An external client (a HiveMind satellite, any non-`"default"` session) is not tracked
-    in-process the way the device-local session is. `ovos-core` only refreshes what it
-    already holds for a given `session_id`. A `session_id` this process never folded a full
-    session for is carried through untouched, with none of the previous turn's state. To keep
-    multi-turn continuity for `intent_context`, `lang`, presentation preferences, and the rest,
-    a client must send the **complete serialized session** back on each message, not just the
-    bare `session_id` string. From Python that is `Session.serialize()`. From any other
-    language it is the same JSON object echoed back from `context.session` of the frames
-    the server sends you (its exact field list is normative in the OVOS-SESSION-1 spec, not
-    this manual, see the [JSON round trip](bus-recipes.md#from-a-non-python-client-the-json-round-trip)). Losing that round trip is
-    indistinguishable from starting a brand new session every turn. A `session_id` this
-    process has never folded a full session for gets a **fresh** session by design, not an
-    error and not a reconstruction from history.
+    A client owns its named session (OVOS-SESSION-2 §2.5). `ovos-core` keeps no state for a
+    named `session_id` between utterances: it builds the session from the carrier of each
+    message alone. So a client must send the **complete serialized session** on each
+    message, not only the `session_id` string. From Python that is `Session.serialize()`.
+    From any other language it is the JSON object in `context.session` of the frames that
+    the server sends you. The OVOS-SESSION-1 spec defines its fields, see the
+    [JSON round trip](bus-recipes.md#from-a-non-python-client-the-json-round-trip). A
+    message that carries only `session_id` gets the deployment defaults and an empty
+    `intent_context`.
 
-    There is no topic that *pushes* an updated session from the orchestrator down to a
-    client to keep it current. `ovos.session.sync` is the closest thing, and it runs the
-    other way: a client emits it carrying its *own* snapshot, and the receiver merges that
-    snapshot's `intent_context` onto whatever it already holds for that `session_id`
-    (OVOS-CONTEXT-1 §5.3). This is a pull-shaped merge triggered by the sender, not a broadcast.
-    A bare `ovos.session.sync` with no session carrier is handled differently again: it is
-    read as a legacy request for the current **default** session and answered with a
-    `ovos.session.update_default` echo, which only ever concerns the device-local
-    `"default"` session, never an external client's. Multiple clients each carrying their
-    own full session converge on consistent state by every one of them adopting this
-    same discipline, not by any message that reconciles them from the server side.
+    Through HiveMind, `hivemind-core` lays the fields of each message over the session that
+    the client declared in its HELLO. So a declared field stays when a message omits it,
+    except `pipeline`. `hivemind-core` does not add the `intent_context` that OVOS writes
+    during a turn to that declared session, so the client must send it back.
+
+    No topic is dedicated to sending an updated **named** session to a client. The client
+    keeps the session from each reply and sends it back. For the `"default"` session only, `ovos-core` emits
+    the legacy `ovos.session.update_default` message after it processes an utterance, and
+    when a skill changes the activation or response state of that session. The Python bus
+    client copies that payload into its own default session.
+
+    `ovos.session.sync` runs the other way: a client emits it with its own session in
+    `data.session` or `context.session`, and `ovos-core` listens for it. For the
+    `"default"` session, the receiver merges every carried field into its default session.
+    For a named session, only a process whose bus client was built with that `session_id`
+    merges the `intent_context` (OVOS-CONTEXT-1 §5.3). `ovos-core` ignores it. A bare
+    `ovos.session.sync` with no session carrier is a legacy request for the current default
+    session. The answer is an `ovos.session.update_default` message.
+
     Connecting to the bus does not announce anything either: a client derives its own
-    default session from local configuration and converges by adopting what it
-    observes on the bus, not from a push at connect time (OVOS-SESSION-2 §2.7).
+    default session from local configuration (OVOS-SESSION-2 §2.7). The Python bus client
+    does not copy the sessions of observed messages into that default session.
 
 !!! note "A present-but-malformed session never crashes the bus client"
     `Session.from_message` treats an *absent* `session` key (or an explicit
@@ -120,24 +149,35 @@ For a named session, repeated calls to `SessionManager.get(message)` for the sam
 
 `lang` is one of **six** BCP-47 language fields a session may carry (SESSION-1 §3.2). Each
 names a different *kind* of signal. Each is optional and written independently, by
-different components or different stages of the pipeline. Their meanings are fixed. How a
-consumer folds them into one language for a given operation is not fixed, and is left to the stage
-doing the work.
+different components or different stages of the pipeline. Their meanings are fixed.
+OVOS-SESSION-1 §3.2.7 fixes the order that resolves the one language of an utterance. A stage
+that needs a language for a narrower purpose of its own chooses which signal serves that purpose.
 
 | Field | Meaning | Typically written by |
 |---|---|---|
 | `lang` | The participant's **preferred language**: the stable base signal for the session, and the fallback when nothing per-utterance is available | The client or bridge that opened the session, or the deployment default otherwise |
 | `secondary_langs` | Additional languages the participant also speaks, most-preferred first. Never contains `lang` itself | The client or bridge that opened the session |
-| `output_lang` | The language the participant wants **replies rendered in**, independently of what they speak | The client, or a user preference. Consumed by dialog/prompt rendering |
+| `output_lang` | The language the participant wants **replies rendered in**, independently of what they speak | The client, or a user preference. OVOS-SESSION-1 reserves it for reply rendering. The OVOS skill framework and [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio) do not read it |
 | `stt_lang` | The language the **speech-to-text stage was configured to assume** for the audio. Diverges from the transcript's language when a speech-translation model is used | The audio input service, before or at STT invocation |
 | `request_lang` | The language the **emitter reported** for this utterance: a hint, never authoritative (e.g. the language bound to the wake word that fired) | The emitter: listener, UI selector, or a routing layer |
 | `detected_lang` | The language a **detection component** classified the utterance as. May disagree with both `stt_lang` and `lang`. Disagreement is normal | A language-detection plugin or transformer |
 
-Rough guidance on which to read: render responses in `output_lang` when it is set. Constrain a
-detector's candidate set with `lang` plus `secondary_langs`. For intent matching, `ovos-core`
-does not read a single field in isolation. See [Language Selection](lang-selection.md) for the
-authoritative resolution order (`stt_lang` → `request_lang` → `detected_lang` → configured
-default). Never assume a field is present, and never assume one equals another.
+Rough guidance on which to read: a component that renders new text can prefer
+`output_lang`. Skill dialogs do not read it and use the message language. Constrain a
+detector's candidate set with `lang` plus `secondary_langs`.
+
+For intent matching, `ovos-core` reads only `lang` of these session fields, as a fallback.
+It reads the keys `stt_lang`, `request_lang` and `detected_lang` at the top level of
+`message.context`, not in `context.session`. It takes the first one that matches an enabled
+language. If none matches, it uses the message language: `data.lang`, then `context.lang`,
+then `session.lang`, then the configured `lang`.
+
+[`ovos-dinkum-listener`](https://github.com/OpenVoiceOS/ovos-dinkum-listener) writes
+`stt_lang` there on the wake word event, and on the utterance of a wake word that has a
+configured `utterance`. The value is the `stt_lang` of the wake word, or the configured
+`lang` when the wake word sets none. On the utterance of a recorded command, only an audio
+transformer plugin writes `stt_lang`. Never assume that a field is present,
+and never assume that one equals another.
 
 !!! warning "`data.lang` is per-payload, not session state"
     Many bus topics carry a `data.lang` describing the language of the content *in that
@@ -168,11 +208,9 @@ A [pipeline plugin](pipeline-plugin-authoring.md) that returns `updated_session`
 session, but not every field is the plugin's to change. `pipeline`, the six transformer-chain
 lists (OVOS-TRANSFORM-1 §5), the three blacklist denylists (`blacklisted_skills`,
 `blacklisted_intents`, `blacklisted_pipelines`), and `site_id` belong to the deployment, not to a
-match round: the orchestrator re-imposes the value it held before the plugin ran onto every one
-of them, discarding whatever the plugin's returned session carried (SESSION-1 §3 / OVOS-PIPELINE-1
-§5.5). A plugin that means to change a deployment-owned field has to change it at the deployment,
-not by writing to the session. Fields the round itself owns, like `active_handlers` and
-`converse_handlers`, pass through untouched.
+match round (SESSION-1 §3 / OVOS-PIPELINE-1 §5.5). A plugin must not change these fields in the
+session that it returns. To change a deployment-owned field, change it at the deployment. A plugin
+can change the fields that the round owns, such as `active_handlers` and `converse_handlers`.
 
 ## Presentation preferences
 
@@ -182,9 +220,15 @@ This is useful when a remote participant (a HiveMind satellite, a different-loca
 caller) wants times, dates, units, and place-relative answers rendered for
 *their* locale: `location`, `system_unit` (`"metric"` / `"imperial"`), `time_format`
 (`"full"` for 24-hour, `"half"` for 12-hour), and `date_format` (e.g. `"DMY"` / `"MDY"`).
-All four are optional. An absence falls back to the deployment default, and `location`
-is what backs the `location` / `location_pretty` / `location_timezone` magic properties
-below.
+All four are optional. An absence falls back to the deployment default.
+
+`location` backs the `location` and `location_timezone` magic properties below.
+`self.location` returns the nested `mycroft.conf` shape (`city`, `coordinate`,
+`timezone`).
+
+The coordinates and the time zone come from the session, but `city` comes
+from the configuration of the process that runs the skill. So `self.location_pretty` names
+the city of that device, not the city of a remote client.
 
 `location` (OVOS-SESSION-1 §3.5) recognizes exactly three optional keys: `lat` and `lon`
 (decimal degrees, WGS84), and `tz` (an IANA zone name). Everything else, city, country,
@@ -198,23 +242,31 @@ not a session's own origin).
 
 Every key in `location` is optional under §3.5, and an object with none of them is the
 same as an omitted field. A session that carries no `location` therefore resolves at each
-consumer against that consumer's own deployment default. Across a HiveMind link the
-consumer is the master, so a satellite that declares nothing reads as the master's
+consumer against that consumer's own deployment default.
+
+Across a HiveMind link the
+consumer is on the server side. So a satellite that declares nothing reads as the server's
 timezone, whatever its own configuration says. The omission is conformant, so the way to
 keep the satellite's own timezone is to declare it, not to file a specification defect.
 
 !!! warning "Alpha channel only"
-    `ovos-bus-client` stamps the field. A process that constructs the
-    session it originates, and passes no `location`, declares the `lat`, `lon` and `tz`
-    its deployment configures. A session rebuilt from a received carrier keeps what that
-    carrier held, so a component that derives a session it did not originate still
-    synthesizes nothing, which is what §4.1 requires. A deployment that configures no
-    location declares nothing and reads as the paragraph above describes.
+    `ovos-bus-client` 2.11.19a1 or later stamps the field
+    (`pip install --pre ovos-bus-client`). A process that creates a session and passes no
+    `location` declares the `lat`, `lon` and `tz` of its configuration. The default
+    `mycroft.conf` sets a location (Lawrence, Kansas, `America/Chicago`). A satellite that
+    creates its session with this library and the stock configuration declares that
+    position, and it replaces the time zone of the server. Set `location.coordinate` and
+    `location.timezone.code` on each satellite. A session that is rebuilt from a received
+    carrier keeps what the carrier held. So a component that derives a session that it did
+    not originate synthesizes nothing, which is what §4.1 requires.
 
 ## Magic Properties
 
-Skills have some "magic properties." These reflect the current `Session`'s value when it has
-one, falling back to Configuration otherwise.
+Skills have some "magic properties." Most of them reflect the value of the current
+`Session`, and fall back to the configuration. `self.lang` is different: it reads
+`data.lang` of the message first, then `context.lang`, then `session.lang`, then the
+configured `lang` (see [Language Selection](lang-selection.md)). `self.resources` and
+`self.dialog_renderer` follow `self.lang`.
 
 ```python
     # magic properties -> depend on message.context / Session
@@ -226,17 +278,35 @@ one, falling back to Configuration otherwise.
         """
         
     @property
+    def system_unit(self) -> str:
+        """
+        "metric" or "imperial", from the current Session
+        """
+
+    @property
+    def date_format(self) -> str:
+        """
+        Date format (DMY/MDY/YMD), from the current Session
+        """
+
+    @property
+    def time_format(self) -> str:
+        """
+        "half" or "full", from the current Session
+        """
+
+    @property
     def location(self) -> dict:
         """
-        Get the JSON data struction holding location information.
+        Get the JSON data structure holding location information.
         This info can come from Session
         """
 
     @property
     def location_pretty(self) -> Optional[str]:
         """
-        Get a speakable city from the location config if available
-        This info can come from Session
+        Get a speakable city name from the configuration of this device.
+        The session does not carry a city.
         """
 
     @property
@@ -265,8 +335,9 @@ one, falling back to Configuration otherwise.
 
 !!! note "The default session merges field by field; a named session does not"
     The inbound fold onto the `"default"` session, `SessionManager.fold_inbound`, is a
-    field-by-field merge. A field the message carries replaces the stored value. A field
-    it omits leaves the stored value standing. This is why a device that only declares
+    field-by-field merge. A field that the message carries replaces the stored value. A field
+    that it omits keeps the stored value. `intent_context` merges entry by entry: a carried
+    entry replaces that key, a `null` entry removes it, and the other keys stay. This is why a device that only declares
     `intent_context` on one turn keeps its other fields, such as `blacklisted_skills` and
     presentation preferences, across turns instead of losing them the moment any message
     omits them.
@@ -312,7 +383,11 @@ class UtteranceRepeaterSkill(OVOSSkill):
             utt = self.chat_sessions[sess.session_id]["prev_stt"]
         self.speak_dialog('repeat.stt', {"stt": utt})
             
-    # session specific stop event 
+    # required when the skill defines stop_session() or stop()
+    def can_stop(self, message) -> bool:
+        return SessionManager.get(message).session_id in self.chat_sessions
+
+    # session specific stop event
     # if this method returns True then self.stop will NOT be called
     def stop_session(self, session: Session):
         if session.session_id in self.chat_sessions:
@@ -321,6 +396,10 @@ class UtteranceRepeaterSkill(OVOSSkill):
         return False
 
 ```
+
+A skill that defines `stop_session()` or `stop()` must also define `can_stop()`. OVOS calls
+`can_stop()` to ask an active skill whether it has something to stop (see
+[Stop Pipeline](stop-pipeline.md)).
 
 A full example can be found in the [parrot skill](https://github.com/OpenVoiceOS/ovos-skill-parrot)
 

@@ -1,9 +1,17 @@
 # Filesystem Access
 
-!!! abstract "In a nutshell"
-    Sometimes a skill needs to save a file and read it back later: a high-score list, a downloaded image, a cache. OVOS gives every skill its own private folder for this, so skills cannot accidentally overwrite each other's files or scatter data across your computer. The sections below show how to open, read, and write files in that folder. For saving small preference values instead, see [Skill Settings](skill-settings.md). For term definitions, see the [Glossary](glossary.md).
+<!-- agent-hint
+covers: the per-skill storage directory of FileSystemAccess and self.file_system, its path and migration, the cache directory helper and root_dir
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/filesystem.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skill_launcher.py, OpenVoiceOS/ovos-config:ovos_config/locations.py, OpenVoiceOS/ovos-config:ovos_config/meta.py, OpenVoiceOS/ovos-utils:ovos_utils/file_utils.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-settings.md
+-->
 
-`FileSystemAccess` provides each skill with an isolated, XDG-compliant directory for persistent file storage. It prevents skills from accidentally writing to arbitrary locations and handles migration from legacy Mycroft paths.
+!!! abstract "In a nutshell"
+    Sometimes a skill needs to save a file and read it back later: a high-score list, a downloaded image, a cache. OVOS gives every skill its own folder for this, so the files of one skill stay apart from the files of another. The sections below show how to open, read, and write files in that folder. For saving small preference values instead, see [Skill Settings](skill-settings.md). For term definitions, see the [Glossary](glossary.md).
+
+`FileSystemAccess` gives each skill its own XDG-compliant directory for persistent file storage. A relative filename without `..` stays in that directory. The class also moves a directory from a legacy Mycroft path.
 
 **Source:** `ovos_workshop/filesystem.py`
 
@@ -18,7 +26,9 @@ $XDG_DATA_HOME/<base_folder>/filesystem/skills/<skill_id>/
 
 ```
 
-`<base_folder>` defaults to `mycroft` (see [Skill Settings](skill-settings.md#storage-location) for how it can be renamed system-wide). On most Linux installs this resolves to `~/.local/share/mycroft/filesystem/skills/<skill_id>/`. The exact base is determined by `get_xdg_data_save_path()` from `ovos-config`. The directory is created automatically if it does not exist. (`self.file_system` is constructed as `FileSystemAccess("skills/" + skill_id)`; a `FileSystemAccess` built directly with a bare name maps to `filesystem/<name>/` without the `skills/` segment.)
+`<base_folder>` defaults to `mycroft` (see [Skill Settings](skill-settings.md#storage-location) for the environment variable that changes it). On most Linux installs this resolves to `~/.local/share/mycroft/filesystem/skills/<skill_id>/`. The exact base is determined by `get_xdg_data_save_path()` from [`ovos-config`](https://github.com/OpenVoiceOS/ovos-config). The directory is created automatically if it does not exist. (`self.file_system` is constructed as `FileSystemAccess("skills/" + skill_id)`; a `FileSystemAccess` built directly with a bare name maps to `filesystem/<name>/` without the `skills/` segment.)
+
+To keep a copy of these files, see [Backup and Restore](backup-restore.md).
 
 ---
 
@@ -31,6 +41,8 @@ If a directory exists at the legacy dotfile location (`~/.<base_folder>/skills/<
 ## `self.file_system` Property
 
 Every `OVOSSkill` (and `OVOSAbstractApplication`) exposes `self.file_system`, a `FileSystemAccess` instance pre-configured with the skill's `skill_id`. You do not need to construct `FileSystemAccess` manually.
+
+`self.file_system` needs the `skill_id`. You can use it in `initialize()` and in later methods. In `__init__`, use it only after `super().__init__(*args, **kwargs)`, which passes the `skill_id` to the base class. An earlier access raises an exception.
 
 ```python
 
@@ -47,16 +59,28 @@ with self.file_system.open("data.json", "w") as f:
 
 ### `open(filename, mode)`
 
-Open a file inside the skill's sandboxed directory. Equivalent to `open(skill_dir / filename, mode)`.
+Open a file in the skill's storage directory. The method joins `filename` to `self.file_system.path` with `os.path.join`, then calls `open()`.
+
+It does not check the result. An absolute `filename`, or a `filename` with `..`, can reach a file outside the directory. Pass a relative name. Check any text from a user before you use it in a filename.
 
 | Parameter | Description |
 |---|---|
 | `filename` | Filename relative to the skill's storage directory |
 | `mode` | File open mode (`"r"`, `"w"`, `"rb"`, `"a"`, etc.) |
 
+The method accepts only `filename` and `mode`. A text file gets the default encoding of `open()`, which depends on the Python version and the system locale. To set the encoding, use the built-in function:
+
+```python
+from os.path import join
+
+path = join(self.file_system.path, "data.json")
+with open(path, "w", encoding="utf-8") as f:
+    f.write('{"city": "São Paulo"}')
+```
+
 ### `exists(filename)`
 
-Check whether a file exists inside the skill's sandboxed directory. Returns `True` or `False`.
+Check whether a file or a directory exists in the skill's storage directory. Returns `True` or `False`.
 
 ### `path`
 
@@ -65,6 +89,8 @@ Check whether a file exists inside the skill's sandboxed directory. Returns `Tru
 ---
 
 ## Persistent Files
+
+For a complete skill that keeps a cache in this directory, see [Calling an external API safely](recipe-safe-api-call.md).
 
 ```python
 def write_line_to_file(self, file_name, line):
@@ -111,7 +137,7 @@ def initialize(self):
 
 ## Temporary Cache
 
-For data that can be discarded and regenerated, use the `get_cache_directory()` helper from `ovos-utils`:
+For data that can be discarded and regenerated, use the `get_cache_directory()` helper from [`ovos-utils`](https://github.com/OpenVoiceOS/ovos-utils):
 
 ```python
 from os.path import join
@@ -134,7 +160,9 @@ self.root_dir
 
 ```
 
-The absolute path of the folder that holds the skill's Python module. For a skill installed with pip, this folder is in `site-packages` (e.g. `.venv/lib/python3.12/site-packages/my_skill/`). Skills should not modify files inside `root_dir`. Doing so may trigger a skill reload.
+The absolute path of the folder that holds the skill's Python module. For a skill installed with pip, this folder is in `site-packages` (e.g. `.venv/lib/python3.12/site-packages/my_skill/`). Skills must not modify files inside `root_dir`. Keep data in `self.file_system`.
+
+`ovos-skill-launcher <skill_id> <path>` loads a skill from a directory and watches that directory. A file that is written there reloads the skill, unless the skill sets `self.reload_skill = False`. A skill that `ovos-core` loads as an installed package has no such watcher. An upgrade or a reinstall of that package can replace its files.
 
 ---
 
