@@ -60,7 +60,7 @@ Runs `ruff` and/or `pre-commit` and posts results to the OVOS PR Checks comment.
 
 ## `type-check.yml`
 
-Runs `mypy` and posts a `Type Check` section. Informational only, never blocks merges unless `fail_on_errors: true`.
+Runs `mypy` and posts a `Type Check` section. Informational by default: a type error fails the job only with `fail_on_errors: true`.
 
 **Source:** `.github/workflows/type-check.yml`
 
@@ -87,7 +87,7 @@ Runs `mypy` and posts a `Type Check` section. Informational only, never blocks m
 
 ## `docs-check.yml`
 
-Verifies required documentation files exist and optionally lints Markdown. Posts a `Docs` section. Informational only, never blocks merges unless `fail_on_missing: true`.
+Verifies required documentation files exist and optionally lints Markdown. Posts a `Docs` section. Informational by default: a missing file fails the job only with `fail_on_missing: true`, and a docs standard finding only with `docs_standard: true` and `fail_on_standard: true`.
 
 **Source:** `.github/workflows/docs-check.yml`
 
@@ -152,7 +152,7 @@ Sends a message to the OVOS Matrix channel via a raw `curl -X PUT` to the Matrix
 
 ## `markdown-check.yml`
 
-Checks a repository whose content is Markdown, such as a specification set, a documentation tree or a blog. The `markdownlint` job runs `markdownlint-cli2` on the files that the `globs` input selects. The `links` job runs `lychee` on every link in those files. Both jobs block the pull request.
+Checks a repository whose content is Markdown, such as a specification set, a documentation tree or a blog. The `markdownlint` job runs `markdownlint-cli2` on the files that the `globs` input selects. The `links` job runs `lychee` on the links in the files that the `lychee_args` input selects. A lint finding or a dead link fails its job. With `lychee_fail: false`, a dead link does not fail the job.
 
 **Source:** `.github/workflows/markdown-check.yml`
 

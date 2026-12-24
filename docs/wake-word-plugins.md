@@ -147,7 +147,7 @@ each entry accepts:
 | `sound` | `str` \| `list` | Sound file played on detection. |
 | `bus_event` | `str` | Bus message type emitted on detection. |
 | `utterance` | `str` | Hard-coded utterance text, bypassing STT entirely for this entry. |
-| `stt_lang` | `str` | Overrides the STT language for the command that follows this hotword. |
+| `stt_lang` | `str` | The language of the hotword and of its `utterance`. The STT language of the command that follows [does not change](https://github.com/OpenVoiceOS/ovos-dinkum-listener/issues/292). |
 
 ```jsonc
 "hotwords": {
@@ -176,7 +176,6 @@ each entry accepts:
   "hola_mycroft": {
     "module": "ovos-ww-plugin-precise-lite",
     "listen": true,
-    "stt_lang": "es-es",
     "active": true
   }
 }
@@ -293,9 +292,9 @@ separately-licensed model, that is called out under "model".
 | [ovos-ww-plugin-local-wake](https://github.com/OpenVoiceOS/ovos-ww-plugin-local-wake) | Few-shot detection with local-wake: give it 3 or 4 recordings of the wake word, with no training. | MIT | Alpha |
 | [ovos-ww-plugin-microwakeword](https://github.com/OpenVoiceOS/ovos-ww-plugin-microwakeword) | Runs [microWakeWord](https://github.com/kahrendt/microWakeWord) streaming TFLite models (the ESPHome wake-word engine), `hey_mycroft` included. On PyPI as an alpha. | Apache-2.0 | Alpha |
 | [ovos-ww-plugin-wakeforge](https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge) | Runs [ready WakeForge models](#ready-wakeforge-models), zero-shot wake words typed as IPA phones (`ovos-ww-plugin-wakeforge-zeroshot`), and custom models trained with [wakeforge](https://github.com/TigreGotico/wakeforge). A fallback for `hey_mycroft` in the bundled `mycroft.conf`. | Apache-2.0 | Alpha |
-| ovos-ww-plugin-server | Remote wake-word detection: streams audio to an `ovos-ww-server` instance (offload detection from a thin satellite). **Not available**: not on PyPI, and both repositories are private. | Apache-2.0 | Alpha |
+| ovos-ww-plugin-server | Remote wake-word detection: streams audio to an `ovos-ww-server` instance (offload detection from a thin satellite). **Not available**: not on PyPI, and both repositories are private. | Apache-2.0 | Unpublished |
 
-Maturity reflects repository health (age, activity, open issues/PRs, in-repo docs), not version. See the [Maturity Scale](maturity.md).
+--8<-- "snippets/maturity-disclaimer.md"
 
 ## ovos-ww-plugin-precise-lite
 

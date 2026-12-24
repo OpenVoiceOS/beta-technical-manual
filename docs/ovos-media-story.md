@@ -21,11 +21,12 @@ Play one local audio file through the `ovos-media` daemon and read its playback 
 With the daemon running, this client plays `tone.wav` and prints the state messages:
 
 ```python
+import threading
 import time
 from pathlib import Path
 
 from ovos_bus_client import MessageBusClient, Message
-from ovos_utils.ocp import MediaType, PlaybackType
+from ovos_utils.ocp import MediaType, PlaybackType, PlayerState
 
 bus = MessageBusClient()
 bus.run_in_thread()
@@ -39,9 +40,15 @@ if pong is None:
     raise SystemExit("ping: no answer")
 print("ping:", pong.msg_type)
 
+ended = threading.Event()
+
 
 def on_state(msg):
-    print(f"{msg.msg_type} {msg.data}")
+    # handlers run on worker threads: one write keeps each line whole
+    print(f"{msg.msg_type} {msg.data}\n", end="")
+    if (msg.msg_type == "ovos.common_play.player.state"
+            and msg.data["state"] == PlayerState.STOPPED):
+        ended.set()
 
 
 for topic in (
@@ -70,7 +77,9 @@ print("while playing:")
 print("  player_state:", reply.data.get("player_state"))
 print("  title:", reply.data.get("title"))
 
-time.sleep(4)
+if not ended.wait(timeout=30):
+    bus.emit(Message("ovos.common_play.stop"))
+    raise SystemExit("the track did not end in 30 seconds")
 reply = bus.wait_for_response(
     Message("ovos.common_play.status"),
     reply_type="ovos.common_play.status.response",
@@ -104,6 +113,8 @@ The messagebus client runs handlers on worker threads, and the daemon can send `
 
 ## Steps
 
+Do all steps in one directory, for example `~/ovos-test`. Its full path, with symbolic links resolved, must contain only ASCII letters, digits, `/`, `-`, `_`, `.` and `~`. The file does not play from a directory with a space or an accent in its path, for example `My Music` or `Música`. The client percent-encodes these characters, and the backend does not decode them ([ovos-media-plugin-cli#51](https://github.com/OpenVoiceOS/ovos-media-plugin-cli/issues/51)).
+
 ### 1. Install the daemon and a backend
 
 Install FFmpeg, which provides `ffmpeg`, `ffplay` and `ffprobe`. The example uses Python 3.12. Create an environment and install the daemon, the command-line backend and the messagebus:
@@ -121,12 +132,14 @@ Check the installed packages:
 
 ```text
 Name: ovos-media
-Version: 4.2.14a1
+Version: 4.3.1a1
 Name: ovos-media-plugin-cli
-Version: 1.0.3a3
+Version: 1.0.4a1
 Name: ovos-messagebus
 Version: 0.2.7a1
 ```
+
+The version numbers on your system can be higher.
 
 ### 2. Enable the daemon and select the backend
 
@@ -147,11 +160,11 @@ Put this configuration in `~/.config/mycroft/mycroft.conf`:
 }
 ```
 
-`enable_old_audioservice` stops the legacy service from playing media. Keep `ovos-audio` running for TTS. The `module` value is the entry-point name of the command-line backend. The backend appends the track URI to `command`. `preferred_audio_services` selects the local name `cli`.
+`enable_old_audioservice` stops the legacy service from playing media. Keep `ovos-audio` running for TTS. The `module` value is the entry-point name of the command-line backend. The backend puts the path of the local file at the end of `command`. `preferred_audio_services` selects the local name `cli`.
 
 ### 3. Create a test tone
 
-Run this command in the directory where you will run the client:
+Run these commands in the same directory:
 
 ```bash
 ffmpeg -y -f lavfi -i "sine=frequency=440:duration=3" -loglevel error tone.wav
@@ -176,17 +189,19 @@ Start the daemon in a second terminal, from the same directory:
 .venv/bin/ovos-media
 ```
 
-The daemon log contains `Media service is ready.` when startup finishes. On a host with no audio device, put `SDL_AUDIODRIVER=dummy` before the daemon command. `ffplay` then plays without sound.
+The daemon prints its log in this terminal. The log contains `Media service is ready.` when startup finishes. The errors `No video backends loaded` and `No web backends loaded` are normal here, because the example installs only an audio backend. On a host with no audio device, put `SDL_AUDIODRIVER=dummy` before the daemon command. `ffplay` then plays without sound.
 
 ### 5. Play the file
 
-Save the example as `play.py` in the directory that contains `tone.wav`, then run it:
+Save the example as `play.py` in the directory that contains `tone.wav`, then run it in a third terminal:
 
 ```bash
 .venv/bin/python play.py
 ```
 
-The client prints the output shown in the example. It asks for the status while the tone plays and after the three-second tone ends.
+The client prints the output shown in the example. It asks for the status while the tone plays, waits for `player.state` `0`, and then asks again. Make sure that no other track plays when you start the client.
+
+`player.state` `0` means that playback stopped for any cause: the end of the last track in the queue, a stop request or a failure. For a longer track, increase the 30-second timeout.
 
 ## If it fails
 
@@ -195,7 +210,8 @@ The client prints the output shown in the example. It asks for the status while 
 | `Connection Refused. Is Messagebus Service running?` | The messagebus is not running | Start `ovos-messagebus`, then start `ovos-media` |
 | `ping: no answer` | The daemon is not running or cannot reach the messagebus | Start `ovos-media`. Check that its log contains `Media service is ready.` |
 | `ovos.common_play.media.state {'state': 8}`, and the daemon log contains `configured but not installed` | The backend package is missing | Install `ovos-media-plugin-cli` in the environment of the daemon, then restart the daemon |
-| `ovos.common_play.media.state {'state': 8}`, and the daemon log contains `reported a playback error` | The player command is missing, or it failed | Check that `ffplay` runs, and check the `command` value |
+| `ovos.common_play.media.state {'state': 8}`, and the daemon log contains `reported a playback error` | The player command is missing, or it exited with an error code | Check that `ffplay` runs, and check the `command` value |
+| `ovos.common_play.media.state {'state': 7}` immediately, then `player_state: 0` below `while playing:`. The daemon terminal shows an `ffplay` error, for example `No such file or directory` | `ffplay` cannot read the file. It exits with code 0, so the daemon reports a normal end of the track | Check that `tone.wav` is in the directory where you run the client. If the directory path has a space or an accent, use a different directory, as [Steps](#steps) describes |
 
 ## Reference
 
