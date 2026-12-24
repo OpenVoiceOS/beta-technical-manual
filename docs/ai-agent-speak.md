@@ -1,25 +1,46 @@
 # Let an AI Agent Speak: Text to Speech (TTS) over MCP and UTCP
 
-Connect an AI agent to the OVOS text-to-speech (TTS) server, so the agent can turn text into a WAV file. Use the TTS server when Claude Code, Claude Desktop, opencode, Mistral Vibe, or your own MCP or UTCP agent must make speech with a TTS voice that runs on your own computer.
+<!-- agent-hint
+covers: speech from text for an AI agent over MCP and UTCP with ovos-tts-server
+source: OpenVoiceOS/ovos-tts-server:ovos_tts_server/__main__.py, OpenVoiceOS/ovos-tts-server:ovos_tts_server/__init__.py, OpenVoiceOS/ovos-tts-server:ovos_tts_server/mcp_server.py, OpenVoiceOS/ovos-tts-server:ovos_tts_server/utcp.py, OpenVoiceOS/ovos-tts-server:ovos_tts_server/audio_utils.py, OpenVoiceOS/ovos-tts-server:docs/ai-agents.md, OpenVoiceOS/ovos-tts-plugin-espeakNG:ovos_tts_plugin_espeakng/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: tts-server.md
+-->
+
+Connect an AI agent to the OVOS text-to-speech (TTS) server, so the agent can turn text into an audio file. Use the TTS server when Claude Code, Claude Desktop, opencode, Mistral Vibe, or your own MCP or UTCP agent must make speech with a TTS voice that runs on your own computer.
 
 ## What you get
 
-- An MCP tool `synthesize` at `http://localhost:9666/mcp`. It returns the WAV audio as base64.
+- An MCP tool `synthesize` at `http://localhost:9666/mcp`. It returns the audio file as base64, with its MIME type. The espeak-ng plugin writes WAV. A plugin that writes MP3 gives `audio/mpeg`.
 - A UTCP manual at `http://localhost:9666/utcp`.
 
 ## Start the server
 
+The [`ovos-tts-plugin-espeakng`](https://github.com/OpenVoiceOS/ovos-tts-plugin-espeakNG) plugin needs the `espeak-ng` program of your system. Install it first. For example, on Debian or Ubuntu:
+
+```bash
+sudo apt-get install espeak-ng
+```
+
 !!! warning "Alpha channel only"
-    The `mcp` extra needs the prerelease channel:
+    The steps on this page need `ovos-tts-server` 1.15.4a1 or later, which is on the prerelease channel:
 
     ```bash
-    pip install --pre "ovos-tts-server[mcp]" ovos-tts-plugin-espeakng
+    pip install --pre "ovos-tts-server[mcp]>=1.15.4a1" ovos-tts-plugin-espeakng
     ```
 
 1. Start the server with the `--mcp` flag:
 
     ```bash
     ovos-tts-server --engine ovos-tts-plugin-espeakng --mcp
+    ```
+
+!!! danger "The server has no authentication"
+    By default, the server listens on all network interfaces (`0.0.0.0`). Any client that can reach the port can use it. When the agent runs on the same computer, add `--host 127.0.0.1`:
+
+    ```bash
+    ovos-tts-server --engine ovos-tts-plugin-espeakng --mcp --host 127.0.0.1
     ```
 
 ## Speak from Claude Code
@@ -128,7 +149,15 @@ audio/wav 88896 base64 characters
 
 ## Speak from a UTCP agent {#read-the-server-status-over-utcp}
 
-The UTCP manual lists `tts_status` and `tts_synthesize_v2`. `tts_status` returns the plugin and its languages. `tts_synthesize_v2` returns the same JSON object as the MCP tool `synthesize`:
+The UTCP manual lists `tts_status` and `tts_synthesize_v2`. `tts_status` returns the plugin and its languages. `tts_synthesize_v2` returns the same `mime_type`, `data` and `phonemes` fields as the MCP tool `synthesize`, but no `path`.
+
+Install the client and its HTTP plugin:
+
+```bash
+pip install "utcp>=1.2.0" "utcp-http>=1.1.14"
+```
+
+Then run this script:
 
 ```python
 import asyncio, base64
@@ -156,7 +185,7 @@ audio/wav
 
 | Tool | Protocol | Arguments | Result |
 |---|---|---|---|
-| `synthesize` | MCP | `text`, `voice` (optional), `lang` (optional) | `{"mime_type": "audio/wav", "data": <base64 WAV>, "path": <file on the server>, "phonemes"}` |
+| `synthesize` | MCP | `text`, `voice` (optional), `lang` (optional) | `{"mime_type": <for example "audio/wav">, "data": <base64 audio file>, "path": <file on the server>, "phonemes"}` |
 | `tts_status` | UTCP | none | `{"status", "plugin", "langs", ...}` |
 | `tts_synthesize_v2` | UTCP | `utterance`, `voice` (optional), `lang` (optional) | `{"mime_type", "data", "phonemes"}` |
 
@@ -168,8 +197,9 @@ audio/wav
 
 ## More information
 
-- [Agent integration](https://github.com/OpenVoiceOS/ovos-tts-server#agent-integration) in the `ovos-tts-server` README.
+- [AI agent integration](https://github.com/OpenVoiceOS/ovos-tts-server#ai-agent-integration) in the `ovos-tts-server` README.
 - [TTS Server](tts-server.md) and [TTS Server Deployment](tts-server-deployment.md).
+- [Give a persona tools from MCP or UTCP](ai-agent-persona-uses-tools.md), so that an OVOS persona can use a server such as this one.
 
 ---
 **Read next:** [Translate text from an AI agent](ai-agent-translate.md)

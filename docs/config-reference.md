@@ -202,7 +202,7 @@ The `gui` key controls the on-screen interface. The `gui_websocket` key controls
 | `gui.extension` | `"generic"` | GUI platform extension. Enclosures can set a different one for their own screen. |
 | `gui.generic.homescreen_supported` | `true` | Whether the `generic` extension shows a homescreen. |
 | `gui.disable_gui` | `false` | On a headless device, set to `true` to stop all GUI bus messages. |
-| `gui_websocket.host` | `"127.0.0.1"` | Host the GUI websocket binds to. Loopback-only by default, matching the core bus. Widen to `0.0.0.0` only when a display client runs on another machine. See [Bus Service](bus-service.md) for network-exposure guidance. |
+| `gui_websocket.host` | `"0.0.0.0"` in the stable `ovos-config` 2.1.1, `"127.0.0.1"` from 2.3.8a2 | Host the GUI websocket binds to. `0.0.0.0` is all interfaces. Use it only when a display client runs on another machine. See [Bus Service](bus-service.md) for network-exposure guidance. |
 | `gui_websocket.base_port` | `18181` | Base port for the GUI websocket. Each connected GUI client gets its own port from this point up. |
 | `gui_websocket.route` | `"/gui"` | URL route for the GUI websocket. |
 | `gui_websocket.ssl` | `false` | Enable TLS on the GUI websocket. |
@@ -210,8 +210,8 @@ The `gui` key controls the on-screen interface. The `gui_websocket` key controls
 !!! warning "Widening `gui_websocket.host` exposes an unauthenticated socket"
     The GUI websocket is unauthenticated. Setting `gui_websocket.host` to `"0.0.0.0"`
     (needed for a remote display) makes it reachable by any device on the network unless
-    you firewall the port. Configs written before the loopback default may still carry
-    `"0.0.0.0"` — check after upgrades.
+    you firewall the port. Set `"127.0.0.1"` in your configuration to keep the socket on the
+    device.
 
 Source: the `gui_websocket` and `gui` sections of `mycroft.conf` in [OpenVoiceOS/ovos-config](https://github.com/OpenVoiceOS/ovos-config).
 

@@ -34,3 +34,5 @@ ovos-lingua-franca
 ovos-solver-hivemind-plugin
 ovos-PHAL
 ovos-openai-plugin
+ovos-persona
+ovos-gui-api-client
