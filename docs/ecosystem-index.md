@@ -382,7 +382,7 @@ To list every public, non-archived repository in the [`OpenVoiceOS`](https://git
         numtag has no stable release. Install it with `pip install -U --pre numtag`.
 
 **[ovos-opendata-server](https://github.com/OpenVoiceOS/ovos-opendata-server)**
-:   An optional FastAPI server that receives opt-in telemetry from OVOS devices: wake-word audio, STT utterances and intent matches. `ovos-core` does not anonymize the text of the utterances that it sends. It publishes the data as open datasets and has a web dashboard. A device sends nothing unless its user turns this on.
+:   An optional FastAPI server that receives opt-in telemetry from OVOS devices: wake-word audio, STT utterances and intent matches. `ovos-core` does not anonymize the text of the utterances that it sends. The server publishes the data as open datasets and has a web dashboard. A device sends nothing unless its user turns this on.
 
 **[ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager)**
 :   OPM can be used to load and create plugins for the OpenVoiceOS ecosystem! Core runtime component of the OVOS stack. Other services and skills import it directly.
@@ -904,7 +904,7 @@ These register under the `opm.media.provider` plugin type (see [ovos-media](ovos
 
 !!! warning "Alpha channel only"
     No MediaProvider plugin has a stable release, and no stable `ovos-ocp-pipeline-plugin`
-    release loads them. Install both with `pip install --pre`.
+    release loads them. Install both with `pip install -U --pre <name>`.
 
 **[ovos-media-provider-bandcamp](https://github.com/OpenVoiceOS/ovos-media-provider-bandcamp)**
 :   MediaProvider plugin for Bandcamp, replacing [ovos-skill-bandcamp](https://github.com/OpenVoiceOS/ovos-skill-bandcamp).

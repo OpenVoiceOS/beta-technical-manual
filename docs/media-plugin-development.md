@@ -22,7 +22,7 @@ see: media-plugins.md
     The `MediaBackend` contract on this page is in `ovos-plugin-manager` 3.0.0a1 and later,
     and `ovos-media` requires 3.1.0a1 or later. These versions are prereleases, and
     `ovos-media` has prerelease versions only. A stable 2.x install has an older contract.
-    To install the prerelease, run `pip install -U --pre -U ovos-plugin-manager`.
+    To install the prerelease, run `pip install -U --pre ovos-plugin-manager`.
 
 A media backend plays **one track at a time**. OCP, in the
 [`ovos-media`](https://github.com/OpenVoiceOS/ovos-media) daemon, owns the playlist. Your plugin only

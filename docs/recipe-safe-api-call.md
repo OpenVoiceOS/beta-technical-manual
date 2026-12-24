@@ -38,7 +38,7 @@ class ExchangeRateSkill(OVOSSkill):
     @classproperty
     def runtime_requirements(self):
         # declares that this skill needs a live network connection.
-                        # a stable ovos-core waits for the connection before it loads the skill.
+        # a stable ovos-core waits for the connection before it loads the skill.
         return RuntimeRequirements(
             network_before_load=True,
             internet_before_load=True,

@@ -81,7 +81,7 @@ cloud voices across many languages and accents. The source code is in the
     Install both in the environment that OVOS runs in:
 
     ```bash
-    pip install -U --pre -U "phoonnx[espeak]"
+    pip install -U --pre "phoonnx[espeak]"
     ```
 
     The prerelease of `ovos-tts-plugin-edge-tts` uses your `voice` only when it is a voice for the
@@ -157,7 +157,7 @@ playback backends that you can add.
     only prereleases. For example, for SomaFM:
 
     ```bash
-    pip install -U --pre -U "ovos-ocp-pipeline-plugin>=1.3.0a1" ovos-media-provider-somafm
+    pip install -U --pre "ovos-ocp-pipeline-plugin>=1.3.0a1" ovos-media-provider-somafm
     ```
 
 Turning lights and other smart-home devices on and off by voice is also not built in. It needs a

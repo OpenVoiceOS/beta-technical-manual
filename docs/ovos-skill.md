@@ -158,7 +158,7 @@ self.cancel_scheduled_event("my-tick")
 !!! warning "Alpha channel only"
     The SCHEDULER-1 scheduler needs a prerelease of `ovos-bus-client`, and `ovos-workshop` uses it only in
     its prereleases, which also add `repeating_schedules_outlive_the_skill`. Install them with
-    `pip install -U --pre -U ovos-core ovos-workshop ovos-bus-client`. A stable install has the older
+    `pip install -U --pre ovos-core ovos-workshop ovos-bus-client`. A stable install has the older
     scheduler. There, `update_scheduled_event` has no effect.
 
 - **`schedule_event(handler, when, data=None, name=None, context=None)`**: single-shot.

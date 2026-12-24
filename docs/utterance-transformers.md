@@ -224,7 +224,7 @@ pip install -U --pre ovos-utterance-plugin-cancel
 * **Installation**:
 
 ```bash
-pip install -U --pre -U ovos-bidirectional-translation-plugin
+pip install -U --pre ovos-bidirectional-translation-plugin
 
 ```
 

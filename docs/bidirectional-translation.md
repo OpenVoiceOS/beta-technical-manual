@@ -98,7 +98,7 @@ Translation runs offline after the first use, which downloads the models. The tr
 Run the command in the environment of OVOS. For an install by the [`ovos-installer`](ovos-installer.md), use `~/.venvs/ovos/bin/pip`.
 
 ```bash
-pip install -U --pre -U ovos-bidirectional-translation-plugin ovos-translate-plugin-nllb ovos-plugin-linguonnx
+pip install -U --pre ovos-bidirectional-translation-plugin ovos-translate-plugin-nllb ovos-plugin-linguonnx
 ```
 
 Merge this into [`~/.config/mycroft/mycroft.conf`](config.md), then restart OVOS. If the file already has one of these keys, change that key and do not add it a second time. This configuration lets an English-only skill answer in Spanish:

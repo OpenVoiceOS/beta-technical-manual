@@ -43,8 +43,8 @@ Conversational context makes voice interactions feel more natural. The assistant
 !!! warning "Alpha channel only"
     The `requires_context` and `excludes_context` gates, the `session.intent_context` field and
     the `turns_remaining` and `expires_at` arguments need prerelease packages. Install them with
-    `pip install -U --pre -U ovos-core ovos-workshop ovos-adapt-parser ovos-padatious`. If you use the
-    M2V pipeline, also run `pip install -U --pre -U ovos-m2v-pipeline`: the gate filter inside its
+    `pip install -U --pre ovos-core ovos-workshop ovos-adapt-parser ovos-padatious`. If you use the
+    M2V pipeline, also run `pip install -U --pre ovos-m2v-pipeline`: the gate filter inside its
     matcher needs a prerelease. A stable install has `set_context`, `remove_context`,
     `set_cross_skill_context` and the Adapt `.require()` path, on `Session.context`.
 

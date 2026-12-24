@@ -148,7 +148,7 @@ The plugin passes each other key to the backend constructor. This includes each 
 ```
 
 !!! warning "Version limit"
-                            `ovos-scriptconv-g2p-plugin` 0.0.1, and its prereleases up to 0.0.2a4, require
+    `ovos-scriptconv-g2p-plugin` 0.0.1, and its prereleases up to 0.0.2a4, require
     `ovos-plugin-manager<3.0.0`. An install of one of these versions replaces
     `ovos-plugin-manager` 3.x with 2.x, and conflicts with packages that require 3.x, such as the
     `ovos-gui` prereleases. With 2.x, a Mark 1 faceplate shows only the first mouth shape of each

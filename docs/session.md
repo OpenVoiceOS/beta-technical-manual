@@ -61,7 +61,7 @@ class MySkill(OVOSSkill):
 
 !!! warning "Alpha channel only"
     The session behavior on this page needs prerelease packages:
-    `pip install -U --pre ovos-bus-client ovos-core`, and `pip install -U --pre hivemind-core` on a
+    `pip install -U --pre ovos-bus-client ovos-core ovos-dinkum-listener`, and `pip install -U --pre hivemind-core` on a
     HiveMind server. The stable `ovos-bus-client` 1.5.0 has no `SessionManager.fold_inbound`.
     Its `SessionManager.get(message)` stores each named session in `SessionManager.sessions`.
     Its session holds the nested `location` of `mycroft.conf`, `city` included, when the

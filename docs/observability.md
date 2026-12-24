@@ -18,7 +18,7 @@ see: production-operations.md
 !!! warning "Alpha channel only"
     [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) 3.7.5a4 and later has a Prometheus
     metrics endpoint that is off by default. A stable release does not have it. Install the release
-    that has it with `pip install -U --pre -U ovos-core`. Set these environment variables for the
+    that has it with `pip install -U --pre ovos-core`. Set these environment variables for the
     service:
 
     ```text

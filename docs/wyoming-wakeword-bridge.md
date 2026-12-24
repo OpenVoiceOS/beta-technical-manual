@@ -27,7 +27,7 @@ To run the server in a container, see
 
 !!! warning "Alpha channel only"
     This page describes the alpha releases of `wyoming-ovos-wakeword`. The stable release is
-    older and behaves differently. To get an alpha release, install with `pip install --pre`.
+    older and behaves differently. To get an alpha release, install with `pip install -U --pre wyoming-ovos-wakeword`.
 
 ### Architecture
 

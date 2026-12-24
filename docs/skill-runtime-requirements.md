@@ -180,7 +180,7 @@ default GUI extension, the stable `ovos-gui` sends that message when a GUI clien
 !!! warning "`mycroft.ready` needs internet when deferred loading is on"
     `ovos-skill-boot-finished` keeps the default `RuntimeRequirements`, which include
     `internet_before_load=True`. With `skills.use_deferred_loading: true`, `ovos-core` does not
-            load it until the internet is available. An offline device therefore does not emit
+    load it until the internet is available. An offline device therefore does not emit
     `mycroft.ready`. The prerelease versions 0.9.5a1 and later load without a connection, but by
     default they wait for each installed skill. If one of those skills waits for the internet, an
     offline device still does not emit `mycroft.ready`. To prevent this, set `ready_settings`.

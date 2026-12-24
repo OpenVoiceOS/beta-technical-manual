@@ -42,7 +42,7 @@ speaks.
 
 !!! warning "Alpha channel only"
     The user `.dialog` files and the per-language user folders need prereleases:
-    `pip install -U --pre --upgrade ovos-core ovos-workshop ovos-skill-date-time`. A stable install does not
+    `pip install -U --pre ovos-core ovos-workshop ovos-skill-date-time`. A stable install does not
     read a user `.dialog` file, so the skill speaks its own text. It reads the other user files
     from any folder under `resources/<skill-id>/`, for every language. The stable date and time
     skill names the dialog file of the example `time.current.dialog`, in `locale/en-us/dialog/`.

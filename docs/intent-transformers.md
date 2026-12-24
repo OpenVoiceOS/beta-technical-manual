@@ -33,9 +33,8 @@ Each transformer subclasses `IntentTransformer` (`ovos_plugin_manager.templates.
 Transformers run sorted by `priority`, **lowest first**. A transformer with `priority` 1 runs *first*, and later transformers see and may build on its output, per OVOS-TRANSFORM-1 §4. This lets you implement entity logic once instead of in every skill.
 
 !!! warning "Alpha channel only"
-        The ascending order, the [`order` list](#configuration) and the identity check need a prerelease `ovos-core`.
+    The ascending order, the [`order` list](#configuration) and the identity check need a prerelease `ovos-core`.
     The stable `ovos-core` release (2.1.1) runs the highest `priority` first, so a transformer with `priority` 1 runs last.
-
     It has no `order` list and no identity check.
     It does not pass a plugin its `intent_transformers` entry: the plugin reads the entry under its internal name.
     Its `IntentTransformersService` is a separate class. The shared `TransformersService` base needs a prerelease `ovos-plugin-manager`.
