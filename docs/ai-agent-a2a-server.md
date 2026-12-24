@@ -23,7 +23,7 @@ A request with an A2A 1.0 method name must have the HTTP header `A2A-Version: 1.
     from that channel:
 
     ```bash
-    pip install --pre "ovos-persona-server[a2a]" ovos-solver-rivescript-plugin
+    pip install -U --pre "ovos-persona-server[a2a]" ovos-solver-rivescript-plugin
     ```
 
 1. Write the [persona file](personas.md) `helper.json`. This persona uses the [`ovos-solver-rivescript-plugin`](https://github.com/OpenVoiceOS/ovos-solver-plugin-rivescript) handler, which answers from RiveScript rules. It needs no language model:

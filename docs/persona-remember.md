@@ -28,7 +28,7 @@ The examples use the public demo server `https://llama.smartgic.io/v1`. Change `
 1. Install the packages:
 
     ```bash
-    pip install --pre ovos-persona ovos-openai-plugin
+    pip install -U --pre ovos-persona ovos-openai-plugin
     ```
 
 2. Save the persona as `personas/helper.json`:
@@ -108,7 +108,7 @@ The short-term memory is in RAM, so a restart clears it. After each exchange, th
 1. Install the packages:
 
     ```bash
-    pip install --pre ovos-persona-server ovos-memory-plugins ovos-openai-plugin
+    pip install -U --pre ovos-persona-server ovos-memory-plugins ovos-openai-plugin
     ```
 
 2. Save the persona as `assistant.json`:

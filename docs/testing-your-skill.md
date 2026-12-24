@@ -1,5 +1,13 @@
 # Test Your Skill
 
+<!-- agent-hint
+covers: the first ovoscope end-to-end test of a skill, fixtures, the ovoscope CLI and CI
+source: OpenVoiceOS/ovoscope:ovoscope/__init__.py, OpenVoiceOS/ovoscope:ovoscope/pytest_plugin.py, OpenVoiceOS/ovoscope:ovoscope/cli.py, OpenVoiceOS/ovoscope:ovoscope/diff.py, OpenVoiceOS/ovoscope:pyproject.toml, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-skill-naptime:test/end2end/test_wakeup_context_gate.py, OpenVoiceOS/gh-automations:.github/workflows/ovoscope.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovoscope-overview.md
+-->
+
 !!! abstract "In a nutshell"
     This tutorial continues [Your First Skill](first-skill.md), and picks up right after it: the
     `ovos-skill-my-first` skill you just wrote. Here you'll add an automated test for it. It
@@ -17,7 +25,7 @@ dialog file might have a typo, or the entry point might not point at the right c
 
 An **end-to-end (E2E) test** catches these by running a small, in-process copy of OVOS, sending it a
 real utterance, and checking what comes back out. This is the same journey a spoken command takes,
-minus the microphone. `ovoscope` is the tool the OVOS project itself uses for this. Every skill
+minus the microphone. [`ovoscope`](https://github.com/OpenVoiceOS/ovoscope) is the tool the OVOS project itself uses for this. Every skill
 accepted into the ecosystem is expected to ship at least one.
 
 ## Step 1: Install ovoscope
@@ -26,25 +34,30 @@ Activate the same environment you installed the skill into in [Your First Skill]
 the venv or container you ran `pip install -e .` in. `ovoscope` needs to be importable
 alongside the skill and OVOS itself, not just present somewhere on the machine.
 
-`ovoscope` is a test dependency of the skill you built in [Your First Skill](first-skill.md).
+`ovoscope` is a test dependency. The skill from [Your First Skill](first-skill.md) does not need it
+to run, only to be tested.
 
 !!! warning "Alpha channel only"
-    OVOS ships its current work as prereleases, and one of the packages ovoscope needs,
-    `ovos-spec-tools`, has no stable release at all, so ovoscope installs from the prerelease
-    channel alone. The stable channel resolves an older combination that cannot run these
-    tests.
+    This page describes the `ovoscope` prerelease, so the install needs `--pre`. Two packages that it
+    needs, `ovos-core` 3.x and `ovos-spec-tools`, have no stable release. The stable `ovoscope`
+    release is older. It does not have the `golden`, `generate` and `known-misroutes` subcommands of
+    Step 5.
 
     ```bash
-    pip install --pre ovoscope
+    pip install -U --pre ovoscope
     ```
 
+    `ovoscope` requires `ovos-core[plugins]>=3.0.1a1`. If the environment holds an older
+    `ovos-core`, this command upgrades it. To keep the assistant unchanged, make a separate virtual
+    environment for the tests. Install your skill and `ovoscope` there.
+
 For a real skill repository, list it under a `[project.optional-dependencies]` "test" extra in
-`pyproject.toml` instead of installing it loose, so `pip install -e .[test]` pulls in everything a
-contributor needs:
+`pyproject.toml` instead of installing it loose, so `pip install -U --pre -e .[test]` pulls in
+everything a contributor needs:
 
 ```toml
 [project.optional-dependencies]
-test = ["ovoscope"]
+test = ["ovoscope>=1.17.0a1"]
 ```
 
 `padacioso` is a dependency of `ovos-workshop`, which `ovos-core` depends on, so no separate
@@ -96,8 +109,15 @@ def test_hello_matches_and_speaks():
     }
 ```
 
+!!! warning "Use your own skill id"
+    `SKILL_ID` must be the entry-point key in your `pyproject.toml`. If you replaced `youruser` or
+    the skill name in [Your First Skill](first-skill.md), change it here, in Step 4 and in Step 5.
+    `ovoscope` raises no error for an id that no installed package provides. It loads no skill. This
+    test then fails with "expected the skill to speak". The silence test of Step 4 passes, although
+    it tests nothing.
+
 !!! note "Why `ovos-padacioso-pipeline-plugin`, not Adapt?"
-    `Hello.intent` is an exact-match intent file (one example phrase per line), the format shared
+    `Hello.intent` is a template intent file (one example phrase per line), the format shared
     by Padacioso, Padatious, and m2v. That's a different matcher from Adapt's keyword grammar.
     `session.pipeline` tells OVOS which intent engines to try, and in which order. It has to
     include the engine that actually understands your intent file, or the utterance is never
@@ -114,6 +134,9 @@ your own skill, not every skill installed on the machine.
     per class, with no `setUp`/`tearDown` boilerplate. The fixture reads `skill_ids` from the
     test class, so a bare module-level `test_*(minicroft)` function silently gets a MiniCroft
     with **zero** skills loaded.
+    Pass the fixture to the test object:
+    `End2EndTest(minicroft=minicroft, skill_ids=self.skill_ids, ...)`. Without `minicroft=`,
+    `execute()` boots and stops a second `MiniCroft` of its own.
     The example above builds everything by hand so you can see what is actually happening; once
     you understand it, the fixture is the leaner way to write most tests.
 
@@ -136,10 +159,12 @@ test/test_hello.py::test_hello_matches_and_speaks PASSED                [100%]
 ```
 
 !!! tip "First run is slow, and that's normal"
-    The bulk of that ~70s is `ovoscope` spinning up a full in-process `SkillManager` and loading
-    **every** intent-pipeline plugin installed on the machine (Adapt, Padacioso, Padatious, and any
-    others you have), not just the one your test needs. On a machine with only the pipeline
-    plugins your skill actually depends on, startup is much faster. On a shared box where
+    `ovoscope` boots an in-process `SkillManager` and waits for the intent engines to train before
+    it sends your utterance. It loads the pipeline plugins of its default set: stop, converse,
+    Adapt, Padatious, Padacioso and fallback. It blacklists every other installed pipeline plugin.
+    `session.pipeline` in your test does not change what is loaded. To load a different set, pass
+    `default_pipeline=` to `get_minicroft()` and give that instance to
+    `End2EndTest(minicroft=...)`. Then call `stop()` on the instance yourself. On a shared box where
     several people run tests at once (a classroom, a CI runner), the runs compete for CPU —
     stagger them, or budget a couple of minutes per person.
 
@@ -203,22 +228,35 @@ test/test_hello_nomatch.py::test_unrelated_utterance_is_not_handled PASSED [100%
 
 ## Step 5: Fixtures and the `ovoscope` CLI
 
-`ovoscope` also ships a standalone CLI (`ovoscope --help`) for working with fixtures: recorded
-bus-message sequences you can replay without writing a pytest file:
+`ovoscope` also ships a standalone CLI (`ovoscope --help`). Several subcommands work with fixtures:
+recorded bus-message sequences you can replay without writing a pytest file.
 
 | Subcommand | What it does |
 |---|---|
 | `ovoscope record` | Capture a fixture: send one utterance to a MiniCroft instance and save the resulting messages to a JSON file. |
-| `ovoscope run FIXTURE` | Replay a saved fixture and exit non-zero if it no longer matches. |
+| `ovoscope run FIXTURE` | Replay a saved fixture and exit 1 if the replay does not match it. |
 | `ovoscope diff A B` | Compare two fixture files. |
 | `ovoscope validate FILE...` | Schema-validate one or more fixture files. |
-| `ovoscope coverage` | Scan a workspace for which behaviors have E2E test coverage. |
+| `ovoscope coverage WORKSPACE` | Scan a folder of repositories and report which of the OVOS skill and plugin packages it recognizes have end-to-end tests in `test/end2end/` or `tests/end2end/`. |
 | `ovoscope bus-coverage` | Run fixtures and report which bus message types were exercised. |
+| `ovoscope golden` | Run golden-utterance rows through a real intent service and exit 1 on any miss. |
+| `ovoscope generate` | Draft golden-utterance rows from the `.intent` and `.entity` files of a skill. |
+| `ovoscope known-misroutes` | Write the list of requests that m2v routes wrong in an end-to-end suite. |
+
+See the [CLI reference](https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/cli.md) for the flags
+of each subcommand.
 
 A fixture is just the saved output of an `End2EndTest`. `End2EndTest.from_message()` runs the
-utterance through a real `MiniCroft`, captures *every* message that comes back, and hands you a
-test object whose `.save(path)` writes that captured sequence to JSON. This is what `ovoscope
-record` does internally:
+utterance through a real `MiniCroft`, captures the messages that come back until
+`ovos.utterance.handled`, and hands you a test object whose `.save(path)` writes that captured
+sequence to JSON. By default the capture drops four GUI topics, `ovos.skills.settings_changed` and
+`mycroft.skills.trained`. This is what `ovoscope record` does internally.
+
+Create the fixture folder first, because `save()` and `ovoscope record --output` do not create it:
+
+```bash
+mkdir -p test/fixtures
+```
 
 ```python
 # test/record_hello_fixture.py — one-off script, not a pytest file
@@ -240,6 +278,7 @@ test = End2EndTest.from_message(
     default_pipeline=["ovos-padacioso-pipeline-plugin"],
 )
 test.save("test/fixtures/hello.json")
+print("saved OK")
 ```
 
 Running it produces a fixture with the full 11-message sequence for this interaction:
@@ -268,19 +307,29 @@ ovoscope run test/fixtures/hello.json -v
 ```
 
 !!! warning "A recorded fixture can be non-deterministic: watch for timestamps"
-    Replaying the fixture above with `ovoscope run` reliably reports a mismatch. This is not
-    because anything is actually broken. It happens because the session's `active_handlers`
-    records a Unix timestamp (*when the skill activated*) at capture time, and that timestamp is
-    different every time you re-run it:
+    A replay of the fixture above with `ovoscope run` reports a mismatch, although nothing is
+    broken. `run` compares the data and the context of every message. The session's
+    `active_handlers` records a Unix timestamp (*when the skill activated*) at capture time, and
+    that timestamp is different every time you re-run it:
     ```text
     [run] FAIL: ❌ message context mismatch for key 'session' - expected
     '...activated_at': 1784823640.9039652...' | got '...activated_at': 1784823715.739504...'
     ```
-    Timestamps, request IDs, and anything else that legitimately changes between runs will do this
-    to any fixture that captures full message context. Compare only the fields you actually care
-    about instead of the whole context. Either give `End2EndTest` a narrower `expected_messages` list and call
-    `execute()` in a pytest test (as in Steps 2-4), or use `ovoscope diff` with the
-    default (context-skipping) comparison rather than `--include-context` when comparing fixtures.
+    The data of `ovos.utterance.speak` can also change. It holds the line of `hello.dialog` that
+    OVOS picked at record time.
+
+    To replay without the data and context comparison, add these lines before `test.save(...)`:
+    ```python
+    test.test_msg_data = False
+    test.test_msg_context = False
+    ```
+    `ovoscope run` reads both switches from the fixture. It still compares the message count, types,
+    order and routing. `ovoscope diff` skips the context by default but compares the data. It
+    reports a different dialog line as a difference.
+
+    To check selected fields, give `End2EndTest` the same message sequence in `expected_messages`.
+    Put in each message only the data and context keys that you want to check. `End2EndTest`
+    compares the messages by position and checks only the keys that each expected message holds.
 
 !!! tip "`ovoscope record` from the command line"
     The `ovoscope record` subcommand does the same capture directly from the shell:
@@ -301,6 +350,14 @@ snapshot in every message's `context["session"]`, and update that same object it
 between turns from whatever the skill's own reply reported. Do not expect any server-side
 store to remember or merge a named session's state for you.
 
+`End2EndTest` does this for you. Give `source_message` a list of utterance messages. Put the
+`session` in the context of the first message, and leave `"session"` out of the context of each
+later one. Before `ovoscope` sends a later message, it copies the session of the last captured
+message into it.
+
+The code below shows the same steps by hand. `bus`, `make_utterance_message` and `wait_for_reply`
+stand for your own helpers.
+
 ```python
 from ovos_bus_client.session import Session, SessionManager
 
@@ -318,9 +375,9 @@ session = Session.deserialize(reply.context["session"])
 bus.emit(make_utterance_message("yes", session=session))
 ```
 
-[ovos-skill-naptime's end-to-end tests](https://github.com/OpenVoiceOS/ovos-skill-naptime/blob/dev/test/end2end/test_intents_en_us.py)
-follow exactly this pattern: each test builds its own `Session`, stamps it onto the
-outgoing `Message`, and asserts against what the skill emitted back.
+[ovos-skill-naptime's context-gate test](https://github.com/OpenVoiceOS/ovos-skill-naptime/blob/dev/test/end2end/test_wakeup_context_gate.py)
+follows this pattern. It takes the session from the `ovos.utterance.handled` message of the first
+turn and sends it with the second utterance.
 
 ## An observer on the skill's own FakeBus only hears one spelling
 
@@ -358,7 +415,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install skill + test deps
-        run: pip install -e .[test]
+        run: pip install -U --pre -e .[test]
       - name: Run ovoscope end-to-end tests
         run: |
           export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
@@ -378,8 +435,9 @@ jobs:
           install_extras: 'test'
           test_path: 'test'
     ```
-    See [GH-Automations Workflows](gh-automations-workflows.md) for the full set of shared CI
-    building blocks and what each input configures.
+    See [`ovoscope.yml`](gh-automations-skill-test-workflows.md#ovoscopeyml) for what each input
+    configures, and [GH-Automations Workflows](gh-automations-workflows.md) for the full set of
+    shared CI building blocks.
 
 ---
 **Read next:** [Testing Skills with `ovoscope`](ovoscope-overview.md)

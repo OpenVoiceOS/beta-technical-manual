@@ -1,5 +1,13 @@
 # Voice User Interface Design Guidelines
 
+<!-- agent-hint
+covers: Voice interaction design for skills: intents, statements and questions, confirmations, conversations, context and error handling.
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-skill-alerts:__init__.py, OpenVoiceOS/ovos-skill-alerts:locale/en-US/dialog/confirm_timer_started.dialog, OpenVoiceOS/ovos-skill-wikipedia:ovos_skill_wikipedia/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-best-practices.md
+-->
+
 !!! abstract "In a nutshell"
     Designing for voice is different from designing a screen: people speak to your skill in many different ways, and you can't show them buttons or menus to guide them. The methods below plan, sketch, and test a skill idea before you start coding, so the finished result feels natural to talk to instead of something you have to learn. Think of it as drawing a conversation on paper first. New terms are explained in the [Glossary](glossary.md).
 
@@ -32,13 +40,16 @@ information, they might say:
 Even though these are three different expressions, for most of us they probably have roughly the same meaning. In each
 case we would assume the user expects OVOS to respond with today's weather for their current location.
 
-It is up us as Skill creators to teach OVOS the variety of ways that a user might express the same intent. This is a key
+It is up to us as Skill creators to teach OVOS the variety of ways that a user might express the same intent. This is a key
 part of the design process. It is the key difference between a Skill that kind of works if you know what to say, and a
 Skill that feels intuitive and natural to talk to.
 
 This is handled by a pipeline plugin whose job it is to learn from your Skill what intents it can handle, and extract
-from the user's speech and key information that might be useful for your Skill. In this case it might include the
+from the user's speech any key information that might be useful for your Skill. In this case it might include the
 specified date and location.
+
+To write intents, see [Intent Design](intents.md). For the plugins that match them, see
+[OVOS Intent Pipeline](pipelines-overview.md).
 
 
 ### Statements and Questions
@@ -56,7 +67,7 @@ the conversation rolling, and in fact a follow-up might annoy the user with unne
 
 #### Questions
 
-It may be tempting to always give users specific instructions like traditional automated phones systems \(Interactive
+It may be tempting to always give users specific instructions like traditional automated phone systems \(Interactive
 Voice Response\). Many phone systems are notorious for being too verbose and difficult to follow.
 
 With OVOS we're trying to break that mold and make the interaction natural. If you follow the phone system method you
@@ -95,17 +106,17 @@ Skill, they will likely say a number in their first interaction.
 Determining whether to respond to the user with a statement or a question can be a bit tricky. When the user is
 somewhat vague it is tempting to assume the user's intent to speed along the interaction. Sometimes this is the
 right approach and sometimes it is not. If you are very confident in the user's input then it is alright to assume, and
-respond with a statement. For example in the Wikipedia Skill the Wikipedia API is used to confidently select the best response.
+respond with a statement. For example, the [Wikipedia skill](https://github.com/OpenVoiceOS/ovos-skill-wikipedia) searches Wikipedia and speaks the top result.
 
 **Wikipedia Skill**
 
 | Speaker     |                                                                                                                                                                                                                                                   |
 |:------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **User**    | _Tell me about Abraham Lincoln_                                                                                                                                                                                                                   |
-| **Mycroft** | _Abraham Lincoln was an American statesman and lawyer who served as the 16th president of the UnitedStates from 1861 to 1865. Lincoln led the nation through its greatest moral, constitutional, and political crisis in the American Civil War_. |
+| **Mycroft** | _Abraham Lincoln was an American statesman and lawyer who served as the 16th president of the United States from 1861 to 1865. Lincoln led the nation through its greatest moral, constitutional, and political crisis in the American Civil War_. |
 
 In contrast, let's look at an example of where a follow-up question is a better approach. You're working on a skill that
-gives important information about birds, such as wingspan, laden and unladen airspeed, etc..
+gives important information about birds, such as wingspan, laden and unladen airspeed, etc.
 
 **Avoid**
 
@@ -140,14 +151,15 @@ confirmations we call them Implicit and Explicit.
 
 This type of confirmation is also a statement. The idea is to parrot the information back to the user to confirm that it
 was correct, but not require additional input from the user. The implicit confirmation can be used in a majority of
-situations. For example Mycroft's Timer Skill uses implicit confirmation when creating new timers.
+situations. For example, the [Alerts skill](https://github.com/OpenVoiceOS/ovos-skill-alerts) uses implicit
+confirmation when it creates a timer. See [Alerts & Time Skills](skill-examples-alerts-time.md).
 
-**Timer Skill**
+**Alerts Skill (timer)**
 
 | Speaker     |                                          |
 |:------------|:-----------------------------------------|
 | **User**    | _Hey Mycroft set a timer for 5 minutes_  |
-| **Mycroft** | _Alright, I'm starting a 5 minute timer_ |
+| **Mycroft** | `Timer for five minutes, starting now.`  |
 
 **Avoid**
 
@@ -169,6 +181,8 @@ This type of confirmation requires an input from the user to verify everything i
 confirmation when needed as it can be tedious for the user to always confirm their input. This strategy is best when
 there are multiple steps, and it would be difficult to fix a misstep without starting over, or when deleting or
 modifying an existing multistep input.
+
+In a skill, use [`ask_yesno()`](prompts.md#3-yesno-questions-with-ask_yesno) for an explicit confirmation.
 
 **Avoid**
 
@@ -198,7 +212,6 @@ explicit confirmation.
 | **User**    | _Tomorrow at 11:00 am_                                                        |
 | **Mycroft** | _should I send an invite to Chris Stevens?_                                   |
 | **User**    | _Yes_                                                                         |
-| **Mycroft** | _Alright, I've created a meeting for Tomorrow_                                |
 | **Mycroft** | _Alright, I've created a meeting for Tomorrow at 11:00 am with Chris Stevens_ |
 | **User**    | _Cancel my 11:00 am meeting tomorrow_                                         |
 | **Mycroft** | _Done_                                                                        |
@@ -236,7 +249,8 @@ For example, many personal navigation devices \(GPS units\) require users to inp
 | **User**              | _Main Street_               |
 | **Navigation Device** | _What is the city_          |
 | **User**              | _Springfield_               |
-| **Navigation Device** | _Oregon_                    |
+| **Navigation Device** | _What is the state_         |
+| **User**              | _Oregon_                    |
 
 This was a limitation of the technology, both the [STT](stt-plugins.md) and intent-matching pipeline plugin were not capable of handling an entire address. 
 With OVOS you do not need to separate the address into multiple inputs. 
@@ -244,7 +258,10 @@ It's also easy to think like a traditional GUI and translate what are typically 
 but that will only slow down the interaction. 
 
 The best solution is to allow the user to input information both ways, all at once, or in pieces. 
-For example the Alarm skill allows the user to set a complicated alarm all in one go, or in steps.
+For example, an alarm skill can let the user set a recurring alarm all in one go, or in steps.
+The two dialogs below are a design sketch.
+The [Alerts skill](https://github.com/OpenVoiceOS/ovos-skill-alerts) handles alarms.
+For an alarm without media, its follow-up question asks only for a missing time, not for a day.
 
 **In Steps:**
 
@@ -277,6 +294,8 @@ Conversational context is a given when speaking to another person, but not alway
 | **User**    | _when did he retire_                                                                                                                                                                                                                     |
 | **Mycroft** | _2011_                                                                                                                                                                                                                                   |
 
+To keep a detail for a follow-up question, see [Context](context.md#follow-up-questions).
+To handle follow-up utterances in an active skill, see [Converse](converse.md).
 
 ## Error Handling
 
@@ -298,6 +317,9 @@ Inevitably, the user will say something that your skill can't handle. It's best 
 | **User**    | _5 minutes_             |
 
 In the first example OVOS does not give the user any options to finish the job they set out to do. Try to avoid situations where the user has to start the conversation over.
+
+To ask for a missing detail, use [`get_response()`](prompts.md#2-request-extra-information-with-get_response).
+To handle utterances that no intent matches, see [Fallback Skill](fallbacks.md).
 
 ---
 

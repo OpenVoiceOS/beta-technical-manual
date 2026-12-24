@@ -1,15 +1,27 @@
 # AI Agents & Personas in OpenVoiceOS
 
+<!-- agent-hint
+covers: The agent engine groups, the persona JSON format, persona memory, the PersonaService pipeline and its configuration, and the messagebus chat engine.
+source: OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/solvers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agents.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/chat.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/longterm.py, OpenVoiceOS/ovos-messagebus-chat-plugin:ovos_messagebus_chat_plugin/__init__.py, OpenVoiceOS/ovos-solver-failure-plugin:ovos_solver_failure_plugin/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: persona-pipeline.md
+-->
+
 !!! abstract "In a nutshell"
     A "persona" is a chosen personality and brain for your assistant. Think of it as deciding *who* answers you and how they sound, much like picking a character. Behind each persona are interchangeable "engines" (the actual AI pieces that do the thinking), and a routing layer decides which persona should handle each thing you say. This lets you swap or combine brains without rebuilding the whole assistant. To dig deeper see [Tool Plugins](tool-plugins.md) and [Persona Memory](persona-memory.md), or the [Glossary](glossary.md) for unfamiliar terms.
 
 !!! tip "Just want an LLM (ChatGPT-style) answering your questions? 3 steps"
     1. **Install a chat backend**: a cloud [OpenAI-compatible](openai-plugin.md) model, or a
-       fully-local [GGUF](gguf-plugin.md) model (no account, no internet).
+       fully-local [GGUF](gguf-plugin.md) model (no account, and no internet when `model` is the
+       path of a file on the device).
     2. **Create a persona** that points at it: a small JSON file in `~/.config/ovos_persona/`
        (see [Defining a persona](#personas-named-agent-identities) below).
-    3. **Send unanswered questions to it**: enable the [persona pipeline](persona-pipeline.md)
-       with `handle_fallback: true`.
+    3. **Send unanswered questions to it**: add `ovos-persona-pipeline-plugin-low` to
+       `intents.pipeline`, before `ovos-fallback-pipeline-plugin-low` (see
+       [Pipeline placement](#pipeline-placement)). Set `handle_fallback: true`, and set
+       `default_persona` to the name of your persona. The
+       [persona pipeline](persona-pipeline.md) page describes the stages.
 
     After these steps, the LLM answers anything that no skill handles. The sections below give the full
     architecture. You don't need it to get started.
@@ -19,10 +31,10 @@
     packages:
 
     ```bash
-    pip install --pre ovos-persona ovos-openai-plugin
+    pip install -U --pre ovos-persona ovos-openai-plugin
     ```
 
-    The stable `ovos-persona` reads only the `solvers` key. It loads a persona file that has
+    The stable [`ovos-persona`](https://github.com/OpenVoiceOS/ovos-persona) reads only the `solvers` key. It loads a persona file that has
     only `handlers`, but that persona has no LLM and logs no error about it.
 
 OpenVoiceOS (OVOS) provides a flexible, modular system for integrating AI agents into voice-first
@@ -36,7 +48,9 @@ runtime.
 ## Agent Engine Plugins (OPM `opm.agents.*`)
 
 Agent engines are the building blocks. Each engine type solves one well-defined sub-problem. They
-are discovered and loaded by `ovos-plugin-manager` at runtime using Python entry points.
+are discovered and loaded by
+[`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager) at runtime using
+Python entry points.
 
 See [Agent Plugins](agent-plugins.md) for the full `opm.agents.*` entry-point table. The
 engine types used below are:
@@ -45,10 +59,11 @@ engine types used below are:
 |---|---|---|
 | `opm.agents.chat` | `ChatEngine` | Multi-turn conversational LLM |
 | `opm.agents.memory` | `AgentContextManager` | Per-session conversation history management |
-| `opm.agents.toolbox` | none | Tool/function-calling registry |
+| `opm.agents.toolbox` | `ToolBox` | Tool/function-calling registry |
 
-Each group has a parallel `*.config` group for plugin config metadata. All base classes live in
-`ovos_plugin_manager.templates.agents`. The `AgentMessage` dataclass carries messages between
+Each group has a parallel `*.config` group for plugin config metadata. The chat and memory base
+classes are in `ovos_plugin_manager.templates.agents`. `ToolBox` is in
+`ovos_plugin_manager.templates.agent_tools`. The `AgentMessage` dataclass carries messages between
 engines:
 
 ```python
@@ -60,8 +75,8 @@ msg = AgentMessage(role=MessageRole.USER, content="What is the speed of light?")
 
 `MessageRole` values: `SYSTEM`, `DEVELOPER`, `USER`, `ASSISTANT`, `TOOL`.
 
-See [Agent Plugins](agent-plugins.md) for the full engine-type reference and configuration
-examples for OpenAI-compatible and local GGUF models.
+See [Agent Plugins](agent-plugins.md) for the engine-type reference. For configuration examples,
+see [OpenAI-compatible](openai-plugin.md) and [GGUF / Local LLM](gguf-plugin.md).
 
 ---
 
@@ -86,19 +101,19 @@ configuration inline.
 ```
 
 The `"solvers"` key is an alias for `"handlers"`. Plugins are tried in order.
-The first non-`None` response wins.
+The first handler that returns a non-empty answer wins.
 
 ### Available Personas
 
 `opm.plugin.persona` plugins ship a ready-made persona as a static dict, which `ovos-persona`
 loads directly instead of reading a hand-written JSON file. The dict is the same shape as the
-JSON file: a `name`, a `handlers` list naming the plugins to try in order, and one config block
-per named plugin.
+JSON file: a `name`, a `solvers` or `handlers` list that names the plugins to try in order, and
+one config block per named plugin.
 
 ```python
 LLAMA_DEMO = {
     "name": "Remote LLama",
-    "handlers": ["ovos-chat-openai-plugin"],
+    "solvers": ["ovos-chat-openai-plugin"],
     "ovos-chat-openai-plugin": {
         "api_url": "https://llama.smartgic.io/v1",
         "key": "sk-xxxx",
@@ -108,20 +123,37 @@ LLAMA_DEMO = {
 ```
 
 `Persona.__init__` reads `handlers`, and reads the `"solvers"` key if `handlers` is
-absent, and raises `ValueError` if it finds neither. There is no `chat_engine` key and no
-`system_prompt` key at this level — a persona that names one is not loadable.
+absent, and raises `ValueError` if it finds neither. A top-level `chat_engine` or
+`system_prompt` key has no effect. Set `system_prompt` inside the config block of the chat
+engine.
 
 This manual only covers plugins backed by an OpenVoiceOS-org repository:
 
 | Persona ID | Backend | Package |
 |---|---|---|
-| `Remote Llama` | `ovos-chat-openai-plugin` | `ovos-openai-plugin` |
-| `WikiHow` | WikiHow solver | `ovos-skill-wikihow` |
+| `Remote Llama` | `ovos-chat-openai-plugin` | [`ovos-openai-plugin`](https://github.com/OpenVoiceOS/ovos-openai-plugin) |
+| `WikiHow` | WikiHow solver | [`ovos-skill-wikihow`](https://github.com/OpenVoiceOS/ovos-skill-wikihow) |
+
+`ovos-persona` installs `ovos-openai-plugin`, so `Remote Llama` loads on each install. A question
+that this persona answers goes to the public demo server `https://llama.smartgic.io/v1`. It can
+be the default persona when `default_persona` is not set. To stop it from loading, add
+`Remote Llama` to `persona_blacklist`, or set `ignore_plugin_personas` to `true`.
 
 ### Persona with session memory
 
 Pair any chat engine with an `opm.agents.memory` plugin to persist per-session conversation
-history across turns:
+history across turns.
+
+!!! warning "Alpha channel only"
+    The stable `ovos-persona` does not read `memory_module`. Install the prerelease packages:
+
+    ```bash
+    pip install -U --pre ovos-persona ovos-memory-plugins
+    ```
+
+The long-term memory plugin comes from
+[`ovos-memory-plugins`](https://github.com/OpenVoiceOS/ovos-memory-plugins). If the plugin is not
+installed, the persona loads with no memory and logs a warning.
 
 ```json
 {
@@ -132,9 +164,11 @@ history across turns:
     "api_url": "https://api.openai.com/v1",
     "key": "sk-...",
     "model": "gpt-4o-mini",
-    "system_prompt": "You are a helpful assistant."
+    "system_prompt": "You are a helpful assistant.",
+    "allow_system_prompts": true
   },
   "ovos-memory-plugin-longterm": {
+    "api_url": "http://localhost:8000/v1",
     "summarize_every": 6,
     "recent_window": 4
   }
@@ -142,30 +176,25 @@ history across turns:
 
 ```
 
+The memory plugin gives the summary to the chat engine as a system message, so set
+`allow_system_prompts` to `true`. The `api_url` of the memory block is the endpoint that writes
+the summaries. It must be an OpenAI-compatible endpoint that needs no API key, because the plugin
+sends none.
+
 The `memory_module` key names an `opm.agents.memory` plugin. The default when omitted is
-`"ovos-agents-short-term-memory-plugin"`, `BasicShortTermMemory` from `ovos-persona`.
-
-??? example "Memory backend reference"
-
-    | Plugin / entry point | Package | Backend |
-    |---|---|---|
-    | `ovos-agents-short-term-memory-plugin` (`BasicShortTermMemory`) | `ovos-persona` | In-RAM short-term history, no API key |
-    | `ovos-memory-plugin-longterm` (`LongTermMemory`) | `ovos-memory-plugins` | Rolling LLM summary + recent window (JSON/SQLite) |
-    | `ovos-memory-plugin-local-rag` (`LocalRAGMemory`) | `ovos-memory-plugins` | Semantic top-k recall via local embeddings + a vector DB (no external service) |
-    | `ovos-memory-plugin-lexical` (`LexicalMemory`) | `ovos-memory-plugins` | BM25 keyword recall (SQLite, stdlib-only) |
-    | `ovos-memory-plugin-recency` (`RecencyMemory`) | `ovos-memory-plugins` | Recent-window history |
-    | `ovos-memory-plugin-entity` (`EntityMemory`) | `ovos-memory-plugins` | Durable facts about the user |
-    | `ovos-memory-plugin-composite` (`CompositeMemory`) | `ovos-memory-plugins` | Ensemble that fuses several of the above |
-
-    `ovos-memory-plugins` is **local-first**: most backends need no external service (only
-    `longterm`/`entity` call an OpenAI-compatible chat endpoint, which can be your own local LLM).
-    Server-/cloud-coupled RAG memory lives separately in [`ovos-openai-plugin`](openai-plugin.md)
-    as `PersonaServerRAGMemory`. See [Persona Memory](persona-memory.md) for the full reference.
+`"ovos-agents-short-term-memory-plugin"`, `BasicShortTermMemory` from `ovos-persona`. For the
+other backends, see [Persona Memory](persona-memory.md#backends).
 
 ### Non-LLM personas
 
-Personas do not require LLMs. Any installed OPM solver plugin can serve as a handler, enabling
-fully local, privacy-preserving conversational agents:
+A persona does not need an LLM. A handler can be one of these `opm.agents.*` engines: a chat
+engine, a multimodal chat engine, a retrieval engine, a document indexer or a QA indexer. A
+deprecated question solver or chat solver also works.
+[`get_utterance_handler_plugins()`](https://github.com/OpenVoiceOS/ovos-persona/blob/dev/ovos_persona/solvers.py)
+collects these plugins.
+
+This persona uses no LLM, but it is not offline. The Wikipedia, DuckDuckGo and Wolfram Alpha
+handlers send the question to those online services.
 
 ```json
 {
@@ -182,7 +211,25 @@ fully local, privacy-preserving conversational agents:
 
 ```
 
-`ovos-solver-failure-plugin` is a terminal handler that always answers with an error dialog, so the persona never goes silent.
+Each name in `handlers` must be installed. If one is missing, the persona does not load, and the
+log shows `Failed to load`. Install the plugins of this example.
+
+!!! warning "Alpha channel only"
+    A persona loads retrieval engines only with the prerelease of `ovos-persona`. The Wikipedia,
+    DuckDuckGo and Wolfram Alpha plugins have only prereleases:
+
+    ```bash
+    pip install -U --pre ovos-persona ovos-wikipedia-plugin ovos-ddg-plugin ovos-wolfram-alpha-plugin ovos-wordnet-plugin
+    ```
+
+`ovos-persona` installs
+[`ovos-solver-failure-plugin`](https://github.com/OpenVoiceOS/ovos-solver-failure-plugin). It is a
+terminal handler that always answers with an error dialog, so the persona never goes silent.
+
+For a persona that answers on the device, list only handlers that work there, for example
+`ovos-wordnet-plugin` and `ovos-solver-failure-plugin`. `ovos-wordnet-plugin` downloads its
+lexicon the first time it needs it. For a language without native definitions, it translates
+English definitions with the configured translation plugin, which can be an online service.
 
 ---
 
@@ -196,18 +243,24 @@ Entry point: `opm.pipeline = ovos-persona-pipeline-plugin`
 ```mermaid
 flowchart TD
     U[Utterance] --> PS[PersonaService]
-    PS -->|"match_high:<br/>summon/release/<br/>list/check/ask"| MI[Persona mgmt intent?]
-    MI -->|matched| R1[Handle intent]
-    MI -->|no match,<br/>persona active| ML[match_low]
-    PS -->|"match_medium:<br/>keyword fallback"| MM[Summon/ask keyword match]
-    ML -->|handle_fallback +<br/>default_persona| DP[default_persona]
-    DP --> H1[handlers, in order]
-    H1 -->|first non-None<br/>response| A[Answer]
+    PS -->|"match_high:<br/>release/summon/<br/>list/check/ask"| MI[Persona command?]
+    MI -->|yes| R1[Handle command]
+    MI -->|no,<br/>persona active| AP[Active persona]
+    PS -->|"match_low:<br/>persona active"| AP
+    PS -->|"match_medium:<br/>keyword fallback"| MM[Release/summon/ask<br/>keyword match]
+    MM -->|matched| R1
+    PS -->|"match_low: no active persona,<br/>handle_fallback"| DP[default_persona]
+    AP --> H1[handlers, in order]
+    DP --> H1
+    H1 -->|first non-empty<br/>response| A[Answer]
 ```
 
-*Diagram:* The flow starts at the utterance and ends at the answer, branching between a matched persona-management intent, a keyword-matched summon/ask, and a fallback through default_persona's handlers.
+*Diagram:* The flow starts at the utterance. A persona command is handled directly. Other utterances go to the handlers of the active persona, or to those of the default persona.
 
 ### Pipeline placement
+
+A `pipeline` list in your file replaces the default list. Keep the default stages and add the
+persona stages:
 
 ```json
 {
@@ -215,10 +268,16 @@ flowchart TD
     "pipeline": [
       "ovos-stop-pipeline-plugin-high",
       "ovos-converse-pipeline-plugin",
+      "ovos-ocp-pipeline-plugin-high",
       "ovos-padatious-pipeline-plugin-high",
       "ovos-adapt-pipeline-plugin-high",
+      "ovos-m2v-pipeline-high",
       "ovos-persona-pipeline-plugin-high",
       "ovos-ocp-pipeline-plugin-medium",
+      "ovos-fallback-pipeline-plugin-high",
+      "ovos-stop-pipeline-plugin-medium",
+      "ovos-padatious-pipeline-plugin-medium",
+      "ovos-adapt-pipeline-plugin-medium",
       "ovos-fallback-pipeline-plugin-medium",
       "ovos-persona-pipeline-plugin-low",
       "ovos-fallback-pipeline-plugin-low"
@@ -233,21 +292,19 @@ flowchart TD
 | Level | Method | Behavior |
 |---|---|---|
 | High | `match_high()` | Matches persona management intents (summon, release, list, check, ask). If a persona is active and no management intent matched, delegates to `match_low()`. |
-| Medium | `match_medium()` | Keyword fallback for summon/ask when padatious confidence was too low. |
-| Low | `match_low()` | If `handle_fallback: true` and a `default_persona` is set, routes every unhandled utterance to the default persona. |
+| Medium | `match_medium()` | Keyword fallback for release, and for summon/ask when padatious confidence was too low. |
+| Low | `match_low()` | Runs the keyword match first. Then it sends the utterance to the active persona. If no persona is active and `handle_fallback` is `true`, the default persona gets it. That is `default_persona`, or the first loaded persona if the key is not set. |
 
 ### Configuration
 
-All keys live under `"intents": { "persona": { ... } }` in `mycroft.conf`:
+Put the keys in the `intents.persona` section of `mycroft.conf`. The service reads the `intents.ovos-persona-pipeline-plugin` section first, and it reads `intents.persona` only when that section is absent or empty. Use one of the two sections, not both:
 
 ```json
 {
   "intents": {
     "persona": {
       "handle_fallback": true,
-      "default_persona": "My Assistant",
-      "personas_path": "~/.config/ovos_persona",
-      "memory_module": "ovos-agents-short-term-memory-plugin"
+      "default_persona": "My Assistant"
     }
   }
 }
@@ -256,12 +313,13 @@ All keys live under `"intents": { "persona": { ... } }` in `mycroft.conf`:
 
 | Key | Default | Description |
 |---|---|---|
-| `personas_path` | `~/.config/ovos_persona` | Directory for user JSON persona files |
+| `personas_path` | XDG config folder `ovos_persona/` (usually `~/.config/ovos_persona`) | Directory for user JSON persona files. Write the full path: `~` does not expand ([ovos-persona#270](https://github.com/OpenVoiceOS/ovos-persona/issues/270)) |
 | `default_persona` | first loaded | Persona used when `handle_fallback` is active |
 | `handle_fallback` | `false` | Route all unhandled utterances to `default_persona` |
-| `persona_blacklist` | `[]` | Persona names to skip when loading |
+| `persona_blacklist` | `[]` | Personas to skip: the file name without `.json` for a user file, the entry point name for a plugin persona |
 | `ignore_plugin_personas` | `false` | Skip OPM-registered plugin personas |
 | `min_intent_confidence` | `0.6` | Minimum padatious confidence for persona intents |
+| `intent_cache` | XDG data folder `mycroft/intent_cache/` | Cache directory for the Padatious persona intents |
 
 (`memory_module` is **not** a PersonaService key. It is a **per-persona** JSON key set inside each persona file. See above.)
 
@@ -275,7 +333,7 @@ All keys live under `"intents": { "persona": { ... } }` in `mycroft.conf`:
 | Check | "Who am I talking to right now?" |
 | Release | "Stop the interaction", "Go dormant" |
 
-Summon, ask, list, check, and release are **ordinary intents**: locale `.intent` / `.entity` resources matched with the same intent machinery any other intent uses. A persona plugin earns no special matching layer of its own. What makes it a persona plugin is that it *also* catches everything else once a persona is active (the low-confidence catch-all above), not how it recognizes its own commands.
+The persona plugin matches these commands itself. Summon, ask, list, and check use its `.intent` files in its own Padatious container (Padacioso if Padatious is not installed). For `ca-ES` and `gl-ES`, only list and check use that container, and the second keyword matcher below handles summon and ask. Release is a keyword match on `Release.voc`, and it works only while a persona is active. A second keyword matcher catches summon and ask sentences that name a loaded persona and that the intent files miss. While a persona is active, the plugin also catches every other utterance that reaches it.
 
 ---
 
@@ -289,8 +347,14 @@ Summon, ask, list, check, and release are **ordinary intents**: locale `.intent`
 2. **OPM plugin personas**: packages that register via the `opm.plugin.persona` entry point
    group (unless `ignore_plugin_personas: true`).
 
-User-defined personas take precedence: a plugin persona with the same name as a loaded file is
-silently skipped. Both sources respect `persona_blacklist`.
+A user persona has precedence: a plugin persona with the same name as a loaded file is skipped,
+and the log records it. `persona_blacklist` applies to both sources. For a user file, it compares
+the file name without `.json`, not the `name` field
+([ovos-persona#271](https://github.com/OpenVoiceOS/ovos-persona/issues/271)). For a plugin
+persona, it compares the entry point name.
+
+The service reads the persona files when it starts. Restart `ovos-core` after you add or change a
+file.
 
 ---
 
@@ -299,7 +363,7 @@ silently skipped. Both sources respect `persona_blacklist`.
 `ovos-messagebus-chat-plugin` (entry point `ovos-messagebus`, class `OVOSMessagebusChatAgent`,
 group `opm.agents.chat`) exposes a running `ovos-core` instance as a persona handler. This
 enables OVOS to act as an agent inside another system, for example a Docker network or a
-[HiveMind](hivemind-agents.md) satellite, without exposing the [messagebus](bus-service.md) directly.
+[HiveMind](https://jarbashivemind.github.io/HiveMind-community-docs/) server, without exposing the [messagebus](bus-service.md) directly.
 
 ```json
 {
@@ -316,25 +380,37 @@ enables OVOS to act as an agent inside another system, for example a Docker netw
 
 ```
 
-`timeout` (default `30`) is how long the engine waits for a `speak` reply per utterance; it resets on every `speak` it receives, so a skill that emits several `speak` messages in a row does not time out early. `source_name` (default `messagebus_chat_agent`) is written to `context.source` on every bus message the engine sends, so routing rules on the target `ovos-core` can identify — and exclude — traffic that originated from this engine.
+Set `autoconnect` to `true` in a persona file. Its default is `false`. With `false`, the engine has no messagebus connection, so each turn fails and the persona tries the next handler. `host` (default `127.0.0.1`) and `port` (default `8181`) name the messagebus of the target `ovos-core`.
+
+`timeout` (default `30`) is a number of seconds. The engine stops the wait when no `speak` message and no end of the utterance (`ovos.utterance.handled`) arrive in that time. A `speak` message extends the wait, so a skill that emits several `speak` messages in a row does not time out early. The persona pipeline streams the answer. In a streamed answer, the engine waits for the end of the utterance after the first `speak`, and `timeout` does not limit that wait. Without streaming, each `timeout` period that gets a `speak` is followed by one more period. `source_name` (default `messagebus_chat_agent`) is written to `context.source` on every bus message the engine sends, so routing rules on the target `ovos-core` can identify — and exclude — traffic that originated from this engine.
 
 To use this engine, install
 [`ovos-messagebus-chat-plugin`](https://github.com/OpenVoiceOS/ovos-messagebus-chat-plugin) and
 name the `ovos-messagebus` chat engine in the persona.
+
+!!! warning "Alpha channel only"
+    `ovos-messagebus-chat-plugin` has only prereleases:
+
+    ```bash
+    pip install -U --pre ovos-persona ovos-messagebus-chat-plugin
+    ```
 
 **Note:** routing OVOS back through itself creates an infinite loop if this engine is used inside
 a persona that is *already* loaded by the same running `ovos-core`. It is intended for
 cross-instance bridging, not local routing. Use `source_name` to detect or filter such loops on
 the receiving side. For secure remote access see [HiveMind Agents](hivemind-agents.md).
 
-Multi-turn continuity on the OVOS side (`get_response`, common query follow-ups, context) comes
-from the target core's own `SessionManager`, which every bus message carrying a `Session` keeps
-current — this engine needs no history cache of its own for that. A [memory plugin](persona-memory.md)
-layered on top of this engine only affects the LLM-facing `messages` list; it does not drive
-OVOS-side skill or session continuity.
+OVOS keeps no state for a named session. For `get_response`, common query follow-ups and context,
+the engine stores the session of each chat. It sends that session with the next turn of the same
+`session_id`. This needs `ovos-messagebus-chat-plugin` 0.1.4a1 or later. The engine keeps up to
+`max_sessions` chats (default `256`) and first drops the one that was not used for the longest time. The `default`
+session belongs to OVOS. A [memory plugin](persona-memory.md) on top of this engine only affects
+the LLM-facing `messages` list. It does not drive OVOS-side skill or session continuity.
 
 ---
 
 ---
 **Read next:** [Agent Engine Types](agent-plugins.md)
-**Related:** [Persona Memory](persona-memory.md) · [Persona Server](persona-server.md) · [Choosing Plugins](choosing-plugins.md#ai-agents-llm-chat-backends) · [Persona Pipeline](persona-pipeline.md)
+**Related:** [Persona Memory](persona-memory.md) · [Persona Server](persona-server.md) · [Choosing Plugins](choosing-plugins.md#ai-agents-llm-chat-backends) · [Persona Pipeline](persona-pipeline.md) · [Personas and Memory](personas-and-memory.md)
+
+**How-to:** [Make a persona remember](persona-remember.md) · [Memory for each person](persona-family-memory.md) · [A persona per device](persona-per-device.md) · [Several personas on one server](persona-several-on-one-server.md) · [Answer from your documents](persona-local-documents.md) · [Move from solver plugins](persona-solver-migration.md)

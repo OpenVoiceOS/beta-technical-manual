@@ -2,22 +2,34 @@
 
 <!-- agent-hint
 covers: supported languages and the per-language plugin defaults
-source: OpenVoiceOS/ovos-config:ovos_config/recommends/, OpenVoiceOS/ovos-config:ovos_config/__main__.py, OpenVoiceOS/ovos-number-parser:ovos_number_parser/, OpenVoiceOS/ovos-date-parser:ovos_date_parser/
+source: OpenVoiceOS/ovos-config:ovos_config/recommends/, OpenVoiceOS/ovos-config:ovos_config/__main__.py, OpenVoiceOS/ovos-config:ovos_config/utils.py, TigreGotico/numtag:numtag/lexicon/, TigreGotico/chronologia:chronologia/locale/
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: lang-support.md
 -->
 
 !!! abstract "In a nutshell"
-    The per-language STT/TTS/parser coverage tables for OVOS: which languages have a bundled offline speech model, and which languages the number and date parsers read. Use it to look up one language. For the narrative on how language support works and how to improve it, see [Language Support](lang-support.md).
+    The per-language STT/TTS/parser coverage tables for OVOS: which languages have a bundled offline STT or TTS recommendation, and which languages the number and date parsers read. Use it to look up one language. For the narrative on how language support works and how to improve it, see [Language Support](lang-support.md).
 
 ---
 
 ## Supported Languages
 
-`ovos-config autoconfigure` reads the recommendation files in the `recommends/` directory of
-your installed `ovos-config`. These files are the authoritative list. The tables below show
-what each release channel ships.
+`ovos-config autoconfigure` (see [Configuration](config.md)) reads the recommendation files in the
+[`recommends/`](https://github.com/OpenVoiceOS/ovos-config/tree/dev/ovos_config/recommends)
+directory of your installed [`ovos-config`](https://github.com/OpenVoiceOS/ovos-config). These
+files are the authoritative list. The tables below show what each release channel ships.
+
+To apply the offline recommendations of these tables, pass `--offline`. To get a TTS voice, pass
+`--female` or `--male`. For example:
+
+```bash
+ovos-config autoconfigure -l de-de --offline --female
+```
+
+Without `--offline` or `--online`, `autoconfigure` uses hybrid mode, which selects an online STT
+recommendation. Without `--female` or `--male`, it does not configure a TTS voice. In the testing
+and alpha channels, `--gpu` selects the GPU tier and implies `--offline`.
 
 ### Stable channel
 
@@ -50,19 +62,30 @@ The testing channel installs `ovos-config` 2.1.1. It covers the same 11 language
     tier for 60. Both tiers use [`ovos-stt-plugin-onnx-asr`](stt-plugins-reference.md#ovos-stt-plugin-onnx-asr),
     one plugin that runs every model architecture in the table.
 
-    `int8` next to a model means
-    the recommendation uses a quantized CPU build. The GPU tier sets `use_cuda: true`.
+    `int8` next to a model means that the recommendation uses quantized weights. The GPU tier
+    sets `use_cuda: true`. It keeps the `int8` setting of the offline recommendation, unless the
+    GPU file sets another value. The GPU column does not show that setting.
 
     Where the table shows offline TTS voices, the recommendation is
     [`ovos-tts-plugin-phoonnx`](tts-plugins-reference.md#ovos-tts-plugin-phoonnx) with one pinned
     voice for each gender listed. A single-speaker Facebook MMS voice counts as male.
-    `autoconfigure` adds a voice only when its gender is known.
+    `autoconfigure` adds a voice only when you pass `--female` or `--male`.
 
-    "none" means the release has no recommendation for that tier. `autoconfigure` skips that
-    part of the configuration and tells you so. Use an online STT plugin, or configure a
-    multilingual model by hand, for example
+    "none" means `ovos-config` has no recommendation file with that language tag for the tier.
+    `autoconfigure` then takes the file of the closest language tag, if one is close enough:
+
+    - `en-GB` gets the `en-US` STT models.
+    - `ca-ba`, `ca-nw` and `ca-va` get the `ca-ES` STT models.
+    - `pt-BR` gets the `pt-PT` offline CPU model.
+
+    When no tag is close enough (for example `arg`, `ast`, `fy-NL` or `oci`), `autoconfigure`
+    skips that part of the configuration and tells you so. Use an online STT plugin, or
+    configure a multilingual model by hand, for example
     [`ovos-stt-plugin-server`](stt-plugins-reference.md#ovos-stt-server-plugin) pointed at a
     [self-hosted STT server](stt-server.md).
+
+    Source of this table:
+    [`ovos_config/recommends/`](https://github.com/OpenVoiceOS/ovos-config/tree/dev/ovos_config/recommends).
 
     | Language | Offline STT model | GPU STT model | Offline TTS voices |
     |---|---|---|---|
@@ -145,23 +168,29 @@ The testing channel installs `ovos-config` 2.1.1. It covers the same 11 language
     | **vi-VN** | `OpenVoiceOS/nvidia-parakeet-ctc-0.6b-vietnamese-onnx` (int8) | `OpenVoiceOS/nvidia-parakeet-ctc-0.6b-vietnamese-onnx` | male |
     | **zh-CN** | `OpenVoiceOS/stt_zh_citrinet_1024_gamma_0_25_onnx` | none | none |
 
-A language that is in neither table has no bundled recommendation. Thai is one example:
-`ovos-config` ships a `th-TH` base file with wake-word settings only, and no STT or TTS
-recommendation, so `autoconfigure -l th-th` selects no speech plugins. Configure Thai STT and
-TTS by hand until somebody contributes a recommendation.
+A regional variant that is in no table can take the recommendation of a close listed tag. For
+example, `es-MX`, `de-AT` and `pt-AO` take the `es-ES`, `de-DE` and `pt-PT` STT recommendations.
+
+A language with no close tag has no bundled STT or TTS recommendation. Thai is one example:
+`autoconfigure -l th-th` selects no speech plugins. Configure Thai STT and TTS by hand until
+somebody contributes a recommendation.
 
 ---
 
 ## Per-language status matrix
 
 The STT and TTS columns summarize the alpha-channel table above. "yes" means a bundled
-offline recommendation exists for at least one voice or gender. "partial" means only some of
-it exists. "no" means the release has no bundled offline recommendation.
+offline recommendation exists. For TTS, "yes" means a female voice and a male voice.
+"partial" means a voice exists for one gender only. "no" means there is no bundled offline
+recommendation file for that tag.
 
-A yes in the parser columns means that the installed parser supports the language,
-not that every phrasing is covered. Depending on the release, the parser uses a
-dedicated language module (`numbers_<code>.py` / `dates_<code>.py`) or a language
-backend such as `numtag` or `chronologia`. A module file is not required.
+A yes in the parser columns means that [`numtag`](https://github.com/TigreGotico/numtag)
+(numbers) or [`chronologia`](https://github.com/TigreGotico/chronologia) (dates) reads the
+language. It does not mean that the library reads every phrasing.
+
+!!! warning "Alpha channel only"
+    `numtag` has prereleases only, so the number parser column applies to prereleases. Install
+    it with `pip install -U --pre numtag`.
 
 This matrix tracks the original, longest-supported languages. See the
 [Supported Languages](#supported-languages) table above for the full, larger set of
@@ -184,21 +213,29 @@ languages with a bundled offline STT and/or TTS recommendation.
 | eu-ES | yes | yes | yes | yes |
 | da-DK | yes | partial (male only) | yes | yes |
 
-Both the number and date parsers cover far more languages than this original matrix,
-including several with no offline STT or TTS recommendation, for example Hebrew and Turkish.
-Adding language support for parsing text is much cheaper than shipping a full speech model,
-so these columns tend to run ahead of STT/TTS.
+The STT and TTS columns show the recommendation files for each tag. A "no" does not always
+mean that `autoconfigure` skips that part, because it can take the file of a close tag. For
+example, `en-AU` gets the `en-US` STT model.
 
-!!! warning "pt-BR has no bundled offline STT"
-    Brazilian Portuguese has **no bundled offline CPU speech-to-text recommendation**.
-    `ovos-config autoconfigure -l pt-br --offline` skips STT. On the alpha channel,
-    `--gpu` recommends a Whisper model for `pt-br`. Without a GPU, use an online STT plugin,
-    or configure a multilingual offline model by hand.
+`numtag` and `chronologia` cover far more languages than this matrix, including several with
+no offline STT or TTS recommendation, for example Hebrew and Turkish. Adding language support
+for parsing text is much cheaper than shipping a full speech model, so these columns tend to
+run ahead of STT/TTS.
 
-A language can be parsed without a per-language parser module. Japanese is one example:
-`ovos-number-parser` and `ovos-date-parser` have no `ja` module file, but they read Japanese
-numbers through `numtag` and Japanese dates through `chronologia`.
+!!! warning "pt-BR has no offline CPU STT recommendation of its own"
+    `ovos-config` has no `offline_stt` file for `pt-BR`.
+    `ovos-config autoconfigure -l pt-br --offline` takes the closest file, `pt-PT`, so it
+    selects a model that is recommended for European Portuguese. Check that this model is good
+    enough for your speech, use an online STT plugin, or configure a different model by hand.
+
+!!! warning "Alpha channel only"
+    `--gpu` selects `OpenVoiceOS/whisper-large-v3-pt-onnx` for `pt-br`.
+
+!!! warning "Alpha channel only"
+    `numtag` and `chronologia` read Japanese in their prereleases. Install them with
+    `pip install -U --pre numtag chronologia`. Call `numtag.tag_numbers(text, "ja")` to read
+    Japanese numbers. Call `chronologia.extract_timespan(text, "ja")` to read Japanese dates.
 
 ---
 **Read next:** [Language Support](lang-support.md)
-**Related:** [STT Plugins](stt-plugins.md) · [TTS Plugins](tts-plugins.md) · [Language Selection (internals)](lang-selection.md)
+**Related:** [STT Plugins](stt-plugins.md) · [TTS Plugins](tts-plugins.md) · [Number Parser](number-parser.md) · [Date Parser](date-parser.md) · [Language Selection (internals)](lang-selection.md)

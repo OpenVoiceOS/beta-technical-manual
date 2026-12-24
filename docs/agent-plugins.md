@@ -1,11 +1,20 @@
 # Agent Plugins
 
+<!-- agent-hint
+covers: The opm.agents.* engine types, their method contracts and consumers, the deprecated solver types, and the agent plugin catalog.
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/agents.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/agents.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/__init__.py, OpenVoiceOS/ovos-persona:ovos_persona/solvers.py, OpenVoiceOS/ovos-persona:ovos_persona/memory.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-common-query-pipeline-plugin:ovos_commonqa/opm.py, OpenVoiceOS/ovos-option-matcher-fuzzy-plugin:ovos_option_matcher_fuzzy/__init__.py, OpenVoiceOS/ovos-YesNo-plugin:ovos_yes_no/__init__.py, OpenVoiceOS/ovos-wikipedia-plugin:ovos_wikipedia/__init__.py, OpenVoiceOS/ovos-memory-plugins:ovos_memory_plugins/longterm.py, OpenVoiceOS/ovos-openai-plugin:ovos_openai_plugin/summarizer.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: building-agent-plugins.md
+-->
+
 !!! abstract "In a nutshell"
-    Agent plugins are the swappable "brains" your assistant can use to do thinking work: holding a conversation, answering a factual question, summarizing a document, picking the best of several answers, remembering what was said earlier, or figuring out who "she" refers to. You don't run them yourself. You list the ones you want in a [persona](personas.md), and OVOS loads them. Think of it like choosing which browser extensions to install, except each "extension" is a different reasoning skill. See [Agents & Personas](personas.md) or the [Glossary](glossary.md) for related terms.
+    Agent plugins are the swappable "brains" your assistant can use to do thinking work: holding a conversation, answering a factual question, summarizing a document, picking the best of several answers, remembering what was said earlier, or figuring out who "she" refers to. You don't run them yourself. OVOS loads them when a config names them. For example, a [persona](personas.md) names the chat engines and the memory plugin that it uses. Think of it like choosing which browser extensions to install, except each "extension" is a different reasoning skill. See [Agents & Personas](personas.md) or the [Glossary](glossary.md) for related terms.
 
 !!! warning "Alpha channel only"
     The agent engine classes and most of the `opm.agents.*` groups need the prerelease of the
-    plugin manager:
+    [plugin manager](plugin-manager.md)
+    ([`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager)):
 
     ```bash
     pip install -U --pre ovos-plugin-manager
@@ -20,10 +29,23 @@
     in their requirements. A plain `pip install` of such a plugin also installs that prerelease.
     Read [Release Channels](release-channels.md) before you mix channels.
 
-**For beginners:** agent plugins are the installable building blocks that let a persona think,
-answer, rank, summarize, remember, or resolve pronouns. You don't call them directly. You list
-them in a [persona](personas.md) and the [PersonaService](personas.md#personaservice-pipeline-plugin)
-loads them. Each plugin advertises itself to OVOS through an OPM entry-point group.
+**For beginners:** agent plugins are the installable building blocks that let an assistant think,
+answer, rank, summarize, remember, or resolve pronouns. The `handlers` list of a
+[persona](personas.md) takes chat and retrieval engines. Its `memory_module` key takes one memory
+plugin. The [PersonaService](personas.md#personaservice-pipeline-plugin) loads those. A persona
+that names another agent type in `handlers` fails to load with `'<name>' not installed`.
+
+The component that uses another type loads it from its own config. A skill loads the yes/no and
+option matcher engines. The [Wikipedia plugin](agent-plugins-reference.md#ovos-wikipedia-plugin)
+loads the extractive QA and reranker engines. Each plugin advertises itself to OVOS through an OPM
+entry-point group.
+
+!!! warning "Alpha channel only"
+    The `handlers` and `memory_module` keys need the prerelease of `ovos-persona`
+    (`pip install -U --pre ovos-persona`). The stable release reads only the `solvers` key and
+    loads only the deprecated solver plugins. A skill loads the yes/no and option matcher engines
+    only with the prerelease of `ovos-workshop` (`pip install -U --pre ovos-workshop`).
+    `ovos-wikipedia-plugin` has only prereleases (`pip install -U --pre ovos-wikipedia-plugin`).
 
 **For advanced users:** every agent engine subclasses an abstract base in
 `ovos_plugin_manager.templates.agents` and registers under one `opm.agents.*` group (each with a
@@ -44,13 +66,17 @@ parallel `*.config` group for config metadata). The discovery helpers live in
 | `opm.agents.yesno` | `YesNoEngine` | Classify a response as yes / no / unknown |
 | `opm.agents.coref` | `CoreferenceEngine` | Pronoun / coreference resolution |
 | `opm.agents.memory` | `AgentContextManager` | Per-session conversation history |
-| `opm.agents.retrieval` | `RetrievalEngine` | Retrieval-augmented generation |
+| `opm.agents.retrieval` | `RetrievalEngine` | Query a knowledge base and return scored passages |
 | `opm.agents.retrieval.documents` | `DocumentIndexerEngine` | Index + retrieve over a document corpus |
 | `opm.agents.retrieval.qa` | `QAIndexerEngine` | Index + retrieve over a Q/A corpus |
 | `opm.agents.toolbox` | `ToolBox` (in `ovos_plugin_manager.templates.agent_tools`; finder `find_toolbox_plugins` in `ovos_plugin_manager.persona`) | Tool / function-calling registry |
 
+[Plugin Types Reference](plugin-types-reference.md) lists the entry-point groups of every plugin
+type.
+
 To write your own engine, see [Building Agent Plugins](building-agent-plugins.md) for
-the base-class decision guide, method contracts, packaging walkthroughs, and the solver
+the base-class decision guide and the method contracts.
+[Agent Plugin Walkthroughs](agent-plugin-walkthroughs.md) has worked examples and the solver
 migration path.
 
 The legacy `opm.solver.*` groups (and the `QuestionSolver` family in
@@ -71,18 +97,38 @@ All base classes live in `ovos_plugin_manager.templates.agents`. The deprecated 
 (`opm.solver.*`) is covered in [Deprecated Solver Types](#deprecated-solver-types) below. Use
 `opm.agents.*` for every plugin you write.
 
+### Chat, retrieval, and adapter types
+
+| Base class | Methods that a plugin implements |
+|---|---|
+| `ChatEngine` | `continue_chat(messages, session_id="default", lang=None, units=None, tools=None) -> AgentMessage` |
+| `RetrievalEngine` | `query(query, lang=None, k=3) -> List[Tuple[str, float]]` |
+| `DocumentIndexerEngine` | `ingest_corpus(corpus: List[str])` and `query(query, lang=None, k=3)` |
+| `QAIndexerEngine` | `ingest_corpus(corpus: Dict[str, str])` and `query(query, lang=None, k=3)` |
+| `MultimodalAdapter` | `convert(message: MultimodalAgentMessage) -> AgentMessage` |
+
+The [agentic loop](agentic-loop.md) plugins of
+[`ovos-agentic-loop`](https://github.com/OpenVoiceOS/ovos-agentic-loop) are `ChatEngine` plugins
+that reason in several steps. For `ToolBox`, see [Agent Tool Plugins](tool-plugins.md).
+
+---
+
 ### ReRanker: `opm.agents.reranker`
 
 **Base class:** `ReRankerEngine`
 
 Scores a list of candidate answers by relevance to a query and returns them ranked highest-first.
-Used internally by the [Common Query pipeline](cq-pipeline.md).
+The [Wikipedia plugin](agent-plugins-reference.md#ovos-wikipedia-plugin) loads the engine that its
+`reranker` config key names. The [Common Query pipeline](cq-pipeline.md) does not load this type.
+See the note below.
 
 ```python
 from ovos_plugin_manager.templates.agents import ReRankerEngine
 
+candidates = ["Bohemian Rhapsody by Queen", "Bohemian Groove Mix"]
+
 # Returns: List[Tuple[float, str]] sorted descending
-ranked = engine.rerank("play bohemian rhapsody", ["Bohemian Rhapsody by Queen", "Bohemian Groove Mix"])
+ranked = engine.rerank("play bohemian rhapsody", candidates)
 best = engine.select_answer("play bohemian rhapsody", candidates)
 
 ```
@@ -91,7 +137,7 @@ best = engine.select_answer("play bohemian rhapsody", candidates)
     `ReRankerEngine.rerank()` returns `(score, option)` pairs, but the base class does
     **not** fix the score's scale. It is whatever the underlying model produces. No
     OpenVoiceOS-org repository ships a `ReRankerEngine` implementation. The reranker in
-    use, `ovos-flashrank-reranker-plugin`, registers three legacy groups
+    use, [`ovos-flashrank-reranker-plugin`](https://github.com/OpenVoiceOS/ovos-flashrank-reranker-plugin), registers three legacy groups
     (`opm.solver.multiple_choice`, `opm.solver.reading_comprehension` and
     `opm.solver.summarization`) and no `opm.agents.*` group. The Common Query pipeline loads
     its `opm.solver.multiple_choice` plugin, a `MultipleChoiceSolver`. Its scores land in **`[0, 1]`** because
@@ -117,7 +163,8 @@ best = engine.select_answer("play bohemian rhapsody", candidates)
 ```
 
 The `reranker` key names an installed legacy `opm.solver.multiple_choice` plugin (see the
-note above).
+note above). The default is `ovos-flashrank-reranker-plugin`, which loads only when it is
+installed. See [Common Query pipeline](cq-pipeline.md) for the other keys.
 
 ---
 
@@ -126,8 +173,9 @@ note above).
 **Base class:** `ExtractiveQAEngine`
 
 Given a paragraph of evidence text and a question, returns the exact sentence(s) that answer
-the question. Used by knowledge-retrieval skills (Wikipedia, news reader) to avoid speaking
-entire documents.
+the question. The [Wikipedia plugin](agent-plugins-reference.md#ovos-wikipedia-plugin) uses this
+type when its `extractive_qa` config key names an installed plugin. Without the key, it does not
+load one.
 
 ```python
 evidence = (
@@ -148,22 +196,30 @@ No OVOS org plugin implements this type. The base class and entry-point group ex
 
 **Base class:** `SummarizerEngine`
 
-Condenses a plain-text document into one to three sentences. Used by solvers and skills before passing
-text to [TTS](tts-plugins.md) to avoid overwhelming the user with long responses.
+Condenses a plain-text document into a shorter summary. The base class sets no length: the plugin
+and its prompt decide it. A skill can use it to shorten a long text before [TTS](tts-plugins.md)
+speaks it. No OpenVoiceOS skill or pipeline loads this type. Your code gets the plugin class with
+`load_summarizer_plugin()` from `ovos_plugin_manager.agents`.
 
 ```python
 summary = engine.summarize(long_article_text)
 
 ```
 
-Implementations: `OpenAISummarizer`, and `GGUFSummarizer` from the [GGUF plugin](gguf-plugin.md) (entry point `ovos-summarizer-gguf-plugin`).
+Implementations: `OpenAISummarizer` from the [OpenAI plugin](openai-plugin.md) (entry point `ovos-summarizer-openai-plugin`), and `GGUFSummarizer` from the [GGUF plugin](gguf-plugin.md) (entry point `ovos-summarizer-gguf-plugin`).
+
+!!! warning "Alpha channel only"
+    `OpenAISummarizer` implements this type only in the prerelease of `ovos-openai-plugin`
+    (`pip install -U --pre ovos-openai-plugin`). The stable release registers it in the deprecated
+    `opm.solver.summarization` group. `ovos-gguf-plugin` has only prereleases
+    (`pip install -U --pre ovos-gguf-plugin`).
 
 ---
 
 ### Chat Summarizer: `opm.agents.summarizer.chat`
 
 Converts a structured `List[AgentMessage]` chat history into a concise narrative summary. A memory plugin can use one to compress history
-when it exceeds `max_history` turns, keeping the context window manageable.
+when it exceeds `max_history` messages, keeping the context window manageable.
 
 ```python
 from ovos_plugin_manager.templates.agents import AgentMessage, MessageRole
@@ -184,8 +240,9 @@ No OVOS org plugin implements this type. The base class and entry-point group ex
 
 **Base class:** `NaturalLanguageInferenceEngine`
 
-Predicts whether a *premise* logically entails a *hypothesis*. Used for reasoning chains, intent
-conflict detection, and condition evaluation in skills.
+Predicts whether a *premise* logically entails a *hypothesis*. A skill can use it for reasoning
+chains, intent conflict detection, and condition evaluation. No OpenVoiceOS component loads this
+type.
 
 ```python
 print(engine.predict_entailment("It is raining heavily.", "The weather is wet."))  # True
@@ -208,7 +265,15 @@ print(engine.yes_or_no("Ready?", "what do you mean?"))                        # 
 
 ```
 
-Use this in skills when `ask_yesno()` receives uncertain phrasing like "I guess" or "maybe".
+`OVOSSkill.ask_yesno()` returns `"yes"` or `"no"`. When the reply is neither, it returns the user's
+reply unchanged, so a skill must handle that case.
+
+!!! warning "Alpha channel only"
+    `ask_yesno()` loads an engine of this type only in the prerelease of `ovos-workshop`
+    (`pip install -U --pre ovos-workshop`). It loads the engine that the `ask_yesno_plugin` key of
+    the skill's `settings.json` names, then `skills.ask_yesno_plugin` in `mycroft.conf`. It uses
+    `ovos-yes-no-plugin` when neither is set. The stable release calls `YesNoSolver` from
+    `ovos-solver-YesNo-plugin`, and the `ask_yesno_plugin` key has no effect there.
 
 [`ovos-YesNo-plugin`](https://github.com/OpenVoiceOS/ovos-YesNo-plugin) (PyPI `ovos-yes-no-plugin`) implements this type with `HeuristicYesNoEngine`. To write another one, see [Building Agent Plugins](building-agent-plugins.md).
 
@@ -224,13 +289,24 @@ skill's `ask_selection()`.
 The reference implementation,
 [`ovos-option-matcher-fuzzy-plugin`](https://github.com/OpenVoiceOS/ovos-option-matcher-fuzzy-plugin)
 (`FuzzyOptionMatcherPlugin`), resolves in this order: fuzzy match via ovos-utils `match_one` (difflib `SequenceMatcher` ratio) when the score
-reaches `min_conf` (config key, default `0.65`), then locale-aware "last option" vocab, then the first ordinal or cardinal number from 1 to
-the number of options that `numtag` finds, in reading order.
+reaches `min_conf` (default `0.65`), then locale-aware "last option" vocab, then a spoken position from 1 to
+the number of options.
 It returns `None` if nothing matches.
 
-`OVOSSkill.ask_selection()` loads the engine named by the top-level `ask_selection_plugin` key of the skill's
-`settings.json`, then by `skills.ask_selection_plugin` in `mycroft.conf`, defaulting to
-`ovos-option-matcher-fuzzy-plugin` when neither is set.
+!!! warning "Alpha channel only"
+    `OVOSSkill.ask_selection()` loads an engine of this type only in the prerelease of
+    `ovos-workshop` (`pip install -U --pre ovos-workshop`). It loads the engine named by the
+    top-level `ask_selection_plugin` key of the skill's `settings.json`, then by
+    `skills.ask_selection_plugin` in `mycroft.conf`, defaulting to
+    `ovos-option-matcher-fuzzy-plugin` when neither is set. It passes its own `min_conf` argument to
+    the engine on each call. A skill sets `min_conf` in code, and a `min_conf` value in settings has
+    no effect. The stable release matches the reply in its own code, and the `ask_selection_plugin`
+    key has no effect there.
+
+    The prerelease of `ovos-option-matcher-fuzzy-plugin`
+    (`pip install -U --pre ovos-option-matcher-fuzzy-plugin`) reads the position with `numtag`: the
+    first ordinal or cardinal number from 1 to the number of options, in reading order. The stable
+    release of the plugin does not use `numtag`.
 
 ---
 
@@ -240,8 +316,8 @@ It returns `None` if nothing matches.
 
 Resolves pronouns and ambiguous references in voice commands against recent conversation context.
 The base class owns the *state* (a per-language context vault). The plugin subclass provides the
-*intelligence* (the NLP that rewrites the text). `resolve()` first calls `contains_corefs()` to
-skip expensive work when no pronouns are present.
+*intelligence* (the NLP that rewrites the text). `resolve()` calls `contains_corefs()` before
+`solve_corefs()`, to skip expensive work when no pronouns are present.
 
 ```python
 
@@ -270,34 +346,53 @@ No OVOS org plugin implements this type. The base class and entry-point group ex
 **Base class:** `AgentContextManager`
 
 Manages per-session conversation history. The default implementation (`BasicShortTermMemory`
-from `ovos-persona`) stores history in RAM with `max_history` truncation. An LLM-powered
-implementation can also compress old history into a SYSTEM summary message when the history
-exceeds a configurable threshold; the config below is the shape such a plugin reads.
+from [`ovos-persona`](https://github.com/OpenVoiceOS/ovos-persona)) stores history in RAM with
+`max_history` truncation.
+
+!!! warning "Alpha channel only"
+    Only the prerelease of `ovos-persona` includes `BasicShortTermMemory` and reads `memory_module`
+    (`pip install -U --pre ovos-persona`). The stable release does neither. `ovos-memory-plugins`
+    has only prereleases.
 
 ```python
 from ovos_plugin_manager.templates.agents import AgentContextManager, AgentMessage
 
-# Abstract interface
+# Abstract interface: a plugin implements all three methods
+history = manager.get_history(session_id)  # List[AgentMessage]
 ctx = manager.build_conversation_context(utterance, session_id)  # List[AgentMessage]
 manager.update_history([user_msg, assistant_msg], session_id)
 
 ```
 
-Compression config:
+`ovos-memory-plugin-longterm` also folds older turns into a rolling summary. It comes from
+[`ovos-memory-plugins`](https://github.com/OpenVoiceOS/ovos-memory-plugins):
+
+```bash
+pip install -U --pre ovos-memory-plugins
+```
+
+A persona selects it with these keys:
 
 ```json
 {
-  "<your-memory-plugin>": {
-    "system_prompt": "You are a helpful assistant.",
-    "max_history": 20,
-    "compress": true
+  "memory_module": "ovos-memory-plugin-longterm",
+  "ovos-memory-plugin-longterm": {
+    "api_url": "http://localhost:8000/v1",
+    "summarize_every": 6,
+    "recent_window": 4
   }
 }
 
 ```
 
+The plugin sends no API key, so the endpoint must accept requests without one. The summary reaches
+the chat engine as a `system` message. The
+[`ovos-openai-plugin`](https://github.com/OpenVoiceOS/ovos-openai-plugin) chat engine drops that
+message unless its config sets `allow_system_prompts` to `true`. See
+[Persona Memory](persona-memory.md) for all memory plugins and their keys.
+
 The default no-LLM memory plugin `ovos-agents-short-term-memory-plugin` (`BasicShortTermMemory`)
-needs no API key and is always available when `ovos-persona` is installed.
+needs no API key.
 
 ---
 
@@ -321,7 +416,7 @@ reply = engine.continue_chat(messages)
 
 ```
 
-Provided by any installed `opm.agents.chat.multimodal` plugin.
+No OVOS org plugin implements this type. The base class and entry-point group exist so a plugin can provide one. See [Building Agent Plugins](building-agent-plugins.md).
 
 ---
 
@@ -334,14 +429,21 @@ corresponding `opm.agents.*` types.
 |---|---|---|
 | `opm.solver.question` (`QuestionSolver`) | `opm.agents.chat` (`ChatEngine`) | Single-turn Q&A folds into the general chat contract. No separate type is needed. |
 | `opm.solver.chat` (`ChatMessageSolver`) | `opm.agents.chat` (`ChatEngine`) | Same engine type as above. The two deprecated solvers converge on one replacement. |
-| `opm.solver.summarization` (`TldrSolver`) | `opm.agents.summarizer` (`SummarizerEngine`) | Renamed for clarity. Behavior is otherwise equivalent. |
+| `opm.solver.question` (`CorpusSolver`) | `opm.agents.retrieval.documents` (`DocumentIndexerEngine`) | The engine indexes a list of texts with `ingest_corpus`. |
+| `opm.solver.question` (`QACorpusSolver`) | `opm.agents.retrieval.qa` (`QAIndexerEngine`) | The engine indexes question and answer pairs with `ingest_corpus`. |
+| `opm.solver.summarization` (`TldrSolver`) | `opm.agents.summarizer` (`SummarizerEngine`) | Renamed for clarity. The method is `summarize()` instead of `get_tldr()`. The engine does not translate the document, but `TldrSolver` can when its `enable_tx` argument is true. |
 | `opm.solver.reading_comprehension` (`EvidenceSolver`) | `opm.agents.extractive_qa` (`ExtractiveQAEngine`) | Renamed to match the standard NLP task name (extractive QA over evidence). |
 | `opm.solver.multiple_choice` (`MultipleChoiceSolver`) | `opm.agents.reranker` (`ReRankerEngine`) | Choosing among options is really scoring and ranking candidates, so it moved under the reranker contract. |
 | `opm.solver.entailment` (`EntailmentSolver`) | `opm.agents.nli` (`NaturalLanguageInferenceEngine`) | Renamed to the standard NLI task name. Entailment is one of NLI's three labels. |
 | `opm.coreference` | `opm.agents.coref` | Moved under the unified `opm.agents.*` namespace alongside the other engine types. |
 
-The deprecated classes remain in `ovos_plugin_manager.templates.solvers` and are still loaded
-by `PersonaService` and `QuestionSolversService`. Do not use them in a plugin you write.
+A `QuestionSolver` that only looks up knowledge can port to `RetrievalEngine`
+(`opm.agents.retrieval`) instead of `ChatEngine`.
+
+The deprecated solver classes remain in `ovos_plugin_manager.templates.solvers`. The deprecated
+coreference class is in `ovos_plugin_manager.templates.coreference`. `PersonaService` still loads
+`QuestionSolver` and `ChatMessageSolver` plugins. The Common Query pipeline still loads
+`MultipleChoiceSolver` plugins. Do not use a deprecated class in a plugin that you write.
 
 ---
 
@@ -359,7 +461,7 @@ by `PersonaService` and `QuestionSolversService`. Do not use them in a plugin yo
 | [ovos-wolfram-alpha-plugin](agent-plugins-reference.md#ovos-wolfram-alpha-plugin) | Answers computational and factual questions via the Wolfram Alpha API. | Apache-2.0 | Alpha |
 | [ovos-ddg-plugin](agent-plugins-reference.md#ovos-ddg-plugin) | Answers questions using DuckDuckGo instant-answer results. | Apache-2.0 | Alpha |
 | [ovos-wordnet-plugin](agent-plugins-reference.md#ovos-wordnet-plugin) | Answers word-knowledge questions (definitions, synonyms, antonyms, and other relations) from the local WordNet corpus, as both a `RetrievalEngine` and a toolbox. | Apache-2.0 | Alpha |
-| [ovos-solver-YesNo-plugin](agent-plugins-reference.md#ovos-solver-yesno-plugin) | A simple tool to indicate whether a user answered "yes" or "no" to a yes/no prompt. | Apache-2.0 | Deprecated |
+| [ovos-solver-YesNo-plugin](agent-plugins-reference.md#ovos-solver-yesno-plugin) | A simple tool to indicate whether a user answered "yes" or "no" to a yes/no prompt. | MIT | Deprecated |
 | [ovos-solver-failure-plugin](agent-plugins-reference.md#ovos-solver-failure-plugin) | Extreme fallback, just complains it does not have a brain | MIT | Beta |
 | [ovos-gguf-plugin](agent-plugins-reference.md#ovos-gguf-plugin) | Unified GGUF wrapper for chat, summarization, dialog rewriting, translation, language detection, and text embeddings, all backed by quantized GGUF models via `llama-cpp-python`. | MIT | Beta |
 | [ovos-persona-server](agent-plugins-reference.md#ovos-persona-server) | Standalone server that exposes an OVOS persona over an HTTP API. | Apache-2.0 | Stable |

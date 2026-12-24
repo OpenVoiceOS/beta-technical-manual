@@ -1,5 +1,13 @@
 # Wyoming Wake-word Bridge
 
+<!-- agent-hint
+covers: The Wyoming wake word server for OVOS plugins: events, command line flags, mycroft.conf keys, zeroconf and known limits.
+source: OpenVoiceOS/wyoming-ovos-wakeword:wyoming_ovos_wakeword/__main__.py, OpenVoiceOS/wyoming-ovos-wakeword:pyproject.toml, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/wakewords.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: wyoming-bridges.md
+-->
+
 !!! abstract "In a nutshell"
     `wyoming-ovos-wakeword` is one of the three [Wyoming Bridges](wyoming-bridges.md): it exposes
     any installed OVOS wake-word plugin as a Wyoming wake-word detection server, so Home
@@ -11,6 +19,15 @@
 
 Exposes any OVOS wake-word plugin as a Wyoming wake-word detection server.
 Supports **multiple simultaneous wake-word models** loaded on demand per client session.
+
+The source code is in
+[OpenVoiceOS/wyoming-ovos-wakeword](https://github.com/OpenVoiceOS/wyoming-ovos-wakeword).
+To run the server in a container, see
+[OpenVoiceOS/ovos-wyoming-docker](https://github.com/OpenVoiceOS/ovos-wyoming-docker).
+
+!!! warning "Alpha channel only"
+    This page describes the alpha releases of `wyoming-ovos-wakeword`. The stable release is
+    older and behaves differently. To get an alpha release, install with `pip install -U --pre wyoming-ovos-wakeword`.
 
 ### Architecture
 
@@ -24,7 +41,7 @@ Wyoming client                   wyoming-ovos-wakeword              OVOS plugin 
                            │                                │
  Detect([names]) ─────────►   .active_detectors = names     │
                            │   .load_wakewords(names) ──────►  OVOSWakeWordFactory
-                           │                                │  .create_hotword(name, cfg)
+                           │                                │  .create_hotword(name)
  AudioStart  ─────────────►   reset all active models       │
  AudioChunk* ─────────────►   HotWordEngine.update(chunk)   │
                            │   HotWordEngine.found_wake_word()│
@@ -38,26 +55,38 @@ Wyoming client                   wyoming-ovos-wakeword              OVOS plugin 
 
 One instance per client connection. Maintains a dict of loaded `HotWordEngine` instances,
 keyed by wake-word name (lazy-loaded on first use). The connection is persistent. The
-handler keeps running (`return True`) for continuous detection.
+handler keeps running (`return True`) for continuous detection. If an event causes an error,
+for example an unknown hotword name in `Detect`, the server sends a Wyoming `Error` event and
+closes the connection.
 
 | Event type | Action |
 |---|---|
-| `Describe` | Send `Info` with all configured hotwords from `mycroft.conf["hotwords"]` |
-| `Detect` | Update `active_detectors`, lazy-load requested models |
-| `AudioStart` | Reset `_detection = False`, call `model.reset()` on all active models |
+| `Describe` | Send `Info` with each hotword of `mycroft.conf["hotwords"]` that is not disabled and has an installed plugin |
+| `Detect` | Update `active_detectors`, lazy-load requested models. Without names, use the default wake word |
+| `AudioStart` | Clear the audio buffer, the timestamp and the record of reported wake words, load missing engines, call `reset()` on each active engine |
 | `AudioChunk` | Convert audio, feed to each active `HotWordEngine.update()`, check `found_wake_word()`, send `Detection` if triggered |
 | `AudioStop` | If no detection occurred, send `NotDetected` |
+
+The server converts the audio to 16 kHz, 16-bit, mono. It gives the audio to the engines in
+blocks of 128 ms. It reports each wake word at most once in two seconds of audio.
+`Detection.timestamp` is the length of the audio since `AudioStart`, in milliseconds.
 
 ### Lazy model loading
 
 Models are loaded the first time they are requested. Once loaded, they are cached for
-the lifetime of the connection. All hotwords in `mycroft.conf["hotwords"]` are available.
+the lifetime of the connection. The server lists each hotword of `mycroft.conf["hotwords"]`
+that is not disabled and has an installed plugin (see [Configuration](#configuration)).
 Clients select which to activate with the `Detect` event.
 
 ### Running
 
+You need Python 3.11 or later. The server does not install a wake word plugin, so install one
+in the same environment. The default OVOS configuration uses
+[`ovos-ww-plugin-precise-onnx`](https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-onnx)
+for the wake word `hey_mycroft`.
+
 ```bash
-pip install --pre wyoming-ovos-wakeword
+pip install -U --pre wyoming-ovos-wakeword ovos-ww-plugin-precise-onnx
 wyoming-ovos-wakeword --uri tcp://0.0.0.0:7893
 ```
 
@@ -83,13 +112,16 @@ wyoming-ovos-wakeword --uri tcp://0.0.0.0:7893 --zeroconf
 wyoming-ovos-wakeword --uri tcp://0.0.0.0:7893 --zeroconf my-ovos-wakeword
 ```
 
-> Zeroconf requires a `tcp://` URI.
+> `--zeroconf` requires a `tcp://` URI and the `zeroconf` package:
+> `pip install "wyoming[zeroconf]"`. The default service name is `ovos-ww-plugin`.
 
 ### Configuration
 
-Configuration is read entirely from `mycroft.conf`:
+The wake words come from `mycroft.conf`, through the OVOS
+[configuration stack](config.md). Your entries merge with the default configuration, which
+defines more hotwords.
 
-- `mycroft.conf["listener"]["wake_word"]`: default active wake-word name (if no `Detect` event is sent)
+- `mycroft.conf["listener"]["wake_word"]`: default active wake-word name (if no `Detect` event is sent, or `Detect` has no names)
 
 
 - `mycroft.conf["hotwords"]`: dict of all configured hotword definitions
@@ -101,9 +133,8 @@ Configuration is read entirely from `mycroft.conf`:
   },
   "hotwords": {
     "hey_mycroft": {
-      "module": "ovos-ww-plugin-precise-lite",
-      "model": "https://github.com/OpenVoiceOS/precise-lite-models/raw/master/wakewords/en/hey_mycroft.tflite",
-      "expected_duration": 3,
+      "module": "ovos-ww-plugin-precise-onnx",
+      "model": "https://github.com/OpenVoiceOS/precise-lite-models/raw/master/wakewords/en/hey_mycroft.onnx",
       "trigger_level": 3,
       "sensitivity": 0.5,
       "listen": true
@@ -114,7 +145,7 @@ Configuration is read entirely from `mycroft.conf`:
       "rule": "fuzzy",
       "listen": true
     },
-    "wake_up": {
+    "wake_up_vosk": {
       "module": "ovos-ww-plugin-vosk",
       "rule": "fuzzy",
       "samples": ["wake up"],
@@ -125,7 +156,10 @@ Configuration is read entirely from `mycroft.conf`:
 }
 ```
 
-All configured hotwords are advertised via `Describe`/`Info` and are selectable by name.
+The server lists a hotword in `Info` when the entry does not have `"active": false`. The
+plugin of the entry, or the plugin of an entry in its `fallback_ww` chain, must also be
+installed. Clients select a listed hotword by name. The `languages` value of each model is the
+`lang` of the entry, or the global `lang`.
 
 ### Wyoming message flow
 
@@ -137,18 +171,27 @@ Client → Detect(names=["hey_mycroft"])
 Client → AudioStart(rate=16000, width=2, channels=1)
        → AudioChunk (raw PCM bytes)
        → AudioChunk ...
+Server → Detection(name="hey_mycroft", timestamp=...)   ← during the stream, when the engine detects the wake word
+Client → AudioChunk ...
        → AudioStop
-Server → Detection(name="hey_mycroft")   ← if detected
-
-       | NotDetected                      ← if not detected
+Server → NotDetected                                    ← only if no wake word was detected
 ```
 
 ### Zeroconf / mDNS Discovery
 
-When `--zeroconf` is passed, the bridge awaits
-`wyoming.zeroconf.register_server(name=..., port=..., host=...)` directly to announce itself on the local
-network. Home Assistant and other Wyoming clients can discover the service automatically
-without manual IP configuration.
+When you pass `--zeroconf`, the server announces itself on the local network with
+`HomeAssistantZeroconf` from the `wyoming` library. When `--uri` has the address `0.0.0.0` or
+`::`, the server announces the address of the computer. Home Assistant and other Wyoming
+clients can then discover the service without manual IP configuration.
+
+### Known limits
+
+- Home Assistant shows the plugin of a wake word and not its name. For example, it shows
+  `wake-word via ovos-ww-plugin-precise-onnx` for `hey_mycroft`. See
+  [wyoming-ovos-wakeword#22](https://github.com/OpenVoiceOS/wyoming-ovos-wakeword/issues/22).
+- `ovos-ww-plugin-precise-onnx` misses some speech with blocks of 128 ms, the size that the
+  server gives it. See
+  [ovos-ww-plugin-precise-onnx#30](https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-onnx/issues/30).
 
 ---
 **Read next:** [Wyoming Bridges](wyoming-bridges.md)

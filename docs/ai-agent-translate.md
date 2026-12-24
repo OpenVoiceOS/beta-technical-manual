@@ -22,7 +22,7 @@ Connect an AI agent to the OVOS translate server, so the agent can translate tex
     Install the server from that channel:
 
     ```bash
-    pip install --pre "ovos-translate-server[mcp]>=0.11.3a1" ovos-google-translate-plugin
+    pip install -U --pre "ovos-translate-server[mcp]>=0.11.3a1" ovos-google-translate-plugin
     ```
 
 1. Start the server with a translation plugin, a language detection plugin and the `--mcp` flag:

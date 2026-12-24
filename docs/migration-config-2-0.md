@@ -2,41 +2,33 @@
 
 <!-- agent-hint
 covers: ovos-config 2.0.0 pipeline renames and language casing
-source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-config:ovos_config/locale.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-config:ovos_config/locale.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/skills.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: updating-deployers.md
 -->
 
 !!! abstract "In a nutshell"
-    Device and fleet operators with a customized `core.pipeline` list are
-    affected, plus anyone comparing the `lang` config value as a literal
-    string. `ovos-config` 2.0.0 renamed every pipeline stage ID to a
-    plugin-id form and changed the default `lang` casing. Fix it by
-    updating `core.pipeline` to the new plugin IDs and comparing `lang`
-    case-insensitively.
+    `ovos-config` `2.0.0` writes the default pipeline stages as plugin IDs and
+    changes the default `lang` casing. This matters if you have a customized
+    `intents.pipeline` list, or if your code compares the `lang` config value
+    as a literal string. `ovos-core` maps the short stage IDs to plugin IDs,
+    so a custom list keeps working. Use plugin IDs when you edit the list, and
+    compare `lang` case-insensitively.
 
 ### ovos-config 2.0.0: pipeline renames and `en-US` casing
 
-This is the single largest deployer-facing config break the ecosystem
-shipped: every short pipeline stage ID a deployer might have hand-listed
-in `core.pipeline` was replaced by a plugin-id form in one commit, and the
-old spellings were not rejected, just silently ignored. A customized
-pipeline written against the old IDs did not error after upgrading, it
-just quietly stopped registering some of its stages, and `adapt_low` and
-`common_qa` left the default list entirely. `ovos-core` `2.1.4a2` closed
-that gap with a migration map from every short ID to its plugin ID. The same commit also
-flipped the default `lang` casing from `"en-us"` to `"en-US"`, breaking
-any code doing an exact string comparison against the old default.
+[`ovos-config`](https://github.com/OpenVoiceOS/ovos-config) `2.0.0` writes
+every stage of the default `intents.pipeline` list as a plugin ID.
 
-`ovos-config` `2.0.0` (`e24e9ce`, #228, 2025-06-16) is the single largest
-deployer-facing config break in the ecosystem. If you have a customized
-`core.pipeline` list of short stage IDs in your `mycroft.conf`, `ovos-core`
-`2.1.4a2` and later map each one forward to its plugin ID, so the list keeps
-working. Between `ovos-config` `2.0.0` and that release the short IDs were
-skipped without an error.
+A custom `intents.pipeline` list of short stage IDs keeps working. Every
+[`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) release that installs
+with `ovos-config` `2.x` maps the short IDs to plugin IDs. Each stage still
+needs its plugin: `ovos-core` skips a stage when no installed plugin provides
+it. The `ocp_fallback` ID has no mapping, so `ovos-core` skips it. Use
+`ovos-ocp-pipeline-plugin-low`, the low-confidence OCP stage, in its place.
 
-Old `core.pipeline`, before `2.0.0`:
+The default `intents.pipeline` before `2.0.0`:
 
 ```json
 ["stop_high", "converse", "ocp_high", "padatious_high", "adapt_high",
@@ -44,7 +36,7 @@ Old `core.pipeline`, before `2.0.0`:
  "adapt_low", "common_qa", "fallback_medium", "fallback_low"]
 ```
 
-New `core.pipeline`, `2.0.0` and later:
+The default `intents.pipeline` in `2.0.0`:
 
 ```json
 ["ovos-stop-pipeline-plugin-high", "ovos-converse-pipeline-plugin",
@@ -55,34 +47,52 @@ New `core.pipeline`, `2.0.0` and later:
  "ovos-fallback-pipeline-plugin-medium", "ovos-fallback-pipeline-plugin-low"]
 ```
 
-`adapt_low` and `common_qa` are dropped from the default list entirely — they
-are standalone opt-in plugins. Add `"ovos-adapt-pipeline-plugin-low"` and
-the common-query plugin ID back explicitly if you still want them.
+`2.0.0` adds `ovos-m2v-pipeline-high`, a stage of the
+[Model2Vec pipeline](m2v-pipeline.md), to the default list.
 
-These are the pipeline stages as they stood at `2.0.0`, already in the new plugin-id
-notation. The default list has since grown: `ovos-padatious-pipeline-plugin-medium` joined
-it in ovos-config `2.3.9a1`. See [Pipelines Overview](pipelines-overview.md) for the
-current stage list and how the pipeline matcher chain works.
+`adapt_low` and `common_qa` are not in the default list. To use them, add these
+IDs to `intents.pipeline`:
 
-The same commit changed the default `"lang"` value in `mycroft.conf` from
-`"en-us"` to `"en-US"`. Any code doing an exact string comparison against
-the lowercase default breaks. Compare case-insensitively or update the
-literal.
+- `"ovos-adapt-pipeline-plugin-low"`, the low-confidence tier of the
+  [Adapt pipeline](adapt-pipeline.md).
+- `"ovos-common-query-pipeline-plugin"`, the
+  [Common Query pipeline](cq-pipeline.md).
 
-Also in this commit: `skills.directory` dropped from shipped defaults,
-`gui.idle_display_skill` renamed `skill-ovos-homescreen.openvoiceos` →
-`ovos-skill-homescreen.openvoiceos`, and the entire NLP-plugin config block
-(`tokenization`, `segmentation`, `keyword_extract`, `coref`, `postag`) was
-removed from `mycroft.conf` (no longer core-config-driven).
+!!! warning "Alpha channel only"
+    From `ovos-config` `2.3.9a1`, the default list also has
+    `ovos-padatious-pipeline-plugin-medium`.
+
+See [Pipelines Overview](pipelines-overview.md) for the stage list and how the
+pipeline matcher chain works. To change the list, see
+[Building Your Pipeline](building-your-pipeline.md). The
+[Configuration Reference](config-reference.md) shows the `mycroft.conf` keys.
+
+`ovos-config` `2.0.0` also changes the default `"lang"` value in `mycroft.conf`
+from `"en-us"` to `"en-US"`. An exact string comparison against `"en-us"` does
+not match this default. Compare case-insensitively or update the literal.
+
+`2.0.0` also changes these defaults in the shipped `mycroft.conf`:
+
+- There is no `skills.directory` key.
+- `gui.idle_display_skill` changes from `skill-ovos-homescreen.openvoiceos` to
+  `ovos-skill-homescreen.openvoiceos`.
+- There are no NLP plugin blocks (`tokenization`, `segmentation`,
+  `keyword_extract`, `coref`, `postag`). The `ovos-plugin-manager` factories
+  still read a block that you set.
+- `intents.common_query.reranker` changes from `ovos-choice-solver-bm25` to
+  `ovos-flashrank-reranker-plugin`.
+- `intents.OCP` has no `experimental_media_classifier`,
+  `experimental_binary_classifier` or `classifier_threshold` key.
+- There is no top-level `padatious` block.
 
 Lifecycle:
 
 | Change | Active | Deprecated but functional | Dropped |
 |---|---|---|---|
-| Short pipeline stage IDs (`stop_high`, `converse`, ...) | before `2.0.0` (2025-06-16) | `ovos-core` `2.1.4a2`+, mapped forward | skipped between `2.0.0` and `ovos-core` `2.1.4a2` |
-| `lang` default `"en-us"` | before `2.0.0` | n/a | `2.0.0` (now `"en-US"`) |
-| `skills.directory` default key | before `2.0.0` | unverified | `2.0.0` |
-| NLP plugin config block | before `2.0.0` | unverified | `2.0.0` |
+| Short pipeline stage IDs (`stop_high`, `converse`, ...) | before `ovos-config` `2.0.0` | yes, `ovos-core` maps them to plugin IDs | not dropped |
+| `lang` default `"en-us"` | before `2.0.0` | n/a | `2.0.0` (the default is `"en-US"`) |
+| `skills.directory` default key | before `2.0.0` | yes, `ovos-plugin-manager` reads a user value and uses `skills` without one | default key removed in `2.0.0` |
+| NLP plugin config blocks | before `2.0.0` | yes, the `ovos-plugin-manager` factories read a user value | default blocks removed in `2.0.0` |
 
 ---
 **Read next:** [Updating From Older OVOS](updating-from-older-ovos.md)

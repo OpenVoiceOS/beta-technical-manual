@@ -24,7 +24,7 @@ MCP and UTCP use the same tool names. When two toolboxes have a tool with the sa
     from that channel:
 
     ```bash
-    pip install --pre "ovos-persona-server[mcp]" ovos-solver-rivescript-plugin
+    pip install -U --pre "ovos-persona-server[mcp]" ovos-solver-rivescript-plugin
     ```
 
 1. Install the tool plugins in the same environment. The example uses `my-math-tools` from [Write a tool plugin](ai-agent-tool-plugin.md):
@@ -182,7 +182,7 @@ The list holds the tools of every toolbox in the environment. This example has [
     The persona server can load the toolboxes of `ovos-agentic-loop` only from the prerelease channel of that package:
 
     ```bash
-    pip install --pre ovos-agentic-loop
+    pip install -U --pre ovos-agentic-loop
     ```
 
 `ovos-agentic-loop` also has the `ovos-skill-md-toolbox`. It reads the `SKILL.md` files of the installed Python packages. It makes one tool from each file that has a `name` and a `description` in its frontmatter. The tool `fastapi` in this list comes from the FastAPI package. A call to such a tool fails on the persona server, because the server gives the toolbox no language model.
@@ -228,7 +228,7 @@ The server gives each toolbox the section with its name from the default persona
     The `http` transport of `ovos-mcp-toolbox` works with version 2 of the `mcp` package only in the prerelease channel of `ovos-tool-adapters`. The persona server uses that version of `mcp`.
 
     ```bash
-    pip install --pre "ovos-tool-adapters[mcp]"
+    pip install -U --pre "ovos-tool-adapters[mcp]"
     ```
 
 This persona connects the toolbox to an MCP server on port `9686`, for example [`ovos-translate-server` started with `--mcp`](ai-agent-translate.md):

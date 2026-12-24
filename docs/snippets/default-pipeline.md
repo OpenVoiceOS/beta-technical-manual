@@ -6,7 +6,7 @@
 `ovos-fallback-pipeline-plugin-medium`, `ovos-fallback-pipeline-plugin-low`
 
 !!! warning "Alpha channel only"
-    This list is the default of the prerelease `ovos-config`. The testing default has no
-    `ovos-padatious-pipeline-plugin-medium` entry. The stable default uses short ids, such as
+    This list is the default of the prerelease `ovos-config`. The default of `ovos-config` 2.1.1 has no
+    `ovos-padatious-pipeline-plugin-medium` entry. The default of `ovos-config` 1.2.2 uses short ids, such as
     `adapt_high`. It includes `adapt_low` and `common_qa`. It has no Model2Vec entry and no
     Padatious medium entry.

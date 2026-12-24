@@ -26,7 +26,7 @@ The chat model in this example is the public demo server `https://llama.smartgic
 1. Install the packages:
 
     ```bash
-    pip install --pre ovos-persona ovos-memory-plugins ovos-openai-plugin
+    pip install -U --pre ovos-persona ovos-memory-plugins ovos-openai-plugin
     ```
 
 2. Save a document as `bakery.md`:
@@ -140,7 +140,7 @@ The script in step 6 runs the persona outside the assistant. To use the persona 
 1. Install the extra:
 
     ```bash
-    pip install --pre 'ovos-memory-plugins[local-rag]'
+    pip install -U --pre 'ovos-memory-plugins[local-rag]'
     ```
 
 2. Save this script as `index_vectors.py`:

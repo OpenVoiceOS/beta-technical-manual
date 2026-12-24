@@ -1,5 +1,13 @@
 # Intent Service
 
+<!-- agent-hint
+covers: the intent service of ovos-core: utterance flow, language choice, sessions, match dispatch, handler lifecycle and bus topics
+source: OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/dispatcher.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/manifest.py, OpenVoiceOS/ovos-core:ovos_core/transformers.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/client/client.py, OpenVoiceOS/ovos-bus-client:ovos_bus_client/handler.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/session.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-utils:ovos_utils/events.py, OpenVoiceOS/architecture:session-1.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: life-of-an-utterance.md
+-->
+
 !!! success "Maturity: Mature ⬤⬤⬤⬤⬤"
     Long-lived, well-tested, and actively maintained. You can depend on it. Rated by [repository health](maturity.md), not version. See also [Intent Design](intents.md) for how a skill defines the keyword and template intents this service matches.
 
@@ -26,7 +34,7 @@
     See also the [spec index](architecture-specs.md). `IntentService` is the reference
     **orchestrator** of this lifecycle. The spec topic names below are canonical.
 
-`IntentService` is the component of `ovos-core` responsible for routing user utterances through the configured **Intent Pipeline** until a match is found.
+`IntentService` is the component of [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) responsible for routing user utterances through the configured **Intent Pipeline** until a match is found.
 
 **In plain terms:** this is the part that takes the words you said and figures out *which*
 skill should answer. It runs each matcher in your pipeline in order, such as stop, converse,
@@ -44,6 +52,19 @@ padatious, and adapt, and stops at the first one confident enough to handle the 
 
     - `OVOSPipelineFactory.load_plugin()`: [`ovos_plugin_manager/pipeline.py`](https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/ovos_plugin_manager/pipeline.py). Factory that builds matcher pipeline plugins from config (`get_installed_pipeline_ids()` lists them).
     
+
+!!! warning "Alpha channel only"
+    This page describes the intent service of the `ovos-core` prereleases. The stable
+    `ovos-core` 2.1.1 is different. For example:
+
+    - It takes utterances from `recognizer_loop:utterance` only. It does not write
+      `context.utterance_id`.
+    - It emits the dispatch message directly. It does not emit `ovos.intent.matched` or the
+      handler-lifecycle trio, and it does not wait for a done-signal.
+    - With no match it emits `complete_intent_failure`, not `ovos.intent.unmatched`.
+    - It writes the resolved language to `session.lang`.
+    - It does not use `session.intent_context`. It has no intent manifest and no rule for
+      reserved `intent_name` values.
 
 ## Utterance Handling Flow
 
@@ -67,14 +88,46 @@ flowchart TD
     MATCH -->|no plugin matched| UNMATCHED["ovos.intent.unmatched (§9.3,<br/>legacy: complete_intent_failure)"]
 ```
 
-*Diagram: an incoming ovos.utterance.handle message flows through utterance and metadata transformers, language and session resolution, and the ordered pipeline-plugin match loop, ending in either a dispatched ovos.intent.matched or, if no plugin matches, ovos.intent.unmatched.*
+*Diagram: an incoming ovos.utterance.handle message flows through utterance and metadata transformers, language and session resolution, and the ordered pipeline-plugin match loop, ending in either a dispatched ovos.intent.matched or, if the orchestrator accepts no match, ovos.intent.unmatched.*
 
 Reading top to bottom: an incoming utterance is first reshaped by the utterance- and
 metadata-transformer chains. Then the best language and a `Session` are resolved once, up
-front. Every pipeline plugin after that point sees the same already-prepared utterance,
-language, and session. The plugins themselves are then tried strictly in configured order.
-The first one to return a match wins and short-circuits the rest. If none of them do, the
-lifecycle ends in `ovos.intent.unmatched` instead of a dispatch.
+front. Every pipeline plugin after that point sees the same already-prepared utterance and
+session. It also sees the same language, unless [multilingual matching](#multilingual-matching)
+is on. The plugins themselves are then tried strictly in configured order.
+
+The first match that the orchestrator accepts wins. The orchestrator refuses a match, and
+continues with the next candidate, when:
+
+- `match_type` is empty.
+- The skill is in `session.blacklisted_skills`.
+- The intent is in `session.blacklisted_intents`.
+- A required slot that the intent declares is missing, and the intent context cannot fill it.
+- The `requires_context` or `excludes_context` gate of the intent is not satisfied.
+
+If no plugin gives an accepted match, the lifecycle ends in `ovos.intent.unmatched`.
+
+!!! warning "Alpha channel only"
+    The stable `ovos-core` 2.1.1 refuses a match only for the two blacklists. The other three
+    checks need a prerelease.
+
+The diagram does not show cancellation. If a transformer sets `context["canceled"]`, the
+orchestrator plays the cancel sound (`sounds.cancel`). It emits `ovos.utterance.cancelled`
+and then `ovos.utterance.handled`. No pipeline plugin runs.
+
+!!! warning "Alpha channel only"
+    **Typed slots.** After the session step and before the first matcher, one typed-slots
+    transformer can write `message.data["typed_slots"]`. Its configuration section is
+    `typed_slots_transformers`. See
+    [Transformer Plugins](transformer-plugins.md#7-typed-slots-transformers).
+
+    The orchestrator can also pass over a plugin:
+
+    - Each `match` call has a time limit (`intents.match_timeout`, default 10 s). A call past
+      the limit counts as a decline. See
+      [Intent pipeline limits](core.md#intent-pipeline-limits) for the limit and worker settings.
+    - A plugin in `intents.blacklisted_pipelines` is not loaded.
+    - A plugin in `session.blacklisted_pipelines` is skipped for that session.
 
 Every lifecycle terminates with exactly one `ovos.utterance.handled` (§9.5), the universal end-marker, whether or not anything matched.
 
@@ -91,28 +144,32 @@ The language for an utterance is chosen based on a priority list from message co
 3. `detected_lang`: detected by a transformer plugin.
 
 
-4. Config default / `message.data["lang"]`.
+4. If none of these applies: `message.data["lang"]`, then `message.context["lang"]`, then the `lang` of the session of the message, then `lang` from the configuration.
 
-The chosen language is validated against `valid_langs` from the message context, or the configured languages when the context has none, using `closest_lang()` (from `ovos_spec_tools`), which tolerates near-matches such as `en` vs `en-us`.
+The orchestrator validates each of the three context signals against the enabled languages. These are `valid_langs` from the message context or, when the context has none, `lang` and `secondary_langs` from the configuration. The comparison uses `closest_lang()` from [`ovos_spec_tools`](https://github.com/OpenVoiceOS/ovos-spec-tools), which accepts near matches such as `en` and `en-US`. A signal that is not enabled is skipped. The fallback in step 4 is not validated.
 
 The orchestrator writes the resolved tag to `message.data["lang"]`. It does not change `session.lang`, which stays the same for the full session (OVOS-SESSION-1 §3.2.1). The dispatch message and `ovos.intent.matched` carry the match language in `data["lang"]`.
 
-!!! note "This ordering is the orchestrator's own consolidation"
-    OVOS-SESSION-1 §3.2 treats these language signals as *informative* and deliberately does
-    **not** mandate a fixed precedence. It warns that `request_lang` is a hint a consumer "MUST
-    NOT treat as a guarantee" (§3.2.5), and for intent matching, suggests preferring `stt_lang` /
-    `detected_lang` then `lang`. The fixed list above is how `ovos-core`'s intent service
-    consolidates them in practice. Another orchestrator may weigh them differently.
+!!! warning "`ovos-core` does not follow the order of the specification"
+    [OVOS-SESSION-1 §3.2.7](https://github.com/OpenVoiceOS/architecture/blob/dev/session-1.md)
+    makes this order mandatory: `data.lang`, `stt_lang`, `detected_lang`, `request_lang`, the
+    session `lang`, the deployment default. The first value that is present and enabled wins.
+    `ovos-core` is different in two points. It reads `request_lang` before `detected_lang`. It
+    reads `data.lang` only after the three context keys.
 
 ## Multilingual Matching
 
 When `intents.multilingual_matching` is enabled, the language fallback is **per pipeline
 plugin**, not a second whole-pipeline pass. For each plugin in priority order, the
-orchestrator first tries it in the primary language. If that plugin declines, it retries the
-*same* plugin in every other configured language, and only then advances to the next plugin.
-A consequence is that a lower-priority plugin's alternate-language match can win over a
-higher-priority plugin that was never reached. When the config is off, every plugin is tried
-in the primary language only.
+orchestrator first tries it in the primary language. If that plugin gives no accepted match,
+it retries the *same* plugin in every other configured language, and only then advances to the
+next plugin. A consequence is that a match of a higher-priority plugin in another language wins
+over a lower-priority plugin that would match in the primary language. The orchestrator never
+tries that lower-priority plugin. When the config is off, every plugin is tried in the primary
+language only.
+
+This option is off by default. It is an `ovos-core` extension: OVOS-SESSION-1 §3.2.7 does not
+allow a match in a second language.
 
 ## Session Management
 
@@ -127,7 +184,12 @@ Each utterance is associated with a `Session`.
   [Session Aware Skills](session.md).
 
 
-- **Non-default sessions** (e.g., from [HiveMind](hivemind-agents.md) clients) are updated but not reset.
+- **Named sessions** have a `session_id` other than `"default"`, for example those from [HiveMind](hivemind-agents.md) clients (see the [HiveMind documentation](https://jarbashivemind.github.io/HiveMind-community-docs/)). The orchestrator reads the session of each utterance from the `context.session` of its message. The client keeps the returned `context.session` and sends it with its next utterance.
+
+    !!! warning "Alpha channel only"
+        The `ovos-core` prereleases keep no copy of a named session after the utterance
+        (OVOS-SESSION-2 §2.2). The stable `ovos-core` 2.1.1 keeps the last copy of each named
+        session in `SessionManager.sessions`.
 
 
 - Session state (active skills, pipeline, blacklists) is serialized into every reply message under `context.session`.
@@ -142,7 +204,7 @@ When a pipeline plugin returns a match:
 2. Build the dispatch message (`message.reply(match.match_type, …)`) with `match.match_type` as the message type.
 
 
-3. Activate the skill in the session (`sess.activate_skill(skill_id)`) and emit `{skill_id}.activate` for the skill's callback.
+3. Activate the skill in the session (`sess.activate_skill(skill_id)`) and emit `{skill_id}.activate` for the skill's callback. The orchestrator skips this step for a match without a `skill_id`, for a skill that deactivated itself during this utterance, and for the cases in the reserved `intent_name` note below.
 
 
 4. Emit `ovos.intent.matched` (§9.2), a notification that a plugin claimed the utterance.
@@ -160,11 +222,23 @@ When a pipeline plugin returns a match:
 
         What closes the trio, though, is the **framework done-signal**
         `mycroft.skill.handler.complete` / `.error`. Dispatch is a bus emit, not a function
-        call, so there is no return for the orchestrator to observe. `OVOSSkill` emits the
+        call, so there is no return for the orchestrator to observe. `OVOSSkill` (from
+        [`ovos-workshop`](https://github.com/OpenVoiceOS/ovos-workshop)) emits the
         done-signal for you. A handler that is not an `OVOSSkill` — a plugin-bundled handler,
         a bridge, a satellite — must emit it itself. If it does not, the dispatch stays
         in-flight until the backstop timer fires (`DEFAULT_HANDLER_TIMEOUT`, five minutes;
         `intents.handler_timeout`) and every one of its turns ends as a timeout `error`.
+
+        Build the done-signal with `forward` from the dispatch message, so that
+        `context.session`, `context.skill_id` and `context.utterance_id` stay. Put
+        `intent_name` in `data`, and for `.error` also `exception`. A signal that carries
+        another session does not close the dispatch.
+
+        !!! warning "Alpha channel only"
+            The `HandlerLifecycle` context manager in `ovos_bus_client.handler` emits these
+            signals. Give it `data={"intent_name": ...}`. It is in
+            [`ovos-bus-client`](https://github.com/OpenVoiceOS/ovos-bus-client) 2.6.0a1 and
+            later. The stable `ovos-bus-client` 1.5.0 does not have it.
 
 ## Threading and Failure Model
 
@@ -174,16 +248,15 @@ supervises them, not a separate process per skill. Each skill talks to the bus e
 if set to `false`, through its own private connection. See
 [messagebus Configuration](bus-service.md#configuration).
 
-Each skill's handlers (intents, converse, events) run synchronously inside `create_wrapper()`,
-on whichever thread delivers the message to that skill's bus subscription. There is no
-per-handler thread pool. This means that when `websocket.shared_connection` is `false` and two
-skills each own a private bus connection, they can handle messages concurrently. A single slow
-handler blocks only its own skill's subsequent messages, not other skills'.
+Each skill's handlers (intents, converse, events) run inside `create_wrapper()` (from
+[`ovos-utils`](https://github.com/OpenVoiceOS/ovos-utils)). The bus client runs each handler
+call on a thread pool. Handlers therefore run concurrently, and this includes two handlers of
+the same skill. If the handlers of a skill share state, protect that state with a lock.
 
-The **default** is
-`websocket.shared_connection: true`, in which case every skill shares `ovos-core`'s single bus
-connection, so a slow handler on that connection can delay message delivery to other skills as
-well. See [messagebus Configuration](bus-service.md#configuration).
+With `websocket.shared_connection: true` (the default), `ovos-core` and the skills that it
+loads use one bus connection, and thus one pool. The pool has the default size of the Python
+`ThreadPoolExecutor`. A slow handler holds one worker. Other handlers wait only when all
+workers are busy. With `false`, each skill has its own connection and its own pool.
 
 `create_wrapper()` runs the
 handler inside a `try`/`except`/`finally`. An uncaught exception is caught, logged, and
@@ -203,6 +276,23 @@ intent.service.intent.get  {utterance: "...", lang: "..."}
 
 ```
 
+`intent` in the reply holds the slots of the match and these fields:
+
+| Field | Value |
+|---|---|
+| `intent_name` | The match type, for example `<skill_id>:<intent_name>` |
+| `intent_service` | The pipeline entry that matched |
+| `skill_id` | The skill of the match |
+| `handler` | The name of the match method |
+
+The query does not run the transformer chains, the multilingual retry, the match time limit,
+or the checks that refuse a match (blacklisted skills and intents, required slots, context
+gates). Its answer can thus be different from the result of a real utterance.
+
+!!! warning "Alpha channel only"
+    The optional `exclude_pipeline` key holds a list of substrings. The query skips each
+    pipeline entry that contains one of them, for example `["converse"]`.
+
 ## Bus Events Handled
 
 | Event | Handler |
@@ -214,6 +304,17 @@ intent.service.intent.get  {utterance: "...", lang: "..."}
 | `intent.service.intent.get` | `handle_get_intent` |
 | `intent.service.skills.deactivate` | `_handle_deactivate` |
 | `intent.service.pipelines.reload` | `handle_reload_pipelines` |
+
+!!! warning "Alpha channel only"
+    `IntentService` also handles these topics, through its dispatcher and its intent manifest:
+
+    | Event | Handled by |
+    |---|---|
+    | `mycroft.skill.handler.complete` / `.error` | `IntentDispatcher` |
+    | `ovos.intent.register.keyword` / `.template`, `ovos.intent.deregister` | `IntentManifest` |
+    | `ovos.intent.enable` / `.disable` | `IntentManifest` |
+    | `ovos.skill.loaded`, `ovos.skill.deregister` | `IntentManifest` |
+    | `ovos.intent.list`, `ovos.intent.describe`, `ovos.skills.list` | `IntentManifest` |
 
 The `*_context` events (`add_context` / `remove_context` / `clear_context`) are **legacy-compat
 input topics**:
@@ -240,15 +341,15 @@ write-through). See [Session Aware Skills](session.md).
     a reserved name under INTENT-4. A skill subscribes to the reserved dispatch topic by
     framework convention instead. The spec reserves these names, but `ovos-core`'s intent
     manifest logs a reserved-name registration at WARN and does not index it.
-    A reservation is a namespace lease, not a dispatch change. Reserved-name dispatches fire
-    context stamping, routing and the handler trio like any other, except that the
-    `session.active_handlers` push is suppressed, since a reserved name continues or terminates
-    an already-active skill's participation rather than starting a fresh one. (`ovos-core` suppresses the
-    push for converse and common-query by pipeline identity, and for stop by the reserved name
-    `stop`. A fallback dispatch pushes an activation. See
-    [Life of an Utterance](life-of-an-utterance.md).) See
-    [Converse](converse.md) for how reserved names interact with converse/context handling.
+    A reservation is a namespace lease, not a dispatch change. Reserved-name dispatches get
+    context stamping, routing and the handler trio like any other dispatch. The one difference
+    is the `session.active_handlers` push and its `{skill_id}.activate` message. `ovos-core`
+    suppresses them for the reserved names `converse`, `response`, `stop` and `common_query`.
+    It also suppresses them for every match from the converse and common-query pipeline
+    plugins. A `fallback` dispatch pushes an activation. See
+    [Life of an Utterance](life-of-an-utterance.md). See [Converse](converse.md) for how
+    reserved names interact with converse and context handling.
 
 ---
 **Read next:** [Skill Installer](skill-installer.md) · [Concepts Overview](concepts-overview.md)
-**Related:** [Pipelines Overview](pipelines-overview.md) · [Intent Design](intents.md) · [Formal Specifications](architecture-specs.md) · [Speech Service](speech-service.md)
+**Related:** [Pipelines Overview](pipelines-overview.md) · [Life of an Utterance](life-of-an-utterance.md) · [Debugging Intent Matching](debugging-intent-matching.md) · [Language Selection](lang-selection.md) · [Transformer Plugins](transformer-plugins.md) · [Intent Transformers](intent-transformers.md) · [Bus Events](bus-events.md) · [Intent Design](intents.md) · [Formal Specifications](architecture-specs.md) · [Speech Service](speech-service.md)

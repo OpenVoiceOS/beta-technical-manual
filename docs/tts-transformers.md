@@ -1,4 +1,11 @@
 # TTS Transformers
+<!-- agent-hint
+covers: the TTS transformer chain, its tts_transformers configuration, the SoX, FlashSR, NovaSR and AudioSR plugins, and how to write a TTS transformer
+source: OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py, OpenVoiceOS/ovos-tts-transformer-sox-plugin:ovos_tts_transformer_sox/__init__.py, OpenVoiceOS/ovos-tts-transformer-audiosr:ovos_tts_transformer_audiosr/__init__.py, OpenVoiceOS/ovos_tts_transformer_FlashSR:setup.py, OpenVoiceOS/ovos_tts_transformer_NovaSR:requirements.txt
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: transformer-plugins.md
+-->
 
 !!! abstract "In a nutshell"
     After the assistant has turned its reply into spoken audio, these plugins can touch up that *sound* before you hear it. Like adding effects in a music app, they can sharpen clarity, apply audio effects, or change the voice. See [TTS Plugins](tts-plugins.md) for the voices themselves and the [Glossary](glossary.md) for unfamiliar terms.
@@ -30,9 +37,18 @@ The typical flow for speech output in OVOS is:
 
 5. **Playback**: The final audio is played back to the user.
 
-TTS Transformers operate in step 4. They add dynamic audio enhancements without altering the original TTS output.
+TTS Transformers operate in step 4.
 
-They run inside the **ovos-audio** service, in the playback path. Once the TTS engine has written a wav file, each loaded transformer's `transform(wav_file, context)` is called. It is expected to return the path to the (possibly new) wav file to play. Transformers run in **ascending priority** order (lower `priority` first), each receiving the previous one's output path.
+They run inside the [ovos-audio](https://github.com/OpenVoiceOS/ovos-audio) [service](audio-service.md), in the playback path. Once the TTS engine has written an audio file, each loaded transformer's `transform(wav_file, context)` is called. It returns a tuple `(wav_file, context)`: the path of the audio file to play, and the message context. Transformers run in **ascending priority** order (lower `priority` first), each receiving the previous one's output path.
+
+!!! warning "Alpha channel only"
+    The ascending order needs a prerelease of `ovos-audio`. The stable release runs the chain in descending `priority` order, so a higher number runs first.
+
+    A prerelease of [ovos-tts-server](tts-server.md) also runs the chain, on the audio that it returns. The stable release of the server does not run it.
+
+`ovos-audio` passes the chain the path of the file in the TTS cache. A transformer must write its result to a new file, and must not change the input file. The chain also runs on sounds queued with `ovos.audio.queue` (legacy: `mycroft.audio.queue`), so the input can be an MP3 or OGG file.
+
+`ovos-audio` runs the chain only on audio that its playback queue plays. It does not run the chain for an `ovos.utterance.speak.b64` (legacy: `speak:b64_audio`) request. For that request, it sends the synthesized audio to the client.
 
 ---
 
@@ -49,7 +65,18 @@ To enable TTS Transformers, add them to your `mycroft.conf` under the `tts_trans
 
 ```
 
-Replace `"plugin_name"` with the identifier of the desired plugin and provide any necessary configuration parameters.
+Replace `"plugin_name"` with the entry-point name of the plugin, and add the parameters that the plugin needs. A plugin loads only when the section names it. To disable a plugin, set `"active": false` in its entry.
+
+!!! warning "Alpha channel only"
+    An `order` list of entry-point names sets the chain order. The list overrides `priority`, and a plugin that is not in the list does not run. The stable release of `ovos-audio` does not read `order`.
+
+    ```jsonc
+    "tts_transformers": {
+      "order": ["first-plugin", "second-plugin"],
+      "first-plugin": {},
+      "second-plugin": {}
+    }
+    ```
 
 ---
 
@@ -57,10 +84,15 @@ Replace `"plugin_name"` with the identifier of the desired plugin and provide an
 
 ### **OVOS SoX TTS Transformer**
 
-* **Purpose**: Applies various audio effects using SoX (Sound eXchange) to the TTS output.
+!!! warning "The plugin does not apply effects"
+    Do not enable `ovos-tts-transformer-sox-plugin`. Its module does not import `LOG`, `subprocess` or `random`. An effect therefore raises `NameError`, and OVOS plays the original audio.
+
+    When the plugin has no effect to apply, it returns no file path, and the reply is silent. In `ovos-audio`, this occurs when the message context is not empty and has no `effects` key, also when `default_effects` names effects.
+
+* **Purpose**: Designed to apply SoX (Sound eXchange) audio effects to the TTS output.
 
 
-* **Features**:
+* **Effects that the module defines**:
 
 
     * Pitch shifting
@@ -84,7 +116,7 @@ Replace `"plugin_name"` with the identifier of the desired plugin and provide an
 * **Installation**:
 
 ```bash
-  pip install --pre ovos-tts-transformer-sox-plugin
+  pip install -U --pre ovos-tts-transformer-sox-plugin
 
 ```
 
@@ -103,8 +135,10 @@ Replace `"plugin_name"` with the identifier of the desired plugin and provide an
 ```
 
   `default_effects` is a **dict** mapping an effect name to its parameter dict (each is
-  forwarded as keyword arguments). Supported effects include `pitch`, `phaser`, `flanger`,
+  forwarded as keyword arguments). The effect names include `pitch`, `phaser`, `flanger`,
   `reverb`, `tempo`, `treble`, `tremolo`, `reverse`, `speed`, `chorus`, and `echo`.
+  The plugin reads `default_effects` only when the context that `transform()` receives is
+  empty. Otherwise it reads `context["effects"]`.
 
 * **Requirements**: Ensure SoX is installed and available in your system's PATH.
 
@@ -113,10 +147,10 @@ Replace `"plugin_name"` with the identifier of the desired plugin and provide an
 
 ---
 
-!!! warning "Alpha channel only"
+!!! warning "Not on PyPI"
     The following super-resolution transformers exist in their repos but are **not published to PyPI**, so `pip install` will not find them. They upsample/enhance the TTS audio before playback.
 
-    * **OVOS FlashSR TTS Transformer** (`FlashSRTTSTransformer`): ONNX-based audio super-resolution, downloads its model from the Hugging Face Hub. Entry point `ovos-tts-transformer-FlashSR` under `opm.transformer.tts`. Source: [ovos_tts_transformer_FlashSR](https://github.com/OpenVoiceOS/ovos_tts_transformer_FlashSR).
+    * **OVOS FlashSR TTS Transformer** (`FlashSRTTSTransformer`): ONNX-based audio super-resolution, downloads its model from the Hugging Face Hub. Entry point `ovos-tts-transformer-FlashSR` under `opm.transformer.tts`. Source: [ovos_tts_transformer_FlashSR](https://github.com/OpenVoiceOS/ovos_tts_transformer_FlashSR). An install from the repository fails, because `setup.py` reads `chatterbox_onnx/version.py`, which the repository does not have.
     * **OVOS NovaSR TTS Transformer** (`NovaSRTTSTransformer`): torch-based super-resolution upsampler. Entry point `ovos-tts-transformer-NovaSR` under `opm.transformer.tts`. Source: [ovos_tts_transformer_NovaSR](https://github.com/OpenVoiceOS/ovos_tts_transformer_NovaSR).
 
 ---
@@ -126,6 +160,14 @@ Replace `"plugin_name"` with the identifier of the desired plugin and provide an
 !!! warning "Not on PyPI"
     Like FlashSR and NovaSR above, `ovos-tts-transformer-audiosr` has no PyPI release
     (only prerelease tags on GitHub). The config below is for a from-source install.
+
+```bash
+git clone https://github.com/OpenVoiceOS/ovos-tts-transformer-audiosr
+pip install -U --pre ./ovos-tts-transformer-audiosr
+```
+
+The plugin requires `ovos-plugin-manager<3.0.0`. On a system with `ovos-plugin-manager` 3.x,
+this install replaces it with a 2.x release.
 
 Engine-agnostic ONNX audio super-resolution transformer (`opm.transformer.tts`). It upscales
 **any** TTS engine's output to 48 kHz just before playback, rather than being tied to one voice
@@ -146,7 +188,8 @@ original audio unchanged so synthesis never breaks.
 
 ## Writing your own TTS Transformer
 
-Subclass `TTSTransformer` (`ovos_plugin_manager.templates.transformers`) and override
+Subclass `TTSTransformer` from [`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager)
+(`ovos_plugin_manager.templates.transformers`) and override
 its `transform(wav_file, context=None) -> Tuple[str, dict]` method. Register the class
 under the `opm.transformer.tts` entry-point group.
 
@@ -201,14 +244,15 @@ After installation, add your transformer to the `mycroft.conf`:
 
 ### Test it without OVOS
 
-`TTSTransformer` subclasses are plain classes, so a unit test needs no bus. Pass an
-explicit `config` though: when it is omitted, the base `__init__` reads the plugin's section
-from the `Configuration()` singleton, which touches the on-disk config layers:
+`TTSTransformer` subclasses are plain classes, so a unit test needs no bus. Pass a
+`config` dict that is not empty. When `config` is omitted or is `{}`, the base `__init__`
+reads settings from the `Configuration()` singleton, which reads the config
+files on disk:
 
 ```python
 from my_module import MyCustomTTSTransformer
 
-transformer = MyCustomTTSTransformer(config={})
+transformer = MyCustomTTSTransformer(config={"active": True})
 wav_path, context = transformer.transform("/tmp/speech.wav")
 assert wav_path == "/tmp/speech.wav"
 ```
@@ -218,7 +262,7 @@ assert wav_path == "/tmp/speech.wav"
 After `pip install -e .`:
 
 ```python
-from ovos_plugin_manager.tts_transformers import find_tts_transformer_plugins
+from ovos_plugin_manager.dialog_transformers import find_tts_transformer_plugins
 
 print(find_tts_transformer_plugins())
 # {'my-custom-tts-transformer': <class 'my_module.MyCustomTTSTransformer'>}

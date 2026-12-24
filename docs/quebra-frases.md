@@ -1,9 +1,17 @@
 # Quebra Frases
 
+<!-- agent-hint
+covers: the quebra_frases tokenizers, chunking functions and sample comparison functions
+source: OpenVoiceOS/quebra_frases:quebra_frases/tokenization.py, OpenVoiceOS/quebra_frases:quebra_frases/chunks.py, OpenVoiceOS/quebra_frases:quebra_frases/tokens.py, OpenVoiceOS/quebra_frases:quebra_frases/list_utils.py, OpenVoiceOS/quebra_frases:pyproject.toml, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-utterance-normalizer:ovos_utterance_normalizer/tokenization.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: utterance-transformers.md
+-->
+
 !!! abstract "In a nutshell"
     This is a small text-handling toolkit that does the everyday chores of breaking writing into pieces. It splits a block of text into sentences, or a sentence into individual words ("tokens"), and compares several phrases to find what they have in common. OVOS leans on it to tidy up what you said before trying to understand it. The name is Portuguese for "phrase breaking". See the [Glossary](glossary.md) for unfamiliar terms.
 
-`quebra_frases` is a lightweight text-processing toolkit for tokenization (words / sentences / paragraphs), chunking around delimiters, and comparing several utterances to find their common / uncommon / exclusive parts. OVOS uses it for utterance normalization and intent-sample analysis.
+`quebra_frases` is a lightweight text-processing toolkit for tokenization (words / sentences / paragraphs), chunking around delimiters, and comparing several utterances to find their common / uncommon / exclusive parts. OVOS uses it for [utterance normalization](utterance-transformers.md#ovos-utterance-normalizer-plugin), [TTS sentence splitting](tts-plugin-development.md#reducing-time-to-first-audio) and intent-sample analysis.
 
 **What you get in 30 seconds:**
 
@@ -22,9 +30,12 @@ quebra_frases.sentence_tokenize("Hi there. How are you?")
 You can install the `quebra_frases` package using pip:
 
 ```bash
-pip install quebra_frases
+pip install -U --pre quebra_frases
 
 ```
+
+!!! warning "Alpha channel only"
+    This page describes the latest alpha release of `quebra_frases`, which needs Python 3.11 or later. Without `--pre`, pip installs the stable release. The stable release splits words and sentences differently. It also reads each `chunk` delimiter as a regular expression.
 
 ## Overview
 
@@ -33,7 +44,7 @@ The `quebra_frases` package includes several modules and functionalities:
 - **Tokenization**: Text tokenization is the process of splitting text into meaningful units such as words, sentences, or paragraphs.
 
 
-- **Chunking**: Text chunking involves dividing text into smaller chunks based on specified delimiters or patterns.
+- **Chunking**: Text chunking divides text at the delimiters that you give. Each delimiter is a literal string, not a regular expression.
 
 
 - **Token Analysis**: This package also provides methods to analyze tokens across multiple text samples, extracting common, uncommon, and exclusive tokens.
@@ -81,20 +92,21 @@ Token analysis functions are available for text sample comparison:
 
 ### Span / index variants and helpers
 
-For every tokenizer there are `span_indexed_*` and `char_indexed_*` variants that return offsets alongside the text:
+For every tokenizer there are two variants that return offsets. A `span_indexed_*` function returns `(start, end, text)` items, where `end` is exclusive. A `char_indexed_*` function returns `(start, text)` items.
 
 - `span_indexed_word_tokenize`, `char_indexed_word_tokenize`
 - `span_indexed_sentence_tokenize`, `char_indexed_sentence_tokenize`
 - `span_indexed_paragraph_tokenize`, `char_indexed_paragraph_tokenize`
-- `empty_space_tokenize`, `span_indexed_empty_space_tokenize`, `char_indexed_empty_space_tokenize`, `get_empty_spans`: work with whitespace runs
+- `empty_space_tokenize`, `span_indexed_empty_space_tokenize`, `char_indexed_empty_space_tokenize`: split on whitespace only. They return the pieces between the whitespace, so punctuation stays attached to its word.
+- `get_empty_spans`: returns each whitespace run as `(start, end, run)`.
 
 Other utilities:
 
-- `chunk_list(some_list, delimiters)`: like `chunk`, but splits a list of tokens instead of a string.
+- `chunk_list(some_list, delimiters)`: groups the items of a list between the delimiters and returns a list of lists. Unlike `chunk`, it removes the delimiters.
 - `find_spans(text, samples)`: locate the character spans of `samples` within `text`.
 - `flatten(some_list)`: flatten a nested list.
 
-The chunk/token-analysis functions accept a `squash` keyword (default `True`): when `False`, results are kept grouped per sample instead of merged into a single set (see the `get_exclusive_chunks(..., squash=False)` example below). `chunk()` also accepts `strip=True` (default) to trim whitespace from each chunk.
+The three `get_*_chunks` functions and the three `get_*_tokens` functions accept a `squash` keyword (default `True`). With `squash=False`, they return one list per sample instead of one merged set. See the `get_exclusive_chunks(..., squash=False)` example below. `chunk()` accepts `strip=True` (default). It trims the whitespace around each chunk and drops the empty chunks.
 
 ## Example Usage
 
@@ -189,18 +201,18 @@ samples = ["what is the speed of light",
            "why are fire trucks red"]
 print(quebra_frases.get_exclusive_chunks(samples))
 
-# {'light', 'maximum', 'a firetruck', 'why are fire trucks red'})
+# {'light', 'maximum', 'a firetruck', 'why are fire trucks red'}
 print(quebra_frases.get_exclusive_chunks(samples, squash=False))
 #[['light'],
 #['maximum', 'a firetruck'],
-#['why are fire trucks red']])
+#['why are fire trucks red']]
 
 ```
 
 ---
 
-*Source code: [OpenVoiceOS/quebra_frases](https://github.com/OpenVoiceOS/quebra_frases).*
+*Source code: [OpenVoiceOS/quebra_frases](https://github.com/OpenVoiceOS/quebra_frases). Library documentation: [documentation index](https://github.com/OpenVoiceOS/quebra_frases/blob/dev/docs/index.md).*
 
 ---
 **Read next:** [ovos-docs-viewer](docs-viewer.md)
-**Related:** [Language Names](lang-parser.md) · [Numbers](number-parser.md) · [Dates & Time](date-parser.md) · [Colors](color-parser.md)
+**Related:** [Utterance Transformers](utterance-transformers.md) · [Writing a TTS Plugin](tts-plugin-development.md#reducing-time-to-first-audio) · [Language Names](lang-parser.md) · [Numbers](number-parser.md) · [Dates & Time](date-parser.md) · [Colors](color-parser.md)

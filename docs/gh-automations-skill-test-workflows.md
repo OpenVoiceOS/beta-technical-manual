@@ -3,7 +3,7 @@
 
 <!-- agent-hint
 covers: reusable ovoscope, intent, TTS, golden-utterance and locale-lint workflows
-source: OpenVoiceOS/gh-automations:.github/workflows/ovoscope.yml, OpenVoiceOS/gh-automations:.github/workflows/intent-case-tests.yml, OpenVoiceOS/gh-automations:.github/workflows/tts-intelligibility.yml, OpenVoiceOS/gh-automations:.github/workflows/golden-utterances.yml, OpenVoiceOS/gh-automations:.github/workflows/locale-lint.yml
+source: OpenVoiceOS/gh-automations:.github/workflows/ovoscope.yml, OpenVoiceOS/gh-automations:.github/workflows/intent-case-tests.yml, OpenVoiceOS/gh-automations:.github/workflows/tts-intelligibility.yml, OpenVoiceOS/gh-automations:.github/workflows/golden-utterances.yml, OpenVoiceOS/gh-automations:.github/workflows/locale-lint.yml, OpenVoiceOS/gh-automations:scripts/format_ovoscope_results.py, OpenVoiceOS/gh-automations:scripts/locale_gate.py, OpenVoiceOS/ovoscope:ovoscope/golden_minicroft.py, OpenVoiceOS/ovoscope:ovoscope/intent_cases.py
 generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-skill-test-workflows.md
 see: gh-automations-pr-workflows.md
@@ -12,7 +12,7 @@ see: gh-automations-pr-workflows.md
 !!! abstract "In a nutshell"
     This page documents the shared workflows that execute skill tests: `ovoscope.yml` for hand-written end-to-end skill tests, `intent-case-tests.yml` for the bulk generated intent-routing accuracy matrix, `tts-intelligibility.yml` for synthesize-then-transcribe TTS scoring, `golden-utterances.yml` for golden-utterance corpora, and `locale-lint.yml` for locale linting. For build and OVOS-plugin (OPM) checks, see [Build Checks](gh-automations-build-checks.md) and [Plugin, License, and Repo Checks](gh-automations-plugin-repo-checks.md). For skill-packaging checks, see [Skill and Locale Checks](gh-automations-repo-skill-checks.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 
-All reusable workflows are in `.github/workflows/` and are called via:
+All reusable workflows are in `.github/workflows/` of [OpenVoiceOS/gh-automations](https://github.com/OpenVoiceOS/gh-automations). The workflows on this page run [ovoscope](https://github.com/OpenVoiceOS/ovoscope) or, for locale lint, [ovos-spec-tools](https://github.com/OpenVoiceOS/ovos-spec-tools). Call a workflow with:
 
 ```yaml
 uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
@@ -33,7 +33,7 @@ uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
 
 ## `ovoscope.yml`
 
-Runs [ovoscope](ovoscope-overview.md) end-to-end skill tests on a **single Python version**. Installs the skill with its test extras (which must include `ovoscope`), then executes pytest against the end-to-end test directory. Posts a `🔌 Skill Tests (ovoscope)` section to the OVOS PR Checks comment.
+Runs [ovoscope](ovoscope-overview.md) end-to-end skill tests on a **single Python version**. Installs the skill with its test extras (which must include `ovoscope`), then executes pytest against the end-to-end test directory. Posts a `🔌 Skill Tests (ovoscope)` section to the OVOS [PR Checks comment](gh-automations-pr-comment-scripts.md#pr-checks-comment-pattern). To write a first skill test, follow [Test Your Skill](testing-your-skill.md).
 
 **Source:** `.github/workflows/ovoscope.yml`
 
@@ -73,6 +73,7 @@ Runs [ovoscope](ovoscope-overview.md) end-to-end skill tests on a **single Pytho
 
 | Job | Description |
 |-----|-------------|
+| `changed_files` | Calls `changed-files.yml`. A pull request can change only documentation: Markdown, reStructuredText or image files in `docs/`, a root README, or a root `.md` file. A changelog or a licence file does not count as documentation. The `ovoscope` job is skipped on such a pull request. |
 | `ovoscope` | Installs system deps, then installs the package with test extras plus `ovoscope` and `pytest-json-report`. Runs a pipeline availability check (fails fast if `require_*` inputs are true and the plugin is absent). Executes pytest with `--json-report`, formats the results, and posts the PR comment section. |
 
 ### Steps
@@ -80,28 +81,34 @@ Runs [ovoscope](ovoscope-overview.md) end-to-end skill tests on a **single Pytho
 | Step | Description |
 |------|-------------|
 | Checkout | Checks out the calling repo |
-| Checkout gh-automations scripts | Checks out `OpenVoiceOS/gh-automations@dev` into `_gh_automations/` (PR events only) |
-| Setup Python | `actions/setup-python@v6` |
-| Install System Dependencies | `apt-get install` the `system_deps` list (skipped if empty) |
-| Install Package with Test Extras | `pip install ".[test]"` (or the configured extras) plus `pytest pytest-json-report ovoscope` |
+| Checkout gh-automations scripts | Checks out `OpenVoiceOS/gh-automations` at `gh_automations_ref` into `_gh_automations/` (pull requests with `pr_comment: true` only) |
+| Setup Python | `actions/setup-python@v7` |
+| Install uv | `pip install uv` |
+| Install System Dependencies | `apt-get install` of the `system_deps` list (skipped if empty) |
+| Install Pipeline Plugin Dependencies | Installs the package of each `require_*` input that is `true`: `ovos-adapt-parser`, `ovos-padatious`, `ovos-m2v-pipeline`, `nebulento`, `palavreado` |
+| Pre-install pip requirements | `uv pip install` of `pre_install_pip` (skipped if empty) |
+| Install Package with Test Extras | `uv pip install` of `pytest`, `pytest-json-report`, `pytest-xdist`, `pytest-timeout`, `ovos-core` (`ovos-core[plugins]` with `require_padatious`), `ovoscope` and the package with `install_extras`. Then the checkout is installed again with `--force-reinstall --no-deps` |
+| Post-install pip pins | Installs `post_install_pip` with `--force-reinstall --no-deps` (skipped if empty) |
 | Check required pipeline availability | Inline Python reads `opm.pipeline` entry points and exits 1 if any `require_*` pipeline is absent |
-| Run ovoscope tests | `pytest --json-report` with `continue-on-error: true` so the PR comment step always runs |
-| Format ovoscope section for PR comment | Inline Python reads the JSON report and generates `ovoscope-section.md` grouped by test class |
-| Post ovoscope section to PR comment | Calls `update_pr_comment.py` with `--section-id ovoscope` |
-| Fail job if tests failed | Re-raises the pytest failure after the PR comment is posted |
+| Resolve the intent cache key and Padatious intent cache | With `intent_cache`, computes a key from the intent files, then restores and saves the Padatious intent cache |
+| Run ovoscope tests | `pytest --json-report` with `pytest_workers` and `test_timeout`, with `continue-on-error: true` so the PR comment steps always run |
+| Format ovoscope section for PR comment | `scripts/format_ovoscope_results.py` writes `ovoscope-section.md`, grouped by test class |
+| Format bus coverage section for PR comment | Inline Python writes the bus coverage section (`bus_coverage`) |
+| Post ovoscope sections to PR comment | Calls `update_pr_comment.py` with `--section-id ovoscope`, and with `--section-id bus-coverage` |
+| Fail job if tests failed | Fails the job after the PR comment is posted |
 
 ### PR comment content
 
 ```text
-✅ 9/9 passed
+✅ **9/9** passed
 
 ✅ **TestConfuciusAdaptEN** — 5/5
-✅ **TestConfuciusPadaciosaEN** — 2/2
 ✅ **TestConfuciusFixtures** — 2/2
+✅ **TestConfuciusPadaciosaEN** — 2/2
 
 ```
 
-On failure, failing classes expand to a per-test table with `longrepr` for the first 3 failures.
+On failure, each failing class expands to a per-test table. The section shows up to 5 failing subtests for the class. It also shows the last 800 characters of `longrepr` for its first 3 failing tests. With `bus_coverage: true`, the workflow also posts a `🚌 Bus Coverage` section.
 
 ### Typical usage
 
@@ -142,14 +149,16 @@ To require Padatious:
 
 - `PADACIOSO_PIPELINE` (pure Python padacioso) is always available via `ovos-workshop`. There is no `require_padacioso` input.
 
+- From `1.6.16a1`, the `ovoscope` prereleases depend on `ovos-core[plugins]`. That extra includes `ovos-adapt-parser`, `ovos-padatious` and `ovos-m2v-pipeline`. A run that installs such a prerelease, which is the default, has these plugins even when the `require_*` inputs are `false`.
 
-- Set `require_adapt: true` in skill repos that test Adapt intents. This makes CI fail explicitly if the Adapt plugin is missing from `[test]` deps, rather than silently skipping those tests.
+
+- Set `require_adapt: true` in skill repos that test Adapt intents. The workflow then installs the `ovos-adapt-parser` package, which provides the `ovos-adapt-pipeline-plugin` entry point. The job fails if the install fails or if the entry point is absent. This input does not detect a missing dependency in your `[test]` extra, so declare `ovos-adapt-parser` there too.
 
 ---
 
 ## `intent-case-tests.yml`
 
-Runs the file-based ovoscope **intent-routing accuracy** matrix. Each `<IntentName>.intent.test` / `no_match.test` file under `cases/<lang>/` is run through every pipeline, producing one test per (pipeline, lang, utterance). Sharded by language (one matrix job per lang) so large suites don't time out. Posts a `🎯 Intent-Case Accuracy` section.
+Runs the file-based ovoscope **intent-routing accuracy** matrix. Each `<IntentName>.intent.test` / `no_match.test` file under `cases/<lang>/` is run through every pipeline family, producing one test per (family, lang, utterance). Sharded by language (one matrix job per lang) so large suites don't time out. Posts a `🎯 Intent-Case Accuracy` section.
 
 Use alongside [`ovoscope.yml`](#ovoscopeyml): `ovoscope.yml` for hand-written E2E tests and bus coverage, `intent-case-tests.yml` for the bulk generated intent-routing matrix.
 
@@ -181,11 +190,42 @@ Use alongside [`ovoscope.yml`](#ovoscopeyml): `ovoscope.yml` for hand-written E2
 | `accuracy_min` | string | `""` | Minimum overall pass rate (0.0-1.0). Fails the shard when the observed rate is below this value. |
 <!-- END GENERATED -->
 
+With `pre_release: true`, each required pipeline plugin comes from the `dev` branch of its GitHub repository. `ovoscope` comes from PyPI in both cases.
+
+### Test files
+
+Case files alone make no test. Add one test module, for example `test/end2end/test_intent_cases.py`:
+
+```python
+ovoscope_intent_cases = dict(
+    skill_id="ovos-skill-personal.openvoiceos",
+    handlers={
+        "who_are_you": "PersonalSkill.handle_who_are_you_intent",
+    },
+)
+```
+
+Put the case files in a `cases/` directory next to this module. Each file is `cases/<lang>/<IntentName>.intent.test`, with one utterance on each line. A `no_match.test` file lists utterances that must match no intent. Blank lines and `#` lines are ignored.
+
+`handlers` needs one entry for each intent that has a case file. If an entry is missing, ovoscope prints `ovoscope auto-discovery skipped` and generates no test.
+
+By default each utterance runs on four pipeline families: Padatious, Padacioso, M2V and the default test pipeline. See [intent cases](https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/intent-cases.md).
+
+### Usage
+
+```yaml
+jobs:
+  intent-cases:
+    uses: OpenVoiceOS/gh-automations/.github/workflows/intent-case-tests.yml@dev
+    with:
+      langs: '["en-US", "de-DE"]'
+```
+
 ---
 
 ## `tts-intelligibility.yml`
 
-End-to-end TTS intelligibility scoring. Synthesises speech with the TTS plugin under test, transcribes it back with a reference STT (faster-whisper tiny), and scores the round-trip with WER/CER. Posts a `🗣️ TTS Intelligibility` section. **Fails by default**: the job fails when mean WER exceeds `max_wer` or the test errors. Set `warn_only: true` for engines/langs still being tuned.
+End-to-end TTS intelligibility scoring. Synthesises speech with the TTS plugin under test, transcribes it back with a reference STT (faster-whisper tiny), and scores the round-trip with WER/CER. Posts a `🗣️ TTS Intelligibility` section. **Gates by default**: the job fails when the test fails or errors. The test itself compares the mean WER with `max_wer`, as [Test file](#test-file) shows. Set `warn_only: true` for engines or languages that you still tune.
 
 **Source:** `.github/workflows/tts-intelligibility.yml`
 
@@ -210,13 +250,40 @@ End-to-end TTS intelligibility scoring. Synthesises speech with the TTS plugin u
 | `warn_only` | boolean | `false` | When false (default), the check GATES: an unintelligible round-trip (mean WER > max_wer) or a test-process error fails the PR. Set true to downgrade to report-only — the score is still posted to the PR comment but the check never fails — for engines/langs still being tuned. |
 <!-- END GENERATED -->
 
+The workflow installs `ovoscope[tts]` from PyPI. With `pre_release: true` it reinstalls the latest release, prereleases included, and installs nothing from GitHub.
+
+### Test file
+
+The workflow exports `max_wer` as the environment variable `TTS_MAX_WER`. ovoscope does not read this variable. The test must compare the mean WER with it, or a bad score does not fail the job. The test must also print one `::TTS-INTELLIGIBILITY::` line with the report as JSON. The score table in the PR comment comes from these lines.
+
+This test is for [ovos-tts-plugin-espeakNG](https://github.com/OpenVoiceOS/ovos-tts-plugin-espeakNG), which needs `system_deps: 'espeak-ng'`:
+
+```python
+import json
+import os
+
+from ovoscope.tts_intelligibility import score_tts_intelligibility
+from ovos_tts_plugin_espeakng import EspeakNGTTS
+
+
+def test_tts_intelligibility():
+    tts = EspeakNGTTS({"lang": "en-us"})
+    report = score_tts_intelligibility(tts, ["hello world", "what time is it"],
+                                       lang="en-us", mode="direct")
+    print("::TTS-INTELLIGIBILITY:: " + json.dumps(report.to_dict()))
+    assert report.mean_wer <= float(os.environ.get("TTS_MAX_WER", "0.5"))
+```
+
 ---
 
 ## `golden-utterances.yml`
 
-Runs a skill's golden-utterance corpus with `ovoscope golden`. The workflow installs the skill editable, reads the skill id from the installed entry point, and runs one MiniCroft per locale. Every row fires as an utterance with a Session in the row's language, and the fired intent is read back from the bus. The job uploads `scoreboard.json` and `predictions.jsonl` and writes a summary table to the job summary.
+Runs a skill's golden-utterance corpus with `ovoscope golden`. The workflow installs the skill editable, reads the skill id from the installed entry point, and runs one MiniCroft per locale. Each row fires as an utterance with a Session in the row's language, and the fired intent is read back from the bus. Rows marked `needs_manual` are skipped. The job uploads `scoreboard.json` and `predictions.jsonl` and writes a line with the row counts (matched, failed, skipped) to the job summary.
 
 **Source:** `.github/workflows/golden-utterances.yml`
+
+!!! warning "Alpha channel only"
+    `ovoscope golden` is in the prereleases of `ovoscope` only, from `1.10.0a1`. The workflow installs a prerelease itself. To run the command on your machine, install it with `pip install -U --pre ovoscope`.
 
 <!-- BEGIN GENERATED: workflow-io:golden-utterances.yml -->
 <!-- This section is auto-generated by tools/gen_reference.py from the upstream source of truth. Do not hand-edit. Re-run the script instead. -->
@@ -247,11 +314,46 @@ jobs:
 
 ```
 
+`repo` is a preset of `ovoscope golden`. It boots the list in `[tool.ovoscope] pipeline` of the skill's `pyproject.toml`. An empty `pipeline` input does the same. When the skill declares no list, MiniCroft uses its lean default pipeline, which includes the stop pipeline.
+
+```toml
+[tool.ovoscope]
+pipeline = ["ovos-padatious-pipeline-plugin-high", "ovos-padacioso-pipeline-plugin-high"]
+```
+
+### Row format
+
+Each line of a golden file is one JSON object:
+
+```json
+{"utterance": "what's the weather", "lang": "en-US", "skill_id": "ovos-skill-weather.openvoiceos", "expected_intent": "weather"}
+```
+
+`utterance`, `lang` and `skill_id` are required. `"expected_intent": null` means that the skill must run no intent. `"needs_manual": true` skips the row. Blank lines and `#` lines are ignored.
+
+A coverage gap is a miss on a machine-drafted row that waits for a native speaker, when the expected name exists. A coverage gap is not scored.
+
+`ovoscope golden` ends with one of these exit codes:
+
+| Code | Meaning |
+|------|---------|
+| `0` | Every scored row matched |
+| `1` | A row missed |
+| `2` | No rows loaded |
+| `3` | The skill did not load from this checkout |
+| `4` | Every row is `needs_manual` |
+| `5` | The run cannot boot |
+| `6` | No row is scored, because every measured row is a coverage gap |
+
+See [`ovoscope golden`](https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/cli.md).
+
 ---
 
 ## `locale-lint.yml`
 
-Lints a skill's locale folders in two jobs. The `spec` job runs `ovos-spec-lint` on every directory named `locale` or `res` that holds locale files. With `spec_scope: changed` it fails only on findings in files the pull request touches. The `policy` job runs `scripts/locale_gate.py` on each skill path that holds a `locale/` directory and compares the findings with the base branch. It runs on `pull_request` events only; on other events it prints the reason and passes.
+Lints a skill's locale folders in two jobs. The `spec` job runs `ovos-spec-lint` on every directory named `locale` or `res` that holds locale files. With `spec_scope: changed` (the default) it fails only on errors and warnings in files that the pull request adds or modifies. In that scope, it skips on an event that has no base branch, such as `push` or `workflow_dispatch`. Set `spec_scope: all` to lint every file on those events.
+
+The `policy` job runs `scripts/locale_gate.py` on each skill path that holds a `locale/` directory and compares the findings with the base branch. It fails only on findings that the pull request introduces. A file name that the skill must use, for example to mirror an `en-US` file, does not fail the job. The `policy` job runs on `pull_request` events only; on other events it prints the reason and passes.
 
 **Source:** `.github/workflows/locale-lint.yml`
 

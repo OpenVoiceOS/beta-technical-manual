@@ -287,7 +287,7 @@ OVOS is built for a global community:
 *   **[Translation Plugins](translation-plugins.md)**: Explore translation plugins and self-hosting options.
 
 !!! warning "Alpha channel only"
-    numtag has prerelease versions only. Install it with `pip install --pre numtag`.
+    numtag has prerelease versions only. Install it with `pip install -U --pre numtag`.
 
 ---
 

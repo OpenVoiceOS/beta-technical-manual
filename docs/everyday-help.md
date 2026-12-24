@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: quick fixes for listening, speaking and wrong answers
-source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-skill-volume:__init__.py
+source: OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-skill-volume:__init__.py, OpenVoiceOS/ovos-skill-naptime:__init__.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/voice_loop/voice_loop.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: troubleshooting.md
@@ -31,9 +31,12 @@ moments and take seconds to check. No terminal, no config file needed.
   works.
 - **Is it powered on?** A dead device won't react to anything. Check the power light and cable
   before you assume a software problem.
-- **Is it connected to the network?** Most skills (weather, radio, trivia) need internet access.
-  Check your router or the device's Wi-Fi indicator or settings screen if answers about the outside
-  world fail while purely local things (time, volume) still work.
+- **Is it connected to the network?** By default, speech-to-text and text-to-speech use public
+  servers. Without internet access, the assistant cannot understand or answer a spoken request,
+  not even "what time is it". Check your router, or the device's Wi-Fi indicator or settings
+  screen. If your assistant uses local speech-to-text and text-to-speech plugins, time and volume
+  requests work offline. Skills that need the internet (weather, radio, trivia) still fail. See
+  [Privacy & Security](privacy-security.md#network-surface-of-a-default-install).
 
 If all four check out and something's still wrong, the sections below cover the specific
 symptom.
@@ -55,10 +58,16 @@ flowchart TD
 
 ## "It's not listening to me"
 
-- **Say the wake word clearly, with a short pause after it.** OVOS listens for a wake word (by
-  default *"Hey Mycroft"*) before it pays attention to anything else. Say the wake word, wait
-  about one second, then say your request, for example "Hey Mycroft... what's the weather", instead of running the two
-  together.
+- **Check that it is not asleep.** After *"go to sleep"*, the assistant
+  acts on no spoken request. To wake it, say the wake word. Then say *"wake up"* within 10
+  seconds, for example "Hey Mycroft, wake up". This is the
+  [Naptime skill](skill-examples-alerts-time.md#naptime-snooze-the-assistant)
+  ([`ovos-skill-naptime`](https://github.com/OpenVoiceOS/ovos-skill-naptime)).
+- **Say the wake word clearly, then listen for the short sound.** OVOS listens for a wake word
+  (by default *"Hey Mycroft"*) before it pays attention to anything else. By default, a sound
+  plays when it hears the wake word. If you hear the sound, the wake word works. You can say your
+  request at once, for example "Hey Mycroft, what's the weather". See
+  [Audio feedback cues](audio-service.md#audio-feedback-cues-earcons).
 - **Check you're not muted.** If a light or on-screen icon shows the microphone is muted, use
   the physical mute switch or button, or the on-screen control, if your device has one. A
   muted microphone cannot hear a voice command, so unmuting is always a button or screen
@@ -74,8 +83,7 @@ flowchart TD
   adjust `sensitivity` and `trigger_level` in `mycroft.conf`, and pick a less noise-prone wake word
   if needed. Unlike the fixes above, this one needs opening a text config file, not just talking
   to the assistant. See [Make It Yours](personalize.md) for the general edit-and-restart
-  routine, or [Accessibility](accessibility.md#installing-without-fighting-a-screen-reader) if
-  editing that file interactively (for example with a screen reader) is itself the obstacle.
+  routine.
 
 ## "It's not talking back to me" / "It's muted"
 
@@ -84,22 +92,23 @@ flowchart TD
 - **Say *"unmute"* or *"unmute volume"*.** OVOS keeps mic-mute and speaker-mute separate. Muting
   the microphone does not silence the speaker, and the reverse is also true.
 - **Say *"volume up"* or *"set volume to 80".*** These are handled by the built-in
-  [Volume skill](skill-examples-utilities.md#volume) (`ovos-skill-volume`), which understands phrasing like
-  "volume up", "quieter volume", "mute", "unmute", "toggle mute", "set volume to 50", and
-  "what's the current volume".
+  [Volume skill](skill-examples-utilities.md#volume)
+  ([`ovos-skill-volume`](https://github.com/OpenVoiceOS/ovos-skill-volume)), which understands
+  phrasing like "volume up", "make the volume quieter", "mute", "unmute", "toggle mute",
+  "set volume to 50", and "what's the current volume".
 - **Check the physical connections** if voice control makes no difference at all. Check the speaker cable
   is fully seated, the powered speaker is turned on and its own volume dial is not at zero, and (on a Raspberry
   Pi or similar box) the audio output is routed to the jack, HDMI, or USB device you expect. See
-  [Hardware Integrators](hardware-integrators.md) if you're building your own box and need to pick
-  an audio path.
+  [i2c Sound & Audio Setup](i2c-sound.md) to set the default soundcard on raspOVOS, or
+  [RaspOVOS Troubleshooting: Audio Issues](raspovos-troubleshooting.md#audio-issues).
 
 ## "It heard me but got it wrong"
 
 - **Speak in short, plain sentences.** Long, run-on requests are harder for both wake word and
   speech-to-text to parse than "what time is it" or "set a timer for ten minutes".
-- **Check you're using words it actually understands.** Every OVOS skill only reacts to specific
-  phrasings ("intents"). [What can I say?](skill-examples.md) lists real, working example phrases
-  for every skill that ships with OVOS, grouped by what they do (jokes, timers, weather, and more).
+- **Check you're using words it actually understands.** Most OVOS skills react only to specific
+  phrasings ("intents"). [What can I say?](skill-examples.md) lists example phrases for many
+  OVOS skills, grouped by what they do (jokes, timers, weather, and more).
 - **If it keeps mishearing the same words** (names, local places), that is a
   speech-to-text accuracy limit, not something you can fix from voice alone. See
   [STT Plugins](stt-plugins.md) if you want to try a different recognizer.
@@ -107,16 +116,21 @@ flowchart TD
 ## "I don't know what to say to it"
 
 You don't need to memorize a command syntax. [What can I say?](skill-examples.md) is a
-browsable list of every skill that ships with (or can be added to) OVOS. Each skill has real usage
-examples from its own vocabulary, for example "tell me a joke", "what's the weather in
-Lisbon", "set a timer for five minutes".
+browsable list of many of the skills that ship with OVOS, or that you can add to it. It gives
+usage examples, such as "tell me a joke", "what's the weather in Lisbon" or "set a timer for
+five minutes".
 
 ## "Can it be quiet at night?"
 
-There is no quiet-hours or do-not-disturb feature: no schedule lowers the volume, disables
-the wake word, or silences responses at certain times. The shell's "night mode" only dims
-the screen. What you can do is script it yourself, for example a nightly cron job that
-adjusts volume or stops the listener service, and restores things in the morning.
+There is no quiet-hours or do-not-disturb schedule: nothing lowers the volume, disables the
+wake word, or silences responses at set times. You can put the assistant to sleep by hand. Say
+*"go to sleep"*. It then acts on no spoken request until you say the wake word and then
+*"wake up"*. To also mute the speaker during sleep, set `mute` to `true` in the settings of the
+[Naptime skill](skill-examples-alerts-time.md#naptime-snooze-the-assistant).
+
+The "night mode" of [ovos-shell](ovos-shell.md) changes only the screen: it dims the display and
+shows a dark clock. For a schedule, script it yourself. For example, a nightly cron job can adjust
+the volume or stop the listener service, and restore things in the morning.
 
 ## Still broken?
 

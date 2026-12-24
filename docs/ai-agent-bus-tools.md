@@ -37,7 +37,7 @@ For bad arguments or an error in the tool, the `error` field names only the fail
 1. Install the plugin and your tool plugins in the environment of the PHAL service:
 
     ```bash
-    pip install --pre ovos-PHAL-plugin-tools
+    pip install -U --pre ovos-PHAL-plugin-tools
     pip install -e ./my-math-tools
     ```
 

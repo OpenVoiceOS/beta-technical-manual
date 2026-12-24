@@ -1,27 +1,35 @@
 # ovos-media
 
+<!-- agent-hint
+covers: the ovos-media daemon, its install, backends, configuration, bus surface, failure behavior and session gating
+source: OpenVoiceOS/ovos-media:ovos_media/service.py, OpenVoiceOS/ovos-media:ovos_media/bus/api.py, OpenVoiceOS/ovos-media:ovos_media/player/__init__.py, OpenVoiceOS/ovos-media:ovos_media/player/handlers.py, OpenVoiceOS/ovos-media:ovos_media/player/queue.py, OpenVoiceOS/ovos-media:ovos_media/media_backends/base.py, OpenVoiceOS/ovos-media:ovos_media/skill.py, OpenVoiceOS/ovos-media:ovos_media/utils.py, OpenVoiceOS/ovos-ocp-pipeline-plugin:ocp_pipeline/opm.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: ovos-media-pipeline.md
+-->
+
 !!! warning "Maturity — Proof-of-concept ⬤◯◯◯◯"
     The `ovos-media` daemon is **unfinished**. It is the replacement media-playback service for OVOS, under refactor, and **not enabled by default**. Stock installs play media through the **legacy audio backend**, the [`ovos-ocp-audio-plugin`](media-plugins.md#ovos-ocp-audio-plugin) ("old audio service") inside [`ovos-audio`](audio-service.md), which is **deprecated but shipped**. Switching to `ovos-media` is opt-in and the player-as-skill coupling remains. `ovos-media` has no in-process GUI surface; any GUI is an external bus client. Treat this description as the *target architecture*, for exploration only. Rated by [repository health](maturity.md), not version.
 
-    OVOS has **two media-playback backends** sharing the same [OCP](ocp-pipeline.md) search framework (pipeline + skills + extractors):
+    OVOS has **two media-playback backends** sharing the same [OCP](ocp-pipeline.md) search framework (pipeline + [skills](ocp-skills.md) + extractors):
 
     | | Legacy (default) | ovos-media (replacement) |
     |---|---|---|
     | **Package** | `ovos-ocp-audio-plugin` in [`ovos-audio`](audio-service.md) | `ovos-media` (standalone daemon) |
     | **Status** | deprecated, shipped & on by default | opt-in refactor, not default |
-    | **Playback** | one bundled audio backend | per-request audio/video/web [media plugins](media-plugins.md) (`opm.media.*`) |
-    | **Extras** | none | MPRIS, per-session state, multiple players |
+    | **Playback** | audio backend plugins of `ovos-audio` (`mycroft.plugin.audioservice`) | per-request audio/video/web [media plugins](media-plugins.md) (`opm.media.*`) |
+    | **Extras** | MPRIS (off by default) | MPRIS (on by default), play history |
     | **Config** | `enable_old_audioservice: true` (default) | `enable_old_audioservice: false` + run `ovos-media` |
 
-    The OCP **pipeline** and **stream extractors** are unaffected by which backend you use. Only the *playback* layer differs. (OCP **skills** are a separate, longer-term change.)
+    The OCP **pipeline** and **stream extractors** are unaffected by which backend you use. Only the *playback* layer differs. [MediaProvider plugins replace OCP skills](#mediaprovider-plugins-replace-ocp-skills) on the search side.
 
 !!! abstract "In a nutshell"
-    `ovos-media` is the planned replacement for how OVOS plays music, podcasts and videos. Stock installs use the legacy audio backend. `ovos-media` is an opt-in, work-in-progress rewrite meant to handle audio, video and web playback more cleanly and to support several players at once. If you do not deliberately turn it on, you do not use it. See the [OCP Pipeline](ocp-pipeline.md) for how playback requests are recognized, or the [Glossary](glossary.md) for terms.
+    `ovos-media` is the planned replacement for how OVOS plays music, podcasts and videos. Stock installs use the legacy audio backend. `ovos-media` is an opt-in, work-in-progress rewrite meant to handle audio, video and web playback more cleanly and to support several playback backends. If you do not deliberately turn it on, you do not use it. See the [OCP Pipeline](ocp-pipeline.md) for how playback requests are recognized, or the [Glossary](glossary.md) for terms.
 
-`ovos-media` is the standalone audio/video daemon for OpenVoiceOS. It is the **replacement** for the legacy audio service, and it provides a more capable and modular media player
-built on the OpenVoiceOS [Common Play](ocp-pipeline.md) ([OCP](ocp-pipeline.md)) framework.
+[`ovos-media`](https://github.com/OpenVoiceOS/ovos-media) is the standalone audio/video daemon for OpenVoiceOS. It is the **replacement** for the legacy audio service, and it provides a more capable and modular media player
+built on the OpenVoiceOS [Common Play](ocp-pipeline.md) ([OCP](ocp-pipeline.md)) framework. It works with the [OCP pipeline plugin](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin). The legacy path is the [OCP audio plugin](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin) in [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio).
 
-**In plain terms:** the legacy audio service can only play one kind of stream through a thin wrapper. `ovos-media` is a proper media daemon. It has separate audio/video/web players you pick per request. It supports MPRIS, so your phone's media controls work, and it keeps per-session state so multiple devices can each play their own thing.
+**In plain terms:** `ovos-media` is a media daemon with separate audio, video and web players, and it selects one for each request. It exports itself over MPRIS, so desktop media controls work. It is one player for one device. In a [HiveMind](https://jarbashivemind.github.io/HiveMind-community-docs/) mesh, each satellite that plays media runs its own player.
 
 ??? info "📐 Formal specification"
     Media playback is specified by two architecture documents:
@@ -36,39 +44,41 @@ built on the OpenVoiceOS [Common Play](ocp-pipeline.md) ([OCP](ocp-pipeline.md))
     toward that contract. For the full set see the
     **[spec index](architecture-specs.md)**.
 
-To use `ovos-media` you need to disable the legacy audio service and enable the OCP pipeline in `ovos-core`:
+## Install and enable
+
+!!! warning "Alpha channel only"
+    `ovos-media` has prereleases only. The stable releases of the Spotify and Chromecast plugins need
+    `ovos-plugin-manager<3`, so they do not install beside it.
+
+```bash
+pip install -U --pre "ovos-media[ner]" ovos-media-plugin-mpv
+```
+
+Install at least one audio backend, and the system player that it uses (for example `mpv` or `libvlc`).
+The voice search of the liked songs and of the play history needs the `ner` extra.
+The `extras` extra adds stream extractors.
+
+To use `ovos-media`, turn off the legacy audio service in `mycroft.conf`, then start the `ovos-media` daemon:
 
 ```json
 {
   "enable_old_audioservice": false
 }
-
 ```
 
-```json
-{
-  "intents": {
-    "pipeline": [
-      "ovos-converse-pipeline-plugin",
-      "ovos-ocp-pipeline-plugin-high",
-      "...",
-      "ovos-common-query-pipeline-plugin",
-      "ovos-ocp-pipeline-plugin-medium",
-      "...",
-      "ovos-ocp-pipeline-plugin-low",
-      "ovos-fallback-pipeline-plugin-low"
-    ]
-  }
-}
+You do not need to edit `intents.pipeline`. The default list holds the `ovos-ocp-pipeline-plugin-high`
+and `ovos-ocp-pipeline-plugin-medium` stages. If your configuration sets its own list, keep those stages in it.
+Keep [`ovos-audio`](audio-service.md) running for text-to-speech.
 
-```
+For a first run, see [Play a local file with ovos-media](ovos-media-story.md). To move an `OCP`
+configuration block, see [Migrating OCP config to ovos-media](migration-ocp-to-media.md).
 
 ---
 
 ## Architecture
 
 OCP (OVOS Common Play) splits into a **search/match layer** and a **playback layer**. The search
-layer, made up of the [`ocp-pipeline`](ocp-pipeline.md), OCP skills (media catalogs), and stream extractors,
+layer, made up of the [`ocp-pipeline`](ocp-pipeline.md), MediaProvider plugins and OCP skills (media catalogs), and stream extractors,
 is shared regardless of which playback layer you run. The playback layer has two implementations
 that run in parallel: the legacy ["old audio service"](media-plugins.md#ovos-ocp-audio-plugin)
 (`ovos-ocp-audio-plugin` inside [`ovos-audio`](audio-service.md)) and the standalone `ovos-media`
@@ -92,9 +102,10 @@ flowchart TD
 ## OCP Pipeline Plugin
 
 The OCP pipeline plugin (`OCPPipelineMatcher`, import name `ocp_pipeline`) is the search/match
-layer: it classifies a media request, dispatches search to OCP skills over the bus, picks the
+layer: it classifies a media request, searches the [MediaProvider plugins](#mediaprovider-plugins-replace-ocp-skills)
+and the OCP skills, picks the
 best-scoring result, and routes it to the active player. It does NOT handle playback. Full
-detail (classification, per-session player state, pipeline configuration, OCP skills, bus
+detail (classification, per-session player state, pipeline configuration, media providers, bus
 messages) is on **[ovos-media OCP Pipeline Plugin](ovos-media-pipeline.md)**.
 
 ---
@@ -107,7 +118,7 @@ parses `--help` and `--version` and exits before starting the daemon or touching
 Key modules:
 
 - `ovos_media/player/__init__.py`: `OCPMediaPlayer`, the player state machine (playlist, track history, playback/media/loop state). It combines mixins from `player/events.py` (backend events), `player/policy.py` (queue selection) and `player/handlers.py` (bus request handlers)
-- `ovos_media/catalog/catalog.py`: `MediaCatalog` (aliased `OCPMediaCatalog` for back-compat, instantiated as the player's `self.media`) — a plain object with no bus subscriptions of its own, holding only the liked-songs store and search-results playlist
+- `ovos_media/catalog/catalog.py`: `MediaCatalog` (aliased `OCPMediaCatalog` for back-compat, instantiated as the player's `self.media`) — a plain object with no bus subscriptions of its own. It holds the liked-songs store, the play history store, the search-results playlist and the list of announced OCP skills
 - `ovos_media/skill.py`: `OCPVoiceSkill`, an `OVOSCommonPlaybackSkill` subclass constructed separately from the player and given a reference to its catalog — the actual voice front-end, registering the now-playing intents and the liked-songs `@ocp_search`
 
 
@@ -137,15 +148,13 @@ the player by its entry-point name.
 | [`ovos-media-plugin-cli`](https://github.com/OpenVoiceOS/ovos-media-plugin-cli) | audio | Generic CLI-command player, minimal/default audio fallback |
 | [`ovos-media-plugin-spotify`](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify) | audio | Spotify Connect |
 | [`ovos-media-plugin-chromecast`](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast) | audio, video | Cast to a Chromecast device |
-| [`ovos-media-plugin-qt5`](https://github.com/OpenVoiceOS/ovos-media-plugin-qt5) | audio, video, web | Hand off to the [GUI](gui-service.md) player. **Legacy**, depends on the deprecated [ovos-shell](ovos-shell.md) (see [GUI status](gui-status.md)) |
 | [`ovos-media-plugin-mass`](https://github.com/OpenVoiceOS/ovos-media-plugin-mass) | audio | Hands playback off to a [Music Assistant](music-assistant.md) server. `next()`/`previous()` on the legacy `AudioBackend` interface delegate to the Music Assistant queue API (see Known Coupling Issues below) |
-| `ovos-media-plugin-mpris` | audio, video | **Not published** (no public repo or PyPI package). Drives an external MPRIS player (e.g. an already-running desktop media app) instead of playing the stream itself |
+| [`ovos-media-plugin-mpv`](https://github.com/OpenVoiceOS/ovos-media-plugin-mpv) | audio, video | mpv |
+| [`ovos-media-plugin-ffplay`](https://github.com/OpenVoiceOS/ovos-media-plugin-ffplay) | audio | ffplay |
 
-[`music-assistant-plugin-manager`](https://github.com/TigreGotico/music-assistant-plugin-manager)
-(`pip install --pre music-assistant-plugin-manager`, since every release is a
-prerelease) loads out-of-tree Music Assistant providers
-into a Music Assistant server, via its `music-assistant-community` wrapper command. It is
-independent of `ovos-media` and only concerns the Music Assistant server itself, not OCP.
+The [`ovos-media-plugin-qt5`](https://github.com/OpenVoiceOS/ovos-media-plugin-qt5) backend is archived.
+It predates the MediaBackend v2 contract and does not load in `ovos-media`.
+To write a backend, see [Writing a media playback backend plugin](media-plugin-development.md).
 
 ### Stream Extractor Plugins
 
@@ -153,22 +162,22 @@ OCP supports stream extractor plugins (`opm.ocp.extractor` entry-point group. Th
 `ovos.ocp.extractor` group is a deprecated alias) that transform non-playable URIs into playable
 streams before handing them to the media backend:
 
-- `ovos-ocp-youtube-plugin`: extracts audio stream from YouTube URLs
+- [`ovos-ocp-youtube-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-youtube-plugin): extracts audio stream from YouTube URLs
 
 
-- `ovos-ocp-m3u-plugin`: parses M3U playlists
+- [`ovos-ocp-m3u-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-m3u-plugin): parses M3U playlists
 
 
-- `ovos-ocp-rss-plugin`: parses podcast RSS feeds
+- [`ovos-ocp-rss-plugin`](https://github.com/OpenVoiceOS/ovos-ocp-rss-plugin): parses podcast RSS feeds
 
 ---
 
 ## Media Intents
 
 These are the utterances the [OCP pipeline plugin](ovos-media-pipeline.md#pipeline-configuration)
-described above actually matches, at whichever confidence tier (`-high` / `-medium` / `-low`)
-it's configured for. Before the regular intent stage, OCP handles these utterances (taking into
-account current player state):
+described above matches. The `-high` stage matches `play {query}` and the playback controls. The
+`-medium` and `-low` stages match play requests only, not the playback controls. Before the regular
+intent stage, OCP handles these utterances (taking into account current player state):
 
 - `"play {query}"`: always available
 
@@ -179,10 +188,10 @@ account current player state):
 - `"next"`: requires media loaded
 
 
-- `"pause"`: requires media loaded
+- `"pause"`: requires media that plays
 
 
-- `"play"` / `"resume"`: requires media loaded
+- `"play"` / `"resume"`: requires paused media
 
 
 - `"stop"`: requires media loaded
@@ -190,8 +199,9 @@ account current player state):
 
 - `"I like this song"`: on the legacy stack, **not matchable**, because `like_song.intent` and
   `play_favorites.intent` are commented out of the pipeline's intent list. With `ovos-media`,
-  `OCPVoiceSkill` registers `like.intent` and `unlike.intent`, so the phrase matches. The
-  `ocp:like_song` / `ocp:play_favorites` handlers and the bus messages work on both stacks.
+  `OCPVoiceSkill` registers `like.intent` and `unlike.intent`, so the phrase matches. Only
+  `ovos-media` handles the `ovos.common_play.like` and `ovos.common_play.unlike` bus messages.
+  The legacy stack has no like handler.
 
 ### Now-Playing Intents
 
@@ -202,17 +212,16 @@ repeat track, seek forward and seek backward.
 
 `what_song` and `what_artist` answer from the player's global status
 (`ovos.common_play.status`), the same read-only state every session gets back from a status
-query — so these two intents answer on **any** session, not just the local device. `what_album`
-always reports it has no album information: `MediaEntry` (the player's now-playing model) has
-no album field to report, an upstream data-model limitation rather than a missing lookup.
+query. `what_album` reads the album from `ovos.common_play.track_info`. It speaks the album when
+the track entry has one, and otherwise says that there is no album information. `what_shuffle`
+and `what_next` only read the status. These five intents answer on **any** session, not just the
+local device.
 
-`shuffle_on` and `shuffle_off` are different: they act on the player (`shuffle.set` /
-`shuffle.unset`), so they follow the same session gating as any other playback-affecting
-command — only the local/"default" session may trigger them, unless the owning `ovos-media`
-was configured with `media.validate_source: false` (see [HiveMind: multi-session
-gating](#hivemind-multi-session-gating)). On a non-default session the intent handler itself
-declines before emitting anything, and speaks a dialog saying the device cannot be controlled
-from here, rather than reporting success for a shuffle change that never happened.
+The intents that change the player follow the session gate: `shuffle_on`, `shuffle_off`, `like`,
+`unlike`, the three repeat intents and the two seek intents. Only the local/"default" session may
+trigger them, unless `media.validate_source` is `false` (see [HiveMind: multi-session
+gating](#hivemind-multi-session-gating)). On a non-default session the intent handler declines
+before it emits anything, and says that the device cannot be controlled from here.
 
 ---
 
@@ -220,8 +229,9 @@ from here, rather than reporting success for a shuffle change that never happene
 
 `ovos-media` can register itself on D-Bus as an MPRIS player, so tools like `playerctl` and
 desktop media widgets can control it, and can optionally reflect and take over other MPRIS
-players already running on the machine. This only applies when running `ovos-media`, not the
-default `ovos-audio` old-audioservice backend. The full setup, dbus verification steps, and
+players already running on the machine. This section applies to `ovos-media`, where MPRIS is on by
+default (`media.enable_mpris`). The legacy [OCP audio plugin](ocp-audio-plugin.md) has its own
+MPRIS integration, which the default configuration turns off (`disable_mpris`). The full setup, dbus verification steps, and
 the Role A / Role B reflection-and-takeover behavior are on:
 **[ovos-media MPRIS Integration](ovos-media-mpris.md)**.
 
@@ -233,22 +243,24 @@ the Role A / Role B reflection-and-takeover behavior are on:
 {
   "media": {
     "enable_mpris": true,        // expose OVOS playback on the MPRIS D-Bus interface (default true)
-    "mpris_poll_interval": 1,    // seconds between MPRIS state polls (when enable_mpris)
+    "mpris_poll_interval": 1,    // seconds between scan steps for other MPRIS players (needs enable_mpris and manage_external_players)
     "ignored_players": ["org.mpris.MediaPlayer2.OCP", "org.mpris.MediaPlayer2.plasma-browser-integration"],  // default; MPRIS players OVOS does not track
     "dbus_type": "session",      // "session" (per-user, default) or "system" D-Bus
 
-    // when true, the daemon only acts on the local ("default") session.
-    // set false for HiveMind/multi-session setups that drive playback remotely
+    // true (default): the daemon acts only on the "default" session.
+    // false: only for a daemon embedded in a HiveMind player (see below)
     "validate_source": true,
+
+    "manage_external_players": false,  // track and take over other MPRIS players (default false)
+    "history": {"enabled": true, "max_entries": 500},  // play history (defaults)
 
     "preferred_audio_services": ["vlc", "mplayer", "cli"],
     "preferred_video_services": ["vlc", "mplayer"],
     "preferred_web_services": [],
 
-    // force playback through the audio players even for video/web media, e.g. on headless setups
-    // numeric PlaybackMode value from ovos_utils.ocp (30 = FORCE_AUDIO) or
-    // the enum name as a string ("FORCE_AUDIO")
-    "playback_mode": 30,
+    // force playback through the audio players, also for video and web media
+    // (headless devices). Give the enum name as a string. A number is ignored.
+    "playback_mode": "FORCE_AUDIO",
 
     "audio_players": {
       "vlc": { "module": "ovos-media-audio-plugin-vlc", "aliases": ["VLC"], "active": true },
@@ -256,9 +268,6 @@ the Role A / Role B reflection-and-takeover behavior are on:
     },
     "video_players": {
       "vlc": { "module": "ovos-media-video-plugin-vlc", "aliases": ["VLC"], "active": true }
-    },
-    "web_players": {
-      "mpv": { "module": "ovos-media-web-plugin-mpv", "aliases": ["mpv"], "active": true }
     }
   }
 }
@@ -269,12 +278,13 @@ the Role A / Role B reflection-and-takeover behavior are on:
 would normally need a video or web player through the audio players instead (`PlaybackMode`
 values such as `FORCE_AUDIO`) — useful on a headless/speaker-only device that has no screen to
 show video on. `web_players` configures `opm.media.web` backends the same way `audio_players`
-and `video_players` do, keyed by local name with a `module` entry-point name.
+and `video_players` do, keyed by local name with a `module` entry-point name. The plugins in the
+backend table register no web backend. A web track then plays on an audio backend that supports
+its URI.
 
-> The `gui` / `browser` module names shown in earlier drafts are not real
-> backends. The bundled players are `vlc`, `mplayer`, `cli`, `spotify`,
-> `chromecast`, and the legacy `qt5` GUI hand-off (see the
-> [backend table](#available-media-backend-plugins)).
+`gui` and `browser` are not backend modules. The
+[backend table](#available-media-backend-plugins) lists the backends. `ovos-media` does not
+install any of them.
 
 !!! tip "Installed backend plugins load automatically"
     `audio_players`/`video_players`/`web_players` are optional. An installed backend plugin
@@ -282,7 +292,21 @@ and `video_players` do, keyed by local name with a `module` entry-point name.
     reorder it, or disable it (`"active": false`). Set `"autoload_backends": false` under
     `media` to disable autoloading entirely. `Remote{Audio,Video,Web}PlayerBackend` subclasses
     (a backend driving a remote target) never autoload; they always need an explicit
-    `{type}_players` entry, and configured entries always sort before autoloaded ones.
+    `{type}_players` entry. Local backends sort before remote backends. Among local backends,
+    configured entries come before autoloaded ones.
+
+    The `spotify`, `chromecast` and `mass` backends are remote backends. They load only with an
+    explicit entry, for example:
+
+    ```json
+    {
+      "media": {
+        "audio_players": {
+          "spotify": {"module": "ovos-media-audio-plugin-spotify"}
+        }
+      }
+    }
+    ```
 
 Each entry's key is a local name. `module` is the plugin's **entry-point name**
 (e.g. `ovos-media-audio-plugin-vlc`), which can differ from its pip package name
@@ -290,14 +314,11 @@ Each entry's key is a local name. `module` is the plugin's **entry-point name**
 loaded backend of that type. The audio list is used only when no backend of that type is
 loaded.
 
-To hand playback to the legacy GUI player, add the `qt5` entry points
-(`ovos-media-audio-plugin-qt5`, `…-video-plugin-qt5`, `…-web-plugin-qt5`). That
-backend is legacy and needs the deprecated [ovos-shell](ovos-shell.md).
+Other `media.*` keys read by the player (all optional):
 
-Other `media.*` keys read by the player (all optional): `autoplay` (default
-`true`, play the next queued track automatically) and `merge_search` (fold new
-search results into the active playlist vs. replacing it). To force audio playback, use
-`playback_mode`.
+- `autoplay` (default `true`): play the next queued track automatically.
+- `merge_search` (default `true`): playback steps through the queue and then the search results.
+  With `false`, it steps through the queue only.
 
 ### First playback
 
@@ -317,13 +338,17 @@ search results into the active playlist vs. replacing it). To force audio playba
 }
 ```
 
-`media` is required — `handle_play_request` logs a warning and ignores the message without it.
+`media` is required. Without a valid `media`, `ovos-media` ignores the message and speaks the
+`invalid_request` dialog. Three more keys are optional: `disambiguation` (the candidate list,
+default `playlist`), `repeat` (`true` repeats the queue) and `announce_end` (`false` stops the
+`queue_finished` dialog).
+
 If `playlist` is omitted, `ovos-media` builds a single-track playlist containing only `media`.
 Either way, playing then **replaces** the player's current playlist outright: an
 `ovos.common_play.play` message always overwrites whatever was set by an earlier
 `ovos.common_play.playlist.set` message, whether or not it includes a `playlist` key, and
-next/previous navigation after a bare `play` (no `playlist` key) only ever has the one track to
-work with. To play a track as part of a larger playlist, include the full track list under
+next/previous navigation after a bare `play` (no `playlist` or `disambiguation` key) only ever
+has the one track to work with. To play a track as part of a larger playlist, include the full track list under
 `playlist` in the same `ovos.common_play.play` message.
 
 Query-style bus messages follow a `.response` suffix convention: the reply to `<msg_type>` is
@@ -340,7 +365,8 @@ are handled inside the `ovos-media` process. The canonical reference for the ful
 this section covers only the service-level subset with `ovos-media`-specific behavior notes.
 
 Two are on the `MediaService` daemon itself, in `_service_table()`
-(`ovos_media/bus/api.py`): `ovos.common_play.ping`, the one to use for a liveness probe, and
+(`ovos_media/bus/api.py`): `ovos.common_play.ping`, the one to use for a liveness probe (the
+daemon replies with `ovos.common_play.pong`), and
 `opm.audio.query` (OPM plugin-discovery compatibility with the legacy `PlaybackService`
 handler). `ovos.common_play.home`, `.search.start` and `.search.end` are pipeline-side
 signals — the OCP pipeline plugin uses them to drive a GUI's own navigation/loading state.
@@ -361,14 +387,14 @@ The rest are registered by `OCPMediaPlayer`:
 | `ovos.common_play.status` | Report full current player status |
 | `ovos.common_play.disambiguation` | Report the candidate set from the last playback request, reply `{"entries": [...]}` |
 | `ovos.common_play.likes` | Report the liked-songs store, reply `{"entries": [...]}` |
+| `ovos.common_play.collection` | Report a [play history](#play-history) collection, reply `{"name": ..., "entries": [...]}` |
 | `ovos.common_play.SEI.get` | Report the stream extractor identifiers `ovos-media` supports |
 
 Ducking binds to ovos-audio's spec topics (`ovos.audio.output.started` / `.ended` trigger
 duck/unduck), while
-cork still listens on the legacy-style `recognizer_loop:record_begin` / `record_end`, since no
-spec topic covers the mic-recording window. The full handler list, with each topic's `gated` value, is in `_player_table()`
-(`ovos_media/bus/api.py`) — see [HiveMind: multi-session gating](#hivemind-multi-session-gating)
-above.
+cork listens on `recognizer_loop:record_begin` / `record_end`, the legacy names of the spec
+topics `ovos.listener.record.started` / `ovos.listener.record.ended`. The full handler list, with
+each topic's `gated` value, is in `_player_table()` (`ovos_media/bus/api.py`). See [HiveMind: multi-session gating](#hivemind-multi-session-gating).
 
 `ovos.common_play.playlist.set` validates the payload before touching the playlist. A
 non-list `tracks` value is ignored outright and the current playlist is kept. For a list
@@ -381,13 +407,16 @@ and the valid entries are applied.
 
 A few guarantees hold for `OCPMediaPlayer` regardless of which backend is active:
 
-- **Stop never advances the queue.** Whether it comes from the bus API, a legacy stop topic, or
-  an MPRIS `Stop` command — including while a bad-stream retry is still pending — an explicit
-  stop always ends on `PlayerState.STOPPED` with the queue position unchanged. Advancing to the
-  next track only ever happens through the normal end-of-track / `next` paths.
+- **Stop never advances the queue.** No stop starts the next track. `ovos.common_play.stop` and
+  `mycroft.stop` also reset the player: they clear the queue, the current track, the search
+  results, shuffle and repeat. An MPRIS `Stop` command stops playback and keeps the queue.
+  `ovos.common_play.stop` and an MPRIS `Stop` also cancel a pending bad-stream retry.
+  `mycroft.stop` does nothing while the player state is `STOPPED`. A backend that cannot load a
+  track puts the player in that state, so `mycroft.stop` does not cancel the retry that follows.
 - **Unplayable tracks are skipped, not fatal.** A track a backend cannot load emits
-  `MediaState.INVALID_MEDIA` and the player schedules a delayed retry that moves on to the next
-  track in the queue, rather than failing the whole playback request outright.
+  `MediaState.INVALID_MEDIA`. With `autoplay` on, the player then schedules a delayed retry that
+  moves on to the next track in the queue, rather than failing the whole playback request
+  outright.
 - **A queue that is entirely broken stops instead of looping forever.** If every track in the
   current queue has already failed to load since the last successful one, `ovos-media` stops
   playback (`PlayerState.STOPPED`) instead of retrying indefinitely — this applies both to
@@ -397,30 +426,36 @@ A few guarantees hold for `OCPMediaPlayer` regardless of which backend is active
   updates the player state (and notifies the GUI/MPRIS/bus) rather than leaving it at `PLAYING`
   with nothing left to play.
 - **Duplicate URIs in a playlist advance by position, not first match.** A playlist like
-  `[a, b, a]` tracks the currently-playing entry by object identity, falling back to playlist
+  `[a, b, a]` tracks the playing entry by object identity, falling back to playlist
   position and then to URI lookup only if identity is unavailable — so playback moves through
   the queue in order instead of ping-ponging back to the first track sharing a URI.
 
-`ovos-media` also speaks three failure dialogs, each guarded so it does not talk over itself:
+`ovos-media` speaks these failure and end-of-queue dialogs:
 
 - **`no_playback_backend`** speaks once per daemon lifetime, at the first play attempt made
   while zero audio, video, or web backends are loaded. An install with no backend plugin fails
   every play request the same way, so the daemon does not repeat the warning on later attempts.
-- **`track_failed`** is rate-limited to once per queue, not once per skipped track, so a run of
-  several broken tracks in a row does not talk over itself.
-- **`queue_finished`** speaks only when the queue is genuinely exhausted: every track played
-  through in order and none remain. It does not fire when autoplay is off mid-queue, and it
-  does not fire when an external MPRIS player's track ends.
+- **`track_failed`** speaks once until a track plays or the player resets, not once per skipped
+  track, so a run of several broken tracks in a row does not talk over itself.
+- **`queue_finished`** speaks when no track is left to play. It does not fire when a track
+  ends with autoplay off, when an external MPRIS player's track ends, or when the play request sets
+  `announce_end` to `false`.
+- **`playback_failed`**: repeat or shuffle stops because the tracks that it can select failed.
+- **`cannot_seek`**: a seek during web playback, on an external MPRIS player, or on an OCP skill that
+  did not declare `can_seek`. It speaks once until a track plays or the player resets. An audio or
+  video backend that cannot seek ignores the seek, and no dialog speaks.
+- **`invalid_request`**: an `ovos.common_play.play` message has no valid `media`.
+- **`nothing_playing`**: a like or unlike request with no track and no `uri`.
 
 The `track_failed` guard resets on real evidence of playback starting, not on a track merely
 loading, so a track that loads fine but fails to play does not reset the rate limit early. The
 `no_playback_backend` guard never resets: it is a once-per-lifetime warning, not a per-queue one.
 
-Shuffle mode honors the same failure bounds: a shuffled pick excludes tracks whose
-uri already failed this queue, and when nothing playable remains — every track failed, or the
-queue is empty and the current track failed — the player stops and speaks `queue_finished`,
-the same ending as sequential playback. Repeat mode with at least one good track keeps
-playing. A shut-down player also stops reacting to duck/unduck/cork on every spelling it
+Shuffle mode obeys the same failure limits: a shuffled pick skips tracks whose URI
+failed since a track last played. When every track of the queue failed, the player stops and speaks
+`playback_failed`. When no track is left to pick, the player stops and speaks `queue_finished`.
+Repeat mode with at least one good track continues to play. A shut-down player also stops
+reacting to duck/unduck/cork on every spelling it
 listens on (`ovos.common_play.*`, the `ovos.audio.output.*` duck triggers, and cork's
 `recognizer_loop:record_*`), so a dead daemon does not adjust system volume.
 
@@ -433,10 +468,19 @@ Media catalogs live **in plugins, not skills**. The **MediaProvider** plugin typ
 loads in-process and calls `search()` on. See that page for the loading mechanism, the
 `media_providers` config key, and how results merge with the legacy bus `@ocp_search` path.
 
-The corresponding OCP skills for the eleven media sources below are **archived**. Install
-the MediaProvider plugin instead:
+!!! warning "Alpha channel only"
+    The stable release of `ovos-ocp-pipeline-plugin` does not load MediaProvider plugins.
 
-| MediaProvider plugin | Replaces (archived) |
+To install the providers, run this command in the environment of `ovos-core`:
+
+```bash
+pip install -U --pre "ovos-ocp-pipeline-plugin[providers]"
+```
+
+MediaProvider plugins replace the OCP skills for the eleven media sources below. Install the
+provider plugin, not the skill:
+
+| MediaProvider plugin | Replaces |
 |---|---|
 | [`ovos-media-provider-bandcamp`](https://github.com/OpenVoiceOS/ovos-media-provider-bandcamp) | [ovos-skill-bandcamp](https://github.com/OpenVoiceOS/ovos-skill-bandcamp) |
 | [`ovos-media-provider-pyradios`](https://github.com/OpenVoiceOS/ovos-media-provider-pyradios) | [ovos-skill-pyradios](https://github.com/OpenVoiceOS/ovos-skill-pyradios) |
@@ -448,53 +492,60 @@ the MediaProvider plugin instead:
 | [`ovos-media-provider-mass`](https://github.com/OpenVoiceOS/ovos-media-provider-mass) | `ovos-skill-music-assistant` (playback via the companion `ovos-media-plugin-mass` backend) |
 | [`ovos-media-provider-news`](https://github.com/OpenVoiceOS/ovos-media-provider-news) | [ovos-skill-news](https://github.com/OpenVoiceOS/ovos-skill-news) |
 | [`ovos-media-provider-spotify`](https://github.com/OpenVoiceOS/ovos-media-provider-spotify) | [ovos-skill-spotify](https://github.com/OpenVoiceOS/ovos-skill-spotify) (playback via the companion [ovos-media-plugin-spotify](https://github.com/OpenVoiceOS/ovos-media-plugin-spotify) backend) |
-| [`ovos-media-provider-local`](https://github.com/OpenVoiceOS/ovos-media-provider-local) | Local file playback; uses `tinytag` (MIT) rather than `mutagen` (GPL) for metadata |
+| [`ovos-media-provider-local`](https://github.com/OpenVoiceOS/ovos-media-provider-local) | [ovos-skill-local-media](https://github.com/OpenVoiceOS/ovos-skill-local-media). Uses `tinytag` (MIT) rather than `mutagen` (GPL) for metadata |
 
-An OCP skill that is not in this table is unaffected. MediaProvider plugins only replace
-the eleven catalogs above. Skill-based media search remains a supported way to provide
-media for anything else.
+An installed OCP skill that is not in this table continues to work. To add a media source, write a
+[MediaProvider plugin](ocp-pipeline.md#mediaprovider-plugins). Write an OCP skill only for a game.
 
 ## Legacy Compatibility & Known Coupling Issues
 
-`ovos-media`'s pipeline plugin falls back to the classic `mycroft.audio.service.*` bus messages
-when `ovos-media` is not running, and bridges old pre-OCP `CommonPlaySkill` skills via `play:query`
-/ `play:start`. It also carries some architectural coupling from that history, such as
-`OCPVoiceSkill` registering itself as a skill and how the Music Assistant backend's
-`next()`/`previous()` delegate to MA's own queue API. The full detail is on:
+The OCP pipeline plugin uses the classic `mycroft.audio.service.*` bus messages only when no OCP
+player answers, or when `intents.ovos-ocp-pipeline-plugin.legacy` is `true`. The separate
+`ovos-ocp-pipeline-plugin-legacy` stage bridges pre-OCP `CommonPlaySkill` skills through `play:query`
+and `play:start`. The default pipeline does not contain this stage. The media stack also carries some
+architectural coupling, such as `OCPVoiceSkill` registering itself as a skill and how the Music
+Assistant backend's `next()`/`previous()` delegate to MA's own queue API. The full detail is on:
 **[ovos-media Legacy Compatibility](ovos-media-compat.md)**.
 
 ---
 
 ## HiveMind: multi-session gating
 
-On a server that fans playback out to several [HiveMind](hivemind-agents.md) satellites, not
+On a server that serves several [HiveMind](hivemind-agents.md) satellites (see the
+[HiveMind docs](https://jarbashivemind.github.io/HiveMind-community-docs/)), not
 every bus handler should act on behalf of every session. `ovos_media/bus/api.py`'s single
 registration table marks each playback-executing topic `gated`, and applies `is_default_session()`
-(`ovos_media/utils.py`) before dispatching it. Every `ovos.common_play.*` topic that changes
-player state is gated to the local ("default") session this way — the full playback-control set
+(`ovos_media/utils.py`) before dispatching it. Each playback control topic is gated to the local
+("default") session this way — the full playback-control set
 (`play`, `pause`, `play_pause`, `resume`, `stop`, `next`, `previous`, `seek`,
-`set_track_position`), the whole `playlist.*` group (`set`, `clear`, `queue`), the hardware-bound
+`set_track_position`), `search.populate`, the whole `playlist.*` group (`set`, `clear`, `queue`), the hardware-bound
 `duck`/`unduck`/`cork`/`uncork` (which react to `ovos.audio.output.started`/`.ended` and
 `recognizer_loop:record_begin`/`_end`), the whole `shuffle.*` and `repeat.*` groups,
-`like`/`unlike`, and `ovos.utterance.handled`. Only the read-only/status topics
-(`get_track_length`, `get_track_position`, `track_info`, `list_backends`, `status`,
-`media.state`, `playback_time`, `SEI.get`) and a few others stay ungated — check
-`_player_table()` in `ovos_media/bus/api.py` for the authoritative, current list rather than
-treating this paragraph as exhaustive. Set `media.validate_source: false` on an instance that
-must act on non-default/remote HiveMind sessions — see
+`like`/`unlike`, and `ovos.utterance.handled`.
+
+These are not gated: the queries, `mycroft.stop`, the backend state messages (`media.state`,
+`track.state`, `playback_time`), `ovos.common_play.mpris.now_playing` and the skill
+announcements. A `mycroft.stop` from any session stops the player. The registration tables in
+`ovos_media/bus/api.py` (`_now_playing_table()`, `_catalog_table()`, `_player_table()` and
+`_service_table()`) are the full list.
+
+The `media.validate_source` config flag (see [Configuration](#configuration) above) sets how
+strict this gate is:
+
+- `true` (default): the daemon acts only on messages of the "default" session. Use it on a normal
+  device, and on a server-side `ovos-media`. Each satellite runs its own player.
+- `false`: the daemon acts on every session. Use it on a daemon that is embedded in a HiveMind
+  player ([`hivemind-media-player`](https://github.com/JarbasHiveMind/hivemind-media-player) sets
+  it in code). `hivemind-core` puts a namespace before the session id of a non-admin client on the
+  server bus (`<namespace>:<session_id>`), and removes it from the messages that it sends to that
+  client. The embedded daemon is on that server bus, so it gets the command of a non-admin client
+  with the namespaced id, and that id is never "default". An admin client keeps the session id
+  that it declared.
+
+If an embedded player keeps `true`, it ignores the playback commands of its satellite. If a
+server-side daemon uses `false`, a satellite request starts playback on the server. For the
+`native_sources` key of the legacy stack, see
 [Updating: deployers](updating-deployers.md#native_sources-config-key-replaced-by-session-based-routing).
-
-The `media.validate_source` config flag (see [Configuration](#configuration) above) controls how
-strict this gating is:
-
-- `true` (default): the daemon only acts on messages carrying the local "default" session.
-  Correct for a single-device install where `ovos-media` and the microphone are the same box.
-- `false`: needed on a server fronting multiple HiveMind satellites, so a satellite's own session
-  can drive playback remotely instead of every command being silently scoped to "default".
-
-Get this wrong on a server/satellite topology and playback commands from a satellite either get
-ignored (`validate_source: true` on a multi-satellite server) or, worse, target the wrong
-device's player state.
 
 ---
 
@@ -502,24 +553,28 @@ device's player state.
 
 ### Liked Songs
 
-Like a currently playing song through the GUI, or over the bus with `ovos.common_play.like`.
+Like the song that plays by voice ("I like this song"), or over the bus with
+`ovos.common_play.like`.
 
 On the legacy stack the voice route is **disabled**: `like_song.intent` and
 `play_favorites.intent` are commented out of the OCP pipeline's intent list, so "I like this
 song" and "play my favorite songs" never match. With `ovos-media`, `OCPVoiceSkill` matches
-"I like this song". "Play my favorite songs" has no voice route on either stack.
+"I like this song". It also answers an OCP search for the liked songs, for example "play my
+liked songs" or "play my favorite songs". It also finds one liked song by its title. The liked-songs
+search, for the playlist and for one title, needs the `ner` extra (`ovos-media[ner]`). Without the
+extra, it finds nothing.
 
 A `like` request with nothing playing and no explicit `uri` is refused, with spoken
 feedback, instead of silently storing a junk entry with no way to remove it later.
 
-### Skills Browse / Featured Media
+### Play history
 
-Some skills provide `@ocp_featured_media()`. These are accessible from the OCP skills menu in the GUI.
-
-### File Browser Integration
-
-Selected files and folders will be played in OCP. Folders are treated as playlists.
+`ovos-media` records the tracks that it plays. With the `ner` extra, you can ask it to play the
+tracks that it played last or played most. The `ovos.common_play.collection` bus message with
+`{"name": "recently played"}` or `{"name": "most played"}` returns the entries. The voice keywords
+are English only ([issue 246](https://github.com/OpenVoiceOS/ovos-media/issues/246)). Set
+`media.history.enabled` to `false` to turn the history off.
 
 ---
 **Read next:** [Screens on OVOS](gui-status.md) · [Concepts Overview](concepts-overview.md)
-**Related:** [Audio Service](audio-service.md) · [ovos-media OCP Pipeline Plugin](ovos-media-pipeline.md) · [OCP Pipeline](ocp-pipeline.md) · [Media Playback Plugins](media-plugins.md) · [OCP Extractors](ocp-plugins.md) · [ovos-media MPRIS Integration](ovos-media-mpris.md) · [ovos-media Legacy Compatibility](ovos-media-compat.md)
+**Related:** [Audio Service](audio-service.md) · [ovos-media OCP Pipeline Plugin](ovos-media-pipeline.md) · [OCP Pipeline](ocp-pipeline.md) · [Media Playback Plugins](media-plugins.md) · [OCP Extractors](ocp-plugins.md) · [OCP Skills](ocp-skills.md) · [ovos-media MPRIS Integration](ovos-media-mpris.md) · [ovos-media Legacy Compatibility](ovos-media-compat.md) · [OCP Audio Plugin](ocp-audio-plugin.md)

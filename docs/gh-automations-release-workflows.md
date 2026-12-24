@@ -3,7 +3,7 @@
 
 <!-- agent-hint
 covers: reusable alpha, stable and release-preview workflows
-source: OpenVoiceOS/gh-automations:.github/workflows/publish-alpha.yml, OpenVoiceOS/gh-automations:.github/workflows/publish-stable.yml, OpenVoiceOS/gh-automations:.github/workflows/release-preview.yml, OpenVoiceOS/gh-automations:scripts/check_release.py
+source: OpenVoiceOS/gh-automations:.github/workflows/publish-alpha.yml, OpenVoiceOS/gh-automations:.github/workflows/publish-stable.yml, OpenVoiceOS/gh-automations:.github/workflows/release-preview.yml, OpenVoiceOS/gh-automations:scripts/check_release.py, OpenVoiceOS/gh-automations:scripts/check_release_channels.py, OpenVoiceOS/gh-automations:scripts/docs_only.py, OpenVoiceOS/gh-automations:scripts/remove_alpha.py, OpenVoiceOS/gh-automations:scripts/update_version.py
 generated: partly. tools/gen_reference.py writes each section that has an auto-generated comment
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json && uv run --no-project --with pyyaml python3 tools/check_docs.py syntax docs/gh-automations-release-workflows.md
 see: gh-automations-release.md
@@ -12,7 +12,7 @@ see: gh-automations-release.md
 !!! abstract "In a nutshell"
     Three shared workflows move a package through its release lifecycle: bumping the version and opening a release PR, publishing the stable tag, and previewing the next version number on an open PR. For the checks that run on a pull request, see [PR Workflows](gh-automations-pr-workflows.md). For lint, coverage, security scans, and notifications, see [Quality Workflows](gh-automations-quality-workflows.md). Start with the [gh-automations overview](gh-automations-overview.md) for the big picture, or the full [Workflow Reference index](gh-automations-workflows.md).
 
-All reusable workflows are in `.github/workflows/` and are called via:
+All reusable workflows are in `.github/workflows/` of [OpenVoiceOS/gh-automations](https://github.com/OpenVoiceOS/gh-automations) and are called via:
 
 ```yaml
 uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
@@ -27,10 +27,21 @@ uses: OpenVoiceOS/gh-automations/.github/workflows/<name>.yml@dev
 - [`publish-stable.yml`](#publish-stableyml)
 - [`release-preview.yml`](#release-previewyml)
 
+All three workflows read the version from the `# START_VERSION_BLOCK` / `# END_VERSION_BLOCK` block of `version.py`. `publish-alpha.yml` stops when `__version__` differs from the block. See [Versioning](gh-automations-release.md#versioning-per-repo).
+
 ---
 ## `publish-alpha.yml`
 
 Runs on PR merge to `dev`. Bumps the version, optionally updates changelog and creates a pre-release tag, then opens a release PR to `master`.
+
+A merged PR that changes only documentation publishes nothing. There is no version bump, pre-release, PyPI upload, release PR or notification. The run stays green, and the `version` output is empty. A job of yours that comes after this workflow must test `needs.publish_alpha.outputs.version != ''`.
+
+Documentation means these files:
+
+- `README`, `README.rst`, `README.txt` and `*.md` files in the root, but not the changelog and not licence texts.
+- `.md`, `.rst`, `.png`, `.svg`, `.jpg`, `.jpeg`, `.gif` and `.webp` files under `docs/`.
+
+See [Documentation-only merges](https://github.com/OpenVoiceOS/gh-automations/blob/dev/docs/maintenance.md#documentation-only-merges).
 
 **Source:** `.github/workflows/publish-alpha.yml`
 
@@ -77,20 +88,19 @@ Runs on PR merge to `dev`. Bumps the version, optionally updates changelog and c
 
 | Job | Condition | Description |
 |-----|-----------|-------------|
-| `bump_version` | `merged == true && not a skipped bot \|\| workflow_dispatch` | Determines bump type from PR labels, calls `update_version.py`, then commits and pushes to `branch` with `git push`, up to 6 attempts. Skips PRs from `allcontributors[bot]` and `pre-commit-ci[bot]` when `skip_bot_prs: true`. |
+| `changed_files` | `merged == true` | Reads the names of the changed files with `scripts/docs_only.py`. When it fails, the merge makes an alpha. |
+| `bump_version` | (`merged == true`, more than documentation, head is not the branch `ci/release-on-fork-merge` of the same repository, not a skipped bot) \|\| `workflow_dispatch` | Takes the bump type from the PR labels. A `workflow_dispatch` run takes the labels of all PRs merged to `branch` since the last alpha. Runs `update_version.py`, then commits and pushes to `branch` with `git`. When the push is rejected, it reads the branch again and retries, for a maximum of 6 attempts. Skips PRs from `allcontributors[bot]` and `pre-commit-ci[bot]` when `skip_bot_prs: true`. |
 | `update_changelog` | `update_changelog: true` + `bump_version` succeeded | Calls `github-changelog-generator-action@v2.4`, commits result |
 | `tag_prerelease` | `publish_prerelease: true` + `bump_version` succeeded | Creates GitHub pre-release via `ncipollo/release-action@v1` |
-| `propose_release` | `propose_release: true` + `bump_version` succeeded | Creates `release-X.Y.ZaN` branch, opens PR to `master` via GitHub API |
+| `propose_release` | `propose_release: true` + `bump_version` succeeded | Creates a `release-X.Y.ZaN` branch and opens a PR to `base_branch` (default `master`). It opens no PR when the base branch already has all the commits. Before it opens a PR, it closes the open `release-*` PRs of other versions against that branch and deletes their branches. |
 | `publish_pypi` | `publish_pypi: true` + `bump_version` succeeded | Builds with `uv build`, publishes via `pypa/gh-action-pypi-publish@release/v1` (uses `PYPI_TOKEN`) |
-| `notify` | `notify_matrix: true` + `bump_version` succeeded + PR merged | Sends a Matrix notification directly (duplicates, does not call, notify-matrix.yml) with a canned message |
+| `notify` | `notify_matrix: true` + `bump_version` succeeded + PR merged | Sends a Matrix message itself (it does not call `notify-matrix.yml`). The text is `matrix_message` when you set it. Otherwise it is a default 'PR merged' message, with an optional random prefix from `matrix_message_pool`. With an empty `MATRIX_TOKEN`, it logs a warning and passes. Give `matrix_homeserver` as a host name, for example `matrix.org`, without `https://`. |
 
 ### Bot guard
 
 `bump_version` only runs when:
 
-- A PR was **merged** (`github.event.pull_request.merged == true`), or
-
-
+- A PR was **merged** (`github.event.pull_request.merged == true`), it changes more than documentation, its head is not the branch `ci/release-on-fork-merge` of the same repository, and, with `skip_bot_prs: true`, its author is not `allcontributors[bot]` or `pre-commit-ci[bot]`, or
 - Triggered manually (`workflow_dispatch`)
 
 This prevents spurious runs when a PR is closed without merging.
@@ -102,9 +112,14 @@ name: Release Alpha and Propose Stable
 
 on:
   workflow_dispatch:
-  pull_request:
+  pull_request_target:
     types: [closed]
     branches: [dev]
+
+permissions:
+  contents: write
+  issues: read
+  pull-requests: write
 
 jobs:
   publish_alpha:
@@ -121,11 +136,11 @@ jobs:
 
 ```
 
+Use `pull_request_target`, not `pull_request`. With `pull_request`, a PR from a fork gets a read-only token and no secrets. Its merge then cannot push the version bump or publish. The called workflow checks out `branch` and the commits that it writes, never the head of the PR.
+
 ### Notes
 
-- `publish_pypi: true` uses `pypa/gh-action-pypi-publish@release/v1` (pinned to stable tag).
-
-
+- `publish_pypi: true` uses `pypa/gh-action-pypi-publish@release/v1` (the `release/v1` branch of the action).
 - `propose_release` uses `git checkout -B` (force-create) and `gh pr create` with duplicate-check, both steps are idempotent on retry.
 
 ---
@@ -169,6 +184,9 @@ Runs on push to `master` (typically triggered by merging the release PR). Remove
 | `version` | Updated version |
 <!-- END GENERATED -->
 
+!!! warning "Set `version_file`"
+    `publish-stable.yml` does not find `version.py` by itself. With the default empty value, the `Declare Alpha stable` step fails with `Could not find version file`. Give the path from the repository root, for example `version_file: 'my_package/version.py'`. A `version.py` in the root also needs this input.
+
 ### Jobs
 
 | Job | Condition | Description |
@@ -176,13 +194,13 @@ Runs on push to `master` (typically triggered by merging the release PR). Remove
 | `bump_version` | `github.actor != 'github-actions[bot]'` | Detects the target branch, calls `remove_alpha.py`, commits via `git-auto-commit-action@v7` |
 | `tag_release` | `publish_release: true` + `bump_version` succeeded | Creates GitHub release via `ncipollo/release-action@v1` |
 | `publish_pypi` | `publish_pypi: true` + `bump_version` succeeded | Builds and publishes to PyPI (stable) via `pypa/gh-action-pypi-publish@release/v1` |
-| `cleanup` | needs `tag_release` to have succeeded, so it never runs when `publish_release: false` | Tidies up the short-lived release branch |
-| `sync_dev` | `sync_dev: true` + `bump_version` succeeded | Pushes `master` → `dev` via `ad-m/github-push-action` |
-| `notify` | `notify_matrix: true` + `bump_version` succeeded | Sends a Matrix notification directly (duplicates, does not call, notify-matrix.yml) with configurable channel and message |
+| `cleanup` | needs `tag_release` to have succeeded, so it never runs when `publish_release: false` | Deletes the branch `release-X.Y.Z` (the stable version, without `aN`) if it exists. The alpha flow names its branch `release-X.Y.ZaN`, so this job does not delete that branch. See [Branches](gh-automations-release.md#branches-per-repo). |
+| `sync_dev` | `sync_dev: true` + `bump_version` succeeded | Pushes `master` → `dev` via `ad-m/github-push-action`. The push is not forced: it fails when `dev` has commits that the stable branch does not have. |
+| `notify` | `notify_matrix: true` + `bump_version` succeeded | Sends a Matrix notification directly (duplicates, does not call, notify-matrix.yml) with configurable channel and message. Give `matrix_homeserver` as a host name, for example `matrix.org`, without `https://`. |
 
 ### Bot guard
 
-`bump_version` skips when `github.actor == 'github-actions[bot]'`. This prevents an infinite loop: the version commit pushed by `git-auto-commit-action` would otherwise re-trigger this workflow on `push: master`.
+`bump_version` skips when `github.actor == 'github-actions[bot]'`. `git-auto-commit-action` pushes the version commit with the default `GITHUB_TOKEN`, and GitHub does not start a workflow run for a push with that token. The guard is a second protection: it stops a run that the bot starts, so the version commit cannot cause a loop.
 
 The calling repo's wrapper job **also** carries this guard (`if: github.actor != 'github-actions[bot]'`) for belt-and-suspenders protection.
 
@@ -238,9 +256,11 @@ Reads `version.py`, predicts the next version from PR labels and/or title using 
 
 | Step | Description |
 |------|-------------|
-| Checkout + scripts checkout | Checks out the calling repo and (on PR events) the gh-automations scripts |
-| Setup Python | `actions/setup-python@v6` |
+| Checkout + scripts checkout | Checks out the calling repo and the gh-automations scripts (ref `gh_automations_ref`) |
+| Setup Python | `actions/setup-python@v7` |
 | Run release check | `check_release.py --version-file … --output-json /tmp/release-report.json`. Env vars: `PR_LABELS_JSON`, `PR_TITLE`. `continue-on-error: true`. |
+| Checkout ovos-releases | Checks out `OpenVoiceOS/ovos-releases`, the old name of [OpenVoiceOS/OpenVoiceOS](https://github.com/OpenVoiceOS/OpenVoiceOS) |
+| Channel compatibility check | `check_release_channels.py` compares the next version with `constraints-stable.txt`, `constraints-testing.txt` and `constraints-alpha.txt`. The package name comes from `package_name`, else from `pyproject.toml` or `setup.py`. `continue-on-error: true`. The result goes below the preview in the PR comment. See [Release Channels](release-channels.md). |
 | Format release section | Inline Python reads `release-report.json` → `release-section.md` |
 | Post release section to PR comment | Calls `update_pr_comment.py` with `--section-id release` |
 | Fail job if release check failed | Re-raises only for malformed `version.py` (parse error) |
@@ -254,6 +274,7 @@ Labels take precedence over PR title. Priority: major > minor > build.
 | `breaking`, `breaking change` | major |
 | `feature`, `enhancement` | minor |
 | `fix`, `bug`, `bugfix` | build |
+
 | PR title prefix | Bump |
 |-----------------|------|
 | `breaking change:`, `feat!:`, `fix!:` | major |
@@ -261,6 +282,16 @@ Labels take precedence over PR title. Priority: major > minor > build.
 | `fix:` | build |
 | `docs:`, `chore:`, `refactor:`, `test:`, `style:`, `perf:`, `ci:`, `build:` | alpha only |
 | _(no prefix)_ | alpha only |
+
+The title must start with one of these strings. Letter case does not matter. A prefix with a scope, such as `feat(stt):` or `fix(tts):`, does not match. Without a label, the preview then shows an alpha-only bump.
+
+These are the rules of the preview. `publish-alpha.yml` uses the PR labels and does not read the PR title. It reads each word of each label name, and the match is case-sensitive. These words raise the version:
+
+- `breaking` raises the major version.
+- `feature` and `enhancement` raise the minor version.
+- `fix` and `bug` raise the build version.
+
+Thus the label `breaking change` raises the major version, but the label `bugfix` gives only an alpha bump. The preview can show a version that differs from the published one. Make sure that the PR has the correct label before you merge it. The preview also shows a next version for a documentation-only PR, which publishes nothing. See [Version bump rules](gh-automations-release.md#version-bump-rules).
 
 ### PR comment content (with label)
 
@@ -293,7 +324,7 @@ Suggested: `fix: update the thing` or `feat: update the thing`
 
 ```
 
-No `version.py` found: `ℹ️ No version.py found, release preview not available.`
+No `version.py` found: `ℹ️ No version.py found — release preview not available.`
 
 ### Typical usage
 
@@ -314,5 +345,5 @@ jobs:
 
 ---
 **Read next:** [Release Flow](gh-automations-release.md)
-**Related:** [Workflow Reference](gh-automations-workflows.md) · [PR Check Workflows](gh-automations-pr-workflows.md) · [Quality Workflows](gh-automations-quality-workflows.md)
+**Related:** [Workflow Reference](gh-automations-workflows.md) · [PR Check Workflows](gh-automations-pr-workflows.md) · [Quality Workflows](gh-automations-quality-workflows.md) · [Scripts Reference](gh-automations-pr-comment-scripts.md#scripts-reference) · [Release Channels](release-channels.md) · [Rolling Back an Upgrade](release-rollback.md)
 

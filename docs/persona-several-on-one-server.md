@@ -32,7 +32,7 @@ This page serves several [personas](personas.md) from one [`ovos-persona-server`
 1. Install the server and the [OpenAI-compatible plugin](openai-plugin.md), [`ovos-openai-plugin`](https://github.com/OpenVoiceOS/ovos-openai-plugin):
 
     ```bash
-    pip install --pre ovos-persona-server ovos-openai-plugin
+    pip install -U --pre ovos-persona-server ovos-openai-plugin
     ```
 
 2. Save two personas, `~/personas/ada.json` and `~/personas/bo.json`. This is `ada.json`:

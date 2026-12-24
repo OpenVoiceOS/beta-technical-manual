@@ -1,7 +1,15 @@
 # RaspOVOS Troubleshooting
 
+<!-- agent-hint
+covers: raspOVOS power, boot, readiness, intent debugging, skill commands, wake word, audio and speech-to-text troubleshooting.
+source: OpenVoiceOS/raspOVOS:overlays/base_ovos/usr/local/bin/ovos-reset-brain, OpenVoiceOS/raspOVOS:overlays/base/usr/libexec/soundcard-autoconfigure, OpenVoiceOS/raspOVOS:build_raspOVOS_base_lite.sh, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-core:ovos_core/skill_manager.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-skill-boot-finished:__init__.py, OpenVoiceOS/ovos-ww-plugin-vosk:ovos_ww_plugin_vosk/__init__.py, OpenVoiceOS/ovos-utterance-corrections-plugin:ovos_utterance_corrections_transformer/__init__.py, OpenVoiceOS/ovos-dinkum-listener:ovos_dinkum_listener/service.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: troubleshooting.md
+-->
+
 !!! abstract "In a nutshell"
-    raspOVOS is the ready-made, actively maintained OVOS image for the Raspberry Pi mini-computer. This fix-it guide covers the common things that go wrong on those devices: weak power supplies, no sound, a wake word that won't trigger, or wrong speech-to-text results. It walks through hands-on commands you type into a terminal to diagnose and correct each problem. See the [Glossary](glossary.md) for unfamiliar terms.
+    raspOVOS is the ready-made OVOS image for the Raspberry Pi mini-computer. Its stable images do not receive updates: read the [image status](install-raspovos.md). This fix-it guide covers the common things that go wrong on those devices: weak power supplies, no sound, a wake word that won't trigger, or wrong speech-to-text results. It walks through hands-on commands you type into a terminal to diagnose and correct each problem. See the [Glossary](glossary.md) for unfamiliar terms.
 
 !!! warning "raspOVOS-specific commands"
     This guide applies to raspOVOS and may assume some raspOVOS-exclusive utilities are available. If you are not using raspOVOS, [some command line utilities](https://github.com/OpenVoiceOS/raspOVOS/tree/dev/overlays/base_ovos/usr/local/bin) will not be available.
@@ -34,9 +42,15 @@ If the device does not complete its boot sequence:
 
 ## OVOS Fails to Speak "I am Ready"
 
-- Confirm the device has a working Internet connection. Otherwise OVOS won't consider itself ready
-- The "I am Ready" announcement is spoken by the `ovos-skill-boot-finished` skill: if that skill is not installed or failed to load, the device can be fully working yet stay silent at boot. Check it appears in the loaded-skills list (see [How to check installed skills](#how-to-check-installed-skills) below, where `ovos-skill-boot-finished.openvoiceos` should be present).
+- By default, OVOS is ready when `ovos-core` and each installed skill report ready. One skill that fails during its initialization stops the "I am Ready" message. A skill whose package cannot be imported is not in the list of skills that OVOS waits for, so it does not stop the message. Find the error in `~/.local/state/mycroft/skills.log`.
+- The [`ovos-skill-boot-finished`](https://github.com/OpenVoiceOS/ovos-skill-boot-finished) skill speaks the "I am Ready" announcement. If that skill is not installed or failed to load, the device can work fully and stay silent at boot.
+- Check that `ovos-skill-boot-finished.openvoiceos` is in the list of installed skills (see [How to check installed skills](#how-to-check-installed-skills)). The skill does not speak the message if its `speak_ready` setting is `false`. It still plays the ready sound, unless its `ready_sound` setting is also `false`.
+- If you set the `ready_settings` of that skill, it waits only for the entries in that list. An `internet` entry makes an Internet connection necessary.
+- With a stable `ovos-core`, a skill waits for the network and the Internet before it loads, unless the skill declares that it does not need them. The published stable raspOVOS images behave in the same way. Connect such a device to the Internet.
 - For what "ready" actually means and how to probe it on headless or fleet deployments, see [Knowing when the assistant is actually ready](production-operations.md#knowing-when-the-assistant-is-actually-ready).
+
+!!! warning "Alpha channel only"
+    `ovos-core` 2.1.4a1 and later loads each skill at startup. With these versions, the "I am Ready" message does not need an Internet connection by default. It needs one if you set `skills.use_deferred_loading` to `true`. The published stable raspOVOS images have an older `ovos-core`. The rule above for a stable `ovos-core` applies to them. To see the installed version, run `uv pip show ovos-core`.
 
 ## How to debug intent matching
 
@@ -47,27 +61,22 @@ To easily debug intent parsing, open a terminal and run `ologs | grep intent`. T
     !!! note "`ologs` is a raspOVOS shortcut"
         `ologs` is a raspOVOS-only shell alias (`tail -f` over the log files, see [raspOVOS commands](raspovos-commands-reference.md#helpful-commands)). It is **not** the portable [`ovos-logs`](cli-tools.md#reading-the-logs-ovos-logs) CLI. On a non-raspOVOS install use `ovos-logs` (or `tail -f` on the [log files](troubleshooting.md)) instead.
 
-        It also **excludes `bus.log`**, so a messagebus problem never shows up in `ologs` output.
-        Tail that one on its own: `tail -f ~/.local/state/mycroft/bus.log`.
+        `ologs` does not show the message bus. raspOVOS runs a Rust build of the message bus,
+        which writes no `bus.log` file. Read its service output with
+        `journalctl --user -u ovos-messagebus -f`.
 
     then in another terminal send commands with `ovos-say-to "sentence to test"`  (or use your voice)
 
-    The `Session pipeline` line in the log below shows the [default pipeline order](pipelines-overview.md#available-pipeline-components):
+    The `Session final pipeline` line in the log lists the pipeline stages in the order that OVOS tries them. The raspOVOS image sets its own list in `intents.pipeline` of the [configuration file](config.md) `~/.config/mycroft/mycroft.conf`. This list can differ from the [default pipeline order](pipelines-overview.md#available-pipeline-components). The line `<stage> match (<language>):` names the stage that matched the utterance.
 
-    --8<-- "snippets/default-pipeline.md"
+    The log messages have this form. Each line also starts with the time, the service name and the source location.
 
-    ```bash
-    (ovos) ovos@raspOVOS:~ $ ologs | grep intent
-    2025-01-23 16:29:54.299 - skills - ovos_core.intent_services:handle_utterance:416 - INFO - common_qa match: IntentHandlerMatch(match_type='question:action.ovos-skill-wikipedia.openvoiceos', match_data={'phrase': 'Who is Ada Lovelace', 'skill_id': 'ovos-skill-wikipedia.openvoiceos', 'answer': "Ada Lovelace was a mathematician known for her work on Charles Babbage's Analytical Engine.", 'callback_data': {'answer': "Ada Lovelace was a mathematician known for her work on Charles Babbage's Analytical Engine."}, 'conf': 0.6}, skill_id='ovos-skill-wikipedia.openvoiceos', utterance='Who is Ada Lovelace', updated_session=None)
-    2025-01-23 16:29:54.300 - skills - ovos_core.intent_services:handle_utterance:436 - DEBUG - intent matching took: 1.5732948780059814
-    2025-01-23 16:34:07.672 - skills - ovos_core.intent_services:handle_utterance:399 - INFO - Parsing utterance: ['what time is it']
-    2025-01-23 16:34:07.675 - skills - ovos_core.intent_services:get_pipeline:234 - DEBUG - Session pipeline: ['stop_high', 'converse', 'ocp_high', 'padatious_high', 'adapt_high', 'ocp_medium', 'fallback_high', 'stop_medium', 'adapt_medium', 'adapt_low', 'common_qa', 'fallback_medium', 'fallback_low']
-    2025-01-23 16:34:07.678 - skills - ovos_core.intent_services:handle_utterance:430 - DEBUG - no match from <bound method StopService.match_high of <ovos_core.intent_services.stop_service.StopService object at 0x7fff2b036310>>
-    2025-01-23 16:34:07.686 - skills - ovos_core.intent_services:handle_utterance:430 - DEBUG - no match from <bound method ConverseService.match of <ovos_core.intent_services.converse_service.ConverseService object at 0x7fff7159ae50>>
-    2025-01-23 16:34:07.691 - skills - ovos_core.intent_services:handle_utterance:430 - DEBUG - no match from <bound method OCPPipelineMatcher.match_high of <ocp_pipeline.opm.OCPPipelineMatcher object at 0x7fff26ac3910>>
-    2025-01-23 16:34:07.696 - skills - ovos_core.intent_services:handle_utterance:416 - INFO - padatious_high match: IntentHandlerMatch(match_type='ovos-skill-date-time.openvoiceos:what.time.is.it.intent', match_data={}, skill_id='ovos-skill-date-time.openvoiceos', utterance='what time is it', updated_session=None)
-    2025-01-23 16:34:07.698 - skills - ovos_core.intent_services:handle_utterance:436 - DEBUG - intent matching took: 0.022924184799194336
-
+    ```text
+    Parsing utterance: ['what time is it']
+    Session final pipeline: ['<stage>', '<stage>', ...]
+    no match from <bound method ...>
+    <stage> match (<language>): IntentHandlerMatch(...)
+    intent matching took: <seconds>
     ```
 
 ## How to check installed skills
@@ -192,6 +201,15 @@ Skills can optionally provide metadata, if they do instructions will be availabl
 
 If you want to revert OVOS to a blank state you can use `ovos-reset-brain` to remove ALL skills
 
+!!! warning "The command removes more than skills"
+    `ovos-reset-brain` uninstalls each Python package that has `skill` in its name. This includes `ovos-skill-config-tool`, the skill settings web editor on port 8000.
+
+    To install the editor again, run `ovos-install ovos-skill-config-tool` and then `systemctl --user restart ovos-skill-settings-ui`. To install the skills of the base image again, run the command below. A language image can have more skills from the `ovos-core[skills-<language>]` extra, for example `ovos-skill-word-of-the-day` in the English image. The command does not install them.
+
+    ```bash
+    ovos-install --pre -r https://raw.githubusercontent.com/OpenVoiceOS/raspOVOS/dev/skills.list
+    ```
+
 ??? example "Full `ovos-reset-brain` transcript"
     ```bash
     (ovos) ovos@raspOVOS:~ $ ovos-reset-brain 
@@ -287,13 +305,21 @@ If you want to revert OVOS to a blank state you can use `ovos-reset-brain` to re
 
 Wake-word detection can misfire or fail to trigger depending on your microphone, the wake word you chose, or the plugin in use.
 
+See [Wake-word Plugins](wake-word-plugins.md) and [Change the wake word without training](change-wake-word-without-training.md).
+
 ??? example "Fix"
 
     Wake-word detection in raspOVOS offers several options, each with its advantages and limitations. Understanding these
     can help resolve potential issues and improve performance.
 
-    By default, raspOVOS uses the `precise-onnx` engine with the wake word "hey mycroft"
-    (with a WakeForge streaming model configured as the fallback when precise-onnx is not installed).
+    !!! warning "Alpha channel only"
+        The engine of the `hey_mycroft` wake word depends on the installed `ovos-config` version,
+        not on the image. In `ovos-config` 3.9.0a1 and later, it uses the `precise-onnx` engine,
+        and a WakeForge streaming model is the fallback when `precise-onnx` is not installed. The
+        stable `ovos-config` release and the published stable raspOVOS images use the
+        `precise-lite` engine. To see the installed version, run `uv pip show ovos-config`.
+
+    By default, the wake word of raspOVOS is "hey mycroft". The `precise-onnx` and `precise-lite` engines use a Precise model for it.
     The underlying model was trained by MycroftAI for their Mark2 device. However, there are
     a few things to consider:
 
@@ -315,12 +341,12 @@ Wake-word detection can misfire or fail to trigger depending on your microphone,
     [microWakeWord](https://github.com/kahrendt/microWakeWord) model instead; both train on
     synthetic speech, so no recording campaign is needed. The ecosystem's own
     [WakeForge](https://github.com/TigreGotico/wakeforge) framework (prerelease, runs via
-    `ovos-ww-plugin-wakeforge`) trains a detector from a single typed phrase and is the
+    [`ovos-ww-plugin-wakeforge`](https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge)) trains a detector from a single typed phrase and is the
     intended successor to the Precise path. Helpful resources:
 
     - [Helpful Wake-word Datasets on Hugging Face](https://huggingface.co/collections/Jarbas/wake-word-datasets-672cc275fa4bddff9cf69c39)
     - [Data Collection](https://github.com/secretsauceai/wakeword-data-collector)
-    - [Synthetic Data Creation for Wake words](https://github.com/OpenVoiceOS/ovos-ww-auto-synth-dataset)
+    - [Synthetic data creation for wake words (WakeForge)](https://github.com/TigreGotico/wakeforge)
 
     ### Alternative Wake-word Plugin: Vosk
 
@@ -341,7 +367,7 @@ Wake-word detection can misfire or fail to trigger depending on your microphone,
     !!! tip
         For example, `hey mycroft` is usually transcribed as `hey microsoft`.
 
-    example for "hey computer"
+    Example for "hey computer". Merge these keys into the `listener` and `hotwords` sections of `~/.config/mycroft/mycroft.conf`. Add a section if the file does not have it.
 
     ```jsonc
       "listener": {
@@ -369,8 +395,11 @@ Wake-word detection can misfire or fail to trigger depending on your microphone,
         - `starts` - if the transcript starts with any of provided samples
         - `ends` - if the transcript ends with any of provided samples
         - `fuzzy` - fuzzy match transcript against samples
+        - `token_set_ratio`, `token_sort_ratio`, `partial_token_set_ratio`, `partial_token_sort_ratio` - other fuzzy match methods
     - `samples` - list of samples to match the rules against, optional, by default uses keyword name
     - `full_vocab` - use the full language model vocabulary for transcriptions, if false (default) will run in keyword mode
+    - `threshold` - the minimum match score for the fuzzy rules, from 0 to 1, default 0.75
+    - `model` - path or URL of a Vosk model to use instead of the model for `lang`
 
     !!! tip
         `"lang"` does not need to match the main language. If there is no vosk model for your language, you can try faking it with similar sounding words from a different one.
@@ -437,6 +466,7 @@ Wake-word detection can misfire or fail to trigger depending on your microphone,
 
     ```text
     ==> /tmp/autosoundcard.log <==
+    Fri 17 Jan 11:42:46 WET 2025 - Soundcards detected:
     Fri 17 Jan 11:42:46 WET 2025 - **** List of PLAYBACK Hardware Devices ****
     card 0: Headphones [bcm2835 Headphones], device 0: bcm2835 Headphones [bcm2835 Headphones]
     Subdevices: 8/8
@@ -459,9 +489,9 @@ Wake-word detection can misfire or fail to trigger depending on your microphone,
     Subdevice #0: subdevice #0
     Fri 17 Jan 11:42:48 WET 2025 - Mark 1 soundcard detected by ovos-i2csound.
     Fri 17 Jan 11:42:48 WET 2025 - Detected CARD_NUMBER for Mark 1 soundcard: 3
-    Fri 17 Jan 11:42:48 WET 2025 - Configuring ALSA default card
-    Fri 17 Jan 11:42:48 WET 2025 - Running as user, modifying ~/.asoundrc
-    Fri 17 Jan 11:42:48 WET 2025 - ALSA default card set to: 3
+    Fri 17 Jan 11:42:48 WET 2025 - Configuring ALSA for PipeWire at '/home/ovos/.asoundrc'
+    Fri 17 Jan 11:42:48 WET 2025 - Match card 3 to audio sink
+    Fri 17 Jan 11:42:48 WET 2025 - Setting default sink: <sink id>
 
     ```
 
@@ -553,15 +583,19 @@ Wake-word detection can misfire or fail to trigger depending on your microphone,
     - `sudo systemctl restart i2csound.service`: re-detects an i2c sound HAT (Respeaker, Mark 2's
       SJ201, etc.).
 
-    These are the same services the boot-time helper scripts run automatically. Restarting them by
-    hand re-runs the same detection logic without a full reboot.
+    systemd starts these two services at boot, and each service runs one helper script. A manual
+    restart runs the same detection logic without a full reboot.
 
-    raspOVOS also ships a handful of non-interactive `/usr/libexec` helper scripts, invoked by
+    raspOVOS also ships non-interactive `/usr/libexec` helper scripts, invoked by
     systemd rather than typed at a prompt: `ovos-i2csound` and `soundcard-autoconfigure` (the
-    scripts behind the two services above), `usb-autovolume`, the `ovos-systemd-*` service
+    scripts behind the two services above), the `ovos-systemd-*` service
     launchers, and `ovos-reboot-signal`/`ovos-shutdown-signal` (bus signal emitters for reboot and
-    shutdown). You won't normally run these directly, but their names are worth knowing when reading
-    `ologs` output during audio troubleshooting.
+    shutdown). You do not usually run these scripts.
+
+    To read the output of the two sound card services, run
+    `sudo journalctl -u i2csound.service -u autoconfigure_soundcard.service`.
+    `soundcard-autoconfigure` also writes to `/tmp/autosoundcard.log`. `ologs` does not show this
+    output.
 
 ## STT tips and tricks
 
@@ -575,7 +609,7 @@ Wrong or garbled transcriptions usually trace back to the audio itself, a plugin
     intelligible? is it being cropped? too noisy? low volume?
 
     !!! tip
-        Set `"save_utterances": true` in your [listener config](https://github.com/OpenVoiceOS/ovos-config/blob/V0.0.13a19/ovos_config/mycroft.conf). Recordings will be saved to `~/.local/share/mycroft/listener/utterances`.
+        Set `"save_utterances": true` in the `listener` section of `~/.config/mycroft/mycroft.conf` ([default values](https://github.com/OpenVoiceOS/ovos-config/blob/dev/ovos_config/mycroft.conf)). Recordings will be saved to `~/.local/share/mycroft/listener/utterances`.
 
     If the recorded audio looks good to you, maybe you need to use a different STT plugin, maybe the one you are using does
     not like your microphone, or just isn't very good for your language
@@ -585,8 +619,12 @@ Wrong or garbled transcriptions usually trace back to the audio itself, a plugin
     If you consistently get specific words or utterances transcribed wrong, you can remedy around this to some extent by
     using the [ovos-utterance-corrections-plugin](https://github.com/OpenVoiceOS/ovos-utterance-corrections-plugin)
 
+    See [Utterance Transformers](utterance-transformers.md).
+
     !!! tip
         You can define replacements at word level in `~/.local/share/mycroft/word_corrections.json`.
+        The plugin reads the file when it loads. After you edit the file, run `systemctl --user restart ovos-skills`.
+        The plugin also reads `corrections.json` (full utterances) and `regex_corrections.json` (regular expressions) from the same directory.
 
     for example whisper STT often gets artist names wrong, this allows you to correct them
 
@@ -607,7 +645,7 @@ Wrong or garbled transcriptions usually trace back to the audio itself, a plugin
     Depending on your microphone/VAD plugin, this might be removing too much audio
 
     !!! tip
-        Set `"remove_silence": false` in your [listener config](https://github.com/OpenVoiceOS/ovos-config/blob/V0.0.13a19/ovos_config/mycroft.conf). This will send the full audio recording to STT.
+        Set `"remove_silence": false` in the `listener` section of `~/.config/mycroft/mycroft.conf` ([default values](https://github.com/OpenVoiceOS/ovos-config/blob/dev/ovos_config/mycroft.conf)). This will send the full audio recording to STT.
 
     ### Listen Sound
 
@@ -616,7 +654,7 @@ Wrong or garbled transcriptions usually trace back to the audio itself, a plugin
     In this case the listen sound will be sent to STT and might negatively affect the transcription
 
     !!! tip
-        Set `"instant_listen": false` in your [listener config](https://github.com/OpenVoiceOS/ovos-config/blob/V0.0.13a19/ovos_config/mycroft.conf). This will drop the listen sound audio from the STT audio buffer. You will need to wait for the listen sound to finish before speaking your command in this case.
+        Set `"instant_listen": false` in the `listener` section of `~/.config/mycroft/mycroft.conf` ([default values](https://github.com/OpenVoiceOS/ovos-config/blob/dev/ovos_config/mycroft.conf)). This will drop the listen sound audio from the STT audio buffer. You will need to wait for the listen sound to finish before speaking your command in this case.
 
 ---
 

@@ -1,5 +1,13 @@
 # Utterance Transformers
 
+<!-- agent-hint
+covers: the utterance transformer chain, its configuration, the utterance plugins and how to write one
+source: OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/text_transformers.py, OpenVoiceOS/ovos-core:ovos_core/transformers.py, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-config:ovos_config/mycroft.conf, OpenVoiceOS/ovos-utterance-normalizer:ovos_utterance_normalizer/__init__.py, OpenVoiceOS/ovos-utterance-corrections-plugin:ovos_utterance_corrections_transformer/__init__.py, OpenVoiceOS/ovos-utterance-plugin-cancel:ovos_utterance_plugin_cancel/__init__.py, OpenVoiceOS/ovos-bidirectional-translation-plugin:ovos_bidirectional_translation_plugin/__init__.py, OpenVoiceOS/ovos-transcription-validator-plugin:ovos_transcription_validator/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: transformer-plugins.md
+-->
+
 !!! abstract "In a nutshell"
     An "utterance" is simply the text of what you said, once the assistant has transcribed your speech into words. These plugins get to fix and tidy that text *before* the assistant tries to understand it — for example correcting misheard words, smoothing out the phrasing, or handling more than one language — so it matches your request more reliably. See [Transformer Plugins](transformer-plugins.md) and the [Glossary](glossary.md) for unfamiliar terms.
 
@@ -22,13 +30,21 @@
 
 This sequence ensures that any necessary preprocessing is applied to the user's input, improving the reliability of intent matching.
 
-Utterance transformers register under the `opm.transformer.text` entry-point group and subclass `UtteranceTransformer` from `ovos_plugin_manager.templates.transformers`. They are loaded and chained by `UtteranceTransformersService` in `ovos-core`.
+Utterance transformers register under the `opm.transformer.text` entry-point group and subclass `UtteranceTransformer` from `ovos_plugin_manager.templates.transformers` ([ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager)). The first stable release of `ovos-plugin-manager` that searches this group is 2.1.0. Versions 1.0.3 and earlier search only the older group `neon.plugin.text`, and the stable channel has version 0.9. Version 2.1.0 and later versions search the two groups. [ovos-core](https://github.com/OpenVoiceOS/ovos-core) loads and chains them with `UtteranceTransformersService`.
 
 ---
 
 ## Configuration
 
-A transformer is only loaded if its plugin name appears under the `utterance_transformers` section of your `mycroft.conf`; an empty `{}` is enough to enable it. Set `"active": false` to load-skip it. When several are active they run sorted by `priority` (lowest first), each operating on the output of the previous. An optional `"order"` list of plugin names in the same section overrides priority ordering entirely: plugins listed there run in that exact order (and are enabled even without their own config entry), while any loaded plugin absent from the list is not run.
+A transformer loads only if its plugin name is in the `utterance_transformers` section of the merged configuration. An empty `{}` is enough. The [default configuration](https://github.com/OpenVoiceOS/ovos-config/blob/dev/ovos_config/mycroft.conf) already lists `ovos-utterance-normalizer` and `ovos-utterance-corrections-plugin`. Each of them loads when its package is installed. To disable one, set `"active": false` in its entry in your `mycroft.conf`.
+
+!!! warning "Alpha channel only"
+    The prerelease default also lists `ovos-utterance-cancel-plugin`. On a testing install, add that entry yourself. A stable install does not load the prerelease of this plugin, also with the entry.
+
+When several are active they run sorted by `priority` (lowest first), each operating on the output of the previous. An optional `"order"` list of plugin names in the same section overrides priority ordering entirely: plugins listed there run in that exact order (and are enabled even without their own config entry), while any loaded plugin absent from the list is not run.
+
+!!! warning "Alpha channel only"
+    Only the prerelease channel runs the chain in ascending `priority` order and reads the `order` list. A stable or testing install runs the chain in descending order, so a higher number runs first.
 
 ```jsonc
 "utterance_transformers": {
@@ -47,16 +63,22 @@ Replace `"plugin_name"` with the identifier of the desired plugin and provide an
 
 ### **OVOS Utterance Normalizer Plugin**
 
-* **Purpose**: Standardizes user input by expanding contractions, converting numbers to words, and removing unnecessary punctuation.
+* **Purpose**: Gives the intent engines more candidate utterances. For each utterance it makes one with the contractions expanded, one as received, and one normalized, with number words written as digits. It removes punctuation from the start and the end of each candidate, and removes duplicates.
 
 
 * **Example**:
 
 
-    * Input: `"I'm 5 years old."`
+    * Input: `["turn the volume to fifty"]`
 
 
-    * Output: `"I am five years old"`
+    * Output: `["turn the volume to fifty", "turn the volume to 50"]`
+
+
+* Number words change only in some languages. The stable release changes them in Azerbaijani, Catalan, English, German, Portuguese, Russian and Ukrainian. The [configuration page](https://github.com/OpenVoiceOS/ovos-utterance-normalizer/blob/dev/docs/configuration.md) lists the settings.
+
+    !!! warning "Alpha channel only"
+        The prerelease reads numbers in a [different, longer list of languages](https://github.com/OpenVoiceOS/ovos-utterance-normalizer/blob/dev/docs/languages.md). Azerbaijani is not in that list.
 
 
 * **Installation**:
@@ -81,22 +103,25 @@ pip install ovos-utterance-normalizer
 
 ### **OVOS Utterance Corrections Plugin**
 
-* **Purpose**: Applies predefined corrections to common misrecognitions or user-defined replacements to improve intent matching.
+* **Purpose**: Applies the replacements that you write, to correct text that the speech engine often gets wrong. The plugin ships no corrections.
 
 
-* **Features**:
+* **Features**: write each file as a JSON object of `"heard": "meant"` pairs in `~/.local/share/mycroft/`.
 
 
-    * Full utterance replacements via `corrections.json`
+    * `corrections.json`: whole utterances, with fuzzy match. After a match, the plugin applies no other rule.
 
 
-    * Word-level replacements via `word_corrections.json`
+    * `regex_corrections.json`: regular expression and replacement.
 
 
-    * Regex-based pattern replacements via `regex_corrections.json`
+    * `word_corrections.json`: whole words.
 
 
-* **Example**:
+    The plugin reads the files when it loads, so restart `ovos-core` after a change.
+
+
+* **Example**, with `{"shalter": "schalter"}` in `word_corrections.json`:
 
 
     * Input: `"shalter is a switch"`
@@ -116,10 +141,18 @@ pip install ovos-utterance-corrections-plugin
 
 ```jsonc
 "utterance_transformers": {
-  "ovos-utterance-corrections-plugin": {}
+  // this entry loads the plugin
+  "ovos-utterance-corrections-plugin": {},
+  // the plugin reads its settings from this entry
+  "ovos-utterance-corrections": {
+    "thresh": 0.85,
+    "ignore_case": true
+  }
 }
 
 ```
+
+The plugin name and the name of the settings entry are different. `thresh` is the minimum similarity (0 to 1) for a match in `corrections.json`. `ignore_case` applies to the regex and word rules. A log warning can say that `ovos-utterance-corrections` is not installed. The warning has no effect on the plugin.
 
 * **Source**: [GitHub Repository](https://github.com/OpenVoiceOS/ovos-utterance-corrections-plugin)
 
@@ -136,15 +169,21 @@ pip install ovos-utterance-corrections-plugin
     * Input: `"Hey Mycroft, can you tell me the... umm... oh, nevermind that"`
 
 
-    * Output: *Utterance is discarded; no action taken*
+    * Output: *The utterance is discarded and no skill runs. `ovos-core` plays the cancel sound (`sounds.cancel`, default `snd/cancel.mp3`) and emits `ovos.utterance.cancelled`.*
+
+
+* The cancel phrase must be at the end of the utterance. The [`cancel.voc` files](https://github.com/OpenVoiceOS/ovos-utterance-plugin-cancel/tree/dev/ovos_utterance_plugin_cancel/locale) list the phrases.
 
 
 * **Installation**:
 
 ```bash
-pip install ovos-utterance-plugin-cancel
+pip install -U --pre ovos-utterance-plugin-cancel
 
 ```
+
+!!! warning "Alpha channel only"
+    Install this plugin with `--pre`. The stable release registers its entry point in the group `ovos.utterance.transformer`. The plugin manager does not search that group, so the stable release does not load. The prerelease does not cancel an utterance that starts with a phrase from its `cancel.blacklist` file, such as "say" or "define".
 
 * **Configuration** (the installed package is `ovos-utterance-plugin-cancel`, but its registered plugin name is `ovos-utterance-cancel-plugin`):
 
@@ -185,7 +224,7 @@ pip install ovos-utterance-plugin-cancel
 * **Installation**:
 
 ```bash
-pip install --pre -U ovos-bidirectional-translation-plugin
+pip install -U --pre ovos-bidirectional-translation-plugin
 
 ```
 
@@ -200,7 +239,7 @@ pip install --pre -U ovos-bidirectional-translation-plugin
 
 ```
 
-This block alone does not make an English-only skill answer. [Bidirectional Translation](bidirectional-translation.md#set-it-up) has the full configuration.
+This block alone does not make an English-only skill answer. The plugin also needs a language detection plugin and a translation plugin. Reply translation needs `ovos-dialog-translation-plugin` in `dialog_transformers`. [Bidirectional Translation](bidirectional-translation.md#set-it-up) has the full configuration.
 
 * **Source**: [GitHub Repository](https://github.com/OpenVoiceOS/ovos-bidirectional-translation-plugin)
 
@@ -216,6 +255,13 @@ This block alone does not make an English-only skill answer. [Bidirectional Tran
     This plugin makes a network call per utterance (to the configured LLM endpoint), so
     it trades latency for robustness against noisy STT.
 
+Without an `api_url` setting, the plugin sends each transcription to the public server `https://llama.smartgic.io/v1` (model `qwen2.5:7b`). Set `api_url` to your own server to keep the text on your network.
+
+`mode` is `ignore` (default: drop the utterance) or `reprompt` (ask the user to say it again). `ovos-core` treats a rejected utterance as cancelled, so it plays the cancel sound. `error_sound` (default `false`) adds an error sound in `ignore` mode. If the request fails, the utterance passes unchanged. The [README](https://github.com/OpenVoiceOS/ovos-transcription-validator-plugin#configuration) describes more settings. Put them in the `ovos-transcription-validator` entry, as shown below, and not in the entry that the README example uses.
+
+!!! warning "Alpha channel only"
+    The spoken question of `reprompt` and the sound of `error_sound` work only on a prerelease install. A stable or testing install does not connect utterance transformers to the messagebus. There, the plugin cancels the utterance in the two modes, and the user hears only the cancel sound.
+
 * **Installation**:
 
 ```bash
@@ -227,12 +273,21 @@ pip install ovos-transcription-validator-plugin
 
 ```jsonc
 "utterance_transformers": {
-  "ovos-transcription-validator-plugin": {}
+  // this entry loads the plugin
+  "ovos-transcription-validator-plugin": {},
+  // the plugin reads its settings from this entry
+  "ovos-transcription-validator": {
+    "api_url": "https://llm.example.com/v1",
+    "api_key": "YOUR_KEY",
+    "model": "qwen2.5:7b"
+  }
 }
 
 ```
 
-* **Source**: [GitHub Repository](https://github.com/TigreGotico/ovos-transcription-validator-plugin)
+The plugin name and the name of the settings entry are different. The plugin does not read its settings from the `ovos-transcription-validator-plugin` entry. A log warning can say that `ovos-transcription-validator` is not installed. The warning has no effect on the plugin.
+
+* **Source**: [GitHub Repository](https://github.com/OpenVoiceOS/ovos-transcription-validator-plugin)
 
 ---
 
@@ -269,8 +324,24 @@ which case the plugin reads its own section from `Configuration()`. Either way a
 override `__init__` to supply its own `name`, as shown above, and must pass `name`, `priority`,
 and `config` through to `super().__init__()` so the base class still sees them.
 
+!!! warning "Alpha channel only"
+    A stable or testing install calls `plug()` for every plugin, without a `config` argument.
+    The plugin then reads the configuration section of its `name`.
+
+Use the entry-point name as `name`, so that the plugin reads the same section that loads it.
+
 The second return value is *additional* context that gets merged into the message context, not a
 replacement for it.
+
+To cancel the utterance, return `[], {"canceled": True, "cancel_reason": "<reason>", "cancel_word": "<word>"}`.
+`ovos-core` then does not run the intent pipeline. A stable or testing install of `ovos-core`
+needs the `cancel_word` string to complete the cancellation. If `transform()` raises an exception,
+the chain logs a warning and continues.
+
+!!! warning "Alpha channel only"
+    A prerelease install stops the chain at a cancellation. It also ignores a pair
+    whose second item is not a `dict`. A stable or testing install keeps the utterances of such a pair
+    and ignores only the second item. All channels ignore a return value that is not a pair.
 
 ### Config-driven priority
 
@@ -366,4 +437,4 @@ print(find_utterance_transformer_plugins())
 
 ---
 **Read next:** [Intent Transformers](intent-transformers.md)
-**Related:** [Transformers Overview](transformer-plugins.md) · [Language Selection](lang-selection.md) · [Bidirectional Translation](bidirectional-translation.md)
+**Related:** [Transformers Overview](transformer-plugins.md) · [Writing a Transformer Plugin](transformer-plugin-development.md) · [Language Selection](lang-selection.md) · [Bidirectional Translation](bidirectional-translation.md)
