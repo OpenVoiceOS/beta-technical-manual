@@ -62,8 +62,9 @@ The testing channel installs `ovos-config` 2.1.1. It covers the same 11 language
     tier for 60. Both tiers use [`ovos-stt-plugin-onnx-asr`](stt-plugins-reference.md#ovos-stt-plugin-onnx-asr),
     one plugin that runs every model architecture in the table.
 
-    `int8` next to a model means
-    the recommendation uses a quantized CPU build. The GPU tier sets `use_cuda: true`.
+    `int8` next to a model means that the recommendation uses quantized weights. The GPU tier
+    sets `use_cuda: true`. It keeps the `int8` setting of the offline recommendation, unless the
+    GPU file sets another value. The GPU column does not show that setting.
 
     Where the table shows offline TTS voices, the recommendation is
     [`ovos-tts-plugin-phoonnx`](tts-plugins-reference.md#ovos-tts-plugin-phoonnx) with one pinned

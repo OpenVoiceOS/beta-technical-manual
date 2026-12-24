@@ -287,8 +287,8 @@ channel is the installer default. See
     [`ovos-tts-plugin-phoonnx`](tts-plugins-reference.md#ovos-tts-plugin-phoonnx) with one pinned
     voice for each gender that the language has.
 
-    `--gpu` adds the GPU tier from `recommends/gpu/<lang>.conf`. It keeps
-    `ovos-stt-plugin-onnx-asr` and sets `use_cuda: true`. For some languages it also selects a
+    `--gpu` adds the GPU tier from `recommends/gpu/<lang>.conf`. It keeps `ovos-stt-plugin-onnx-asr`, usually with the `quantization` setting of the offline
+recommendation, and sets `use_cuda: true`. For some languages it also selects a
     different model, for example the larger `nemo-canary-1b-v2` for `en-US`. Other languages keep
     the model of the offline recommendation. The GPU tier changes STT only, not TTS. `--gpu` needs
     a CUDA-capable GPU and implies `--offline`.
