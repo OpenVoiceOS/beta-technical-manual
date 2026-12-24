@@ -3,6 +3,14 @@
   <p>The complete guide to using, building on, and understanding the OVOS voice assistant, from your first install to the deepest internals.</p>
 </div>
 
+<!-- agent-hint
+covers: the home page: what OVOS is, where to start, the paths by goal, the components and the project
+source: OpenVoiceOS/ovos-installer:README.md, OpenVoiceOS/raspOVOS:README.md, OpenVoiceOS/ovos-gui:pyproject.toml, OpenVoiceOS/ovos-foundation:README.md, TigreGotico/numtag:README.md, TigreGotico/chronologia:README.md
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: start-here.md
+-->
+
 !!! abstract "In a nutshell"
     OpenVoiceOS (OVOS) is a free, open-source voice assistant you run yourself. It is an
     open alternative to Alexa or Google Assistant. This manual covers every layer of it:
@@ -41,7 +49,12 @@ thinks, and speaks, or teach it brand-new abilities.
 ## Start here
 
 If you just want a working voice assistant with the least fuss, install Raspberry Pi OS
-on a Raspberry Pi and run the **[ovos-installer](ovos-installer.md)**, a guided wizard.
+on a Raspberry Pi and run the **[ovos-installer](ovos-installer.md)**
+([source code](https://github.com/OpenVoiceOS/ovos-installer)), a guided wizard.
+
+The web wizard at [start.openvoiceos.org](https://start.openvoiceos.org) asks for your
+language, device and preferences, and gives you the install command. The
+[Start Here](start-here.md) page lists the next steps.
 
 Starting from a Raspberry Pi still in its box, do this first. Write Raspberry Pi OS to an
 SD card with [Raspberry Pi Imager](https://www.raspberrypi.com/software/), the official
@@ -51,8 +64,9 @@ attached to the Pi. Raspberry Pi's own
 [getting-started guide](https://www.raspberrypi.com/documentation/computers/getting-started.html)
 covers this in full. Then boot the Pi, connect to it, and run the installer.
 
-The flash-and-boot **[raspOVOS](install-raspovos.md)** image is an alternative, but its
-stable images date from mid-2025 and are unmaintained, so check its status first.
+The flash-and-boot **[raspOVOS](install-raspovos.md)** image
+([source code](https://github.com/OpenVoiceOS/raspOVOS)) is an alternative. Its stable
+images do not receive updates, so read its status warning first.
 Everyone else, pick your path in the grid below.
 
 ---
@@ -88,7 +102,8 @@ Everyone else, pick your path in the grid below.
     Put cheap satellites around the house and let one machine do the thinking.
 
     [:octicons-arrow-right-24: Satellites](satellites.md) ·
-    [HiveMind](hivemind-agents.md)
+    [HiveMind](hivemind-agents.md) ·
+    [HiveMind docs](https://jarbashivemind.github.io/HiveMind-community-docs/)
 
 -   :material-account-question: __Coming from Alexa or Google?__
 
@@ -160,7 +175,8 @@ Everyone else, pick your path in the grid below.
 
     What changed, what stayed the same, and how to migrate a skill.
 
-    [:octicons-arrow-right-24: Migrating from Mycroft](migrating-from-mycroft.md)
+    [:octicons-arrow-right-24: Coming from Mycroft](coming-from-mycroft.md) ·
+    [Migrate a skill](migrating-from-mycroft.md)
 
 -   :material-shield-lock: __Privacy & Security__
 
@@ -191,7 +207,7 @@ Everyone else, pick your path in the grid below.
 
     ---
 
-    SBC-agnostic hardware, PHAL, and why on-device screens aren't a serious option.
+    SBC-agnostic hardware, PHAL, and how to plan a voice-first device with an optional screen.
 
     [:octicons-arrow-right-24: Hardware Integrators](hardware-integrators.md)
 
@@ -210,7 +226,7 @@ other over a shared **[messagebus](bus-service.md)**. Knowing these components w
 make the rest of the manual easier to follow:
 
 !!! tip "Maturity badges"
-    Most component and plugin pages open with a **maturity** badge (e.g. ⬤⬤⬤⬤◯ Stable), and
+    Most core component and pipeline pages open with a **maturity** badge (e.g. ⬤⬤⬤⬤◯ Stable), and
     the plugin catalogs carry a Maturity column. It tells you how much a component can be
     relied on, judged from repository health rather than version number. See the
     [Maturity Scale](maturity.md).
@@ -222,15 +238,22 @@ make the rest of the manual easier to follow:
 | **ovos-core** | The "brain": decides which skill should answer | [ovos-core](core.md) |
 | **Skills** | The abilities (weather, timers, music…) | [Skill development](skills-overview.md) |
 | **TTS** | Turns the reply text back into speech | [TTS plugins](tts-plugins.md) |
-| **GUI** | Shows an optional screen or visuals (*legacy/deprecated, [current status](gui-status.md)*) | [GUI Service](gui-service.md) |
+| **GUI** | Manages what an optional screen shows. The Qt5 screen software is deprecated (see [current status](gui-status.md)) | [GUI Service](gui-service.md) |
 | **messagebus** | The shared channel they all talk over | [messagebus Service](bus-service.md) |
+
+Source code:
+[ovos-dinkum-listener](https://github.com/OpenVoiceOS/ovos-dinkum-listener) (the listener),
+[ovos-core](https://github.com/OpenVoiceOS/ovos-core),
+[ovos-audio](https://github.com/OpenVoiceOS/ovos-audio) (speech output),
+[ovos-gui](https://github.com/OpenVoiceOS/ovos-gui) and
+[ovos-messagebus](https://github.com/OpenVoiceOS/ovos-messagebus).
 
 !!! info "Plugins vs. Skills: the two ways to extend OVOS"
     A **skill** adds an *ability* ("set a timer", "play the news"). A **plugin** swaps
     out a *building block* (a different speech-to-text engine, a new wake word, another
     voice). See the **[Plugin Ecosystem](plugins-index.md)** to explore what's available,
-    or the **[OVOS Repository Index](ecosystem-index.md)** for a map of every public
-    repository in the project.
+    or the **[OVOS Repository Index](ecosystem-index.md)** for a map of the repositories in the
+    [OpenVoiceOS GitHub organization](https://github.com/OpenVoiceOS).
 
 ---
 
@@ -252,16 +275,19 @@ Ready to build your own plugins or skills?
 *   **[Skill Development](skills-overview.md)**: Learn how to write your first voice skill.
 *   **[Plugin Ecosystem](plugins-index.md)**: Explore and create plugins for STT, TTS, VAD, and more.
 *   **[Intent Pipelines](pipelines-overview.md)**: Understand how OVOS parses natural language.
-*   **[Skill Testing](ovoscope-overview.md)**: Test your skills with `ovoscope`.
+*   **[Skill Testing](ovoscope-overview.md)**: Test your skills with [`ovoscope`](https://github.com/OpenVoiceOS/ovoscope).
 
 ### :material-earth: Language Support
 
 OVOS is built for a global community:
 
 *   **[Overview](lang-support.md)**: Current status and requirements for full language support.
-*   **[Contributing Translations](ovos-localize-tutorial.md)**: Help translate skills and intents with OVOS Localize. No coding needed.
-*   **[Technical Parsers](lang-parser.md)**: How OVOS handles numbers, dates, and colors across languages.
+*   **[Contributing Translations](ovos-localize-tutorial.md)**: Help translate skills and intents with [OVOS Localize](https://github.com/OpenVoiceOS/ovos-localize). No coding needed.
+*   **Parsers**: [language names](lang-parser.md), [numbers](number-parser.md), [dates and times](date-parser.md) and [colors](color-parser.md). To read numbers, call [numtag](https://github.com/TigreGotico/numtag). To read dates, call [chronologia](https://github.com/TigreGotico/chronologia).
 *   **[Translation Plugins](translation-plugins.md)**: Explore translation plugins and self-hosting options.
+
+!!! warning "Alpha channel only"
+    numtag has prerelease versions only. Install it with `pip install --pre numtag`.
 
 ---
 
@@ -272,13 +298,15 @@ OVOS*), a nonprofit registered in the Netherlands (Dutch Chamber of Commerce nr.
 founded August 2024) that handles the project's legal and financial matters.
 Development happens in the open on
 [GitHub](https://github.com/OpenVoiceOS). There is no commercial entity behind the project;
-day-to-day support is community-based — the [OVOS Chat on Matrix](https://matrix.to/#/#openvoiceos-skills:matrix.org)
+day-to-day support is community-based: the
+[OVOS Chat on Matrix](https://matrix.to/#/!XFpdtmgyCoPDxOMPpH:matrix.org?via=matrix.org)
 for quick questions and the [Open Conversational AI forum](https://community.openconversational.ai/)
-for longer discussions. For paid development or integration work, the community can connect
-you with experienced OVOS developers, including [TigreGotico](https://tigregotico.pt), the
-company of the lead OVOS/HiveMind developer. Vendors embedding OVOS should read
-[Maturity](maturity.md) and the [project timeline](timeline.md) to judge activity for
-themselves.
+for longer discussions. Skill developers also have a
+[skills channel](https://matrix.to/#/#openvoiceos-skills:matrix.org). For paid development
+or integration work, the community can connect you with experienced OVOS developers,
+including [TigreGotico](https://tigregotico.pt), the company of the lead OVOS/HiveMind
+developer. Vendors embedding OVOS should read [Maturity](maturity.md) and the
+[project timeline](timeline.md) to judge activity for themselves.
 
 !!! info "Help improve these docs"
     This manual is maintained by the OVOS community. Every page is cross-checked against
