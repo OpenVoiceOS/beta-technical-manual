@@ -1,7 +1,19 @@
 # Fun & Trivia Skills
 
+<!-- agent-hint
+covers: Example utterances, installer availability, settings and install lines of the fun, trivia and knowledge skills.
+source: OpenVoiceOS/ovos-skill-icanhazdadjokes:__init__.py, OpenVoiceOS/ovos-skill-days-in-history:__init__.py, OpenVoiceOS/ovos-skill-number-facts:__init__.py, OpenVoiceOS/ovos-skill-moviemaster:__init__.py, OpenVoiceOS/ovos-skill-wolfie:ovos_skill_wolfie/__init__.py, OpenVoiceOS/ovos-skill-personal:__init__.py, OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-installer:ansible/roles/ovos_virtualenv/templates/virtualenv/skills-requirements.txt.j2, OpenVoiceOS/ovos-docker:compose/docker-compose.skills.yml, OpenVoiceOS/ovos-docker:compose/docker-compose.skills-extra.yml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: skill-examples.md
+-->
+
 !!! abstract "In a nutshell"
     These skills cover jokes, quotes, trivia, general-knowledge lookups, and word games.
+
+The [availability legend](skill-examples.md) defines the labels **Installer default**, **Installer optional** and **Manual install only**.
+The labels refer to [`ovos-installer`](ovos-installer.md).
+The [Maturity Scale](maturity.md) defines the **Maturity** ratings.
 
 ## Fun & Trivia
 
@@ -16,18 +28,27 @@ Brighten your day with dad humor. Laughter is not guaranteed, but eye rolls are 
 - Can you tell jokes?
 - Make me laugh.
 - Do you know any Chuck Norris jokes?
-- Tell me a joke about dentists.
+- Tell me a programmer joke.
 - Say a joke.
 
 - Tell me a joke.
 - Do you know any jokes?
+
+You can ask for a category: dad, Chuck Norris or programmer.
+For a subject such as dentists, the skill says that it found no joke.
+With no category, the type of joke depends on the language.
+
+!!! warning "Alpha channel only"
+    From version 0.4.1a3, a request for a pun also gets a joke in English.
+    From version 0.27.0a1, you can also ask for blonde, crude and edgy jokes in English.
+    To install it, use `pip install --pre ovos-skill-icanhazdadjokes`.
 
 ??? note "Install"
     [:material-github: OpenVoiceOS/ovos-skill-icanhazdadjokes](https://github.com/OpenVoiceOS/ovos-skill-icanhazdadjokes) · `pip install ovos-skill-icanhazdadjokes` · Maturity: Stable
 
 ### Parrot
 
-**Installer default**
+**Installer default** with the virtualenv installer. With containers it is **Installer optional** (`extra-skills` feature).
 
 Turn OpenVoiceOS into an echoing parrot! Make OVOS repeat whatever you want.
 
@@ -79,6 +100,16 @@ Wikipedia.
 - Tell me about events in history on December 12th
 - What happened today in history?
 
+!!! warning "Alpha channel only"
+    From version 0.10.0a1, the skill also answers questions about a year and requests for date trivia:
+
+    - What happened in the year 1492?
+    - Curiosity about the year 1992
+    - Trivia about tomorrow
+    - Fact about yesterday
+
+    To install it, use `pip install --pre ovos-skill-days-in-history`.
+
 ??? note "Install"
     [:material-github: OpenVoiceOS/ovos-skill-days-in-history](https://github.com/OpenVoiceOS/ovos-skill-days-in-history) · `pip install ovos-skill-days-in-history` · Maturity: Stable
 
@@ -88,16 +119,18 @@ Wikipedia.
 
 Facts about numbers.
 
+!!! warning "The skill cannot give facts"
+    The skill gets all its facts from numbersapi.com. That service does not answer.
+    See [ovos-skill-number-facts issue 153](https://github.com/OpenVoiceOS/ovos-skill-number-facts/issues/153).
+
 **Usage examples:**
 
 - random number trivia
-- trivia about next week
-- trivia about tomorrow
+- random math fact
 - fact about number 666
-- fact about yesterday
-
-- curiosity about year 1992
 - math fact about number 7
+
+For facts about a date or a year, see [Today in History](#today-in-history).
 
 ??? note "Install"
     [:material-github: OpenVoiceOS/ovos-skill-number-facts](https://github.com/OpenVoiceOS/ovos-skill-number-facts) · `pip install ovos-skill-number-facts` · Maturity: Stable
@@ -124,11 +157,25 @@ movie with your voice.
 - When was the movie _______ made?
 - What films do you recommend like _______?
 
+!!! warning "Alpha channel only"
+    From version 0.0.14a5, the skill also searches for movies and TV shows by genre:
+
+    - Find comedy movies.
+    - Find crime TV shows.
+
+    To install it, use `pip install --pre ovos-skill-moviemaster`.
+
 ??? note "Install"
     [:material-github: OpenVoiceOS/ovos-skill-moviemaster](https://github.com/OpenVoiceOS/ovos-skill-moviemaster) · `pip install ovos-skill-moviemaster` · Maturity: Stable
 
-    The skill needs your own free [TMDb API key](https://www.themoviedb.org/settings/api) in
-    its skill settings. Without one it speaks an error instead of answering. The skill has no built-in key.
+    Set your own free [TMDb API key](https://www.themoviedb.org/settings/api) as `apiv3` in the
+    [skill settings](skill-settings.md) file
+    `~/.config/mycroft/skills/ovos-skill-moviemaster.openvoiceos/settings.json`.
+    Use the v3 key, not the v4 key.
+
+    !!! warning "Alpha channel only"
+        From version 0.1.1a1, the skill has no built-in key.
+        Without your key, it speaks an error instead of an answer.
 
 ### ISS Location
 
@@ -181,7 +228,7 @@ Query Wikipedia for a summary answer.
 
 ### WikiHow
 
-**Installer default**
+**Installer default** with the virtualenv installer. With containers it is **Installer optional** (`extra-skills` feature).
 
 How to do nearly everything.
 
@@ -195,9 +242,30 @@ How to do nearly everything.
 
 ### Wolfie (Wolfram Alpha)
 
-**Installer default**
+**Installer default** with the virtualenv installer. With containers it is **Installer optional** (`extra-skills` feature).
 
 Use Wolfram Alpha for general knowledge questions.
+
+Get your own free AppID from [developer.wolframalpha.com](https://developer.wolframalpha.com/).
+Set it as `api_key` in the [skill settings](skill-settings.md) file
+`~/.config/mycroft/skills/ovos-skill-wolfie.openvoiceos/settings.json`. Then restart the skill.
+
+```json
+{
+  "api_key": "YOUR-WOLFRAM-APPID"
+}
+```
+
+!!! warning "Alpha channel only"
+    From version 0.6.0a1, the skill reads the AppID from `appid`, not from `api_key`.
+    With `ovos-wolfram-alpha-plugin` 1.1.5a1 or later, there is no built-in AppID, so without yours the skill gives no answer.
+    To install it, use `pip install --pre ovos-skill-wolfie`.
+
+    ```json
+    {
+      "appid": "YOUR-WOLFRAM-APPID"
+    }
+    ```
 
 **Usage examples:**
 
@@ -227,7 +295,7 @@ Use Wordnet to answer dictionary-like questions.
 
 ### Spelling
 
-**Installer default**
+**Installer default** with the virtualenv installer. The containers method does not include it.
 
 Provides the spelling of words and phrases upon request.
 
@@ -249,6 +317,15 @@ Learn history and personality of the assistant. Ask about the 'birth' and parent
 assistant and get a taste of the community who is fostering this open source artificial
 intelligence.
 
+You can change the answers in the [skill settings](skill-settings.md):
+
+| Setting | Default |
+| --- | --- |
+| `assistant_name` | taken from the wake word |
+| `year_of_birth` | `2015` |
+| `location_of_birth` | `Lawrence Kansas` |
+| `creator` | `OpenVoiceOS` |
+
 **Usage examples:**
 
 - Where were you born?
@@ -258,6 +335,34 @@ intelligence.
 
 ??? note "Install"
     [:material-github: OpenVoiceOS/ovos-skill-personal](https://github.com/OpenVoiceOS/ovos-skill-personal) · `pip install ovos-skill-personal` · Maturity: Stable
+
+### Randomness
+
+**Installer default** with the virtualenv installer. With containers it is **Installer optional** (`extra-skills` feature).
+
+Flips a coin, rolls dice and picks a number.
+
+**Usage examples:**
+
+- flip a coin
+- roll a die
+- pick a number between 1 and 10
+
+??? note "Install"
+    [:material-github: OpenVoiceOS/ovos-skill-randomness](https://github.com/OpenVoiceOS/ovos-skill-randomness) · `pip install ovos-skill-randomness`
+
+### Count
+
+**Installer default** with the virtualenv installer. The containers method does not include it.
+
+Counts aloud.
+
+**Usage examples:**
+
+- count to 10
+
+??? note "Install"
+    [:material-github: OpenVoiceOS/ovos-skill-count](https://github.com/OpenVoiceOS/ovos-skill-count) · `pip install ovos-skill-count`
 
 ### Hello World
 

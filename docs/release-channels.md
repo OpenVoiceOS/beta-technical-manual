@@ -1,4 +1,11 @@
 # OVOS Release Channels & Installation Options
+<!-- agent-hint
+covers: Install methods, release channels, ovos-core extras, offline installs and the runtime skill installer constraints.
+source: OpenVoiceOS/ovos-releases:constraints-stable.txt, OpenVoiceOS/ovos-releases:constraints-testing.txt, OpenVoiceOS/ovos-releases:constraints-alpha.txt, OpenVoiceOS/ovos-releases:docs/release-channels.md, OpenVoiceOS/ovos-releases:docs/distro-packaging.md, OpenVoiceOS/ovos-core:pyproject.toml, OpenVoiceOS/ovos-core:ovos_core/__main__.py, OpenVoiceOS/ovos-core:ovos_core/skill_installer.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/utils/__init__.py, OpenVoiceOS/ovos-busmon:pyproject.toml
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: release-rollback.md
+-->
 
 !!! abstract "In a nutshell"
     OVOS is built from many small swappable pieces. You can install them in different ways, and you pick how new (or how stable) your version is. A "release channel" is like choosing between a tested, stable edition or an early-preview edition with the newest features but more rough edges. Most people should ignore the details and just use the guided [`ovos-installer`](ovos-installer.md). The manual steps here are for tinkerers who want precise control (see the [Glossary](glossary.md) for terms).
@@ -20,13 +27,15 @@ Open Voice OS (OVOS) is a **modular voice assistant platform** that lets you ins
 Depending on your experience level and goals, you can choose one of the following methods:
 
 ### 1. [The `ovos-installer`](ovos-installer.md) (Recommended)
-The easiest way for most users. A guided TUI (Text User Interface) script that handles dependencies, environment setup, and service configuration for you.
+The easiest way for most users. A guided TUI (Text User Interface) script that handles dependencies, environment setup, and service configuration for you. Its source is the [ovos-installer repository](https://github.com/OpenVoiceOS/ovos-installer).
 
 ### 2. [raspOVOS](install-raspovos.md): pre-built Raspberry Pi image
-A pre-built flash-and-boot image for the Raspberry Pi. The images are in a maintenance
-pause and a refreshed release is on the roadmap, so check the
-[raspOVOS repository](https://github.com/OpenVoiceOS/raspOVOS) status before choosing
-this path. The installer above is the recommended route on the Pi.
+A pre-built flash-and-boot image for the Raspberry Pi. The stable images do not receive
+updates. The DEV images are for developers. CI runs automated image checks on them, but no
+check on Pi hardware. Read the
+[raspOVOS status warning](install-raspovos.md) and check the
+[raspOVOS repository](https://github.com/OpenVoiceOS/raspOVOS) before you choose this
+path. The installer above is the recommended route on the Pi.
 
 ### 3. Manual Installation (Advanced)
 Install individual components via `pip` or `uv`. Best for developers or custom integration (e.g., headless nodes, Docker containers).
@@ -38,15 +47,17 @@ Install individual components via `pip` or `uv`. Best for developers or custom i
 Before touching anything, find out what's actually on the machine:
 
 ```bash
-pip show ovos-core                  # version, location, and dependencies of one package
-pip list | grep ovos                # every installed ovos-* package and its version
-ovos-core --version                 # if the CLI entry point is available on this version
+uv pip show ovos-core               # version, location, and dependencies of one package
+uv pip list | grep ovos             # every installed ovos-* package and its version
 ```
 
-`pip show` also lists a package's declared `Requires:`, which is a quick way to check
+Run these commands with the virtual environment active.
+
+`uv pip show` also lists a package's declared `Requires:`, which is a quick way to check
 whether a dependency bump you're considering is even compatible with what else is
-installed. If `ovos-core --version` isn't recognized, fall back to `pip show ovos-core`.
-Not every release exposes a `--version` flag on the CLI.
+installed. `ovos-core` has no `--version` flag, so read its version with `uv pip show ovos-core`.
+Do not run `ovos-core --version`. On stable and testing releases it ignores the flag and
+starts a skills service.
 
 ## Before you upgrade: see what changed
 
@@ -58,6 +69,10 @@ move to:
   `ovos-core` for the package you're upgrading.
 - Its `CHANGELOG.md`, where the repository keeps one (generated from conventional
   commits — see [Semantic Versioning](https://semver.org/)).
+
+For the upgrade procedure, see [Updating From Older OVOS](updating-from-older-ovos.md) and
+[Staged Upgrades and Rollback](staged-upgrades.md). If you maintain a skill or a plugin, see
+[Writing Version-Compatible Skills and Plugins](version-compat-guide.md).
 
 ## Rolling back an upgrade
 
@@ -100,9 +115,13 @@ source .venv/bin/activate
     exact pins. Use **Testing** as the recommended channel for most distros and users. This
     matches the guidance in [ovos-releases](https://github.com/OpenVoiceOS/ovos-releases).
 
-```bash
-uv pip install ovos-core[mycroft] -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
+!!! warning "Stable needs `setuptools<82`"
+    The stable channel installs `ovos-plugin-manager` 0.9, which imports `pkg_resources`.
+    `setuptools` 82 and later do not contain `pkg_resources`, and the constraints file does
+    not bound `setuptools`. Keep `"setuptools<82"` in each stable-channel install command.
 
+```bash
+uv pip install "ovos-core[mycroft]" "setuptools<82" -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
 ```
 
 ### 2. Testing Channel (Feature Updates)
@@ -112,8 +131,7 @@ uv pip install ovos-core[mycroft] -c https://raw.githubusercontent.com/OpenVoice
 - 🧪 Best for early adopters or development environments
 
 ```bash
-uv pip install ovos-core[mycroft] -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-testing.txt
-
+uv pip install "ovos-core[mycroft]" -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-testing.txt
 ```
 
 ### 3. Alpha Channel (Bleeding Edge)
@@ -133,24 +151,33 @@ name that flag and tell you what it does to the rest of the resolution. Read bot
     resolves, not just the `ovos-*` packages. A transitive dependency you didn't expect
     can also jump to a pre-release. Use a dedicated virtual environment for alpha testing.
 
+    `--pre` alone does not upgrade an installed package that already satisfies the command.
+    To upgrade the packages that the command names, add `-U`.
+
 !!! warning "Omitting `--pre` silently downgrades transitive dependencies"
-    The reverse trap is worse. Installing without `--pre` still resolves a **top-level**
-    package to a pre-release when its requested version pin names one, but every
-    **transitive** dependency quietly falls back to its latest stable — so one service can
-    end up on `ovos-bus-client` from a stable line years behind its siblings, with no
-    warning at install time. After any alpha install, verify what you actually got, not
-    what you asked for: `pip list | grep ovos` (or `uv pip list`) and check the key
-    libraries carry the expected alpha suffix.
+    The reverse trap is worse. Without `--pre`, `pip` and `uv` can select a pre-release only
+    for a requirement or a constraint whose version bound names one, or when no stable
+    version satisfies the bounds. Every other dependency, **transitive** ones included,
+    resolves to a stable release, with no warning at install time. After any alpha
+    install, verify what you actually got, not what you asked for: run
+    `uv pip list | grep ovos` and check the key libraries carry the expected alpha suffix.
 
 !!! warning "Alpha channel only"
     The constraints file pins alpha versions, so this command belongs to the
     prerelease channel and to no other.
 
+    The latest alpha releases of `ovos-core` need Python 3.11 or later. On Python 3.10 this
+    command fails, because the constraints file sets a minimum version of `ovos-audio` that
+    also needs Python 3.11. Make the environment with `uv venv --python 3.11`.
+
     ```bash
-    uv pip install ovos-core[mycroft] --pre -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-alpha.txt
+    uv pip install "ovos-core[mycroft]" --pre -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-alpha.txt
     ```
 
 ---
+
+The examples below use `constraints-stable.txt`. To follow the recommendation to use Testing,
+replace that file name with `constraints-testing.txt`.
 
 !!! example "A minimal lab-ready manual install, start to finish"
     Everything below assumes a Python virtual environment is already active and gets you from
@@ -158,8 +185,11 @@ name that flag and tell you what it does to the rest of the resolution. Read bot
 
     ```bash
     # 1. Install the core services, the intent pipeline and a few skills
-    #    (mycroft alone gives you the services but no matcher and nothing to ask)
-    uv pip install "ovos-core[mycroft,plugins,skills-essential]" \
+    #    (mycroft alone gives you the services but no skills. On testing and alpha the only
+    #    matcher that it adds to the built-in stop, converse and fallback matchers is
+    #    Padacioso, which the default pipeline does not use, so keep plugins and
+    #    skills-essential)
+    uv pip install "ovos-core[mycroft,plugins,skills-essential]" "setuptools<82" \
         -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
 
     # 2. Launch each service (one terminal/tmux pane each, or use the systemd units
@@ -170,10 +200,21 @@ name that flag and tell you what it does to the rest of the resolution. Read bot
     ovos-audio &
     ovos-core &
 
-    # 3. Confirm the bus is up and services are talking to each other
-    uv pip install ovos-busmon
-    ovos-busmon
+    # 3. Watch the bus to confirm that the services talk to each other.
+    #    ovos-busmon needs a prerelease ovos-bus-client, so it gets its own environment.
+    #    Install it from a clone, because the PyPI package has no web files.
+    git clone https://github.com/OpenVoiceOS/ovos-busmon
+    cd ovos-busmon
+    python3 -m venv .venv
+    .venv/bin/pip install -e .
+    .venv/bin/ovos-busmon
     ```
+
+    Open `http://127.0.0.1:8005` in a browser on the same machine. A plain
+    `pip install ovos-busmon` does not include the web files
+    ([ovos-busmon#65](https://github.com/OpenVoiceOS/ovos-busmon/issues/65)). See
+    [Watching the Bus: `ovos-busmon`](troubleshooting-bus.md) and the
+    [ovos-busmon repository](https://github.com/OpenVoiceOS/ovos-busmon).
 
     Say "Hey Mycroft, what time is it" once everything above has settled. If you get a spoken
     answer, the install is working end to end. See
@@ -190,7 +231,7 @@ Rather than using a full distro, you can manually pick which components to insta
 - [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core): skill handling
 - [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio): text-to-speech ([TTS](tts-plugins.md)), audio playback
 - [`ovos-dinkum-listener`](https://github.com/OpenVoiceOS/ovos-dinkum-listener): wake word, voice activation
-- [`ovos-gui`](https://github.com/OpenVoiceOS/ovos-gui): GUI integration (warning: the legacy [GUI](gui-service.md) is deprecated and not usable. A replacement is in progress, so you can omit this on most setups)
+- [`ovos-gui`](https://github.com/OpenVoiceOS/ovos-gui): GUI integration. The [GUI](gui-service.md) stack that it serves is legacy, so you can omit this on most setups. See [Screens on OVOS](gui-status.md)
 - [`ovos-PHAL`](https://github.com/OpenVoiceOS/ovos-PHAL): hardware abstraction layer
 
 Media playback (music, podcasts, video) is a separate concern from the components above.
@@ -198,7 +239,7 @@ By default it is handled by a bundled backend inside `ovos-audio`
 (`enable_old_audioservice: true`). See [ovos-media](ovos-media.md) for the
 standalone player and how to opt into it.
 
-This is useful if you are building something like a **Hivemind node** or **headless device**, where you might not need audio output or a GUI.
+This is useful if you build a [HiveMind](https://jarbashivemind.github.io/HiveMind-community-docs/) satellite or a **headless device**, where you might not need audio output or a GUI.
 
 ---
 
@@ -209,13 +250,20 @@ OVOS uses Python extras (e.g., `[mycroft]`) to let you install predefined groups
 | Extra Name           | Purpose                                                                 |
 |----------------------|-------------------------------------------------------------------------|
 | `mycroft`            | Core services for full voice assistant experience                      |
-| `plugins`            | Includes various plugin interfaces and the [Padatious](padatious-pipeline.md) intent pipeline |
-| `skills-essential`   | Must-have skills (like system control, clock, weather)                 |
+| `plugins`            | Transformer plugins. On testing and alpha releases, also intent pipeline plugins. On alpha releases, also the [Padatious](padatious-pipeline.md) intent pipeline |
+| `lgpl`               | Stable and testing releases only: the [Padatious](padatious-pipeline.md) intent pipeline |
+| `skills-essential`   | Must-have skills (for example alerts, date and time, personal questions) |
 | `skills-audio`       | Audio I/O-based skills                                                  |
 | `skills-gui`         | GUI-dependent skills                                                    |
 | `skills-internet`    | Skills that require an internet connection                             |
 | `skills-media`       | [OCP](ocp-pipeline.md) (OpenVoiceOS [Common Play](ocp-pipeline.md)) media playback skills                    |
 | `skills-desktop`     | Desktop environment integrations                                       |
+| `skills-extra`       | More optional skills, for example jokes, Wordnet and camera            |
+| `skills-ca`, `skills-pt`, `skills-gl`, `skills-en` | Skills for one language. The stable releases have no `skills-gl` |
+
+The extras of the development branch are in the
+[ovos-core `pyproject.toml`](https://github.com/OpenVoiceOS/ovos-core/blob/dev/pyproject.toml).
+The stable and testing releases have a different set, as the table shows.
 
 Extras and a release channel are independent choices. Combine them in one command by
 adding both the bracketed extras and a `-c` constraints file:
@@ -223,14 +271,14 @@ adding both the bracketed extras and a `-c` constraints file:
 ### Full Installation Example
 
 ```bash
-uv pip install "ovos-core[mycroft,plugins,skills-essential,skills-audio,skills-gui,skills-internet,skills-media,skills-desktop]" \
+uv pip install "ovos-core[mycroft,plugins,skills-essential,skills-audio,skills-gui,skills-internet,skills-media,skills-desktop]" "setuptools<82" \
     -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
 ```
 
 ### Minimal Installation Example
 
 ```bash
-uv pip install "ovos-core[mycroft,plugins,skills-essential]" \
+uv pip install "ovos-core[mycroft,plugins,skills-essential]" "setuptools<82" \
     -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
 ```
 
@@ -246,17 +294,20 @@ time. On an isolated or bandwidth-constrained network, keep local copies instead
 it across, and point `-c` at the path:
 
 ```bash
-uv pip install "ovos-core[mycroft]" -c /srv/ovos/constraints-stable.txt
+uv pip install "ovos-core[mycroft]" "setuptools<82" -c /srv/ovos/constraints-stable.txt
 ```
 
 **2. Install from a local wheelhouse.** Populate a directory of wheels on a connected machine,
-then install with the index disabled:
+then install with the index disabled. `pip wheel` collects or builds a wheel for each package,
+for the machine that runs it. Some dependencies publish no wheel, so `pip download` would
+also save source archives. Use a connected machine with the same operating system, CPU
+architecture and Python version as the isolated machine.
 
 ```bash
-# connected machine (uv has no download subcommand, use pip here)
-pip download "ovos-core[mycroft]" -c constraints-stable.txt -d ./wheels
+# connected machine (uv has no wheel subcommand, use pip here)
+pip wheel "ovos-core[mycroft]" "setuptools<82" -c constraints-stable.txt -w ./wheels
 # isolated machine
-uv pip install --no-index --find-links ./wheels "ovos-core[mycroft]"
+uv pip install --no-index --find-links ./wheels "ovos-core[mycroft]" "setuptools<82"
 ```
 
 **3. Point the runtime skill installer at a local constraints file.** Set
@@ -267,18 +318,24 @@ fetch the channel file on every operation:
 {
   "skills": {
     "installer": {
+      "allow_pip": true,
       "constraints": "/srv/ovos/constraints-stable.txt"
     }
   }
 }
 ```
 
+!!! warning "Set the runtime installer to your channel"
+    The runtime skill installer is off until `skills.installer.allow_pip` is `true`. It uses
+    `constraints-stable.txt` unless you set `skills.installer.constraints`, whichever channel
+    you installed from. On testing or alpha, set `constraints` to the file of your channel.
+    On alpha, also set `allow_alphas` to `true`.
+
 !!! note "The runtime skill installer still needs GitHub"
-    Installing a skill *at runtime* over the bus resolves the skill repository through
-    `api.github.com` and `raw.githubusercontent.com`. A local constraints file removes one
-    network dependency, but runtime skill installation cannot work on a network where those
-    endpoints are unreachable. Install skills as ordinary packages from your wheelhouse
-    instead. See [Skill Installer](skill-installer.md).
+    A skill install over the bus installs a `git+https://github.com/...` URL, so the device
+    must reach `github.com`. A local constraints file removes the need for
+    `raw.githubusercontent.com`. On a network without `github.com`, install skills as
+    ordinary packages from your wheelhouse instead. See [Skill Installer](skill-installer.md).
 
 ---
 
@@ -286,28 +343,29 @@ fetch the channel file on every operation:
 
 - OVOS is **fully modularized**, with each major service in its own repository, so you install only what you need.
 - All packages follow [Semantic Versioning (SemVer)](https://semver.org/), so you can rely on versioning to understand stability and compatibility.
-- Constraints files hosted in [ovos-releases](https://github.com/OpenVoiceOS/ovos-releases) are the current mechanism for bounding system versions across the channels. Formal codename releases are still pending. See the note under the Stable channel.
+- Constraints files hosted in [ovos-releases](https://github.com/OpenVoiceOS/ovos-releases) bound the system versions across the channels. Formal codename releases do not exist. Named releases are announced in [ovos-releases#5](https://github.com/OpenVoiceOS/ovos-releases/issues/5).
 - Once **codename releases** begin, packagers should pin to the versioned (tagged) constraints file URL rather than the `main` branch. This way a package doesn't silently pick up constraint changes after its QA cycle is done.
 
 !!! note "Channel constraints are ranges, not exact pins"
-    No entry in the published channel constraints files is an exact `==` pin. Each entry in
-    the stable and testing files is a compatible **range** (`>=x,<y`). Each entry in the alpha
-    file is a floor only (`>=x`), with no upper bound. A channel therefore guarantees mutually compatible
+    No entry in the published channel constraints files is an exact `==` pin. The entries in
+    the stable and testing files are compatible **ranges** (`>=x,<y`). The one exception is
+    `ovos-classifiers<0.1.0` in the stable file, which has only an upper bound. Each entry in
+    the alpha file is a floor only (`>=x`), with no upper bound. A channel therefore guarantees mutually compatible
     versions, not identical ones: installing the same channel on two machines, or on the same
     machine a month apart, can resolve to different versions.
 
     For a genuinely reproducible build, resolve once and install from your own frozen output:
 
     ```bash
-    uv pip install "ovos-core[mycroft]" -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
+    uv pip install "ovos-core[mycroft]" "setuptools<82" -c https://raw.githubusercontent.com/OpenVoiceOS/ovos-releases/refs/heads/main/constraints-stable.txt
     uv pip freeze > my-constraints.txt
     # every later install, on every machine:
-    uv pip install "ovos-core[mycroft]" -c my-constraints.txt
+    uv pip install "ovos-core[mycroft]" "setuptools<82" -c my-constraints.txt
     ```
 
 ## ⚠️ Tips & Caveats
 
-- The alpha channel installs pre-releases of every dependency, not only the OVOS ones. Use it with caution.
+- The alpha channel can install a pre-release of any dependency, not only of the OVOS ones. Use it with caution.
 - You can mix and match extras based on your hardware or use case, e.g., omit GUI skills on a headless server.
 - A constraints file only bounds packages it lists. Anything absent resolves freely. If you need an exact, repeatable set of versions, install from your own `uv pip freeze` output rather than from a channel file.
 - After installing you need to launch the individual ovos services, either manually or by creating a systemd service

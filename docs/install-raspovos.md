@@ -1,5 +1,13 @@
 # RaspOVOS: A Beginner's Guide to Setting Up Your Raspberry Pi with OVOS
 
+<!-- agent-hint
+covers: flash a raspOVOS image on a Raspberry Pi, the image variants and their plugins, first boot, Wi-Fi setup
+source: OpenVoiceOS/raspOVOS:build_raspOVOS_base_lite.sh, OpenVoiceOS/raspOVOS:lang_builds, OpenVoiceOS/raspOVOS:overlays/base_ovos, OpenVoiceOS/ovos-config:ovos_config/recommends, OpenVoiceOS/ovos-audio-transformer-plugin-ggwave:ovos_audio_transformer_plugin_ggwave/__init__.py
+generated: no
+verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
+see: raspovos-commands-reference.md
+-->
+
 !!! abstract "In a nutshell"
     This is a step-by-step guide to turning a Raspberry Pi (a small, inexpensive computer) into a working OVOS voice assistant by flashing a ready-made "raspOVOS" image onto an SD card or USB drive. It walks you through hardware choices, writing the image, first boot, connecting to Wi-Fi, and the handy commands you'll use afterward. raspOVOS is a ready-made OpenVoiceOS image for the Raspberry Pi: flash it and boot into a working assistant. Read the status warning below before choosing it for a new setup. See the [Glossary](glossary.md) for unfamiliar terms.
 
@@ -8,7 +16,8 @@
     install path for a new setup. The repository is actively developed. Builds tagged
     `raspOVOS-DEV-*` appear on the
     [releases page](https://github.com/OpenVoiceOS/raspOVOS/releases) beside the stable
-    ones, but DEV images are untested builds, not something to hand a newcomer. Check the repository for status before
+    ones. DEV images are base images for developers, not something to hand a newcomer. CI runs
+    automated image checks on them, but no check on Pi hardware. Check the repository for status before
     flashing. For a supported setup on a Raspberry Pi, install Raspberry Pi OS and use the
     [ovos-installer](ovos-installer.md). This guide stays for people running an existing
     raspOVOS image.
@@ -31,9 +40,10 @@ This tutorial is designed for users new to Raspberry Pi and raspOVOS. Follow the
 ### Picking a plugin combo for your Pi tier
 
 !!! tip "You can skip this section on a first read"
-    The image ships with working defaults for your Pi. Come back here later if you want
-    to swap the speech engines. The config blocks below are optional tuning, not setup
-    steps.
+    A published stable image starts with English (`en-US`) and a public TTS server. To use another
+    language or an on-device voice, read the warning in the Pi 5 item. Otherwise, come back here
+    later if you want to swap the speech engines. The config blocks below are optional tuning, not
+    setup steps.
 
 The Pi model above sets the ceiling on what you can run comfortably. As a starting point per
 tier (see [STT Plugins](stt-plugins.md), [TTS Plugins](tts-plugins.md),
@@ -44,8 +54,11 @@ tier (see [STT Plugins](stt-plugins.md), [TTS Plugins](tts-plugins.md),
   local models you can find. Avoid local Whisper-class STT/TTS here. It is the heaviest option
   in the rosters, and this is the board least equipped to run it.
 
+  No raspOVOS image installs `ovos-vad-plugin-webrtcvad`. Before you apply this configuration,
+  run `ovos-install ovos-vad-plugin-webrtcvad`, then `ovos-restart`.
+
   ```jsonc
-  // ~/.config/mycroft/mycroft.conf — Pi 3 / lightweight tier: cloud STT, local energy VAD
+  // ~/.config/mycroft/mycroft.conf — Pi 3 / lightweight tier: cloud STT, local WebRTC VAD
   {
     "stt": {
       "module": "ovos-stt-plugin-server",
@@ -66,16 +79,27 @@ tier (see [STT Plugins](stt-plugins.md), [TTS Plugins](tts-plugins.md),
   public one.
 
 - **Pi 4:** a comfortable middle ground for local, on-device models. The published `hybrid` and `offline`
-  raspOVOS images (2025-06-18) install [`ovos-tts-plugin-piper`](tts-plugins-reference.md#ovos-tts-plugin-piper)
-  for this tier, and the config below selects it explicitly. Note it lags the current
+  raspOVOS images install [`ovos-tts-plugin-piper`](tts-plugins-reference.md#ovos-tts-plugin-piper)
+  for most languages. The exceptions are `ca` (Matxa), `eu` (AhoTTS), `gl` (NOS and Cotovia)
+  and `mul` (Google Translate TTS). The config below selects Piper explicitly. Note it lags the current
   recommendation: the piper plugin is archived/deprecated in the
   [TTS catalog](tts-plugins.md), with [`ovos-tts-plugin-phoonnx`](tts-plugins-reference.md#ovos-tts-plugin-phoonnx)
   as its maintained successor — the images predate that transition. Piper works once
-  selected. The hybrid build script on the raspOVOS `dev` branch installs phoonnx instead,
-  which matches what `autoconfigure` selects.
+  selected. On an image without Piper, run `ovos-install ovos-tts-plugin-piper` first.
+  The hybrid build scripts on the raspOVOS `dev` branch install phoonnx instead (`ca` also keeps
+  Matxa, `gl` also keeps NOS, and `mul` installs Google Translate TTS). An image built from the
+  `dev` branch has phoonnx on every variant, `mul` included, because the base image installs
+  `ovos-audio[extras]`, which depends on it. The phoonnx
+  plugin is the one that `autoconfigure` selects.
+
+!!! warning "Alpha channel only"
+    No raspOVOS image installs `ovos-stt-plugin-onnx-asr`, and the stable release of the plugin
+    does not read the `quantization` key. Before you apply this configuration, run
+    `ovos-install ovos-stt-plugin-onnx-asr`, then `ovos-restart`. The `ovos-install` command
+    uses the alpha constraints file.
 
   ```jsonc
-  // ~/.config/mycroft/mycroft.conf — Pi 4-class tier: local ONNX STT, shipped Piper TTS
+  // ~/.config/mycroft/mycroft.conf — Pi 4-class tier: local ONNX STT (install the plugin first), Piper TTS
   {
     "stt": {
       "module": "ovos-stt-plugin-onnx-asr",
@@ -91,11 +115,6 @@ tier (see [STT Plugins](stt-plugins.md), [TTS Plugins](tts-plugins.md),
       "VAD": {
         "module": "ovos-vad-plugin-silero"
       }
-    },
-    "hotwords": {
-      "hey_mycroft": {
-        "module": "ovos-ww-plugin-precise-onnx"
-      }
     }
   }
   ```
@@ -103,19 +122,32 @@ tier (see [STT Plugins](stt-plugins.md), [TTS Plugins](tts-plugins.md),
 - **Pi 5:** the offline STT performance improvement noted above gives you the most headroom for
   larger local models, including Whisper-class STT, if you want to stay fully offline. The
   `offline` raspOVOS image installs
-  [`ovos-stt-plugin-citrinet`](stt-plugins-reference.md#ovos-stt-plugin-citrinet) (the da, eu and gl builds use
-  `ovos-stt-plugin-fasterwhisper` with the base model instead) and
-  [`ovos-tts-plugin-piper`](tts-plugins-reference.md#ovos-tts-plugin-piper), and the config below
-  selects them explicitly.
+  [`ovos-stt-plugin-citrinet`](stt-plugins-reference.md#ovos-stt-plugin-citrinet) (the da, eu and gl builds do
+  not: their scripts download a fasterwhisper base model instead). For TTS it installs
+  [`ovos-tts-plugin-piper`](tts-plugins-reference.md#ovos-tts-plugin-piper), except for `ca`
+  (Matxa), `eu` (AhoTTS) and `gl` (NOS and Cotovia). The config below selects citrinet and Piper,
+  so use it only on an image that has both.
 
-!!! warning "The image's own generated config may not match what it installs"
-    The offline build runs `ovos-config autoconfigure --offline`, which selects
-    `ovos-stt-plugin-onnx-asr` and `ovos-tts-plugin-phoonnx`, but the build installs citrinet
-    (or fasterwhisper) and piper. The published hybrid images (2025-06-18) have the same fault
-    for TTS. On a freshly built image, set `stt.module`/`tts.module` yourself (as below) to
-    a plugin that is actually present rather than trusting the generated defaults. The base image of every variant installs
-    `ovos-stt-plugin-fasterwhisper`, so you can select it with a larger model. `ovos-tts-plugin-phoonnx`
-    is an optional swap on images that ship piper.
+!!! warning "The images do not select their on-device plugins"
+    The language build scripts run `ovos-config autoconfigure` as root, so the result goes to
+    `/root/.config/mycroft/mycroft.conf`. The speech, audio and skills services run as the `ovos`
+    user and do not read that file. They read `~/.config/mycroft/mycroft.conf` of the `ovos` user.
+    In that file:
+
+    - `tts.module` is `ovos-tts-plugin-server`, a public server, on every variant.
+    - `stt.module` is `ovos-stt-plugin-server` on `lite` and `hybrid`, and
+      `ovos-stt-plugin-fasterwhisper` with the `tiny` model on `offline`.
+    - `lang` is not set, so the language is `en-US`.
+
+    The `mul` image is the exception. It has its own file, which selects Google Translate TTS.
+    This applies to the published images and to a build from the `dev` branch.
+
+    To use the on-device plugins, run `ls-stt` and `ls-tts`. Then set `lang`, `stt.module` and
+    `tts.module` in `~/.config/mycroft/mycroft.conf` to your language and to plugins from those
+    lists, and run `ovos-restart`.
+
+    Every variant installs `ovos-stt-plugin-fasterwhisper`, so you can select it with a larger
+    model. To use `ovos-tts-plugin-phoonnx` on a published image, first run `ovos-install phoonnx`.
 
   ```jsonc
   // ~/.config/mycroft/mycroft.conf — Pi 5-class tier: shipped Citrinet STT, Piper TTS
@@ -130,31 +162,26 @@ tier (see [STT Plugins](stt-plugins.md), [TTS Plugins](tts-plugins.md),
       "VAD": {
         "module": "ovos-vad-plugin-silero"
       }
-    },
-    "hotwords": {
-      "hey_mycroft": {
-        "module": "ovos-ww-plugin-precise-onnx"
-      }
     }
   }
   ```
 
 !!! note "What each variant actually ships"
-    These are starting-point configs, not a description of the exact image running on your
-    Pi. The published `hybrid`/`offline` raspOVOS images ship `ovos-tts-plugin-piper` for TTS, and the
-    `offline` image uses `ovos-stt-plugin-citrinet` for STT (fasterwhisper with the base model
-    for da, eu and gl). The fasterwhisper plugin is installed in every variant. The plugins above are all valid choices you can opt into,
-    but if you expect the running image to already match one of these snippets exactly, check
-    what actually shipped first.
+    These are starting-point configs, not a description of the exact image on your Pi. Most
+    published `hybrid` and `offline` images ship `ovos-tts-plugin-piper` for TTS (`ca`, `eu`,
+    `gl` and `mul` use other plugins). The published `offline` images ship
+    `ovos-stt-plugin-citrinet` for STT (fasterwhisper with a base model for `da`, `eu` and `gl`).
+    Every variant installs the fasterwhisper plugin. Run `ls-stt`, `ls-tts` and `ls-ww` to see
+    what your image has. Install a missing plugin with `ovos-install` before you select it.
 
 !!! tip "How to apply these settings"
     To apply these settings, see [Make It Yours](personalize.md) for where `mycroft.conf`
-    lives and how to edit it.
+    lives and how to edit it. [Configuration Management](config.md) explains the config layers.
 
 ### Storage Options
 
 - **SD Card or USB Storage:**
-    - You can use either a microSD card or a USB drive.
+    - You can use either a microSD card or a USB drive, of 16 GB minimum (32 GB recommended).
 - **Recommended:** USB SSD Drive for maximum speed and performance.
     - Connect the USB drive to the **blue USB 3.0 port** for optimal performance.
 
@@ -182,12 +209,21 @@ Get the latest image from the
 `raspOVOS-<lang>-bookworm-arm64-<variant>.img.xz`. Pick the one matching your language and one
 of three **variants**, which trade on-device processing against the Pi tier you chose in Step 1:
 
-- **`lite`**: delegates both STT and TTS to public OVOS servers with a minimal intent pipeline.
-  It is the lightest option and the one that *might* run on a **Pi 3**.
-- **`hybrid`**: runs TTS on-device but still uses public STT servers, with a balanced intent
-  pipeline. Recommended for a **Pi 4**.
-- **`offline`**: runs both STT and TTS on-device with the full intent pipeline. Needs at least
-  **4 GB RAM (Pi 4/5, 8 GB preferred)**.
+- **`lite`**: delegates both STT and TTS to public servers with a minimal intent pipeline.
+  The `pt` image also installs the Microsoft Edge TTS plugin, but its configuration does not
+  select it. It is the lightest option and the one that *might* run on a **Pi 3**.
+- **`hybrid`**: installs an on-device TTS plugin and uses public STT servers. The image does not
+  select the on-device plugin: until you set `tts.module`, it uses a public TTS server (see the
+  warning in the Pi 5 item). Its intent pipeline is the same minimal one as on `lite`. The `mul`
+  image is the exception: its configuration selects Google Translate TTS, an online service, and a
+  larger intent pipeline. Recommended for a **Pi 4**.
+- **`offline`**: installs on-device STT and TTS plugins and has the full intent pipeline. The image
+  selects on-device STT but a public TTS server. To keep speech on the device, set `tts.module` to an
+  installed on-device plugin (see the warning in the Pi 5 item). The image also sends each request
+  that no earlier pipeline stage handles to the `Remote LLama` persona, which uses a third-party
+  public server. To stop this, set `intents.persona.handle_fallback` to `false` in
+  `~/.config/mycroft/mycroft.conf` and run `ovos-restart`. Some installed skills, such as weather and
+  Wikipedia, still need the Internet. The image needs at least **4 GB RAM (Pi 4/5, 8 GB preferred)**.
 
 A Pi 3 user should pick `lite`. A Pi 5 user who wants to stay fully offline should pick
 `offline`. `DEV`-prefixed releases are untranslated base images for developers. Skip them.
@@ -264,8 +300,10 @@ A Pi 3 user should pick `lite`. A Pi 5 user who wants to stay fully offline shou
 4. **Check System Status:**
 
     - Use the `ologs` command to monitor logs and confirm that the system has fully initialized.
-      Note that `ologs` excludes `bus.log`, so if the device never speaks and `ologs` shows
-      nothing useful, tail the messagebus log too: `tail -f ~/.local/state/mycroft/bus.log`.
+      Note that `ologs` does not show the message bus. raspOVOS runs a Rust build of the message
+      bus, which writes no `bus.log` file. Its service output goes to the systemd journal. If the
+      device never speaks and `ologs` shows nothing useful, read that output:
+      `journalctl --user -u ovos-messagebus -f`.
 
 ---
 
@@ -287,15 +325,23 @@ Use this only if you didn't set Wi-Fi credentials at imaging time and have no ot
 to reach the device (no monitor/keyboard, no Ethernet). It is a work in progress and gives
 no on-screen confirmation. Treat it as a fallback, not the primary path.
 
-1. Open [ggwave Wi-Fi setup](https://openvoiceos.github.io/ovos-audio-transformer-plugin-ggwave/) on a device with speakers.
+!!! warning "Alpha channel only"
+    The `ovos-ggwave` service of the image runs the command `ovos-ggwave-listener`. Plugin
+    releases 1.0.0a1 and later do not have this command. The service does not start on an image
+    built from the `dev` branch, or after `ovos-update` upgrades the plugin.
 
-2. Enter your **SSID** and **password** and transmit the data as sound.
+1. Open [ggwave Wi-Fi setup](https://openvoiceos.github.io/ovos-audio-transformer-plugin-ggwave/) on a device with speakers. The plugin source is [ovos-audio-transformer-plugin-ggwave](https://github.com/OpenVoiceOS/ovos-audio-transformer-plugin-ggwave).
 
-3. Place the transmitting device near the Raspberry Pi microphone.
+2. Place that device near the Raspberry Pi microphone.
 
-4. If successful, the **raspOVOS device** (not the transmitting phone/laptop) plays an acknowledgment tone.
+3. Enter your **SSID** and select **BROADCAST SSID**.
 
-    - If decoding fails or credentials are incorrect, the raspOVOS device plays an error tone instead.
+4. Enter your **password** and select **BROADCAST PASSWORD**. Send the SSID first.
+
+5. The **raspOVOS device** (not the phone or laptop) plays an acknowledgment tone each time it decodes a message. This tone does not show that Wi-Fi is connected.
+
+    - A password that arrives before the SSID gives an error tone.
+    - A wrong password, or a sound that the device cannot decode, gives no error tone. Check your router to see if the device connected.
 
 **Note:** ggwave is a **work-in-progress** feature. It does not show dialogs or give on-screen feedback.
 
@@ -308,12 +354,18 @@ no on-screen confirmation. Treat it as a fallback, not the primary path.
 ### OVOS First Launch
 
 - On the first run, OVOS may take longer to initialize.
-- A working Internet connection is required for OVOS to consider itself ready and
-  announce it out loud. If Wi-Fi isn't configured yet or the network is unreachable,
-  the device stays silent instead. Check `ovos-status` and the `ologs` output (see
-  below) to confirm the services actually started, even without a spoken confirmation.
+- The software in the published stable images waits for a working Internet connection before
+  OVOS considers itself ready and announces it out loud. If Wi-Fi isn't configured yet or the
+  network is unreachable, such a device stays silent. Check `ovos-status` and the `ologs` output
+  (see below) to confirm the services actually started, even without a spoken confirmation.
   See [raspOVOS Troubleshooting](raspovos-troubleshooting.md#ovos-fails-to-speak-i-am-ready), "OVOS Fails to Speak
   'I am Ready'", if it never speaks up once online.
+
+!!! warning "Alpha channel only"
+    `ovos-core` 2.1.4a1 and later does not wait for the Internet before it reports ready, by default.
+    An image built from the `dev` branch has such a version, and `ovos-update` on a published
+    image installs one. The spoken announcement still needs the Internet while `tts.module` selects
+    an online TTS, as it does on every image until you change it.
 
 ---
 
@@ -341,9 +393,9 @@ Your device is up and listening. Two places to go next:
 
 ---
 
-*Source code: [OpenVoiceOS/raspOVOS](https://github.com/OpenVoiceOS/raspOVOS).*
+*Source code: [OpenVoiceOS/raspOVOS](https://github.com/OpenVoiceOS/raspOVOS). Image documentation: [openvoiceos.github.io/raspOVOS](https://openvoiceos.github.io/raspOVOS/).*
 
 ---
 
 **Read next:** [What can I say?](skill-examples.md) · [Fun stuff to try](showcase.md)
-**Related:** [ovos-installer](ovos-installer.md) · [RaspOVOS Troubleshooting](raspovos-troubleshooting.md) · [Make it yours](personalize.md) · [Coming from Mycroft](coming-from-mycroft.md)
+**Related:** [ovos-installer](ovos-installer.md) · [RaspOVOS Troubleshooting](raspovos-troubleshooting.md) · [Make it yours](personalize.md) · [Coming from Mycroft](coming-from-mycroft.md) · [Troubleshooting Media and Playback](troubleshooting-audio.md) · [i2c Sound & Audio Setup](i2c-sound.md)
