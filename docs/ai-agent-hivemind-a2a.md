@@ -80,7 +80,7 @@ The plugin checks the agent card on the first question only. A later question th
 
 ## More information
 
-- [Settings](https://github.com/JarbasHiveMind/hivemind-a2a-agent-plugin#settings) in the `hivemind-a2a-agent-plugin` README.
+- [Configuration](https://github.com/JarbasHiveMind/hivemind-a2a-agent-plugin/blob/dev/docs/configuration.md) in the `hivemind-a2a-agent-plugin` documentation, for all the settings.
 - [HiveMind Agents](hivemind-agents.md) for how HiveMind relates to OVOS.
 - The [HiveMind documentation](https://jarbashivemind.github.io/HiveMind-community-docs/) for the server, its clients and their permissions.
 - [`hivemind-core`](https://github.com/JarbasHiveMind/HiveMind-core), the server that loads the plugin.

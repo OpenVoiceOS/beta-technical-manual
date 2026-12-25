@@ -87,6 +87,10 @@ on:
     branches: [dev]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   build_tests:
     uses: OpenVoiceOS/gh-automations/.github/workflows/build-tests.yml@dev
@@ -181,6 +185,10 @@ name: Channel Compat
 on:
   pull_request:
     branches: [dev]
+
+permissions:
+  contents: read
+  pull-requests: write
 
 jobs:
   stable:

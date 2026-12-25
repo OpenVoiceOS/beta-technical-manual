@@ -13,10 +13,12 @@ see: ww-verifier.md
 
 The speaker verifier is the plugin [`ovos-ww-verifier-plugin-speaker`](https://github.com/OpenVoiceOS/ovos-ww-verifier-plugin-speaker). It runs after the wake-word engine fires and before the assistant starts to listen. It compares the voice in the wake-word audio with the voices you enrolled. If no enrolled voice matches, the [listener](https://github.com/OpenVoiceOS/ovos-dinkum-listener) drops the activation. See [Wake-word Verifiers](ww-verifier.md) for how verifiers fit into the listener.
 
-The listener can run more than one verifier. For example, the Silero verifier `ovos-ww-verifier-silero` rejects wake words with no speech in them. It comes from [`ovos-vad-plugin-silero`](https://github.com/OpenVoiceOS/ovos-vad-plugin-silero) (see [VAD Plugins](vad-plugins.md)), and the `mycroft.conf` of `ovos-config` 2.1.4a2 and later turns it off. The blog post [Only you can order the cheeseburgers: Speaker verification comes to OVOS](https://blog.openvoiceos.org/posts/2026-09-26-speaker-verifier) shows the verifier in use.
+The listener can run more than one verifier. For example, the Silero verifier `ovos-ww-verifier-silero` rejects wake words with no speech in them. It comes from [`ovos-vad-plugin-silero`](https://github.com/OpenVoiceOS/ovos-vad-plugin-silero) (see [VAD Plugins](vad-plugins.md)). The blog post [Only you can order the cheeseburgers: Speaker verification comes to OVOS](https://blog.openvoiceos.org/posts/2026-09-26-speaker-verifier) shows the verifier in use.
 
 !!! warning "Alpha channel only"
     Only the [prerelease channel](release-channels.md) of `ovos-dinkum-listener` loads verifiers. Upgrade the listener with `pip install -U --pre ovos-dinkum-listener`. Without `-U`, pip keeps the listener that is already installed.
+
+    The `mycroft.conf` of `ovos-config` 2.1.4a2 and later disables `ovos-ww-verifier-silero`.
 
 ## Before you start
 

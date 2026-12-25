@@ -24,7 +24,11 @@ see: plugins-index.md
     language detection plugins download their models the first time they need them. A row marked `online` needs the network. For the network calls of
     a default install, see
     [Privacy & Security](privacy-security.md#network-surface-of-a-default-install).
-    First install the stack:
+    The ALSA and fastText plugins need packages that `pip` builds from source. On Debian and
+    Ubuntu, first install the build tools and the ALSA headers:
+    `sudo apt install build-essential python3-dev libasound2-dev`.
+
+    Then install the stack:
 
     ```bash
     pip install -U --pre ovos-microphone-plugin-alsa ovos-vad-plugin-silero \
@@ -150,7 +154,7 @@ Listens for the activation phrase. See the [Wake word catalog](wake-word-plugins
 | ⭐ **ovos-ww-plugin-precise-onnx** | Beta | offline | The first `hey_mycroft` engine on the alpha channel: accurate, lightweight always-on ONNX |
 | ovos-ww-plugin-openWakeWord | Stable | offline | Better accuracy than Vosk from open pre-trained models, no training |
 | ovos-ww-plugin-vosk | Stable | offline | Fastest setup for an arbitrary phrase, no model training (good for dev) |
-| ovos-ww-plugin-wakewordlab | Alpha | offline | Very compact (~240 KB) models with a Silero pre-filter (install from source). **The `wakewordlab` library permits non-commercial use only** |
+| ovos-ww-plugin-wakewordlab | Alpha | offline | Very compact (~240 KB) models (install from source). **The `wakewordlab` library permits non-commercial use only** |
 | ovos-ww-plugin-wakeforge | Alpha | offline | [Ready models](wake-word-plugins.md#ready-wakeforge-models) in English, German, Spanish, Italian and Dutch; a wake word typed as IPA phones; or a custom detector trained from one phrase. The `wakehubert_<word>` ready models and IPA phones need `pip install -U --pre ovos-ww-plugin-wakeforge` |
 | ovos-ww-plugin-server | Unpublished | hybrid | Thin satellite offloading detection to a self-hosted ww-server. **Not published**: the repositories are private |
 

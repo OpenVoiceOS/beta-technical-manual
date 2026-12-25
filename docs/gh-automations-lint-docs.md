@@ -153,7 +153,7 @@ With `notify_matrix: true`, `publish-alpha.yml` and `publish-stable.yml` send a 
 
 ```yaml
   notify:
-    if: github.event.pull_request.merged == true
+    if: github.event.pull_request.merged == true && needs.publish_alpha.outputs.version != ''
     needs: publish_alpha
     uses: OpenVoiceOS/gh-automations/.github/workflows/notify-matrix.yml@dev
     secrets: inherit

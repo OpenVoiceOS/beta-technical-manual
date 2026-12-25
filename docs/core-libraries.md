@@ -11,15 +11,15 @@ see: ecosystem-index.md
 !!! abstract "In a nutshell"
     OVOS is built on a handful of shared Python libraries, including the messagebus client, general
     utilities, the plugin manager and the skill framework. Their detailed API reference lives **in
-    each library's own repository**, mostly in a `docs/` folder. So the manual gives a **map**: what
+    each library's own repository**, in a `docs/` folder. So the manual gives a **map**: what
     each library is for, and a direct link to its source and docs.
     Keeping the API reference at the source avoids it drifting out of sync with the code. See the
     [Glossary](glossary.md) for terms.
 
 !!! info "Why this is just links"
-    Most library repos maintain their own API docs in a `docs/` folder that GitHub renders.
-    [`ovos-config`](#ovos-config) is the exception. Re-hosting the docs here would mean keeping two
-    copies in sync, so the manual links out to the authoritative source instead. Use the links below.
+    Each library repo on this page maintains its own API docs in a `docs/` folder that GitHub
+    renders. Re-hosting the docs here would mean keeping two copies in sync, so the manual links out
+    to the authoritative source instead. Use the links below.
 
 ---
 
@@ -112,10 +112,8 @@ remote (`web_cache.json`), distribution, system, user, in-memory patch. Covered 
     in-memory patch. This stack needs a prerelease: `pip install -U --pre "ovos-config>=3.0.0a1"`.
 
 - Source: [OpenVoiceOS/ovos-config](https://github.com/OpenVoiceOS/ovos-config)
-- API docs: `ovos-config`'s `docs/` folder holds only a `prerelease-quirks.md` page, not
-  an API reference. Its [`README`](https://github.com/OpenVoiceOS/ovos-config/blob/dev/README.md)
-  describes the layer stack and the `ovos-config` command. For the Python API, read
-  [`ovos_config/config.py`](https://github.com/OpenVoiceOS/ovos-config/blob/dev/ovos_config/config.py).
+- API docs: [`/docs`](https://github.com/OpenVoiceOS/ovos-config/tree/dev/docs). These pages
+  describe the 3.x prereleases.
 - License: Apache-2.0
 
 ## `kw-template-matcher`

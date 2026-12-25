@@ -14,7 +14,7 @@ see: persona-server.md
 
 | What you can do | Task | Component | Component docs |
 |---|---|---|---|
-| Transcribe speech from Claude Code, Claude Desktop, opencode, Mistral Vibe or any MCP or UTCP agent | [Transcribe audio from an AI agent](ai-agent-transcribe.md) | `ovos-stt-server` | [AI agent integration](https://github.com/OpenVoiceOS/ovos-stt-server#ai-agent-integration) |
+| Transcribe speech from Claude Code, Claude Desktop, opencode, Mistral Vibe or any MCP or UTCP agent | [Transcribe audio from an AI agent](ai-agent-transcribe.md) | `ovos-stt-server` | [AI agents: MCP and UTCP](https://github.com/OpenVoiceOS/ovos-stt-server/blob/dev/docs/ai-agents.md) |
 | Make speech from an AI agent | [Let an AI agent speak](ai-agent-speak.md) | `ovos-tts-server` | [AI agent integration](https://github.com/OpenVoiceOS/ovos-tts-server#ai-agent-integration) |
 | Translate text and detect its language from an AI agent | [Translate text from an AI agent](ai-agent-translate.md) | `ovos-translate-server` | [AI agent integration](https://github.com/OpenVoiceOS/ovos-translate-server#ai-agent-integration) |
 | Let other agents talk to an OVOS persona | [Talk to an OVOS persona over A2A](ai-agent-a2a-server.md) | `ovos-persona-server` | [A2A endpoint](https://github.com/OpenVoiceOS/ovos-persona-server#a2a-endpoint) |
@@ -23,7 +23,7 @@ see: persona-server.md
 | Share tools with every program on an OVOS device | [Share tools on the messagebus](ai-agent-bus-tools.md) | `ovos-PHAL-plugin-tools` | [Bus API reference](https://github.com/OpenVoiceOS/ovos-PHAL-plugin-tools#bus-api-reference) |
 | Give a persona tools from an MCP or UTCP server | [Give a persona MCP and UTCP tools](ai-agent-persona-uses-tools.md) | `ovos-agentic-loop`, `ovos-tool-adapters` | [Toolboxes](https://github.com/OpenVoiceOS/ovos-agentic-loop/blob/dev/docs/toolboxes.md), [MCP](https://github.com/OpenVoiceOS/ovos-tool-adapters/blob/dev/docs/mcp.md), [UTCP](https://github.com/OpenVoiceOS/ovos-tool-adapters/blob/dev/docs/utcp.md) |
 | Let a persona answer through an agent on another server | [Answer through a remote A2A agent](ai-agent-a2a-solver.md) | `ovos-a2a-agent-plugin` | [Settings](https://github.com/OpenVoiceOS/ovos-a2a-agent-plugin#settings) |
-| Connect HiveMind voice satellites to an A2A agent | [Connect a HiveMind satellite to an A2A agent](ai-agent-hivemind-a2a.md) | `hivemind-a2a-agent-plugin` | [Settings](https://github.com/JarbasHiveMind/hivemind-a2a-agent-plugin#settings) |
+| Connect HiveMind voice satellites to an A2A agent | [Connect a HiveMind satellite to an A2A agent](ai-agent-hivemind-a2a.md) | `hivemind-a2a-agent-plugin` | [Configuration](https://github.com/JarbasHiveMind/hivemind-a2a-agent-plugin/blob/dev/docs/configuration.md) |
 
 For the setup of `hivemind-core`, satellites and permissions, see the [HiveMind documentation](https://jarbashivemind.github.io/HiveMind-community-docs/) and [Remote Agents with HiveMind](hivemind-agents.md).
 

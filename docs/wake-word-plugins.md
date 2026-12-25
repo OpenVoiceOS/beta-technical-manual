@@ -261,15 +261,19 @@ Verifiers fail open: if a verifier plugin raises an unexpected exception, the ex
 logged and the detection is **not** suppressed. A false return value from
 `HotWordVerifier.verify()` discards the wake. `None` is a false value. Every installed verifier
 plugin runs, also a plugin that has no entry under `listener.ww_verifiers`. Disable a verifier with
-`"enabled": false`. The `mycroft.conf` of the prerelease channel of `ovos-config` disables
-`ovos-ww-verifier-silero`.
+`"enabled": false`.
+
+!!! warning "Alpha channel only"
+    The `mycroft.conf` of `ovos-config` 2.1.4a2 and later disables `ovos-ww-verifier-silero`.
 
 !!! warning "Double VAD if you use a Silero-based verifier"
     If your verifier plugin runs Silero VAD internally, enabling it together with
-    `"vad_pre_wake_enabled": true` applies Silero VAD twice on the same audio. The `mycroft.conf`
-    of the prerelease channel of `ovos-config` sets `listener.vad_pre_wake_enabled` to `true`. The
-    stable and testing `mycroft.conf` does not set the key, and the listener then does not run VAD
-    before the wake word. Use one or the other.
+    `"vad_pre_wake_enabled": true` applies Silero VAD twice on the same audio. The stable and testing
+    `mycroft.conf` does not set the key, and the listener then does not run VAD before the wake word.
+    Use one or the other.
+
+!!! warning "Alpha channel only"
+    The `mycroft.conf` of `ovos-config` 2.1.4a2 and later sets `listener.vad_pre_wake_enabled` to `true`.
 
 ## Choosing a wake-word engine
 
@@ -347,7 +351,7 @@ separately-licensed model, that is called out under "model".
 | [ovos-ww-plugin-openWakeWord](#ovos-ww-plugin-openwakeword) | Wake-word detection using the open-source openWakeWord neural models. | Apache-2.0 (model: see model card) | Stable |
 | [ovos-ww-plugin-vosk](#ovos-ww-plugin-vosk) | Mycroft wake-word plugin for [Vosk](https://alphacephei.com/vosk/) | Apache-2.0 (model: see model card) | Stable |
 | [ovos-ww-plugin-precise-onnx](#ovos-ww-plugin-precise-onnx) | The first `hey_mycroft` engine in the `mycroft.conf` of the prerelease channel: a Precise wake-word model exported to ONNX. | Apache-2.0 | Beta |
-| [ovos-ww-plugin-wakewordlab](https://github.com/OpenVoiceOS/ovos-ww-plugin-wakewordlab) | Compact (~240 KB) neural wake-word models with a Silero VAD pre-filter (`.wkw`/`.onnx`). **Not on PyPI**, install from source. It needs Python 3.12 or older. | Apache-2.0 (the `wakewordlab` library it installs allows non-commercial use only) | Alpha |
+| [ovos-ww-plugin-wakewordlab](https://github.com/OpenVoiceOS/ovos-ww-plugin-wakewordlab) | Compact (~240 KB) neural wake-word models, selected by name. The plugin does not use the Silero VAD filter of the library. **Not on PyPI**, install from source. It needs Python 3.12 or older. | Apache-2.0 (the `wakewordlab` library it installs allows non-commercial use only) | Alpha |
 | [ovos-ww-plugin-efficientword-net](https://github.com/OpenVoiceOS/ovos-ww-plugin-efficientword-net) | Few-shot detection with EfficientWord-Net: give it 4 or more recordings of the wake word, with no training. | Apache-2.0 | Alpha |
 | [ovos-ww-plugin-local-wake](https://github.com/OpenVoiceOS/ovos-ww-plugin-local-wake) | Few-shot detection with local-wake: give it 3 or 4 recordings of the wake word, with no training. | MIT | Alpha |
 | [ovos-ww-plugin-microwakeword](https://github.com/OpenVoiceOS/ovos-ww-plugin-microwakeword) | Runs [microWakeWord](https://github.com/kahrendt/microWakeWord) streaming TFLite models (the ESPHome wake-word engine), `hey_mycroft` included. On PyPI as an alpha. | Apache-2.0 | Alpha |
@@ -568,7 +572,11 @@ Use a phrase of six phones or more, ideally two words. Short single words are un
 For a short word, use a ready model or train one with
 [wakeforge](https://github.com/TigreGotico/wakeforge). The
 [plugin README](https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge#readme) lists the main
-configuration keys and says where the source documents the others.
+configuration keys. The
+[configuration page](https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge/blob/dev/docs/configuration.md)
+lists all the keys of the ready-model engine. The
+[zero-shot page](https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge/blob/dev/docs/zero-shot.md)
+lists the keys of the zero-shot engine.
 
 ---
 

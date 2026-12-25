@@ -426,6 +426,10 @@ jobs:
     Rather than maintaining this yaml by hand in every skill repo, official OVOS skills call a
     shared, reusable ovoscope workflow instead.
     ```yaml
+    permissions:
+      contents: read
+      pull-requests: write
+
     jobs:
       ovoscope:
         uses: OpenVoiceOS/gh-automations/.github/workflows/ovoscope.yml@dev

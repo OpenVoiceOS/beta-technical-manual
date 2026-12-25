@@ -62,8 +62,8 @@ transformer comes from
     The stable `ovos-persona-server` has its chat route at `/v1`.
 
 Multiple transformers of each type can be stacked. Each plugin sets its own `priority`
-(lower runs first, OVOS-TRANSFORM-1 §4), and an `"order"` list of plugin names in the config
-section overrides it.
+for the run order. The box above gives the order of each release. With the prerelease services, an
+`"order"` list of plugin names in the config section overrides it.
 
 ---
 
@@ -197,7 +197,8 @@ Multiple transformers of the same type can be active at once. A plugin loads whe
 key under `dialog_transformers` or is in the `"order"` list. An entry with `"active": false`
 does not load.
 
-Without an `"order"` list, all loaded plugins run, **lower `priority` first**. With an `"order"`
+Without an `"order"` list, all loaded plugins run in `priority` order. The direction depends on the
+`ovos-core` and `ovos-audio` releases, see the warning at the start of this page. With an `"order"`
 list, only the plugins in the list run, in list order. A loaded plugin that is not in the list
 does not run.
 
@@ -232,7 +233,7 @@ the OpenAI transformer to apply the character voice. If either call fails, the t
 service passes its input through unchanged, so the chain degrades gracefully.
 
 Utterance transformers work the same way but run before intent matching (cleaning or validating
-ASR output), with lower priority also running first.
+ASR output).
 
 ---
 

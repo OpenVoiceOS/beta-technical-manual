@@ -11,7 +11,7 @@ see: production-operations.md
 !!! abstract "In a nutshell"
     This tab is for anyone running OVOS beyond a single test device: fleets of devices, self-hosted servers, and deployments that must stay current across upgrades. It is not for a first install on one device; see the Get Started tab for that.
 
-This tab is for anyone running OVOS beyond a single test device: fleets, servers, and long-lived deployments.
+The sections below give the reading order and list the pages of this tab.
 
 ## Start here
 

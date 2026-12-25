@@ -157,7 +157,11 @@ streams. See the **Two independent subsystems** note at the top.
 - **Mouth shapes (visemes)**: Sends `enclosure.mouth.viseme_list` for a faceplate such as the [Mark 1](mark1.md). It does this only when the TTS plugin returns phonemes, when you set `g2p.module` (empty by default), or when a queued sound message carries a `data.viseme` list.
 
 
-- **Legacy media playback** *(optional, `enable_old_audioservice`)*: routes music/stream URIs to an audioservice backend. This is the deprecated path, replaced by [ovos-media](ovos-media.md).
+- **Legacy media playback** *(optional, `enable_old_audioservice`)*: routes music/stream URIs to an audioservice backend. This is the deprecated path.
+
+!!! warning "Alpha channel only"
+    [ovos-media](ovos-media.md) is the planned replacement for the legacy audio service. It is a
+    proof of concept and has only prereleases.
 
 ## Architecture
 

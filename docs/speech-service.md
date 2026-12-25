@@ -96,11 +96,14 @@ over the bus with `recognizer_loop:state.set` and a `mode` field:
 - **States** (`ListeningState`): a command after a wake word goes `wakeword` →
   `confirmation` (only when the wake word has a listen sound) → `before_cmd` → `in_cmd` →
   `after_cmd`. In `wakeword` mode, the loop then waits for the next wake word.
-  When `listener.vad_pre_wake_enabled` is `true` (the default of `ovos-config` 2.1.4a2 and later), it waits in
+  When `listener.vad_pre_wake_enabled` is `true`, it waits in
   `pre_wake_vad`, and goes to `wakeword` when VAD finds speech. `recording` is the
   dictation state, not a step of a command. `sleeping` and `wake_up` belong to sleep.
   `WAITING_CMD = "continuous"` is the state in which continuous or hybrid listening waits
   for speech without a wake word.
+
+!!! warning "Alpha channel only"
+    The default configuration of `ovos-config` 2.1.4a2 and later sets `vad_pre_wake_enabled` to `true`.
 
 Source: `ovos_dinkum_listener/voice_loop/voice_loop.py:36` (`ListeningState`) and `:53`
 (`ListeningMode`).
@@ -126,11 +129,15 @@ Source: `ovos_dinkum_listener/voice_loop/voice_loop.py:36` (`ListeningState`) an
   `{"state": "wakeword"}`. The mode stays `hybrid`.
 - **Recording mode** is a niche listening *state*, not a mode: raw dictation capture to a
   file, started over the bus with an optional `recording_name`. A stop hotword (a hotword with
-  `"stopword": true`, by default `stop_recording`) stops it. `recognizer_loop:record_stop`,
+  `"stopword": true`) stops it. `recognizer_loop:record_stop`,
   `mycroft.stop` and `listener.recording_mode_max_silence_seconds` of silence (default `30`)
   also stop it. The file is `<save_path>/recordings/<recording_name>.wav`.
   `listener.save_path` defaults to the `listener` directory in the OVOS data directory. No bus
   message gives the path. Alpha quality; used by recording skills rather than end users.
+
+!!! warning "Alpha channel only"
+    The default configuration of `ovos-config` 3.8.0a1 and later has a stop hotword for recording
+    mode, `stop_recording`. The stable `ovos-config` 2.1.1 has no stop hotword.
 
 ## Bus Events
 
@@ -269,7 +276,7 @@ The main keys, with the values of the default configuration. `listener.min_stt_c
 | Key | Default | Effect |
 | :--- | :--- | :--- |
 | `listener.wake_word` | `"hey_mycroft"` | Main wake word. |
-| `listener.vad_pre_wake_enabled` | `true` | The wake word engines get audio only after VAD finds speech. Only `ovos-config` 2.1.4a2 or later sets this key. With the stable `ovos-config` 2.1.1, the gate is off. |
+| `listener.vad_pre_wake_enabled` | `false` | With `true`, the wake word engines get audio only after VAD finds speech. The stable `ovos-config` 2.1.1 does not set the key, so the gate is off. |
 | `listener.instant_listen` | `true` | Capture starts without a wait for the listen sound to end. |
 | `listener.speech_begin` | `0.3` | Seconds of speech that start a command. |
 | `listener.silence_end` | `0.7` | Seconds of silence that end a command. |
@@ -282,6 +289,9 @@ The main keys, with the values of the default configuration. `listener.min_stt_c
 | `listener.save_utterances` | `false` | Saves each command under `<save_path>/utterances`. |
 | `stt.fallback_module` | `""` | STT plugin to use when the `transcribe()` method of the main plugin raises an error or returns an empty list. An empty text does not start it. |
 | `confirm_listening` | `true` | Plays `sounds.start_listening` when capture starts, unless the wake word has its own `sound`. |
+
+!!! warning "Alpha channel only"
+    The default configuration of `ovos-config` 2.1.4a2 and later sets `vad_pre_wake_enabled` to `true`.
 
 !!! tip "Saving wake-word audio locally"
     Set `listener.record_wake_words: true` and the listener writes each detected

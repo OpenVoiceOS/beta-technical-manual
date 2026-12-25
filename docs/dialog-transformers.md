@@ -12,7 +12,7 @@ see: transformer-plugins.md
     These plugins give the assistant's written reply one last edit just before it's read aloud. Like a proofreader catching the text on its way out, they can adjust the tone, simplify the wording, or translate it. Because this happens in one shared place, it can change the speech of any skill without a change to that skill. See [Transformer Plugins](transformer-plugins.md) and the [Glossary](glossary.md) for unfamiliar terms.
 
 ??? info "📐 Formal specification"
-    Dialog transformers are the **`dialog` chain** of **[OVOS-TRANSFORM-1 — Transformer Plugins](https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md) §3.5** (a formal [architecture spec](architecture-specs.md)). The spec's post-skill, pre-TTS injection point receives the rendered dialog **string**, an optional `lang`, and the full `Message.context`. It may rewrite the string entirely (translate, persona, simplify, length-cap) and mutate `lang`/context. The spec names setting a `voice_id` context hint (for a downstream TTS transformer to act on) as a common case. Rewriting and translation belong here (against the text), not in the `tts` chain (against the audio). **Ordering:** the chain runs by **ascending** `priority` (lowest first), matching the spec.
+    Dialog transformers are the **`dialog` chain** of **[OVOS-TRANSFORM-1 — Transformer Plugins](https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md) §3.5** (a formal [architecture spec](architecture-specs.md)). The spec's post-skill, pre-TTS injection point receives the rendered dialog **string**, an optional `lang`, and the full `Message.context`. It may rewrite the string entirely (translate, persona, simplify, length-cap) and mutate `lang`/context. The spec names setting a `voice_id` context hint (for a downstream TTS transformer to act on) as a common case. Rewriting and translation belong here (against the text), not in the `tts` chain (against the audio). **Ordering:** the spec runs the chain by **ascending** `priority` (lowest first). A prerelease `ovos-audio` follows the spec. The stable `ovos-audio` 1.2.0 runs the highest value first.
 
 **Dialog Transformers** in OpenVoiceOS (OVOS) are plugins that modify or enhance text responses just before they are sent to the [Text-to-Speech](tts-plugins.md) ([TTS](tts-plugins.md)) engine. This lets the assistant's speech adjust dynamically, such as altering tone, simplifying language, or translating content, without requiring changes to individual skills.
 
@@ -28,10 +28,10 @@ see: transformer-plugins.md
 
 3. **TTS Output**: The transformed text is then sent to the TTS engine for audio synthesis.
 
-Dialog transformers run inside the [`ovos-audio` service](audio-service.md) ([source](https://github.com/OpenVoiceOS/ovos-audio)). They run in the `speak` handling path, just before the text goes to the TTS engine. Each loaded transformer's `transform(dialog, context)` runs in turn and receives the output of the previous one. Transformers run in **ascending priority** order: a plugin with a lower `priority` value runs first.
+Dialog transformers run inside the [`ovos-audio` service](audio-service.md) ([source](https://github.com/OpenVoiceOS/ovos-audio)). They run in the `speak` handling path, just before the text goes to the TTS engine. Each loaded transformer's `transform(dialog, context)` runs in turn and receives the output of the previous one. The `priority` value of each plugin sets the run order. In the stable `ovos-audio` 1.2.0, the plugin with the highest `priority` value runs first. In the prerelease, the plugin with the lowest value runs first (ascending order).
 
 !!! warning "Alpha channel only"
-    The ascending order and the `order` list need the prerelease `ovos-audio`. It uses the `DialogTransformersService` runner of [`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager). The stable release, 1.2.0, runs the plugins in descending `priority` order, so a higher number runs first. It does not read the `order` list.
+    The ascending order and the `order` list need the prerelease `ovos-audio`. It uses the `DialogTransformersService` runner of [`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager). The stable release, 1.2.0, does not read the `order` list.
 
 Not all speech passes through the transformers:
 
@@ -46,7 +46,7 @@ Not all speech passes through the transformers:
 
 ## Configuration
 
-To enable dialog transformers, add them to your `mycroft.conf` file under the `dialog_transformers` section. An optional `"order"` list of plugin names in the same section overrides priority ordering entirely: plugins listed there run in that exact order (and are enabled even without their own config entry), while any loaded plugin absent from the list is not run.
+To enable dialog transformers, add them to your `mycroft.conf` file under the `dialog_transformers` section. With a prerelease `ovos-audio` only, an optional `"order"` list of plugin names in the same section replaces the priority order: the plugins in the list run in that exact order (and are enabled even without their own config entry), and a loaded plugin that is not in the list does not run. The stable 1.2.0 ignores this list.
 
 ```jsonc
 "dialog_transformers": {
@@ -275,8 +275,8 @@ class MyCustomTransformer(DialogTransformer):
         return modified_dialog, context
 ```
 
-The base `__init__` signature is `__init__(self, name, priority=50, config=None)`. When `config` is not passed, the base class auto-loads it from `mycroft.conf` under `dialog_transformers[name]`. A lower `priority` runs earlier in the chain; the
-default is 50.
+The base `__init__` signature is `__init__(self, name, priority=50, config=None)`. When `config` is not passed, the base class auto-loads it from `mycroft.conf` under `dialog_transformers[name]`. The default `priority` is 50. The run order depends on
+the `ovos-audio` release, see [How They Work](#how-they-work).
 
 **Register as a Plugin**. A full `pyproject.toml` for a standalone plugin package:
 

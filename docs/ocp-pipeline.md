@@ -44,7 +44,7 @@ OCP does the selection and the playback.
     - the `ovos-media-classifier` package and the classification rules that use it
     - the content filter
     - the player state checks for "pause" and "resume"
-    - the medium tier claim on a system that serves exactly one media type
+    - the claim of "stop" while OCP searches for media
     - the audio backend check in the stream extractor filter
 
     A stable install searches OCP media skills only. The `--pre` flag installs the prerelease.
@@ -130,7 +130,7 @@ It is only useful if you still run legacy CPS skills.
 !!! note "Playback vs. control, and why ordering matters"
     OCP-1 §2 splits media commands into two classes the player must distinguish: **playback requests** ("play X", "open X") that acquire new media, and **control requests** ("pause", "resume", "next", "previous", "stop", seek) that act on whatever is *already* playing. This includes media OVOS did not start, when the MPRIS bridge (OCP-1 §6) is enabled. There is exactly **one Virtual Media Player per session** (OCP-1 §2, §5). A request names *the player*, not a backend, and the player routes.
 
-    This is why a high-tier OCP stage belongs early in `session.pipeline`. As a selective pipeline plugin, it claims a control utterance only when the player of that session can act on it. It claims "pause" while media plays and "resume" while media is paused. It claims "next", "previous" or "stop" while media plays or is paused. First-match-wins (PIPELINE-1 §6.2) lets it intercept those bare words before a general intent engine does. This is exactly the conservative, state-aware claiming pattern the spec describes.
+    This is why a high-tier OCP stage belongs early in `session.pipeline`. As a selective pipeline plugin, it claims a control utterance only when OCP can act on it in that session. It claims "pause" while media plays and "resume" while media is paused. It claims "next", "previous" or "stop" while media plays or is paused. It also claims "stop" while OCP searches for media. First-match-wins (PIPELINE-1 §6.2) lets it intercept those bare words before a general intent engine does. This is exactly the conservative, state-aware claiming pattern the spec describes.
 
     Seek on the wire (`ovos.common_play.seek`) carries a relative `seconds` delta. The player, not the pipeline matcher, converts it to milliseconds and adds it to its own live playback position, so the result never depends on stale matcher-side state (a separate GUI-only `seekValue` field carries an absolute position). The `ovos.common_play.*` bus surface in the spec is the formal counterpart of the `ovos.common_play.query` / `…status` / `…track.state` topics used below.
 
@@ -141,7 +141,7 @@ flowchart TD
     Q -- "open media player" --> HOME["ovos.common_play.home"]
     Q -- "pause" --> P{"Media playing?"}
     Q -- "resume" --> R{"Media paused?"}
-    Q -- "next / previous / stop" --> A{"Playing or paused?"}
+    Q -- "next / previous / stop" --> A{"Playing or paused?<br/>For stop: or searching?"}
     Q -- "no match" --> PASS["Next pipeline stage"]
     P -- yes --> ACT["Claim the control request"]
     R -- yes --> ACT
@@ -151,7 +151,7 @@ flowchart TD
     A -- no --> PASS
 ```
 
-*Diagram: in the high tier, a play request starts a search and an open request sends `ovos.common_play.home`. The legacy OCP audio plugin shows its home screen for that message, and the `ovos-media` daemon ignores it. The tier claims a control word only when the player can act on it. Otherwise the utterance goes to the next pipeline stage.*
+*Diagram: in the high tier, a play request starts a search and an open request sends `ovos.common_play.home`. The legacy OCP audio plugin shows its home screen for that message, and the `ovos-media` daemon ignores it. The tier claims a control word only when the player can act on it, or when "stop" can cancel a search. Otherwise the utterance goes to the next pipeline stage.*
 
 ## How a media intent is recognized
 
@@ -174,11 +174,9 @@ OCP combines several signals:
   `AhocorasickNER` entity matcher and bias media-type classification.
 
 On some systems, the installed skills and providers serve exactly one media type,
-and it is not `GENERIC`. The pipeline then does not classify. It gives that type,
-with confidence 1.0, to every utterance. The medium tier then claims every utterance
-that reaches it, except blocked requests and some "put" commands for volume or
-track. On such a system, remove `ovos-ocp-pipeline-plugin-medium` from the
-pipeline, or put it after your other intent stages.
+and it is not `GENERIC`. The medium tier still checks first that the utterance is a
+media request, and it does not claim other utterances. The pipeline then does not
+classify the media type. It gives the request that one type, with confidence 1.0.
 
 ### MediaProvider plugins
 
@@ -199,7 +197,7 @@ The pipeline keeps at most 50 results from each provider search. With no `MediaP
 Each provider reads its own block, `media_providers.<provider name>`. Set `"enabled": false` in
 that block to turn off one provider. If `intents.ovos-ocp-pipeline-plugin` has no `media_providers`
 key, the pipeline reads the top-level `media_providers` block. The global switch
-`media_providers.enabled` works only in the pipeline block.
+`media_providers.enabled` works in the block that the pipeline reads.
 
 Supported media types include `music`, `podcast`, `movie`, `radio`, `audiobook`,
 `news`, and many more from `ovos_utils.ocp.MediaType`.

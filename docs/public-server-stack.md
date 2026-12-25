@@ -123,10 +123,9 @@ A host that runs the three services together wants:
 - **Memory.** Translation dominates. Budget 12 GB for the translation container
   alone, and give each container a hard `mem_limit` so an overrun restarts one
   service instead of OOM-killing the host. See
-  [`linguonnx` deployment](https://github.com/OpenVoiceOS/ovos-plugin-linguonnx/blob/dev/docs/deployment.md)
-  for how that number is derived. That page shows the settings under `language`,
-  which is the section an OVOS device reads. The translate server reads them from
-  `translation`:
+  [What actually bounds memory](https://github.com/TigreGotico/linguonnx/blob/dev/docs/models.md#what-actually-bounds-memory)
+  for the formula. An OVOS device reads these settings from the `language`
+  section. The translate server reads them from `translation`:
 
     ```json
     {
@@ -143,7 +142,7 @@ A host that runs the three services together wants:
     }
     ```
 
-    With these values, the formula on that page gives about 11 GB. Without
+    With these values, the formula on that page gives about 12 GB. Without
     `max_loaded_mb` and `max_concurrent_translations`, nothing bounds the memory in
     megabytes.
 

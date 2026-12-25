@@ -170,6 +170,10 @@ The `ready_settings` key (default `["skills"]`) was removed from the shipped
   Without the setting, it waits for `ovos-core` and each installed skill. See
   [`ready_settings`](skill-runtime-requirements.md#ready_settings).
 
+!!! warning "Alpha channel only"
+    The default list of `ovos-skill-boot-finished` 0.9.5a1 and later does not have the skills in
+    `skills.blacklisted_skills`.
+
 Lifecycle:
 
 | Phase | Version | Notes |

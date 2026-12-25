@@ -522,7 +522,7 @@ not equivalent:
 | `load_wait_timeout` | Seconds a load waits for resident memory to free up before proceeding anyway. | `300` |
 
 `max_loaded_voices` is a poor bound on this catalog: a Piper voice is
-around 60 MB while an omnivoice voice is around 2.2 GB, roughly a 40x spread, so a count that is
+around 64 MB while an omnivoice voice is around 3.2 GB, roughly a 50x spread, so a count that is
 safe for small voices is fatal for large ones. `max_loaded_bytes` bounds by the size of the model files
 instead, and is the one to reach for on a mixed catalog. It does not count the memory that ONNX Runtime allocates, so set it below the free memory. (Mirrors `max_loaded_mb` on the
 [linguonnx plugins](linguonnx-plugins.md#translation-settings).)

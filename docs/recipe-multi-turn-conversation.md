@@ -22,7 +22,7 @@ see: recipe-validated-get-response.md
 There are two complementary tools for this:
 
 - `self.get_response(...)`: call it *from inside an intent handler* to ask one question and block until an answer (or timeout) comes back. Best for a short, linear form.
-- `ConversationalSkill` (from [`ovos-workshop`](https://github.com/OpenVoiceOS/ovos-workshop)): override `can_converse(message)` and `converse(message)`. While your skill is "active", `can_converse` sees each utterance that reaches the converse stage, before the intent matchers. An utterance that answers a pending `get_response` does not go to `can_converse`. `converse` receives an utterance only when `can_converse` returns `True` and no skill higher in the active list claims it. Best for an open-ended back-and-forth.
+- `ConversationalSkill` (from [`ovos-workshop`](https://github.com/OpenVoiceOS/ovos-workshop)): override `can_converse(message)` and `converse(message)`. While your skill is "active", `can_converse` sees each utterance that reaches the converse stage, before the intent matchers. An utterance that answers a pending `get_response` does not go to `can_converse`. `converse` receives an utterance only when `can_converse` returns `True` and no other active skill gets the utterance. Best for an open-ended back-and-forth.
 
 ```python
 from ovos_bus_client.session import SessionManager

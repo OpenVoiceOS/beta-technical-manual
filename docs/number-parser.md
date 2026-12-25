@@ -22,7 +22,7 @@ pronounce_number(123, "en")            # "one hundred and twenty-three"
 extract_number("I have twenty apples", "en")   # 20
 ```
 
-Every function takes an explicit `lang` (a BCP-47 code such as `"en"` or `"pt-br"`). There is no global default language. The readers `numbers_to_digits`, `extract_number`, `extract_number_spans`, `is_fractional` and `is_ordinal` go through the `numtag` library for the languages that `numtag` reads. For another language, `extract_number`, `extract_number_spans` and `is_fractional` raise `NotImplementedError`, and `numbers_to_digits` returns the text unchanged.
+Every function takes an explicit `lang` (a BCP-47 code such as `"en"` or `"pt-br"`). There is no global default language. The readers `numbers_to_digits`, `extract_number`, `extract_number_spans`, `is_fractional` and `is_ordinal` go through the `numtag` library for the languages in `NUMTAG_LANGS`, a fixed set in `ovos_number_parser/numtag_readers.py`. A tag with a region counts as its language, and a close tag also counts, such as `no` for `nb` or `gsw` for `de`. `numtag` can read a language that is not in this set, such as `lv` or `sw`. For a language that is not in the set, `extract_number`, `extract_number_spans` and `is_fractional` raise `NotImplementedError`, and `numbers_to_digits` returns the text unchanged.
 
 The writers `pronounce_number` and `pronounce_ordinal` use a module of `ovos-number-parser` for `an`, `ar`, `kab`, `mwl` and `nl`. They use `numtag` for a fixed set of languages, `NUMTAG_WRITERS` in `ovos_number_parser/numtag_writers.py`. Every other language uses [unicode-rbnf](https://github.com/rhasspy/unicode-rbnf), also a language that `numtag` can speak, such as `eo`, `ja` or `sr`.
 
@@ -101,8 +101,8 @@ python -c "import numtag as n; print(' '.join(sorted(l for l in n.writer_languag
 `pronounce_number` and `pronounce_ordinal` fall back to [unicode-rbnf](https://github.com/rhasspy/unicode-rbnf)
 for a language that has no module and is not in `NUMTAG_WRITERS`, so those two functions usually still work.
 
-`extract_number`, `extract_number_spans` and `is_fractional` have no fallback: a language that `numtag` does not read raises
-`NotImplementedError`. `numbers_to_digits` never raises; it returns a language that `numtag` does not read
+`extract_number`, `extract_number_spans` and `is_fractional` have no fallback: a language that is not in `NUMTAG_LANGS` raises
+`NotImplementedError`. `numbers_to_digits` never raises; it returns the text of a language that is not in `NUMTAG_LANGS`
 unchanged. See the [support table](https://github.com/OpenVoiceOS/ovos-number-parser/blob/dev/docs/languages.md#support-table)
 for the full list. To add a language, read [Adding a New Language](lang-support.md#adding-a-new-language).
 
@@ -323,7 +323,7 @@ print(result)  # 3
 
 ```
 
-> `is_ordinal` reads through `numtag` for the languages that `numtag` reads. For another language, it looks up the word in a table of the ordinals that `pronounce_ordinal` speaks for 1 to 100 and the round scale values, and returns `False` when the word is not there.
+> `is_ordinal` reads through `numtag` for the languages in `NUMTAG_LANGS`. For another language, it looks up the word in a table of the ordinals that `pronounce_ordinal` speaks for 1 to 100 and the round scale values, and returns `False` when the word is not there.
 
 ### Words to Digits
 
@@ -340,7 +340,7 @@ numbers_to_digits("set a timer for twenty five minutes", "en")
 def numbers_to_digits(utterance: str, lang: str, scale: Optional[Scale] = None) -> str: ...
 ```
 
-`scale` (`Scale.LONG` / `Scale.SHORT`, from `ovos_number_parser.util`) only matters for languages that distinguish short/long scale (e.g. `pt`/`mwl`). `numbers_to_digits` reads through `numtag` for every language that `numtag` reads. It returns any other language unchanged, and it never raises.
+`scale` (`Scale.LONG` / `Scale.SHORT`, from `ovos_number_parser.util`) only matters for languages that distinguish short/long scale (e.g. `pt`/`mwl`). `numbers_to_digits` reads through `numtag` for every language in `NUMTAG_LANGS`. It returns the text of any other language unchanged, and it never raises.
 
 A number written in Western digits stays as written, and ordinals stay in words. In German, a clock time with a point gets a colon ("13.30 Uhr" is "13:30 Uhr"). A fraction becomes its decimal value ("one third" is "0.3333333333333333"). Portuguese keeps the fraction words ("dois e meio" is "2 e meio"). French, Galician and Mirandese keep the word for half an hour.
 

@@ -35,7 +35,7 @@ def some_helper():
 Almost everything in OVOS is per-session. The language to answer in, the satellite to
 speak to, and the intent context to read all come from the `Message` that triggered the
 current work. Threading that message through every function that might need it would put
-a `message` parameter on most of the [skill API](skill-api.md).
+a `message` parameter on most of the [`OVOSSkill` methods](ovos-skill.md).
 
 Instead, the framework reaches up the call stack and finds it. That is why these work
 with no message argument:

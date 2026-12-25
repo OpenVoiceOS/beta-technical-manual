@@ -34,6 +34,10 @@ on:
     branches: [dev]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   build_tests:
     uses: OpenVoiceOS/gh-automations/.github/workflows/build-tests.yml@dev
@@ -43,10 +47,14 @@ jobs:
       test_path: 'test/'
 ```
 
-`secrets: inherit` passes the secrets of your repo to the called workflow, for example `PYPI_TOKEN` and `MATRIX_TOKEN` for the publish workflows. The called workflow gets `GITHUB_TOKEN` without it. See [Workflow Reference](gh-automations-workflows.md) for every input.
+`secrets: inherit` passes the secrets of your repo to the called workflow, for example `PYPI_TOKEN` and `MATRIX_TOKEN` for the publish workflows. The called workflow gets `GITHUB_TOKEN` without it, but the token cannot have more permissions than the caller grants. A caller with no `permissions:` block grants the default of your repo. A new repo in a personal account grants only read access to contents and packages. That is not sufficient for `build-tests.yml`, `publish-alpha.yml` or `publish-stable.yml`, so the examples of these workflows have a `permissions:` block. As an alternative, open **Settings → Actions → General → Workflow permissions** in your repo and select **Read and write permissions**. See [Workflow Reference](gh-automations-workflows.md) for every input.
 
 !!! info "`install_extras` spellings"
-    Every reusable workflow that takes `install_extras`, except `home-assistant-e2e.yml`, accepts a bare extras name (`'test'`), a bracketed list (`'[dev,test]'`), a full install target (`'.[dev]'`), or raw pip arguments (`'-r requirements/test.txt'`), and normalizes it. An example on the [Workflow Reference](gh-automations-workflows.md) pages can show one spelling, but all four forms work in these workflows. `home-assistant-e2e.yml` passes the value directly to `uv pip install`, so give it a full install target or raw pip arguments.
+    Every reusable workflow that takes `install_extras`, except `home-assistant-e2e.yml`, accepts a bare extras name (`'test'`), a bracketed list (`'[dev,test]'`), a full install target (`'.[dev]'`), or raw pip arguments (`'-r requirements/test.txt'`), and normalizes it. An example on the [Workflow Reference](gh-automations-workflows.md) pages can show one spelling, but all four forms work in these workflows.
+
+    In `channel-compat.yml`, `intent-case-tests.yml`, `license-check.yml`, `pip-audit.yml`, `python-support.yml` and `tts-intelligibility.yml`, raw pip arguments replace the install target. For example, `'-r requirements/test.txt'` installs only what that file lists, not your package. In the `editable` mode of `python-support.yml`, this value makes the install fail, because the workflow puts `-e` before it. To install your package and a requirements file there, give `'. -r requirements/test.txt'`. In `ovoscope.yml`, raw pip arguments also replace the target, and the workflow then installs your package without its dependencies.
+
+    `home-assistant-e2e.yml` passes the value directly to `uv pip install`, so give it a full install target or raw pip arguments.
 
 ### Scripts checkout
 
@@ -79,6 +87,9 @@ A typical repo runs `build-tests.yml` on each PR, `publish-alpha.yml` when a PR 
     on:
       pull_request:
         branches: [dev]
+    permissions:
+      contents: read
+      pull-requests: write
     jobs:
       build_tests:
         uses: OpenVoiceOS/gh-automations/.github/workflows/build-tests.yml@dev
@@ -118,6 +129,8 @@ A typical repo runs `build-tests.yml` on each PR, `publish-alpha.yml` when a PR 
     on:
       push:
         branches: [master]
+    permissions:
+      contents: write
     jobs:
       publish_stable:
         uses: OpenVoiceOS/gh-automations/.github/workflows/publish-stable.yml@dev
@@ -145,6 +158,16 @@ The publish workflows need `PYPI_TOKEN` to upload to PyPI. Pass it with `secrets
 it in a `secrets:` block. See [Release Flow](gh-automations-release.md) for the full diagram of
 this same pipeline.
 
+`publish-alpha` also needs a repository setting to open the release PR. In
+**Settings → Actions → General → Workflow permissions**, select
+**Allow GitHub Actions to create and approve pull requests**. Without this setting, the
+`propose_release` job fails, also when the caller has the `permissions:` block.
+
+GitHub blocks the `pull_request_target` event in public repositories by default. In a public
+repository, open **Settings → Actions → Policies** and create a policy for the `publish-alpha` caller
+file and the labeller file. Allow the events `pull_request_target` and `workflow_dispatch` in it. See
+[Default policy for `pull_request_target`](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target).
+
 Use `pull_request_target` in the `publish-alpha` caller. With `pull_request`, the merge of a PR from
 a fork has a read-only token and no secrets, so it publishes nothing. The reusable workflow checks
 out `dev` and the commits it writes, never the head of the PR. Do not add a job to the caller file
@@ -171,6 +194,9 @@ on:
   pull_request_target:
     types: [opened, edited]
 name: conventional-release-labels
+permissions:
+  issues: write  # creates a label that the repository does not have
+  pull-requests: write
 jobs:
   label:
     runs-on: ubuntu-latest

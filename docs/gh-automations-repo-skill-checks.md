@@ -120,6 +120,10 @@ on:
     branches: [dev]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   skill_check:
     uses: OpenVoiceOS/gh-automations/.github/workflows/skill-check.yml@dev
@@ -169,6 +173,10 @@ Verifies that locale folders are correctly included in the package build, by che
 ### Typical usage
 
 ```yaml
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   locale_check:
     uses: OpenVoiceOS/gh-automations/.github/workflows/locale-check.yml@dev
