@@ -62,8 +62,8 @@ transformer comes from
     The stable `ovos-persona-server` has its chat route at `/v1`.
 
 Multiple transformers of each type can be stacked. Each plugin sets its own `priority`
-(lower runs first, OVOS-TRANSFORM-1 §4), and an `"order"` list of plugin names in the config
-section overrides it.
+for the run order. The box above gives the order of each release. With the prerelease services, an
+`"order"` list of plugin names in the config section overrides it.
 
 ---
 

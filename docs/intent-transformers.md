@@ -30,7 +30,7 @@ This is useful for:
 
 Each transformer subclasses `IntentTransformer` (`ovos_plugin_manager.templates.transformers`), registers under the `opm.transformer.intent` entry-point group, and operates on the `IntentHandlerMatch` object returned by the matching pipeline. They are loaded and chained by `IntentTransformersService` in `ovos-core` (`ovos_core/transformers.py`).
 
-Transformers run sorted by `priority`, **lowest first**. A transformer with `priority` 1 runs *first*, and later transformers see and may build on its output, per OVOS-TRANSFORM-1 §4. This lets you implement entity logic once instead of in every skill.
+Transformers run in sequence, in the order of their `priority` values, and each one sees and may build on the output of the previous one. A prerelease `ovos-core` runs the lowest value first, per OVOS-TRANSFORM-1 §4. The stable `ovos-core` 2.1.1 runs the highest value first. This lets you implement entity logic once instead of in every skill.
 
 !!! warning "Alpha channel only"
     The ascending order, the [`order` list](#configuration) and the identity check need a prerelease `ovos-core`.

@@ -41,7 +41,7 @@ A transformer loads only if its plugin name is in the `utterance_transformers` s
 !!! warning "Alpha channel only"
     The prerelease default also lists `ovos-utterance-cancel-plugin`. On a testing install, add that entry yourself. A stable install does not load the prerelease of this plugin, also with the entry.
 
-When several are active they run sorted by `priority` (lowest first), each operating on the output of the previous. An optional `"order"` list of plugin names in the same section overrides priority ordering entirely: plugins listed there run in that exact order (and are enabled even without their own config entry), while any loaded plugin absent from the list is not run.
+When several are active they run in the order of their `priority` values, each operating on the output of the previous. The stable `ovos-core` 2.1.1 runs the highest value first, and a prerelease runs the lowest value first. With a prerelease only, an optional `"order"` list of plugin names in the same section overrides priority ordering entirely: plugins listed there run in that exact order (and are enabled even without their own config entry), while any loaded plugin absent from the list is not run.
 
 !!! warning "Alpha channel only"
     Only the prerelease channel runs the chain in ascending `priority` order and reads the `order` list. A stable or testing install runs the chain in descending order, so a higher number runs first.

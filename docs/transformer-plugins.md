@@ -25,7 +25,7 @@ see: transformer-plugin-development.md
 
 Transformer plugins let you intercept and modify data as it flows through the transformer chain. Each type is a small class with a `transform()` method that runs at a fixed stage. Examples are turning raw audio into cleaner audio, fixing transcribed text before intent matching, enriching a matched intent, or post-processing speech before playback.
 
-A transformer never *replaces* a stage. It sits between two stages and reshapes what passes through. Several plugins of the same type can be active at once. They run in sequence, lowest `priority` first, so each one builds on the output of the previous.
+A transformer never *replaces* a stage. It sits between two stages and reshapes what passes through. Several plugins of the same type can be active at once. They run in sequence, in the order of their `priority` values, so each one builds on the output of the previous. The prerelease channel runs the lowest value first, and the stable release runs the highest value first.
 
 !!! warning "Alpha channel only"
     This page describes the shared runners in `ovos_plugin_manager.transformer_services`.

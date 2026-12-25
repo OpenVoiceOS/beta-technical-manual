@@ -39,7 +39,7 @@ The typical flow for speech output in OVOS is:
 
 TTS Transformers operate in step 4.
 
-They run inside the [ovos-audio](https://github.com/OpenVoiceOS/ovos-audio) [service](audio-service.md), in the playback path. Once the TTS engine has written an audio file, each loaded transformer's `transform(wav_file, context)` is called. It returns a tuple `(wav_file, context)`: the path of the audio file to play, and the message context. Transformers run in **ascending priority** order (lower `priority` first), each receiving the previous one's output path.
+They run inside the [ovos-audio](https://github.com/OpenVoiceOS/ovos-audio) [service](audio-service.md), in the playback path. Once the TTS engine has written an audio file, each loaded transformer's `transform(wav_file, context)` is called. It returns a tuple `(wav_file, context)`: the path of the audio file to play, and the message context. Transformers run in the order of their `priority` values, each receiving the previous one's output path. The stable `ovos-audio` 1.2.0 runs the highest value first, and a prerelease runs the lowest value first.
 
 !!! warning "Alpha channel only"
     The ascending order needs a prerelease of `ovos-audio`. The stable release runs the chain in descending `priority` order, so a higher number runs first.
