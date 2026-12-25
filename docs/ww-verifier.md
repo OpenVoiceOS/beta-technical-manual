@@ -34,7 +34,10 @@ Before the wake-word detector even fires, an optional VAD gate can filter frames
 
 When enabled, audio frames pass through the configured VAD plugin before reaching the wake-word model. A 5-second fallback returns the listener to the pre-wake VAD state if no wake word is detected.
 
-The default configuration of `ovos-config` 2.1.4a2 and later sets `vad_pre_wake_enabled` to `true`. The stable release 2.1.1 does not set the key, so the gate is off. Set the key to `false` to send all audio to the wake-word engine.
+The stable `ovos-config` 2.1.1 does not set the key, so the gate is off. Set the key to `false` to send all audio to the wake-word engine.
+
+!!! warning "Alpha channel only"
+    The default configuration of `ovos-config` 2.1.4a2 and later sets `vad_pre_wake_enabled` to `true`.
 
 ---
 
@@ -51,7 +54,8 @@ The default configuration of `ovos-config` 2.1.4a2 and later sets `vad_pre_wake_
 }
 ```
 
-The `mycroft.conf` of `ovos-config` 2.1.4a2 and later disables `ovos-ww-verifier-silero`. Set `"enabled": true` to turn it on.
+!!! warning "Alpha channel only"
+    The `mycroft.conf` of `ovos-config` 2.1.4a2 and later disables `ovos-ww-verifier-silero`. Set `"enabled": true` to turn it on.
 
 You can list more than one verifier. A detection is accepted only if all verifiers pass. `ovos-ww-verifier-silero` and `vad_pre_wake_enabled` both use a VAD to reject audio with no speech. If your VAD plugin is also Silero, use only one of the two. Other verifiers, such as the speaker verifier, do a different check. You can keep the pre-wake VAD on with them.
 
@@ -59,11 +63,11 @@ You can list more than one verifier. A detection is accepted only if all verifie
     The listener loads every *installed* `opm.wake_word.verifier` plugin, not only the ones
     listed under `ww_verifiers` — an installed plugin absent from `ww_verifiers` still runs,
     with its own defaults. Set `"enabled": false` under that plugin's entry in `ww_verifiers`
-    to opt back out. The `mycroft.conf` of `ovos-config` 2.1.4a2 and later turns off only
-    `ovos-ww-verifier-silero`. Any other verifier that you install runs after the next
-    restart of the listener, with no configuration. The listener reads `ww_verifiers` only
-    when it starts, so restart it after each change. The stable `ovos-config` 2.1.1 has no
-    `ww_verifiers` entry, so there the Silero verifier also runs when installed.
+    to opt back out. A verifier that you install runs after the next restart of the listener,
+    with no configuration, unless `ww_verifiers` turns it off. The listener reads
+    `ww_verifiers` only when it starts, so restart it after each change. The stable
+    `ovos-config` 2.1.1 has no `ww_verifiers` entry, so with it the Silero verifier also runs
+    when installed.
 
 ---
 

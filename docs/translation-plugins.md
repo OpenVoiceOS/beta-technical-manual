@@ -73,7 +73,9 @@ The default configuration selects `ovos-translate-plugin-server` and `ovos-lang-
 
 ### Install
 
-Install only the plugins that you need.
+Install only the plugins that you need. The fastText plugin needs a C++ compiler, because `pip`
+builds `fasttext` from source. On Debian and Ubuntu, install the build tools with
+`sudo apt install build-essential python3-dev`.
 
 !!! warning "Alpha channel only"
     The commands below take prereleases. The classics, linguonnx and Google packages have only

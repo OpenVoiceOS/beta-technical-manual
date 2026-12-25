@@ -83,7 +83,7 @@ Every core service is a console script defined under `[project.scripts]` in its 
 | `ovos-audio` | `ovos-audio` | `ovos_audio.__main__:main` |
 
 `ovos-core` runs the intent service and the skill installer in its own process. To debug one
-of them alone, start `ovos-core --disable-intent-service` or `ovos-core --disable-installer`.
+of them alone, start `python -m ovos_core --disable-intent-service` or `python -m ovos_core --disable-installer`.
 Then start `ovos-intent-service` or `ovos-skill-installer`.
 
 When one of these is installed editable in your active virtual environment, running its

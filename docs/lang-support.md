@@ -131,7 +131,7 @@ this order:
 4. **Validate with real usage.** Once STT/TTS plugins exist for the language, get it benchmarked
    and human-rated on the [Plugin Arena](plugin-arena.md), and test real speech end-to-end.
    The arena is a work in progress. Its
-   [status note](https://github.com/OpenVoiceOS/ovos-plugin-arena#status) says that the ratings
+   [README](https://github.com/OpenVoiceOS/ovos-plugin-arena#readme) says that the ratings
    and votes are placeholder data, so do not use them to judge a language.
    **Deliverable:** the language's plugins entered into the arena's STT/TTS/wake word leagues.
 
@@ -332,9 +332,9 @@ language, `autoconfigure` prints an error for STT.
     phoonnx documentation.
 
     `--gpu` needs `onnxruntime-gpu`. `phoonnx` installs the CPU `onnxruntime`, and the two
-    packages do not work side by side. Follow
-    [GPU acceleration](https://github.com/OpenVoiceOS/ovos-stt-plugin-onnx-asr#gpu-acceleration)
-    in the STT plugin documentation, which removes `onnxruntime` first.
+    packages do not work side by side. Follow the
+    [GPU section](https://github.com/OpenVoiceOS/ovos-stt-plugin-onnx-asr/blob/dev/docs/configuration.md#gpu)
+    of the STT plugin documentation, which removes `onnxruntime` first.
 
 Two more flags tune the result for your hardware. The stable channel (`ovos-config` 1.2.2) has
 neither flag. The testing channel (`ovos-config` 2.1.1) has no `termux` preset.

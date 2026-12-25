@@ -1,7 +1,7 @@
 # License
 <!-- agent-hint
 covers: the OVOS license policy and the known license exceptions of plugins and libraries
-source: OpenVoiceOS/ovos-tts-plugin-espeakNG:pyproject.toml, OpenVoiceOS/ovos-tts-plugin-cotovia:pyproject.toml, OpenVoiceOS/ovos-tts-plugin-ahotts:pyproject.toml, OpenVoiceOS/ovos-tts-plugin-SAM:readme.md, TigreGotico/phoonnx:docs/data/index_licenses_report.json, OpenVoiceOS/ovos-tts-plugin-beepspeak:pyproject.toml, OpenVoiceOS/ovos-tts-plugin-lux:setup.py, OpenVoiceOS/ovos-stt-plugin-HiTZ:setup.py, OpenVoiceOS/ovos-lang-detector-classics-plugin:pyproject.toml, OpenVoiceOS/kw-template-matcher:pyproject.toml, OpenVoiceOS/ovos-media-plugin-vlc:pyproject.toml, OpenVoiceOS/ovos-ocp-pipeline-plugin:pyproject.toml
+source: OpenVoiceOS/ovos-tts-plugin-espeakNG:pyproject.toml, OpenVoiceOS/ovos-tts-plugin-cotovia:pyproject.toml, OpenVoiceOS/ovos-tts-plugin-ahotts:pyproject.toml, OpenVoiceOS/ovos-tts-plugin-SAM:README.md, TigreGotico/phoonnx:docs/data/index_licenses_report.json, OpenVoiceOS/ovos-tts-plugin-beepspeak:pyproject.toml, OpenVoiceOS/ovos-tts-plugin-lux:setup.py, OpenVoiceOS/ovos-stt-plugin-HiTZ:setup.py, OpenVoiceOS/ovos-lang-detector-classics-plugin:pyproject.toml, OpenVoiceOS/kw-template-matcher:pyproject.toml, OpenVoiceOS/ovos-media-plugin-vlc:pyproject.toml, OpenVoiceOS/ovos-ocp-pipeline-plugin:pyproject.toml
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: deprecated-repos.md

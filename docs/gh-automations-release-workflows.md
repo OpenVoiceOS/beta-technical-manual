@@ -92,7 +92,7 @@ See [Documentation-only merges](https://github.com/OpenVoiceOS/gh-automations/bl
 | `bump_version` | (`merged == true`, more than documentation, head is not the branch `ci/release-on-fork-merge` of the same repository, not a skipped bot) \|\| `workflow_dispatch` | Takes the bump type from the PR labels. A `workflow_dispatch` run takes the labels of all PRs merged to `branch` since the last alpha. Runs `update_version.py`, then commits and pushes to `branch` with `git`. When the push is rejected, it reads the branch again and retries, for a maximum of 6 attempts. Skips PRs from `allcontributors[bot]` and `pre-commit-ci[bot]` when `skip_bot_prs: true`. |
 | `update_changelog` | `update_changelog: true` + `bump_version` succeeded | Calls `github-changelog-generator-action@v2.4`, commits result |
 | `tag_prerelease` | `publish_prerelease: true` + `bump_version` succeeded | Creates GitHub pre-release via `ncipollo/release-action@v1` |
-| `propose_release` | `propose_release: true` + `bump_version` succeeded | Creates a `release-X.Y.ZaN` branch and opens a PR to `base_branch` (default `master`). It opens no PR when the base branch already has all the commits. Before it opens a PR, it closes the open `release-*` PRs of other versions against that branch and deletes their branches. |
+| `propose_release` | `propose_release: true` + `bump_version` succeeded | Creates a `release-X.Y.ZaN` branch and opens a PR to `base_branch` (default `master`). When the repository has no `base_branch`, the job creates no release branch and no PR, writes a notice and passes. It opens no PR when the base branch already has all the commits. Before it opens a PR, it closes the open `release-*` PRs of other versions against that branch and deletes their branches. |
 | `publish_pypi` | `publish_pypi: true` + `bump_version` succeeded | Builds with `uv build`, publishes via `pypa/gh-action-pypi-publish@release/v1` (uses `PYPI_TOKEN`) |
 | `notify` | `notify_matrix: true` + `bump_version` succeeded + PR merged | Sends a Matrix message itself (it does not call `notify-matrix.yml`). The text is `matrix_message` when you set it. Otherwise it is a default 'PR merged' message, with an optional random prefix from `matrix_message_pool`. With an empty `MATRIX_TOKEN`, it logs a warning and passes. Give `matrix_homeserver` as a host name, for example `matrix.org`, without `https://`. |
 
@@ -136,7 +136,14 @@ jobs:
 
 ```
 
+GitHub blocks the `pull_request_target` event in public repositories by default. In a public repository, open **Settings → Actions → Policies** and create a policy for this caller file that allows `pull_request_target` and `workflow_dispatch`. See [Default policy for `pull_request_target`](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target).
+
 Use `pull_request_target`, not `pull_request`. With `pull_request`, a PR from a fork gets a read-only token and no secrets. Its merge then cannot push the version bump or publish. The called workflow checks out `branch` and the commits that it writes, never the head of the PR.
+
+`publish-alpha` also needs a repository setting to open the release PR. In
+**Settings → Actions → General → Workflow permissions**, select
+**Allow GitHub Actions to create and approve pull requests**. Without this setting, the
+`propose_release` job fails, also when the caller has the `permissions:` block.
 
 ### Notes
 
@@ -212,6 +219,9 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   publish_stable:
@@ -335,6 +345,10 @@ on:
   pull_request:
     branches: [dev]
   workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
 
 jobs:
   release_preview:

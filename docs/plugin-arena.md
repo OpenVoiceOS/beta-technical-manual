@@ -17,7 +17,8 @@ The arena runs live at [openvoiceos.github.io/ovos-plugin-arena](https://openvoi
     The arena is in development. Its tasks, datasets and fighter configurations are not final.
     Every leaderboard, rating and vote on the site and in the prediction datasets is placeholder
     data. At launch, the results are regenerated and the votes are reset. Do not choose a plugin
-    from these numbers. See the [arena status](https://github.com/OpenVoiceOS/ovos-plugin-arena#status).
+    from these numbers. See the warning in the
+    [arena README](https://github.com/OpenVoiceOS/ovos-plugin-arena#readme).
 
 **What this is:** a way to answer *"which OVOS plugin should I use?"* It compares plugins on two signals:
 
@@ -41,7 +42,7 @@ The arena is a **repository**, not a service. There is no backend, no database, 
 - **Votes** are **GitHub issues**.
 - **Plugin predictions** are produced *outside* the arena as offline batch jobs and published as HuggingFace datasets.
 
-You can fork the repo and run your own arena without a server. The fork needs GitHub Actions and GitHub Pages enabled, your own prediction datasets, and edits to the JSON registry. See [Fork your own arena](https://github.com/OpenVoiceOS/ovos-plugin-arena#fork-your-own-arena).
+You can fork the repo and run your own arena without a server. The fork needs GitHub Actions and GitHub Pages enabled, your own prediction datasets, and edits to the JSON registry. See [Run your own arena](https://github.com/OpenVoiceOS/ovos-plugin-arena/blob/dev/docs/operations.md#run-your-own-arena).
 
 ---
 
@@ -125,7 +126,7 @@ transformer league.
 2. Validate from the repository root with
    `python -m arena.cli validate-registry --registry registry`. It checks every registry file
    against the schema and checks the references between files. CI runs the same command. The
-   [local testing page](https://github.com/OpenVoiceOS/ovos-plugin-arena/blob/dev/docs/local-testing.md#1-environment-setup)
+   [local testing page](https://github.com/OpenVoiceOS/ovos-plugin-arena/blob/dev/docs/local-testing.md#1-environment)
    gives the environment setup.
 3. Open a pull request. After the merge and the upload of prediction rows, the daily `assemble`
    run puts the fighter on a board. A fighter with a rank on an ELO ladder gets an embeddable rank

@@ -323,8 +323,11 @@ its config from `intents.ovos-ocp-pipeline-plugin` (the plugin ID). The stable `
 
 The top-level key `enable_old_audioservice` (default `true`) turns that service on in
 [`ovos-audio`](https://github.com/OpenVoiceOS/ovos-audio). With `false`, `ovos-audio` does not
-start the service and does not use the `Audio` backends. [ovos-media](ovos-media.md) is the
-replacement. See [Audio Service](audio-service.md).
+start the service and does not use the `Audio` backends. See [Audio Service](audio-service.md).
+
+!!! warning "Alpha channel only"
+    [ovos-media](ovos-media.md) is the planned replacement for the legacy audio service. It is a
+    proof of concept and has only prereleases.
 
 | Key | Default | Description |
 |---|---|---|

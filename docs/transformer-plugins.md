@@ -21,11 +21,11 @@ see: transformer-plugin-development.md
 
     **Per-session overrides.** The runner services in [`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager) do not apply the per-session fields of §5. These fields include `utterance_transformers`, `blacklisted_utterance_transformers` and the matching fields of the other chains. A value that a session carries has no effect on a chain. Set the chain in `mycroft.conf`.
 
-    **Ordering.** OVOS-TRANSFORM-1 §4 orders each chain by **ascending** `priority`. A lower number runs **earlier**, and the default is `50`. OVOS follows this: a plugin with `priority=1` runs first, and later plugins see and may override its output. No `mycroft.conf` key selects descending order. `sort_ascending=False` is a deprecated constructor argument of the runner classes in `ovos_plugin_manager/transformer_services.py`, and the OVOS services do not pass it. To set a different run order, use the `order` list of the section.
+    **Ordering.** OVOS-TRANSFORM-1 §4 orders each chain by **ascending** `priority`. A lower number runs **earlier**, and the default is `50`. The prerelease channel follows this: a plugin with `priority=1` runs first, and later plugins see and may override its output. The stable release runs the highest value first. No `mycroft.conf` key selects descending order. `sort_ascending=False` is a deprecated constructor argument of the runner classes in `ovos_plugin_manager/transformer_services.py`, and the OVOS services do not pass it. To set a different run order with a prerelease, use the `order` list of the section.
 
 Transformer plugins let you intercept and modify data as it flows through the transformer chain. Each type is a small class with a `transform()` method that runs at a fixed stage. Examples are turning raw audio into cleaner audio, fixing transcribed text before intent matching, enriching a matched intent, or post-processing speech before playback.
 
-A transformer never *replaces* a stage. It sits between two stages and reshapes what passes through. Several plugins of the same type can be active at once. They run in sequence, lowest `priority` first, so each one builds on the output of the previous.
+A transformer never *replaces* a stage. It sits between two stages and reshapes what passes through. Several plugins of the same type can be active at once. They run in sequence, in the order of their `priority` values, so each one builds on the output of the previous. The prerelease channel runs the lowest value first, and the stable release runs the highest value first.
 
 !!! warning "Alpha channel only"
     This page describes the shared runners in `ovos_plugin_manager.transformer_services`.

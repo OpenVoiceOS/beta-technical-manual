@@ -121,6 +121,9 @@ its `[cpu]` extra for the ONNX runtime, and `phoonnx` needs its `[espeak]` extra
 voices. The NLLB-200 model weights are
 [CC-BY-NC-4.0](https://creativecommons.org/licenses/by-nc/4.0/), for non-commercial use only.
 
+The fastText plugin needs a C++ compiler, because `pip` builds `fasttext` from source. On Debian and
+Ubuntu, install the build tools with `sudo apt install build-essential python3-dev`.
+
 On a `virtualenv` install from the `alpha` channel, install them into the OVOS environment (see
 [Install more packages later](ovos-installer.md#install-more-packages-later)):
 

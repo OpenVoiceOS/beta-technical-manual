@@ -242,7 +242,7 @@ every install benefits. Local edits to an installed package do not persist acros
 
 !!! warning "Alpha channel only"
     [`ovos-number-parser`](number-parser.md) reads numbers through `numtag` for each language
-    that `numtag` reads. [`ovos-date-parser`](date-parser.md) reads dates through `chronologia`
+    in `NUMTAG_LANGS`. [`ovos-date-parser`](date-parser.md) reads dates through `chronologia`
     for each language in `CHRONOLOGIA_LOCALES`. The stable releases of the two parsers do not
     use these libraries. Install with `pip install -U --pre ovos-number-parser ovos-date-parser`.
 
