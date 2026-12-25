@@ -131,8 +131,9 @@ Loading is config-gated and opt-in. Each transformer type has its own config sec
 A plugin runs only if its name is in its section, as a key or in the `"order"` list, and its
 entry does not set `"active": false`. Ordering follows
 [OVOS-TRANSFORM-1](https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md) §4:
-with the prerelease services, plugins run in ascending `priority` order by default. An explicit `"order"` list of plugin
-names in the section overrides that order. Loaded plugins absent from that list are not run.
+with the prerelease services, plugins run in ascending `priority` order by default. With the same prerelease
+services, an explicit `"order"` list of plugin names in the section overrides that order, and
+loaded plugins absent from that list are not run.
 
 An audio, utterance, metadata, dialog or TTS transformer can cancel the rest of its chain. It
 returns both `"canceled": true` and a `"cancel_reason"` in its context (§8.1). An intent

@@ -11,7 +11,7 @@ see: transformer-plugins.md
     Once the assistant has figured out *what you want* (your "intent," for example, "set a timer"), these plugins can add extra detail or tidy up that request before the matching feature actually runs. It gives you a chance to fill in or pull out the specifics, like spotting names, places, or numbers in what you said, in one shared place instead of repeating that work everywhere. See [Transformer Plugins](transformer-plugins.md) and the [Glossary](glossary.md) for unfamiliar terms.
 
 ??? info "📐 Formal specification"
-    Intent transformers are the **`intent` chain** of **[OVOS-TRANSFORM-1: Transformer Plugins](https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md) §3.4** (a formal [architecture spec](architecture-specs.md)). The spec's post-match, pre-dispatch injection point receives the `Match` a pipeline plugin produced ([OVOS-PIPELINE-1 §4.1](https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md): `skill_id`, `intent_name`, `slots`; the `slots` map's shape is in turn defined by [OVOS-INTENT-3](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md)). It may **enrich `Match.slots`**. This is the canonical home for slot and entity injection. It **MUST NOT** change `Match.skill_id` or `Match.intent_name`, since that would re-route the handler. An orchestrator treats such a change as a shape violation and discards it. `ovos-plugin-manager` detects the change only on a new object (see the [checklist](#checklist-before-you-publish)). **Ordering:** the chain runs by **ascending** `priority`. `priority` 1 runs **first**, matching the spec. A chain authored for the opposite, descending, convention is the exact inverse of a conformant one. It must be renumbered, or it runs backwards.
+    Intent transformers are the **`intent` chain** of **[OVOS-TRANSFORM-1: Transformer Plugins](https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md) §3.4** (a formal [architecture spec](architecture-specs.md)). The spec's post-match, pre-dispatch injection point receives the `Match` a pipeline plugin produced ([OVOS-PIPELINE-1 §4.1](https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md): `skill_id`, `intent_name`, `slots`; the `slots` map's shape is in turn defined by [OVOS-INTENT-3](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md)). It may **enrich `Match.slots`**. This is the canonical home for slot and entity injection. It **MUST NOT** change `Match.skill_id` or `Match.intent_name`, since that would re-route the handler. An orchestrator treats such a change as a shape violation and discards it. `ovos-plugin-manager` detects the change only on a new object (see the [checklist](#checklist-before-you-publish)). **Ordering:** the spec runs the chain by **ascending** `priority`, so `priority` 1 runs **first**. A prerelease `ovos-core` follows the spec. The stable `ovos-core` 2.1.1 runs the highest value first. A chain authored for the opposite, descending, convention is the exact inverse of a conformant one. It must be renumbered, or it runs backwards.
 
 **Intent Transformers** are a pluggable mechanism in OVOS that allow you to enrich or transform intent data **after** an intent is matched by an engine ([Padatious](padatious-pipeline.md), [Adapt](adapt-pipeline.md), etc.), but **before** it is passed to the skill handler.
 
@@ -30,7 +30,7 @@ This is useful for:
 
 Each transformer subclasses `IntentTransformer` (`ovos_plugin_manager.templates.transformers`), registers under the `opm.transformer.intent` entry-point group, and operates on the `IntentHandlerMatch` object returned by the matching pipeline. They are loaded and chained by `IntentTransformersService` in `ovos-core` (`ovos_core/transformers.py`).
 
-Transformers run in sequence, in the order of their `priority` values, and each one sees and may build on the output of the previous one. A prerelease `ovos-core` runs the lowest value first, per OVOS-TRANSFORM-1 §4. The stable `ovos-core` 2.1.1 runs the highest value first. This lets you implement entity logic once instead of in every skill.
+Transformers run in sequence, in the order of their `priority` values, and each one sees and may build on the output of the previous one. A prerelease `ovos-core` runs the lowest value first, per OVOS-TRANSFORM-1 §4. The stable `ovos-core` 2.1.1 runs the highest value first. An intent transformer lets you implement entity logic once instead of in every skill.
 
 !!! warning "Alpha channel only"
     The ascending order, the [`order` list](#configuration) and the identity check need a prerelease `ovos-core`.
@@ -86,8 +86,8 @@ own `config`. Loading is opt-in. A transformer whose entry-point name is absent 
 config section, and from the `order` list of that section, is never loaded, no matter what
 it calls itself internally.
 
-If the `intent_transformers` section has an `order` list of plugin names, the list replaces
-the priorities. The plugins run in the listed order. A plugin in the list is loaded even
+With a prerelease `ovos-core` only, an `order` list of plugin names in the `intent_transformers`
+section replaces the priorities. The plugins run in the listed order. A plugin in the list is loaded even
 without its own entry, but `"active": false` still skips it. A loaded plugin that is not in
 the list does not run.
 
