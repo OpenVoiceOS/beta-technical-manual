@@ -1567,12 +1567,16 @@ see: ovos-media.md
 news". It ships as a plugin for the legacy <a href="../audio-service/">audio service</a>: the package
 <code>ovos-plugin-common-play</code>, which registers as an <em>audio backend</em> called <code>ovos_common_play</code>.
 This is the <strong>default</strong> way OVOS plays media. It still works and is enabled out of
-the box, but it is <strong>legacy</strong>: a dedicated replacement, <a href="../ovos-media/"><code>ovos-media</code></a>, is
-being built to take over the playback job. The sections below explain what the OCP audio plugin is,
-why it lives inside the audio service, and how <code>ovos-media</code> replaces it. For the <em>intent</em>
+the box, but it is <strong>legacy</strong>. The sections below explain what the OCP audio plugin is,
+why it lives inside the audio service, and how <a href="../ovos-media/"><code>ovos-media</code></a> relates to it. For the <em>intent</em>
 side of OCP (deciding that "play X" is a media request) see the
 <a href="../ocp-pipeline/">OCP Pipeline</a>; for the sources that supply results see
 <a href="../ocp-pipeline/#mediaprovider-plugins">MediaProvider plugins</a> and <a href="../ocp-skills/">OCP Skills</a>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><a href="../ovos-media/">ovos-media</a> is the planned replacement for the legacy audio service. It is a
+proof of concept and has only prereleases.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">What OCP means here</p>
@@ -1655,7 +1659,7 @@ a proper home as a standalone service instead of masquerading as an audio backen
 <a href="../audio-service/"><code>ovos-audio</code></a>.</p>
 <div class="admonition note">
 <p class="admonition-title">This is <em>media</em> playback, not TTS/sound playback</p>
-<p>The OCP audio plugin (and the <code>ovos-media</code> daemon that replaces it) handles <strong>media</strong>
+<p>The OCP audio plugin (and the <code>ovos-media</code> daemon) handles <strong>media</strong>
 playback only: music, podcasts, video, streams. The spoken-response and sound-effect
 playback queue inside <a href="../audio-service/"><code>ovos-audio</code></a> is a <strong>separate subsystem</strong> that is
 unaffected: turning OCP off (or switching to <code>ovos-media</code>) does not change how TTS or
@@ -1749,7 +1753,8 @@ that player by voice. It also stops the other players when one of them starts.</
 <h2 id="standalone-mode">Standalone mode<a class="headerlink" href="#standalone-mode" title="Permanent link">&para;</a></h2>
 <p>Normally <a href="../audio-service/"><code>ovos-audio</code></a> starts OCP. The package also has an
 <code>ovos-ocp-standalone</code> console script that runs the OCP player as its own process. The plugin
-README marks this mode as deprecated: it is for <code>ovos-core</code> 0.0.7.</p>
+<a href="https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/blob/dev/docs/standalone.md">documentation</a>
+marks this mode as deprecated.</p>
 <p>The standalone process reads its settings from
 <code>~/.config/mycroft/apps/ovos.common_play/settings.json</code>. It does not read the settings in the
 <code>Audio.backends.OCP</code> block. Without settings in that file, MPRIS is on and
@@ -1758,7 +1763,11 @@ README marks this mode as deprecated: it is for <code>ovos-core</code> 0.0.7.</p
 audio playback it sends <code>mycroft.audio.service.*</code> messages, so <code>ovos-audio</code> must run with the
 legacy audio service.</p>
 <p>The script does not check for a running OCP. Start it before <code>ovos-audio</code>, or set
-<code>"disable_ocp": true</code> for <code>ovos-audio</code>. The player acts only on messages of the <code>default</code> session.</p>
+<code>"disable_ocp": true</code> for <code>ovos-audio</code>.</p>
+<p>The player does the commands <code>play</code>, <code>pause</code>, <code>resume</code>, <code>next</code>, <code>previous</code> and <code>seek</code> only for the
+<code>default</code> session. It acts on <code>ovos.common_play.playlist.play</code>, <code>ovos.common_play.search.play</code> and
+<code>ovos.common_play.skill.play</code> from each session. But an audio entry from a session other than
+<code>default</code> does not start.</p>
 <hr />
 <h2 id="how-ovos-media-replaces-it">How <code>ovos-media</code> replaces it<a class="headerlink" href="#how-ovos-media-replaces-it" title="Permanent link">&para;</a></h2>
 <p><a href="../ovos-media/"><code>ovos-media</code></a> is the <strong>final step</strong> of the decomposition described
@@ -1808,7 +1817,7 @@ When no OCP player is available, the OCP pipeline plugin sends its requests on t
 legacy audio service.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p><code>ovos-media</code> publishes prerelease versions only. Install it with <code>pip install -U --pre ovos-media</code>.</p>
+<p><code>ovos-media</code> is a proof of concept and publishes prerelease versions only. Install it with <code>pip install -U --pre ovos-media</code>.</p>
 </div>
 <p>To switch to <code>ovos-media</code>: set <strong><code>"enable_old_audioservice": false</code></strong> in <code>mycroft.conf</code> and run
 the <code>ovos-media</code> daemon. See the <a href="../ovos-media/">ovos-media</a> page for the full setup and the list

@@ -1570,12 +1570,14 @@ that turn a URI into a playable stream.
 <a href="https://github.com/OpenVoiceOS/ovos-plugin-manager">ovos-plugin-manager</a> loads them. A stream
 extractor does not search for a title.
 <a href="../ovos-media/#mediaprovider-plugins-replace-ocp-skills">MediaProvider plugins</a> do that.</p>
-<p>Two playback systems run the extractors. The legacy <a href="../ocp-audio-plugin/">OCP Audio Plugin</a> is the
-default. <a href="../ovos-media/">ovos-media</a> is the opt-in replacement. <code>ovos-audio</code> also runs the extractors
+<p>Two playback systems run the extractors: the legacy <a href="../ocp-audio-plugin/">OCP Audio Plugin</a>, which is
+the default, and <a href="../ovos-media/">ovos-media</a>. <code>ovos-audio</code> also runs the extractors
 on the tracks of an audio-service play request. See <a href="../media-plugins/">Media Playback Plugins</a> for the
 playback backends.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
+<p><a href="../ovos-media/">ovos-media</a> is the planned replacement for the legacy audio service. It is a
+proof of concept.</p>
 <p><code>ovos-media</code>, <code>ovos-media-classifier</code> and the MediaProvider search of the OCP pipeline exist only
 as prereleases. A stable install plays media with the OCP Audio Plugin and searches with OCP
 skills.</p>

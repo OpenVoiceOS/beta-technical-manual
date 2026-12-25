@@ -1905,6 +1905,7 @@ problems in plain language before you dig into the technical steps below.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p><code>ovos-core</code> 2.1.4a1 and later loads each skill at startup. With these versions, the "I am Ready" message does not need an Internet connection by default. It needs one if you set <code>skills.use_deferred_loading</code> to <code>true</code>. The published stable raspOVOS images have an older <code>ovos-core</code>. The rule above for a stable <code>ovos-core</code> applies to them. To see the installed version, run <code>uv pip show ovos-core</code>.</p>
+<p>The default list of <code>ovos-skill-boot-finished</code> 0.9.5a1 and later does not have the skills in <code>skills.blacklisted_skills</code>.</p>
 </div>
 <h2 id="how-to-debug-intent-matching">How to debug intent matching<a class="headerlink" href="#how-to-debug-intent-matching" title="Permanent link">&para;</a></h2>
 <p>To easily debug intent parsing, open a terminal and run <code>ologs | grep intent</code>. This shows you live logs related only to intent parsing.</p>

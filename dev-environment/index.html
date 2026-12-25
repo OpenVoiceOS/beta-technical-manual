@@ -1941,7 +1941,7 @@ matches another repo.</p>
 </tbody>
 </table>
 <p><code>ovos-core</code> runs the intent service and the skill installer in its own process. To debug one
-of them alone, start <code>ovos-core --disable-intent-service</code> or <code>ovos-core --disable-installer</code>.
+of them alone, start <code>python -m ovos_core --disable-intent-service</code> or <code>python -m ovos_core --disable-installer</code>.
 Then start <code>ovos-intent-service</code> or <code>ovos-skill-installer</code>.</p>
 <p>When one of these is installed editable in your active virtual environment, running its
 console script runs your checkout's code, not a package from PyPI.</p>

@@ -1752,7 +1752,7 @@ language, use the ISO 639-3 code, for example <code>arg.conf</code>. <strong>Del
 <p><strong>Validate with real usage.</strong> Once STT/TTS plugins exist for the language, get it benchmarked
    and human-rated on the <a href="../plugin-arena/">Plugin Arena</a>, and test real speech end-to-end.
    The arena is a work in progress. Its
-   <a href="https://github.com/OpenVoiceOS/ovos-plugin-arena#status">status note</a> says that the ratings
+   <a href="https://github.com/OpenVoiceOS/ovos-plugin-arena#readme">README</a> says that the ratings
    and votes are placeholder data, so do not use them to judge a language.
    <strong>Deliverable:</strong> the language's plugins entered into the arena's STT/TTS/wake word leagues.</p>
 </li>
@@ -1964,9 +1964,9 @@ phonemizer can need another extra. For example, the <code>ja-JP</code> voices ne
 <a href="https://github.com/TigreGotico/phoonnx/blob/dev/docs/installation.md">Installation</a> in the
 phoonnx documentation.</p>
 <p><code>--gpu</code> needs <code>onnxruntime-gpu</code>. <code>phoonnx</code> installs the CPU <code>onnxruntime</code>, and the two
-packages do not work side by side. Follow
-<a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-onnx-asr#gpu-acceleration">GPU acceleration</a>
-in the STT plugin documentation, which removes <code>onnxruntime</code> first.</p>
+packages do not work side by side. Follow the
+<a href="https://github.com/OpenVoiceOS/ovos-stt-plugin-onnx-asr/blob/dev/docs/configuration.md#gpu">GPU section</a>
+of the STT plugin documentation, which removes <code>onnxruntime</code> first.</p>
 </div>
 <p>Two more flags tune the result for your hardware. The stable channel (<code>ovos-config</code> 1.2.2) has
 neither flag. The testing channel (<code>ovos-config</code> 2.1.1) has no <code>termux</code> preset.</p>

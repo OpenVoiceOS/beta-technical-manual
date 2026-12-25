@@ -1695,7 +1695,10 @@ they form a private stack: no cloud, no account. The wake word, STT, TTS, transl
 language detection plugins download their models the first time they need them. A row marked <code>online</code> needs the network. For the network calls of
 a default install, see
 <a href="../privacy-security/#network-surface-of-a-default-install">Privacy &amp; Security</a>.
-First install the stack:</p>
+The ALSA and fastText plugins need packages that <code>pip</code> builds from source. On Debian and
+Ubuntu, first install the build tools and the ALSA headers:
+<code>sudo apt install build-essential python3-dev libasound2-dev</code>.</p>
+<p>Then install the stack:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>ovos-microphone-plugin-alsa<span class="w"> </span>ovos-vad-plugin-silero<span class="w"> </span><span class="se">\</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">            </span>ovos-ww-plugin-precise-onnx<span class="w"> </span><span class="s2">&quot;ovos-stt-plugin-onnx-asr[cpu]&quot;</span><span class="w"> </span><span class="s2">&quot;phoonnx[espeak]&quot;</span><span class="w"> </span><span class="se">\</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">            </span>ovos-translate-plugin-nllb<span class="w"> </span>ovos-lang-detector-fasttext-plugin<span class="w"> </span><span class="s2">&quot;numpy&lt;2&quot;</span>
@@ -1887,7 +1890,7 @@ them only with the prerelease of <code>ovos-persona</code>.</p>
 <td>ovos-ww-plugin-wakewordlab</td>
 <td>Alpha</td>
 <td>offline</td>
-<td>Very compact (~240 KB) models with a Silero pre-filter (install from source). <strong>The <code>wakewordlab</code> library permits non-commercial use only</strong></td>
+<td>Very compact (~240 KB) models (install from source). <strong>The <code>wakewordlab</code> library permits non-commercial use only</strong></td>
 </tr>
 <tr>
 <td>ovos-ww-plugin-wakeforge</td>

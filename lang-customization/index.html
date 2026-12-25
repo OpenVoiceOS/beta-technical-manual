@@ -1675,7 +1675,7 @@ every install benefits. Local edits to an installed package do not persist acros
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p><a href="../number-parser/"><code>ovos-number-parser</code></a> reads numbers through <code>numtag</code> for each language
-that <code>numtag</code> reads. <a href="../date-parser/"><code>ovos-date-parser</code></a> reads dates through <code>chronologia</code>
+in <code>NUMTAG_LANGS</code>. <a href="../date-parser/"><code>ovos-date-parser</code></a> reads dates through <code>chronologia</code>
 for each language in <code>CHRONOLOGIA_LOCALES</code>. The stable releases of the two parsers do not
 use these libraries. Install with <code>pip install -U --pre ovos-number-parser ovos-date-parser</code>.</p>
 <p>In these alpha releases, spoken output can come from <code>numtag</code>, from <code>chronologia</code>, or from a

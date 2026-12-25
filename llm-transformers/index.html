@@ -1540,8 +1540,8 @@ first.</p>
 <p>The stable <code>ovos-persona-server</code> has its chat route at <code>/v1</code>.</p>
 </div>
 <p>Multiple transformers of each type can be stacked. Each plugin sets its own <code>priority</code>
-(lower runs first, OVOS-TRANSFORM-1 §4), and an <code>"order"</code> list of plugin names in the config
-section overrides it.</p>
+for the run order. The box above gives the order of each release. With the prerelease services, an
+<code>"order"</code> list of plugin names in the config section overrides it.</p>
 <hr />
 <h2 id="utterance-transformers">Utterance Transformers<a class="headerlink" href="#utterance-transformers" title="Permanent link">&para;</a></h2>
 <p>Utterance transformers normalize or validate ASR output before it reaches the intent pipeline.
@@ -1693,7 +1693,8 @@ implementations:</p>
 <p>Multiple transformers of the same type can be active at once. A plugin loads when its name is a
 key under <code>dialog_transformers</code> or is in the <code>"order"</code> list. An entry with <code>"active": false</code>
 does not load.</p>
-<p>Without an <code>"order"</code> list, all loaded plugins run, <strong>lower <code>priority</code> first</strong>. With an <code>"order"</code>
+<p>Without an <code>"order"</code> list, all loaded plugins run in <code>priority</code> order. The direction depends on the
+<code>ovos-core</code> and <code>ovos-audio</code> releases, see the warning at the start of this page. With an <code>"order"</code>
 list, only the plugins in the list run, in list order. A loaded plugin that is not in the list
 does not run.</p>
 <p>Both LLM dialog plugins have the fixed priority 10 and ignore a <code>priority</code> config key, so set
@@ -1722,7 +1723,7 @@ transformer runs locally to clean the raw text, then its output is passed to
 the OpenAI transformer to apply the character voice. If either call fails, the transformer
 service passes its input through unchanged, so the chain degrades gracefully.</p>
 <p>Utterance transformers work the same way but run before intent matching (cleaning or validating
-ASR output), with lower priority also running first.</p>
+ASR output).</p>
 <hr />
 <div class="admonition note">
 <p class="admonition-title">Where this code actually lives</p>

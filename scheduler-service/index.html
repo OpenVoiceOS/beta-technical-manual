@@ -1751,7 +1751,8 @@ when the time comes. The component does not need to stay running in the
 meantime: the scheduler tracks due dates on its own and survives the
 requester's restart, and its own.</p>
 <p><a href="https://github.com/OpenVoiceOS/ovos-core"><code>ovos-core</code></a> runs the scheduler
-by default. <code>ovos-core --disable-event-scheduler</code> turns it off.</p>
+by default. <code>python -m ovos_core --disable-event-scheduler</code> turns it off. The <code>ovos-core</code> command of
+the stable 2.1.1 ignores this flag.</p>
 <h2 id="identity-and-naming">Identity and naming<a class="headerlink" href="#identity-and-naming" title="Permanent link">&para;</a></h2>
 <p>A schedule belongs to the component that created it, identified by the
 <code>skill_id</code> the request message carried, not by any field in the request

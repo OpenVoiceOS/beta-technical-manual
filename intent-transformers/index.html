@@ -1800,7 +1800,7 @@ see: transformer-plugins.md
 </div>
 <details class="info">
 <summary>📐 Formal specification</summary>
-<p>Intent transformers are the <strong><code>intent</code> chain</strong> of <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1: Transformer Plugins</a> §3.4</strong> (a formal <a href="../architecture-specs/">architecture spec</a>). The spec's post-match, pre-dispatch injection point receives the <code>Match</code> a pipeline plugin produced (<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1 §4.1</a>: <code>skill_id</code>, <code>intent_name</code>, <code>slots</code>; the <code>slots</code> map's shape is in turn defined by <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md">OVOS-INTENT-3</a>). It may <strong>enrich <code>Match.slots</code></strong>. This is the canonical home for slot and entity injection. It <strong>MUST NOT</strong> change <code>Match.skill_id</code> or <code>Match.intent_name</code>, since that would re-route the handler. An orchestrator treats such a change as a shape violation and discards it. <code>ovos-plugin-manager</code> detects the change only on a new object (see the <a href="#checklist-before-you-publish">checklist</a>). <strong>Ordering:</strong> the chain runs by <strong>ascending</strong> <code>priority</code>. <code>priority</code> 1 runs <strong>first</strong>, matching the spec. A chain authored for the opposite, descending, convention is the exact inverse of a conformant one. It must be renumbered, or it runs backwards.</p>
+<p>Intent transformers are the <strong><code>intent</code> chain</strong> of <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1: Transformer Plugins</a> §3.4</strong> (a formal <a href="../architecture-specs/">architecture spec</a>). The spec's post-match, pre-dispatch injection point receives the <code>Match</code> a pipeline plugin produced (<a href="https://github.com/OpenVoiceOS/architecture/blob/dev/pipeline-1.md">OVOS-PIPELINE-1 §4.1</a>: <code>skill_id</code>, <code>intent_name</code>, <code>slots</code>; the <code>slots</code> map's shape is in turn defined by <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/intent-3.md">OVOS-INTENT-3</a>). It may <strong>enrich <code>Match.slots</code></strong>. This is the canonical home for slot and entity injection. It <strong>MUST NOT</strong> change <code>Match.skill_id</code> or <code>Match.intent_name</code>, since that would re-route the handler. An orchestrator treats such a change as a shape violation and discards it. <code>ovos-plugin-manager</code> detects the change only on a new object (see the <a href="#checklist-before-you-publish">checklist</a>). <strong>Ordering:</strong> the spec runs the chain by <strong>ascending</strong> <code>priority</code>, so <code>priority</code> 1 runs <strong>first</strong>. A prerelease <code>ovos-core</code> follows the spec. The stable <code>ovos-core</code> 2.1.1 runs the highest value first. A chain authored for the opposite, descending, convention is the exact inverse of a conformant one. Renumber such a chain before you use a prerelease <code>ovos-core</code>, or it runs backwards.</p>
 </details>
 <p><strong>Intent Transformers</strong> are a pluggable mechanism in OVOS that allow you to enrich or transform intent data <strong>after</strong> an intent is matched by an engine (<a href="../padatious-pipeline/">Padatious</a>, <a href="../adapt-pipeline/">Adapt</a>, etc.), but <strong>before</strong> it is passed to the skill handler.</p>
 <p>This is useful for:</p>
@@ -1819,7 +1819,7 @@ see: transformer-plugins.md
 </li>
 </ul>
 <p>Each transformer subclasses <code>IntentTransformer</code> (<code>ovos_plugin_manager.templates.transformers</code>), registers under the <code>opm.transformer.intent</code> entry-point group, and operates on the <code>IntentHandlerMatch</code> object returned by the matching pipeline. They are loaded and chained by <code>IntentTransformersService</code> in <code>ovos-core</code> (<code>ovos_core/transformers.py</code>).</p>
-<p>Transformers run sorted by <code>priority</code>, <strong>lowest first</strong>. A transformer with <code>priority</code> 1 runs <em>first</em>, and later transformers see and may build on its output, per OVOS-TRANSFORM-1 §4. This lets you implement entity logic once instead of in every skill.</p>
+<p>Transformers run in sequence, in the order of their <code>priority</code> values, and each one sees and may build on the output of the previous one. A prerelease <code>ovos-core</code> runs the lowest value first, per OVOS-TRANSFORM-1 §4. The stable <code>ovos-core</code> 2.1.1 runs the highest value first. An intent transformer lets you implement entity logic once instead of in every skill.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The ascending order, the <a href="#configuration"><code>order</code> list</a> and the identity check need a prerelease <code>ovos-core</code>.
@@ -1861,7 +1861,7 @@ Its <code>IntentTransformersService</code> is a separate class. The shared <code
 </tr>
 </tbody>
 </table>
-<p>A transformer is loaded only if its plugin name appears under <code>intent_transformers</code>. Set <code>"active": false</code> to skip it. Do not delete the entry from your own <code>mycroft.conf</code> to disable a plugin. Your file is merged over the default, so the default entry stays. (Note: <code>keyword-template-matcher</code> runs before <code>ahocorasick-ner</code>, since 1 &lt; 5.)</p>
+<p>A transformer is loaded only if its plugin name appears under <code>intent_transformers</code>. Set <code>"active": false</code> to skip it. Do not delete the entry from your own <code>mycroft.conf</code> to disable a plugin. Your file is merged over the default, so the default entry stays. (Note: in stable <code>ovos-core</code> 2.1.1, <code>ahocorasick-ner</code> runs before <code>keyword-template-matcher</code>, since the highest <code>priority</code> runs first. A prerelease <code>ovos-core</code> runs them in the opposite order.)</p>
 <p>Maturity rates the health of the source repository (age, commit activity, open issues and pull requests, in-repo docs and tests), not the version number. See the <a href="../maturity/">Maturity Scale</a>.</p>
 <hr />
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
@@ -1888,8 +1888,8 @@ config section to decide whether to load a plugin, and passes it back as that pl
 own <code>config</code>. Loading is opt-in. A transformer whose entry-point name is absent from its
 config section, and from the <code>order</code> list of that section, is never loaded, no matter what
 it calls itself internally.</p>
-<p>If the <code>intent_transformers</code> section has an <code>order</code> list of plugin names, the list replaces
-the priorities. The plugins run in the listed order. A plugin in the list is loaded even
+<p>With a prerelease <code>ovos-core</code> only, an <code>order</code> list of plugin names in the <code>intent_transformers</code>
+section replaces the priorities. The plugins run in the listed order. A plugin in the list is loaded even
 without its own entry, but <code>"active": false</code> still skips it. A loaded plugin that is not in
 the list does not run.</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
@@ -1913,7 +1913,7 @@ in, or an empty dict. The deployer-facing config key is the entry-point name.</p
 <p>The <code>IntentService</code> passes that match to <code>IntentTransformersService.transform(match)</code>.</p>
 </li>
 <li>
-<p>Each loaded transformer plugin runs its <code>transform()</code> method in priority order (lowest first) or in the <code>order</code> list, each receiving the match returned by the previous one.</p>
+<p>Each loaded transformer plugin runs its <code>transform()</code> method in <code>priority</code> order or in the <code>order</code> list, each receiving the match returned by the previous one.</p>
 </li>
 <li>
 <p>Extracted entities are injected into the intent's <code>match_data</code>.</p>
@@ -1998,9 +1998,14 @@ place and return it. Register under the <code>opm.transformer.intent</code> entr
 </span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>        <span class="n">intent</span><span class="o">.</span><span class="n">match_data</span><span class="p">[</span><span class="s2">&quot;my_entity&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;value&quot;</span>
 </span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>        <span class="k">return</span> <span class="n">intent</span>
 </span></code></pre></div>
-<p>A lower <code>priority</code> runs earlier in the chain; the default is 50. Pick a priority that
-puts your transformer before or after the entity extractors you depend on or feed
-(<code>ovos-keyword-template-matcher</code> runs at 1, <code>ovos-ahocorasick-ner-plugin</code> at 5).</p>
+<p>The default <code>priority</code> is 50. Pick a priority that puts your transformer before or after the
+entity extractors you depend on or feed (<code>ovos-keyword-template-matcher</code> has priority 1,
+<code>ovos-ahocorasick-ner-plugin</code> has priority 5).</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>With a prerelease <code>ovos-core</code>, a lower <code>priority</code> runs earlier in the chain. The stable
+release (2.1.1) runs the highest <code>priority</code> first.</p>
+</div>
 <p>A full <code>pyproject.toml</code> for a standalone plugin package:</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">[project]</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-intent-transformer-mycustom&quot;</span>

@@ -1623,7 +1623,9 @@ license. Do not read one column as implying the other.</p>
 <p><strong>Heads up:</strong> the package repo name, the pip name, and the <strong>entry-point name you put in config</strong> are not always the same. Configure plugins by their <em>entry-point name</em> (for example <code>ovos-translate-plugin-server</code>, not the repo <code>ovos-translate-server-plugin</code>). The names in the table above are entry-point names.</p>
 </blockquote>
 <h3 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h3>
-<p>Install only the plugins that you need.</p>
+<p>Install only the plugins that you need. The fastText plugin needs a C++ compiler, because <code>pip</code>
+builds <code>fasttext</code> from source. On Debian and Ubuntu, install the build tools with
+<code>sudo apt install build-essential python3-dev</code>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The commands below take prereleases. The classics, linguonnx and Google packages have only

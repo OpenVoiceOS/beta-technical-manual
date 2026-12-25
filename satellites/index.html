@@ -1805,8 +1805,8 @@ name of the satellite, and the satellite asks for the speech audio:</p>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>hivemind-client<span class="w"> </span>--app<span class="w"> </span>mic-satellite<span class="w"> </span>set-identity<span class="w"> </span>--key<span class="w"> </span>&lt;access_key&gt;<span class="w"> </span>--password<span class="w"> </span>&lt;password&gt;<span class="w"> </span>--host<span class="w"> </span>&lt;hostname-or-ip&gt;<span class="w"> </span>--port<span class="w"> </span><span class="m">5678</span>
 </span></code></pre></div>
 <p>Without <code>--app</code> or <code>--shared</code>, <code>set-identity</code> does not create an identity. On a device with
-no shared identity file, it raises <code>ValueError</code>. <code>set-identity</code> also raises if you give it
-none of <code>--key</code>, <code>--password</code>, <code>--siteid</code>, <code>--host</code> or <code>--port</code>.</p>
+no shared identity file, it stops with an error. <code>set-identity</code> also stops with an error if you
+give it none of <code>--key</code>, <code>--password</code>, <code>--siteid</code>, <code>--host</code> or <code>--port</code>.</p>
 </li>
 <li>
 <p>Verify with <code>hivemind-client --app mic-satellite test-identity</code> before you trust the link.</p>
@@ -1820,7 +1820,9 @@ none of <code>--key</code>, <code>--password</code>, <code>--siteid</code>, <cod
 <ul>
 <li>
 <p>The package pulls in <strong>no microphone or VAD plugin</strong>. Install it on the satellite with
-  both:</p>
+  both. The ALSA plugin needs a package that <code>pip</code> builds from source. On Debian and Ubuntu,
+  first install the build tools and the ALSA headers:
+  <code>sudo apt install build-essential python3-dev libasound2-dev</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span>hivemind-mic-satellite<span class="w"> </span>ovos-microphone-plugin-alsa<span class="w"> </span>ovos-vad-plugin-silero
 </span></code></pre></div>
 <p>Silero runs on onnxruntime and needs no torch. PyPI has onnxruntime wheels for 64-bit ARM

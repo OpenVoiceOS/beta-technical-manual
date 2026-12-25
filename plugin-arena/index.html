@@ -1495,7 +1495,8 @@ see: choosing-plugins.md
 <p>The arena is in development. Its tasks, datasets and fighter configurations are not final.
 Every leaderboard, rating and vote on the site and in the prediction datasets is placeholder
 data. At launch, the results are regenerated and the votes are reset. Do not choose a plugin
-from these numbers. See the <a href="https://github.com/OpenVoiceOS/ovos-plugin-arena#status">arena status</a>.</p>
+from these numbers. See the warning in the
+<a href="https://github.com/OpenVoiceOS/ovos-plugin-arena#readme">arena README</a>.</p>
 </div>
 <p><strong>What this is:</strong> a way to answer <em>"which OVOS plugin should I use?"</em> It compares plugins on two signals:</p>
 <ol>
@@ -1516,7 +1517,7 @@ from these numbers. See the <a href="https://github.com/OpenVoiceOS/ovos-plugin-
 <li><strong>Votes</strong> are <strong>GitHub issues</strong>.</li>
 <li><strong>Plugin predictions</strong> are produced <em>outside</em> the arena as offline batch jobs and published as HuggingFace datasets.</li>
 </ul>
-<p>You can fork the repo and run your own arena without a server. The fork needs GitHub Actions and GitHub Pages enabled, your own prediction datasets, and edits to the JSON registry. See <a href="https://github.com/OpenVoiceOS/ovos-plugin-arena#fork-your-own-arena">Fork your own arena</a>.</p>
+<p>You can fork the repo and run your own arena without a server. The fork needs GitHub Actions and GitHub Pages enabled, your own prediction datasets, and edits to the JSON registry. See <a href="https://github.com/OpenVoiceOS/ovos-plugin-arena/blob/dev/docs/operations.md#run-your-own-arena">Run your own arena</a>.</p>
 <hr />
 <h2 id="design-principles">Design Principles<a class="headerlink" href="#design-principles" title="Permanent link">&para;</a></h2>
 <table>
@@ -1612,7 +1613,7 @@ the error <code>Unknown/ineligible competitors</code>.</p>
 <p>Validate from the repository root with
    <code>python -m arena.cli validate-registry --registry registry</code>. It checks every registry file
    against the schema and checks the references between files. CI runs the same command. The
-   <a href="https://github.com/OpenVoiceOS/ovos-plugin-arena/blob/dev/docs/local-testing.md#1-environment-setup">local testing page</a>
+   <a href="https://github.com/OpenVoiceOS/ovos-plugin-arena/blob/dev/docs/local-testing.md#1-environment">local testing page</a>
    gives the environment setup.</p>
 </li>
 <li>Open a pull request. After the merge and the upload of prediction rows, the daily <code>assemble</code>

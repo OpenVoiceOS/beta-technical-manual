@@ -1726,10 +1726,17 @@ one config block per named plugin.</p>
 </span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="p">}</span>
 </span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">}</span>
 </span></code></pre></div>
-<p><code>Persona.__init__</code> reads <code>handlers</code>, and reads the <code>"solvers"</code> key if <code>handlers</code> is
-absent, and raises <code>ValueError</code> if it finds neither. A top-level <code>chat_engine</code> or
-<code>system_prompt</code> key has no effect. Set <code>system_prompt</code> inside the config block of the chat
-engine.</p>
+<p>A top-level <code>chat_engine</code> or <code>system_prompt</code> key has no effect. Set <code>system_prompt</code> inside the
+config block of the chat engine.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>LLAMA_DEMO</code> dict above and the <code>Remote Llama</code> backend in the table below are those of
+the prerelease of <code>ovos-openai-plugin</code>. In the stable release, the backend is
+<code>ovos-solver-openai-plugin</code>.</p>
+<p>The prerelease of <code>ovos-persona</code> reads <code>handlers</code>, and reads the <code>"solvers"</code> key if
+<code>handlers</code> is absent. It raises <code>ValueError</code> if it finds neither. The stable release reads
+only <code>solvers</code>, and uses <code>ovos-solver-failure-plugin</code> if that key is absent.</p>
+</div>
 <p>This manual only covers plugins backed by an OpenVoiceOS-org repository:</p>
 <table>
 <thead>

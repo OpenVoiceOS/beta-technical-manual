@@ -2038,6 +2038,11 @@ needs. An offline install will not want to wait on internet-dependent skills, an
 headless server will not want to wait on an audio stack. If <code>ready_settings</code>
 is not set, the skill defaults to waiting for <code>skills</code> plus every
 installed skill_id.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The default list of <code>ovos-skill-boot-finished</code> 0.9.5a1 and later does not have the skills in
+<code>skills.blacklisted_skills</code>.</p>
+</div>
 <p>The <code>network_skills</code> and <code>internet_skills</code> entries of this example can stay
 unresolved. See <a href="#ready_settings"><code>ready_settings</code></a> before you use them.</p>
 <h3 id="step-2-define-runtimerequirements-in-your-skill">Step 2: Define <code>RuntimeRequirements</code> in your skill<a class="headerlink" href="#step-2-define-runtimerequirements-in-your-skill" title="Permanent link">&para;</a></h3>
@@ -2105,7 +2110,8 @@ emit <code>mycroft.ready</code>.</p>
 <p class="admonition-title">Alpha channel only</p>
 <p><code>ovos-skill-boot-finished</code> 0.9.5a1 and later ask for the current state with
 <code>ovos.PHAL.internet_check</code>. If no plugin answers, the skill checks the connection itself. A
-network or internet entry then resolves when the device is connected.</p>
+network or internet entry then resolves when the device is connected. The default list of these
+versions does not have the skills in <code>skills.blacklisted_skills</code>.</p>
 </div>
 <blockquote>
 <p>⚠️ <strong>Note</strong>: If <code>ready_settings</code> is not configured, the skill defaults to
@@ -2150,8 +2156,9 @@ default GUI extension, the stable <code>ovos-gui</code> sends that message when 
 <code>internet_before_load=True</code>. With <code>skills.use_deferred_loading: true</code>, <code>ovos-core</code> does not
 load it until the internet is available. An offline device therefore does not emit
 <code>mycroft.ready</code>. The prerelease versions 0.9.5a1 and later load without a connection, but by
-default they wait for each installed skill. If one of those skills waits for the internet, an
-offline device still does not emit <code>mycroft.ready</code>. To prevent this, set <code>ready_settings</code>.</p>
+default they wait for each installed skill that is not in <code>skills.blacklisted_skills</code>. If one of
+those skills waits for the internet, an offline device still does not emit <code>mycroft.ready</code>. To
+prevent this, set <code>ready_settings</code>.</p>
 </div>
 <h3 id="benefits-when-deferred-loading-is-enabled">Benefits (when deferred loading is enabled):<a class="headerlink" href="#benefits-when-deferred-loading-is-enabled" title="Permanent link">&para;</a></h3>
 <ul>

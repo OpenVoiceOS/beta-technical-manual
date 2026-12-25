@@ -1796,8 +1796,13 @@ the network name question only when <code>iwlist</code> is installed on that mac
 the installed skills. It does not wait for the listener, audio or GUI services unless you name them
 in the <code>ready_settings</code> setting of the skill. When the checks pass, the skill emits the
 <code>mycroft.ready</code> bus event, plays a sound and speaks a short confirmation. See
-<a href="../production-operations/#headless-devices-choosing-what-ready-means">choosing what "ready" means</a>.
-This is useful on headless devices where you cannot otherwise tell that startup is complete.</p>
+<a href="../production-operations/#headless-devices-choosing-what-ready-means">choosing what "ready" means</a>.</p>
+<p>This is useful on headless devices where you cannot otherwise tell that startup is complete.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The default list of <code>ovos-skill-boot-finished</code> 0.9.5a1 and later does not have the skills in
+<code>skills.blacklisted_skills</code>.</p>
+</div>
 <p><strong>Usage examples:</strong></p>
 <ul>
 <li>Disable ready notifications.</li>

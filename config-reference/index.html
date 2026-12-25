@@ -2517,8 +2517,12 @@ placed under <code>intents.OCP</code> change nothing there.</p>
 <p><code>Audio</code> selects the backend of the legacy audio service, which OCP uses for playback.</p>
 <p>The top-level key <code>enable_old_audioservice</code> (default <code>true</code>) turns that service on in
 <a href="https://github.com/OpenVoiceOS/ovos-audio"><code>ovos-audio</code></a>. With <code>false</code>, <code>ovos-audio</code> does not
-start the service and does not use the <code>Audio</code> backends. <a href="../ovos-media/">ovos-media</a> is the
-replacement. See <a href="../audio-service/">Audio Service</a>.</p>
+start the service and does not use the <code>Audio</code> backends. See <a href="../audio-service/">Audio Service</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><a href="../ovos-media/">ovos-media</a> is the planned replacement for the legacy audio service. It is a
+proof of concept and has only prereleases.</p>
+</div>
 <table>
 <thead>
 <tr>

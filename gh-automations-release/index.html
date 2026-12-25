@@ -2028,6 +2028,7 @@ see: gh-automations-release-workflows.md
 <blockquote>
 <p>Note: <code>publish_pypi</code> and <code>notify_matrix</code> both default to <strong><code>false</code></strong>, so a bare call only bumps the version and opens the release PR. Set them explicitly (and provide <code>PYPI_TOKEN</code>/<code>MATRIX_TOKEN</code> via <code>secrets: inherit</code>) to publish and notify.</p>
 </blockquote>
+<p>GitHub blocks the <code>pull_request_target</code> event in public repositories by default. In a public repository, open <strong>Settings → Actions → Policies</strong> and create a policy for your wrapper file that allows <code>pull_request_target</code> and <code>workflow_dispatch</code>. See <a href="https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target">Default policy for <code>pull_request_target</code></a>.</p>
 <p>Use <code>pull_request_target</code>, not <code>pull_request</code>, in your wrapper. With <code>pull_request</code>, a PR from a fork gets a read-only token and no secrets. Its merge then cannot push the version bump or publish. <code>publish-alpha.yml</code> checks out <code>branch</code> and the commits that it writes, never the head of the PR.</p>
 <p>A merge that changes only documentation publishes nothing: no version bump, upload, release PR or notification. Documentation means these files:</p>
 <ul>
@@ -2035,7 +2036,11 @@ see: gh-automations-release-workflows.md
 <li>A Markdown, reStructuredText or image file under <code>docs/</code>.</li>
 </ul>
 <p>A <code>workflow_dispatch</code> run always publishes. See the <a href="https://github.com/OpenVoiceOS/gh-automations/blob/dev/docs/maintenance.md#documentation-only-merges">documentation-only merge rules</a>.</p>
-<p>When the <code>propose_release</code> job opens a release PR, it first closes the open <code>release-*</code> PRs of other versions against the same base. It also deletes their branches. When the base branch already has all the commits, the job opens no PR.</p>
+<p>When the <code>propose_release</code> job opens a release PR, it first closes the open <code>release-*</code> PRs of other versions against the same base. It also deletes their branches. When the base branch already has all the commits, the job opens no PR. When the base branch does not exist, the job creates no release branch and no PR, writes a notice and passes.</p>
+<p><code>publish-alpha</code> also needs a repository setting to open the release PR. In
+<strong>Settings → Actions → General → Workflow permissions</strong>, select
+<strong>Allow GitHub Actions to create and approve pull requests</strong>. Without this setting, the
+<code>propose_release</code> job fails, also when the caller has the <code>permissions:</code> block.</p>
 <hr />
 <h2 id="stable-release-on-pr-merge-to-master">Stable Release (on PR merge to <code>master</code>)<a class="headerlink" href="#stable-release-on-pr-merge-to-master" title="Permanent link">&para;</a></h2>
 <p>A maintainer merges the <code>release-X.Y.ZaN</code> PR that the alpha flow opens. This step is manual: automation opens the PR, but does not merge it. The PR body asks for a human review, but GitHub does not require one.</p>

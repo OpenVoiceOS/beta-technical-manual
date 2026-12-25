@@ -2439,15 +2439,21 @@ under <code>listener.ww_verifiers</code>.</p>
 logged and the detection is <strong>not</strong> suppressed. A false return value from
 <code>HotWordVerifier.verify()</code> discards the wake. <code>None</code> is a false value. Every installed verifier
 plugin runs, also a plugin that has no entry under <code>listener.ww_verifiers</code>. Disable a verifier with
-<code>"enabled": false</code>. The <code>mycroft.conf</code> of the prerelease channel of <code>ovos-config</code> disables
-<code>ovos-ww-verifier-silero</code>.</p>
+<code>"enabled": false</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>mycroft.conf</code> of <code>ovos-config</code> 2.1.4a2 and later disables <code>ovos-ww-verifier-silero</code>.</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title">Double VAD if you use a Silero-based verifier</p>
 <p>If your verifier plugin runs Silero VAD internally, enabling it together with
-<code>"vad_pre_wake_enabled": true</code> applies Silero VAD twice on the same audio. The <code>mycroft.conf</code>
-of the prerelease channel of <code>ovos-config</code> sets <code>listener.vad_pre_wake_enabled</code> to <code>true</code>. The
-stable and testing <code>mycroft.conf</code> does not set the key, and the listener then does not run VAD
-before the wake word. Use one or the other.</p>
+<code>"vad_pre_wake_enabled": true</code> applies Silero VAD twice on the same audio. The stable and testing
+<code>mycroft.conf</code> does not set the key, and the listener then does not run VAD before the wake word.
+Use one or the other.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The <code>mycroft.conf</code> of <code>ovos-config</code> 2.1.4a2 and later sets <code>listener.vad_pre_wake_enabled</code> to <code>true</code>.</p>
 </div>
 <h2 id="choosing-a-wake-word-engine">Choosing a wake-word engine<a class="headerlink" href="#choosing-a-wake-word-engine" title="Permanent link">&para;</a></h2>
 <p>Where the authoritative detail lives, and the honest trade-offs:</p>
@@ -2562,7 +2568,7 @@ separately-licensed model, that is called out under "model".</p>
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-wakewordlab">ovos-ww-plugin-wakewordlab</a></td>
-<td>Compact (~240 KB) neural wake-word models with a Silero VAD pre-filter (<code>.wkw</code>/<code>.onnx</code>). <strong>Not on PyPI</strong>, install from source. It needs Python 3.12 or older.</td>
+<td>Compact (~240 KB) neural wake-word models, selected by name. The plugin does not use the Silero VAD filter of the library. <strong>Not on PyPI</strong>, install from source. It needs Python 3.12 or older.</td>
 <td>Apache-2.0 (the <code>wakewordlab</code> library it installs allows non-commercial use only)</td>
 <td>Alpha</td>
 </tr>
@@ -2823,7 +2829,11 @@ stress marks, and spaces between phones are optional. Put the phones in the <cod
 For a short word, use a ready model or train one with
 <a href="https://github.com/TigreGotico/wakeforge">wakeforge</a>. The
 <a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge#readme">plugin README</a> lists the main
-configuration keys and says where the source documents the others.</p>
+configuration keys. The
+<a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge/blob/dev/docs/configuration.md">configuration page</a>
+lists all the keys of the ready-model engine. The
+<a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge/blob/dev/docs/zero-shot.md">zero-shot page</a>
+lists the keys of the zero-shot engine.</p>
 <hr />
 <hr />
 <p><strong>Read next:</strong> <a href="../stt-plugins/">STT Plugins</a>

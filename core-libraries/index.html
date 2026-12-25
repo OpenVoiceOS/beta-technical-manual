@@ -1557,16 +1557,16 @@ see: ecosystem-index.md
 <p class="admonition-title">In a nutshell</p>
 <p>OVOS is built on a handful of shared Python libraries, including the messagebus client, general
 utilities, the plugin manager and the skill framework. Their detailed API reference lives <strong>in
-each library's own repository</strong>, mostly in a <code>docs/</code> folder. So the manual gives a <strong>map</strong>: what
+each library's own repository</strong>, in a <code>docs/</code> folder. So the manual gives a <strong>map</strong>: what
 each library is for, and a direct link to its source and docs.
 Keeping the API reference at the source avoids it drifting out of sync with the code. See the
 <a href="../glossary/">Glossary</a> for terms.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">Why this is just links</p>
-<p>Most library repos maintain their own API docs in a <code>docs/</code> folder that GitHub renders.
-<a href="#ovos-config"><code>ovos-config</code></a> is the exception. Re-hosting the docs here would mean keeping two
-copies in sync, so the manual links out to the authoritative source instead. Use the links below.</p>
+<p>Each library repo on this page maintains its own API docs in a <code>docs/</code> folder that GitHub
+renders. Re-hosting the docs here would mean keeping two copies in sync, so the manual links out
+to the authoritative source instead. Use the links below.</p>
 </div>
 <hr />
 <h2 id="ovos-bus-client"><code>ovos-bus-client</code><a class="headerlink" href="#ovos-bus-client" title="Permanent link">&para;</a></h2>
@@ -1658,10 +1658,8 @@ in-memory patch. This stack needs a prerelease: <code>pip install -U --pre "ovos
 </div>
 <ul>
 <li>Source: <a href="https://github.com/OpenVoiceOS/ovos-config">OpenVoiceOS/ovos-config</a></li>
-<li>API docs: <code>ovos-config</code>'s <code>docs/</code> folder holds only a <code>prerelease-quirks.md</code> page, not
-  an API reference. Its <a href="https://github.com/OpenVoiceOS/ovos-config/blob/dev/README.md"><code>README</code></a>
-  describes the layer stack and the <code>ovos-config</code> command. For the Python API, read
-  <a href="https://github.com/OpenVoiceOS/ovos-config/blob/dev/ovos_config/config.py"><code>ovos_config/config.py</code></a>.</li>
+<li>API docs: <a href="https://github.com/OpenVoiceOS/ovos-config/tree/dev/docs"><code>/docs</code></a>. These pages
+  describe the 3.x prereleases.</li>
 <li>License: Apache-2.0</li>
 </ul>
 <h2 id="kw-template-matcher"><code>kw-template-matcher</code><a class="headerlink" href="#kw-template-matcher" title="Permanent link">&para;</a></h2>

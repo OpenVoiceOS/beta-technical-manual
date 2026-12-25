@@ -2152,7 +2152,7 @@ is complete. It sends one <code>AudioStart</code> / <code>AudioChunk</code> / <c
 </tbody>
 </table>
 <p>Examples:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># phoonnx (the `phoonnx` package), a local neural voice that also runs Piper voices</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># phoonnx (`pip install -U --pre &quot;phoonnx[espeak]&quot;`), a local neural voice that also runs Piper voices</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># (no text leaves the machine)</span>
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>wyoming-ovos-tts<span class="w"> </span>--uri<span class="w"> </span>tcp://0.0.0.0:7892<span class="w"> </span>--plugin-name<span class="w"> </span>ovos-tts-plugin-phoonnx
 </span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
@@ -2212,6 +2212,11 @@ everything.</p>
 <strong>multiple simultaneous wake-word models</strong> loaded on demand per client session. For its
 architecture, running instructions, configuration and message flow, see
 <a href="../wyoming-wakeword-bridge/">Wyoming Wake-word Bridge</a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The stable release of this bridge cannot load a wake word engine, so it detects no wake
+word. Install the prerelease: <code>pip install -U --pre wyoming-ovos-wakeword</code>.</p>
+</div>
 <hr />
 <h2 id="on-the-home-assistant-side">On the Home Assistant side<a class="headerlink" href="#on-the-home-assistant-side" title="Permanent link">&para;</a></h2>
 <p>Once a bridge is running with a <code>tcp://</code> URI, register it in Home Assistant through the

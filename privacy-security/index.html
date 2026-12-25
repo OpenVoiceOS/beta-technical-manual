@@ -1849,6 +1849,8 @@ module name (every other entry's pip name matches its module name). The STT plug
 its <code>[cpu]</code> extra for the ONNX runtime, and <code>phoonnx</code> needs its <code>[espeak]</code> extra for eSpeak
 voices. The NLLB-200 model weights are
 <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC-BY-NC-4.0</a>, for non-commercial use only.</p>
+<p>The fastText plugin needs a C++ compiler, because <code>pip</code> builds <code>fasttext</code> from source. On Debian and
+Ubuntu, install the build tools with <code>sudo apt install build-essential python3-dev</code>.</p>
 <p>On a <code>virtualenv</code> install from the <code>alpha</code> channel, install them into the OVOS environment (see
 <a href="../ovos-installer/#install-more-packages-later">Install more packages later</a>):</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>~/.venvs/ovos/bin/pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>--pre<span class="w"> </span><span class="s2">&quot;phoonnx[espeak]&quot;</span><span class="w"> </span><span class="s2">&quot;ovos-stt-plugin-onnx-asr[cpu]&quot;</span><span class="w"> </span><span class="se">\</span>

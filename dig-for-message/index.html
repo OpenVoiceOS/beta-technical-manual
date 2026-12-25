@@ -1688,7 +1688,7 @@ arguments and returns the <code>Message</code> that the handler is processing, o
 <p>Almost everything in OVOS is per-session. The language to answer in, the satellite to
 speak to, and the intent context to read all come from the <code>Message</code> that triggered the
 current work. Threading that message through every function that might need it would put
-a <code>message</code> parameter on most of the <a href="../skill-api/">skill API</a>.</p>
+a <code>message</code> parameter on most of the <a href="../ovos-skill/"><code>OVOSSkill</code> methods</a>.</p>
 <p>Instead, the framework reaches up the call stack and finds it. That is why these work
 with no message argument:</p>
 <table>

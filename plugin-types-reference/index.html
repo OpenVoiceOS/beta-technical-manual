@@ -1842,7 +1842,7 @@ cannot detect or warn about the collision, because it sees only that one class.<
 <p>The stable <code>ovos-dinkum-listener</code> does not load wake-word verifiers.</p>
 </div>
 <h3 id="transformer-plugins">Transformer Plugins<a class="headerlink" href="#transformer-plugins" title="Permanent link">&para;</a></h3>
-<p>Six of these are the ordered chains of <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1</a>. Each is injected at a fixed point in the utterance lifecycle (audio → utterance → metadata → intent → dialog → tts) and runs every configured plugin in <strong>ascending</strong> priority order. The typed-slots type runs between metadata and the first matcher and selects one plugin instead of chaining.</p>
+<p>Six of these are the ordered chains of <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1</a>. Each is injected at a fixed point in the utterance lifecycle (audio → utterance → metadata → intent → dialog → tts) and runs every configured plugin in the order of its <code>priority</code> value. The typed-slots type runs between metadata and the first matcher and selects one plugin instead of chaining.</p>
 <table>
 <thead>
 <tr>
@@ -1940,8 +1940,9 @@ is in <code>ovos-core</code> (<code>ovos_core/transformers.py</code>):</p>
 <p>A plugin runs only if its name is in its section, as a key or in the <code>"order"</code> list, and its
 entry does not set <code>"active": false</code>. Ordering follows
 <a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1</a> §4:
-plugins run in ascending <code>priority</code> order by default. An explicit <code>"order"</code> list of plugin
-names in the section overrides that order. Loaded plugins absent from that list are not run.</p>
+with the prerelease services, plugins run in ascending <code>priority</code> order by default. With the same prerelease
+services, an explicit <code>"order"</code> list of plugin names in the section overrides that order, and
+loaded plugins absent from that list are not run.</p>
 <p>An audio, utterance, metadata, dialog or TTS transformer can cancel the rest of its chain. It
 returns both <code>"canceled": true</code> and a <code>"cancel_reason"</code> in its context (§8.1). An intent
 transformer cannot cancel, because <code>IntentTransformersService</code> passes only the

@@ -1883,10 +1883,9 @@ object, <code>{}</code>, keeps the defaults.</p>
 <p><strong>Memory.</strong> Translation dominates. Budget 12 GB for the translation container
   alone, and give each container a hard <code>mem_limit</code> so an overrun restarts one
   service instead of OOM-killing the host. See
-  <a href="https://github.com/OpenVoiceOS/ovos-plugin-linguonnx/blob/dev/docs/deployment.md"><code>linguonnx</code> deployment</a>
-  for how that number is derived. That page shows the settings under <code>language</code>,
-  which is the section an OVOS device reads. The translate server reads them from
-  <code>translation</code>:</p>
+  <a href="https://github.com/TigreGotico/linguonnx/blob/dev/docs/models.md#what-actually-bounds-memory">What actually bounds memory</a>
+  for the formula. An OVOS device reads these settings from the <code>language</code>
+  section. The translate server reads them from <code>translation</code>:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;translation&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">&quot;ovos-translate-plugin-linguonnx&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1900,7 +1899,7 @@ object, <code>{}</code>, keeps the defaults.</p>
 </span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="p">}</span>
 </span></code></pre></div>
-<p>With these values, the formula on that page gives about 11 GB. Without
+<p>With these values, the formula on that page gives about 12 GB. Without
 <code>max_loaded_mb</code> and <code>max_concurrent_translations</code>, nothing bounds the memory in
 megabytes.</p>
 </li>

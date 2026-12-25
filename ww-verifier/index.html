@@ -1857,7 +1857,11 @@ see: answer-only-your-voice.md
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>When enabled, audio frames pass through the configured VAD plugin before reaching the wake-word model. A 5-second fallback returns the listener to the pre-wake VAD state if no wake word is detected.</p>
-<p>The default configuration of <code>ovos-config</code> 2.1.4a2 and later sets <code>vad_pre_wake_enabled</code> to <code>true</code>. The stable release 2.1.1 does not set the key, so the gate is off. Set the key to <code>false</code> to send all audio to the wake-word engine.</p>
+<p>The stable <code>ovos-config</code> 2.1.1 does not set the key, so the gate is off. Set the key to <code>false</code> to send all audio to the wake-word engine.</p>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The default configuration of <code>ovos-config</code> 2.1.4a2 and later sets <code>vad_pre_wake_enabled</code> to <code>true</code>.</p>
+</div>
 <hr />
 <h2 id="verifier-configuration">Verifier Configuration<a class="headerlink" href="#verifier-configuration" title="Permanent link">&para;</a></h2>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
@@ -1869,18 +1873,21 @@ see: answer-only-your-voice.md
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="p">}</span>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="p">}</span>
 </span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
 <p>The <code>mycroft.conf</code> of <code>ovos-config</code> 2.1.4a2 and later disables <code>ovos-ww-verifier-silero</code>. Set <code>"enabled": true</code> to turn it on.</p>
+</div>
 <p>You can list more than one verifier. A detection is accepted only if all verifiers pass. <code>ovos-ww-verifier-silero</code> and <code>vad_pre_wake_enabled</code> both use a VAD to reject audio with no speech. If your VAD plugin is also Silero, use only one of the two. Other verifiers, such as the speaker verifier, do a different check. You can keep the pre-wake VAD on with them.</p>
 <div class="admonition warning">
 <p class="admonition-title">Installing a verifier plugin activates it</p>
 <p>The listener loads every <em>installed</em> <code>opm.wake_word.verifier</code> plugin, not only the ones
 listed under <code>ww_verifiers</code> — an installed plugin absent from <code>ww_verifiers</code> still runs,
 with its own defaults. Set <code>"enabled": false</code> under that plugin's entry in <code>ww_verifiers</code>
-to opt back out. The <code>mycroft.conf</code> of <code>ovos-config</code> 2.1.4a2 and later turns off only
-<code>ovos-ww-verifier-silero</code>. Any other verifier that you install runs after the next
-restart of the listener, with no configuration. The listener reads <code>ww_verifiers</code> only
-when it starts, so restart it after each change. The stable <code>ovos-config</code> 2.1.1 has no
-<code>ww_verifiers</code> entry, so there the Silero verifier also runs when installed.</p>
+to opt back out. A verifier that you install runs after the next restart of the listener,
+with no configuration, unless <code>ww_verifiers</code> turns it off. The listener reads
+<code>ww_verifiers</code> only when it starts, so restart it after each change. The stable
+<code>ovos-config</code> 2.1.1 has no <code>ww_verifiers</code> entry, so with it the Silero verifier also runs
+when installed.</p>
 </div>
 <hr />
 <h2 id="opm-verifier-interface">OPM Verifier Interface<a class="headerlink" href="#opm-verifier-interface" title="Permanent link">&para;</a></h2>

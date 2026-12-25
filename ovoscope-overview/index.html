@@ -1623,7 +1623,7 @@ boot, and set it on the session too:</p>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">minicroft</span> <span class="o">=</span> <span class="n">get_minicroft</span><span class="p">([</span><span class="n">SKILL_ID</span><span class="p">],</span> <span class="n">extra_pipelines</span><span class="o">=</span><span class="n">PERSONA_PIPELINE</span><span class="p">)</span>
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># pass minicroft=minicroft to End2EndTest, then call minicroft.stop() after the test</span>
 </span></code></pre></div>
-<p>See the <a href="https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/usage-guide.md#pipeline-constants">pipeline constants</a>
+<p>See the <a href="https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/minicroft.md#pipeline-constants">pipeline constants</a>
 for the list.</p>
 <h3 id="testing-skills-still-in-development-and-non-utterance-triggers">Testing skills still in development, and non-utterance triggers<a class="headerlink" href="#testing-skills-still-in-development-and-non-utterance-triggers" title="Permanent link">&para;</a></h3>
 <p>Pass <code>extra_skills={skill_id: SkillClass}</code> to <code>MiniCroft</code> to load a skill class directly, with no
@@ -1763,7 +1763,7 @@ that subsystem (see the next section).</p>
 <tr>
 <td><code>ovoscope generate</code></td>
 <td>Writes golden rows, or intent-case files, from the <code>locale/&lt;lang&gt;/*.intent</code> and <code>*.entity</code> files of a skill, so a skill with no golden file can still be tested with <code>ovoscope golden</code></td>
-<td><a href="https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/cli.md#ovoscope-generate-golden-rows-drafted-from-a-skills-templates">cli.md</a></td>
+<td><a href="https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/cli.md#ovoscope-generate">cli.md</a></td>
 </tr>
 <tr>
 <td><code>ovoscope-setup</code></td>

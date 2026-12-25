@@ -1890,6 +1890,11 @@ services that actually apply:</p>
 <li><code>speak_ready</code> and <code>ready_sound</code> control the spoken "ready" message and the sound. Both default
   to <code>true</code>.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p>The default list of <code>ovos-skill-boot-finished</code> 0.9.5a1 and later does not have the skills in
+<code>skills.blacklisted_skills</code>.</p>
+</div>
 <p><code>network</code> and <code>internet</code> are also accepted <code>ready_settings</code> entries. Any service with an OVOS
 <code>ProcessStatus</code> can be named by its status key, for example <code>PHAL</code>, <code>gui_service</code> (ovos-gui) or
 <code>media</code> (ovos-media). <code>gui_connected</code> waits for the <code>mycroft.gui.available</code> message. See
@@ -1908,7 +1913,7 @@ preloads.</p>
 <div class="admonition warning">
 <p class="admonition-title"><code>mycroft.ready</code> only covers what you list</p>
 <p><code>mycroft.ready</code> only tracks the components named in <code>ready_settings</code>. By default that is <code>skills</code> and each
-installed skill; <code>voice</code> and <code>audio</code> count only when listed. It does <strong>not</strong> track the GUI or the media daemon unless you add
+installed skill (see <a href="#headless-devices-choosing-what-ready-means">Headless devices</a>); <code>voice</code> and <code>audio</code> count only when listed. It does <strong>not</strong> track the GUI or the media daemon unless you add
 <code>gui_service</code> or <code>media</code> yourself. That means a fleet can report "ready"
 while the screen is stuck (see <a href="../gui-status/">GUI status</a>) or the media daemon
 (see <a href="../ovos-media/">ovos-media</a>) is non-functional. The health check simply never asked

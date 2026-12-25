@@ -1812,7 +1812,8 @@ Model2Vec in the pipeline.</p>
 <li>The utterance contains a phrase from the intent's <code>.blacklist</code> file.</li>
 <li>The intent has a <code>.required</code> file, and the utterance contains none of its keywords.</li>
 <li>The session lists the intent in <code>blacklisted_intents</code>, or its skill in <code>blacklisted_skills</code>.</li>
-<li><code>ovos.intent.disable</code> disabled the intent for the session.</li>
+<li><code>ovos.intent.disable</code> disabled the intent for the session, or for the <code>default</code> session. A disable
+  under the <code>default</code> session applies to all sessions.</li>
 <li>The context gate of the intent is not satisfied.</li>
 <li><code>ignore_intents</code> lists the intent.</li>
 </ul>

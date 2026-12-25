@@ -1806,7 +1806,7 @@ see: transformer-plugins.md
 </div>
 <details class="info">
 <summary>📐 Formal specification</summary>
-<p>Utterance transformers are the <strong><code>utterance</code> chain</strong> of <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1 — Transformer Plugins</a> §3.2</strong> (a formal <a href="../architecture-specs/">architecture spec</a>). The spec's post-STT, pre-intent injection point receives the <strong>non-empty list of candidate transcriptions</strong> (<code>utterances[0]</code> is the primary candidate, later indices are n-best alternatives), an optional <code>lang</code>, and the full <code>Message.context</code>; it returns a possibly rewritten list plus mutated <code>lang</code>/context. Returning an empty list signals "no plausible transcription"; returning empty <strong>with</strong> <code>canceled: true</code> + <code>cancel_reason</code> invokes utterance cancellation (§3.2, §8). <strong>Ordering:</strong> the chain runs by <strong>ascending</strong> <code>priority</code> (lowest first), matching the spec.</p>
+<p>Utterance transformers are the <strong><code>utterance</code> chain</strong> of <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1 — Transformer Plugins</a> §3.2</strong> (a formal <a href="../architecture-specs/">architecture spec</a>). The spec's post-STT, pre-intent injection point receives the <strong>non-empty list of candidate transcriptions</strong> (<code>utterances[0]</code> is the primary candidate, later indices are n-best alternatives), an optional <code>lang</code>, and the full <code>Message.context</code>; it returns a possibly rewritten list plus mutated <code>lang</code>/context. Returning an empty list signals "no plausible transcription"; returning empty <strong>with</strong> <code>canceled: true</code> + <code>cancel_reason</code> invokes utterance cancellation (§3.2, §8). <strong>Ordering:</strong> the spec runs the chain by <strong>ascending</strong> <code>priority</code> (lowest first). A prerelease <code>ovos-core</code> follows the spec. The stable <code>ovos-core</code> 2.1.1 runs the highest value first.</p>
 </details>
 <p><strong>Utterance Transformers</strong> in OpenVoiceOS (OVOS) are plugins that process and modify user utterances immediately after speech-to-text (<a href="../stt-plugins/">STT</a>) conversion but before intent recognition. They serve to enhance the accuracy and flexibility of the assistant by correcting errors, normalizing input, and handling multilingual scenarios.</p>
 <hr />
@@ -1831,7 +1831,7 @@ see: transformer-plugins.md
 <p class="admonition-title">Alpha channel only</p>
 <p>The prerelease default also lists <code>ovos-utterance-cancel-plugin</code>. On a testing install, add that entry yourself. A stable install does not load the prerelease of this plugin, also with the entry.</p>
 </div>
-<p>When several are active they run sorted by <code>priority</code> (lowest first), each operating on the output of the previous. An optional <code>"order"</code> list of plugin names in the same section overrides priority ordering entirely: plugins listed there run in that exact order (and are enabled even without their own config entry), while any loaded plugin absent from the list is not run.</p>
+<p>When several are active they run in the order of their <code>priority</code> values, each operating on the output of the previous. The stable <code>ovos-core</code> 2.1.1 runs the highest value first, and a prerelease runs the lowest value first. With a prerelease only, an optional <code>"order"</code> list of plugin names in the same section overrides priority ordering entirely: plugins listed there run in that exact order (and are enabled even without their own config entry), while any loaded plugin absent from the list is not run.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>Only the prerelease channel runs the chain in ascending <code>priority</code> order and reads the <code>order</code> list. A stable or testing install runs the chain in descending order, so a higher number runs first.</p>
@@ -1865,7 +1865,7 @@ see: transformer-plugins.md
 <p>Number words change only in some languages. The stable release changes them in Azerbaijani, Catalan, English, German, Portuguese, Russian and Ukrainian. The <a href="https://github.com/OpenVoiceOS/ovos-utterance-normalizer/blob/dev/docs/configuration.md">configuration page</a> lists the settings.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>The prerelease reads numbers in a <a href="https://github.com/OpenVoiceOS/ovos-utterance-normalizer/blob/dev/docs/languages.md">different, longer list of languages</a>. Azerbaijani is not in that list.</p>
+<p>The prerelease reads numbers in a <a href="https://github.com/OpenVoiceOS/ovos-utterance-normalizer/blob/dev/docs/languages.md">different, longer list of languages</a>. It does not change Azerbaijani number words.</p>
 </div>
 </li>
 <li>
@@ -2039,7 +2039,7 @@ see: transformer-plugins.md
 it trades latency for robustness against noisy STT.</p>
 </div>
 <p>Without an <code>api_url</code> setting, the plugin sends each transcription to the public server <code>https://llama.smartgic.io/v1</code> (model <code>qwen2.5:7b</code>). Set <code>api_url</code> to your own server to keep the text on your network.</p>
-<p><code>mode</code> is <code>ignore</code> (default: drop the utterance) or <code>reprompt</code> (ask the user to say it again). <code>ovos-core</code> treats a rejected utterance as cancelled, so it plays the cancel sound. <code>error_sound</code> (default <code>false</code>) adds an error sound in <code>ignore</code> mode. If the request fails, the utterance passes unchanged. The <a href="https://github.com/OpenVoiceOS/ovos-transcription-validator-plugin#configuration">README</a> describes more settings. Put them in the <code>ovos-transcription-validator</code> entry, as shown below, and not in the entry that the README example uses.</p>
+<p><code>mode</code> is <code>ignore</code> (default: drop the utterance) or <code>reprompt</code> (ask the user to say it again). <code>ovos-core</code> treats a rejected utterance as cancelled, so it plays the cancel sound. <code>error_sound</code> (default <code>false</code>) adds an error sound in <code>ignore</code> mode. If the request fails, the utterance passes unchanged. The <a href="https://github.com/OpenVoiceOS/ovos-transcription-validator-plugin#configuration">README</a> describes more settings. Put them in the <code>ovos-transcription-validator</code> entry, as shown below.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The spoken question of <code>reprompt</code> and the sound of <code>error_sound</code> work only on a prerelease install. A stable or testing install does not connect utterance transformers to the messagebus. There, the plugin cancels the utterance in the two modes, and the user hears only the cancel sound.</p>
@@ -2128,7 +2128,8 @@ default, read it back out of <code>self.config</code> after calling <code>super(
 </span></code></pre></div>
 <p>Without that explicit <code>self.config.get("priority", ...)</code> line, a <code>"priority"</code> key in
 <code>mycroft.conf</code> is inert — the loader does not read it back into <code>self.priority</code> on its own.
-The default <code>priority</code> is 50; a lower number runs earlier in the chain.</p>
+The default <code>priority</code> is 50. The run order depends on the <code>ovos-core</code> release, see
+<a href="#configuration">Configuration</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Where <code>lang</code> fits</p>
 <p>The spec box above describes the transform as receiving <code>utterances</code>, <code>lang</code>, and

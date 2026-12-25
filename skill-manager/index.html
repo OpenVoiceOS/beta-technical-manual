@@ -1960,15 +1960,13 @@ are useful for tooling that waits for a specific skill to become available. Afte
 re-training:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>mycroft.skills.train  →  (pipeline plugins that need it train, e.g. padatious)
 </span></code></pre></div>
-<p>The manager emits <code>mycroft.skills.train</code> and moves on. It waits for nothing. The
+<p>The manager emits <code>mycroft.skills.train</code> and moves on. The
 <a href="../padatious-pipeline/">Padatious pipeline plugin</a>
 (<a href="https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin">GitHub</a>) does announce
 <code>mycroft.skills.trained</code>. It does so when a training round leaves its models up to date, and when
 there is nothing to train. A failed round does not announce it. Tooling that needs a
-deterministic "training done" signal can watch for that event. The manager itself never does.</p>
-<p>The manager itself never blocks on <code>mycroft.skills.trained</code>. The event exists (see
-above) but nothing in core does a <code>wait_for_response</code> on it. A single responder cannot
-speak for every loaded pipeline.</p>
+deterministic "training done" signal can watch for that event. The manager does not
+wait for it, because one responder cannot speak for every loaded pipeline.</p>
 <h2 id="settings-file-watcher">Settings File Watcher<a class="headerlink" href="#settings-file-watcher" title="Permanent link">&para;</a></h2>
 <p>When the <code>SkillManager</code> starts with <code>enable_file_watcher=True</code>, a <code>FileWatcher</code> monitors the <code>skills/</code> folder under the XDG config path (<code>~/.config/mycroft/skills/</code> by default). A change to a <code>settings.json</code> file in a skill folder emits:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ovos.skills.settings_changed  {skill_id: &quot;...&quot;}

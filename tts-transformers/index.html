@@ -1734,7 +1734,7 @@ see: transformer-plugins.md
 </div>
 <details class="info">
 <summary>📐 Formal specification</summary>
-<p>TTS transformers are the <strong><code>tts</code> chain</strong> of <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1 — Transformer Plugins</a> §3.6</strong> (a formal <a href="../architecture-specs/">architecture spec</a>). The spec's post-TTS, pre-playback injection point receives a path/handle to the synthesized audio, an optional <code>lang</code>, and the full <code>Message.context</code>; it may replace the audio with a transformed version (pitch, reverb, EQ, tempo, super-resolution, watermarking, earcons). It <strong>SHOULD NOT</strong> re-synthesize speech in a different language or with different content — translation and rewriting are <a href="../dialog-transformers/">dialog-transformer</a> concerns, done against the text before TTS. <strong>Ordering:</strong> the chain runs by <strong>ascending</strong> <code>priority</code> (lowest first), matching the spec.</p>
+<p>TTS transformers are the <strong><code>tts</code> chain</strong> of <strong><a href="https://github.com/OpenVoiceOS/architecture/blob/dev/transformer.md">OVOS-TRANSFORM-1 — Transformer Plugins</a> §3.6</strong> (a formal <a href="../architecture-specs/">architecture spec</a>). The spec's post-TTS, pre-playback injection point receives a path/handle to the synthesized audio, an optional <code>lang</code>, and the full <code>Message.context</code>; it may replace the audio with a transformed version (pitch, reverb, EQ, tempo, super-resolution, watermarking, earcons). It <strong>SHOULD NOT</strong> re-synthesize speech in a different language or with different content — translation and rewriting are <a href="../dialog-transformers/">dialog-transformer</a> concerns, done against the text before TTS. <strong>Ordering:</strong> the spec runs the chain by <strong>ascending</strong> <code>priority</code> (lowest first). A prerelease <code>ovos-audio</code> follows the spec. The stable <code>ovos-audio</code> 1.2.0 runs the highest value first.</p>
 </details>
 <p><strong>TTS Transformers</strong> in OpenVoiceOS (OVOS) are plugins that process synthesized speech audio. They run after the <a href="../tts-plugins/">Text-to-Speech</a> (TTS) engine generates it but before it's played back to the user.</p>
 <p>They post-process audio to apply effects, enhance clarity, clone a voice, or tailor the output to specific needs.</p>
@@ -1759,7 +1759,7 @@ see: transformer-plugins.md
 </li>
 </ol>
 <p>TTS Transformers operate in step 4.</p>
-<p>They run inside the <a href="https://github.com/OpenVoiceOS/ovos-audio">ovos-audio</a> <a href="../audio-service/">service</a>, in the playback path. Once the TTS engine has written an audio file, each loaded transformer's <code>transform(wav_file, context)</code> is called. It returns a tuple <code>(wav_file, context)</code>: the path of the audio file to play, and the message context. Transformers run in <strong>ascending priority</strong> order (lower <code>priority</code> first), each receiving the previous one's output path.</p>
+<p>They run inside the <a href="https://github.com/OpenVoiceOS/ovos-audio">ovos-audio</a> <a href="../audio-service/">service</a>, in the playback path. Once the TTS engine has written an audio file, each loaded transformer's <code>transform(wav_file, context)</code> is called. It returns a tuple <code>(wav_file, context)</code>: the path of the audio file to play, and the message context. Transformers run in the order of their <code>priority</code> values, each receiving the previous one's output path. The stable <code>ovos-audio</code> 1.2.0 runs the highest value first, and a prerelease runs the lowest value first.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
 <p>The ascending order needs a prerelease of <code>ovos-audio</code>. The stable release runs the chain in descending <code>priority</code> order, so a higher number runs first.</p>
@@ -1909,8 +1909,8 @@ under the <code>opm.transformer.tts</code> entry-point group.</p>
 </span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>        <span class="n">modified_wav_file</span> <span class="o">=</span> <span class="n">wav_file</span>  <span class="c1"># replace with your processed file path</span>
 </span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>        <span class="k">return</span> <span class="n">modified_wav_file</span><span class="p">,</span> <span class="n">context</span>
 </span></code></pre></div>
-<p>A lower <code>priority</code> runs earlier in the chain; the default is 50, and each
-transformer receives the previous one's output path.</p>
+<p>The default <code>priority</code> is 50, and each transformer receives the previous one's output path. The
+run order depends on the <code>ovos-audio</code> release, see <a href="#how-they-work">How They Work</a>.</p>
 <p><strong>Register as a Plugin</strong>. A full <code>pyproject.toml</code> for a standalone plugin package:</p>
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">[project]</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;ovos-tts-transformer-mycustom&quot;</span>

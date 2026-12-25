@@ -2152,9 +2152,14 @@ answers <code>mycroft.audio.speak.status</code> on <code>mycroft.audio.is_speaki
 <p><strong>Mouth shapes (visemes)</strong>: Sends <code>enclosure.mouth.viseme_list</code> for a faceplate such as the <a href="../mark1/">Mark 1</a>. It does this only when the TTS plugin returns phonemes, when you set <code>g2p.module</code> (empty by default), or when a queued sound message carries a <code>data.viseme</code> list.</p>
 </li>
 <li>
-<p><strong>Legacy media playback</strong> <em>(optional, <code>enable_old_audioservice</code>)</em>: routes music/stream URIs to an audioservice backend. This is the deprecated path, replaced by <a href="../ovos-media/">ovos-media</a>.</p>
+<p><strong>Legacy media playback</strong> <em>(optional, <code>enable_old_audioservice</code>)</em>: routes music/stream URIs to an audioservice backend. This is the deprecated path.</p>
 </li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Alpha channel only</p>
+<p><a href="../ovos-media/">ovos-media</a> is the planned replacement for the legacy audio service. It is a
+proof of concept and has only prereleases.</p>
+</div>
 <h2 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
 <h3 id="subsystem-1-tts-sound-playback-always-on-ovos-audio-1-3">Subsystem 1: TTS / sound playback (always on, OVOS-AUDIO-1 §3)<a class="headerlink" href="#subsystem-1-tts-sound-playback-always-on-ovos-audio-1-3" title="Permanent link">&para;</a></h3>
 <pre class="mermaid"><code>flowchart TD

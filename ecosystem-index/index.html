@@ -1788,12 +1788,12 @@ see: deprecated-repos.md
 <p>To list every public, non-archived repository in the <a href="https://github.com/OpenVoiceOS"><code>OpenVoiceOS</code></a> organization, run <code>gh repo list OpenVoiceOS --visibility public --no-archived --limit 1000</code>. Browse them by category below. Click any name to open it on GitHub. Entries marked ⚠️ are experimental or pre-release. Read the repository's own README before you adopt them. An entry names the <code>opm.*</code> group of a plugin. The stable release of some plugins registers under the legacy name of that group (<code>mycroft.plugin.*</code>, <code>neon.plugin.*</code> or <code>ovos.plugin.*</code>), and the plugin manager loads it as the same plugin type, unless the entry says otherwise.</p>
 <div class="admonition warning">
 <p class="admonition-title">Alpha channel only</p>
-<p>These packages have no stable release. Install them with <code>pip install -U --pre &lt;name&gt;</code>: <code>ovos-control-panel</code>, <code>ovos-google-translate-plugin</code>, <code>ovos-localize</code>, <code>ovos-markov-pipeline-plugin</code>, <code>ovos-media</code>, <code>ovos-media-classifier</code>, <code>ovos-media-plugin-cli</code>, <code>ovos-media-plugin-ffplay</code>, <code>ovos-media-plugin-mass</code>, <code>ovos-media-plugin-mplayer</code>, <code>ovos-media-plugin-mpv</code>, <code>ovos-media-plugin-vlc</code>, <code>ovos-messagebus-chat-plugin</code>, <code>ovos-microphone-plugin-pyaudio</code>, <code>ovos-PHAL-plugin-app-launcher</code>, <code>ovos-PHAL-plugin-gpsd</code>, <code>ovos-phal-plugin-sj201-leds</code>, <code>ovos-PHAL-plugin-tools</code>, <code>ovos-PHAL-sensors</code>, <code>ovos-plugin-linguonnx</code>, <code>ovos-qdrant-embeddings-plugin</code>, <code>ovos-spec-tools</code>, <code>ovos-stt-plugin-azure</code>, <code>ovos-tts-plugin-beepspeak</code>, <code>ovos-tts-plugin-omnivoice</code>, <code>ovos-voice-embeddings-plugin</code>, <code>ovos-wikipedia-plugin</code>, <code>ovos-wolfram-alpha-plugin</code>, <code>ovos-ww-plugin-efficientword-net</code>, <code>ovos-ww-plugin-local-wake</code>, <code>ovos-ww-plugin-microwakeword</code> and <code>ovos-ww-verifier-plugin-speaker</code>.</p>
+<p>These packages have no stable release. Install them with <code>pip install -U --pre &lt;name&gt;</code>: <code>ovos-control-panel</code>, <code>ovos-google-translate-plugin</code>, <code>ovos-localize</code>, <code>ovos-markov-pipeline-plugin</code>, <code>ovos-media</code>, <code>ovos-media-classifier</code>, <code>ovos-media-plugin-cli</code>, <code>ovos-media-plugin-ffplay</code>, <code>ovos-media-plugin-mass</code>, <code>ovos-media-plugin-mplayer</code>, <code>ovos-media-plugin-mpv</code>, <code>ovos-media-plugin-vlc</code>, <code>ovos-messagebus-chat-plugin</code>, <code>ovos-microphone-plugin-pyaudio</code>, <code>ovos-PHAL-plugin-app-launcher</code>, <code>ovos-PHAL-plugin-gpsd</code>, <code>ovos-phal-plugin-sj201-leds</code>, <code>ovos-PHAL-plugin-tools</code>, <code>ovos-PHAL-sensors</code>, <code>ovos-plugin-linguonnx</code>, <code>ovos-qdrant-embeddings-plugin</code>, <code>ovos-spec-tools</code>, <code>ovos-stt-plugin-azure</code>, <code>ovos-tts-plugin-beepspeak</code>, <code>ovos-tts-plugin-omnivoice</code>, <code>ovos-vad-plugin-vadonnx</code>, <code>ovos-voice-embeddings-plugin</code>, <code>ovos-wikipedia-plugin</code>, <code>ovos-wolfram-alpha-plugin</code>, <code>ovos-ww-plugin-efficientword-net</code>, <code>ovos-ww-plugin-local-wake</code>, <code>ovos-ww-plugin-microwakeword</code> and <code>ovos-ww-verifier-plugin-speaker</code>.</p>
 <p>No stable <code>ovos-persona</code> release loads chat or retrieval plugins from the <code>opm.agents.*</code> groups. To use such a plugin in a persona, install <code>ovos-persona</code> with <code>--pre</code> too.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Not on PyPI</p>
-<p>These packages have no PyPI release. Install them from their repository: <code>ovos-coreferee-plugin</code>, <code>ovos-legacy-mycroft-gui-plugin</code>, <code>ovos-PHAL-plugin-termux</code>, <code>ovos-stt-plugin-coreml</code>, <code>ovos-tts-transformer-audiosr</code>, <code>ovos_tts_transformer_FlashSR</code>, <code>ovos_tts_transformer_NovaSR</code>, <code>ovos-vad-plugin-vadonnx</code> and <code>ovos-ww-plugin-wakewordlab</code>.</p>
+<p>These packages have no PyPI release. Install them from their repository: <code>ovos-coreferee-plugin</code>, <code>ovos-legacy-mycroft-gui-plugin</code>, <code>ovos-PHAL-plugin-termux</code>, <code>ovos-stt-plugin-coreml</code>, <code>ovos-tts-transformer-audiosr</code>, <code>ovos_tts_transformer_FlashSR</code>, <code>ovos_tts_transformer_NovaSR</code> and <code>ovos-ww-plugin-wakewordlab</code>.</p>
 </div>
 <details class="note">
 <summary>Alphabetical index (all repos)</summary>
@@ -2163,7 +2163,7 @@ see: deprecated-repos.md
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-media">ovos-media</a></td>
-<td><strong>Work in progress</strong> - pre-release software, under active development and not yet...</td>
+<td>⚠️ A proof of concept, not officially released. Its APIs may change without notice.</td>
 <td><a href="#media-ocp-plugins-29">Media / OCP plugins</a></td>
 </tr>
 <tr>
@@ -3173,7 +3173,7 @@ see: deprecated-repos.md
 </tr>
 <tr>
 <td><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-wakewordlab">ovos-ww-plugin-wakewordlab</a></td>
-<td>OVOS wake-word plugin using wakewordlab - compact neural wake-word detection with Silero...</td>
+<td>OVOS wake-word plugin using wakewordlab - compact neural wake-word detection...</td>
 <td><a href="#wake-word-plugins-11">Wake-word plugins</a></td>
 </tr>
 <tr>
@@ -3614,7 +3614,7 @@ to by the intent service once installed on a device.</p>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge">ovos-ww-plugin-wakeforge</a></strong></dt>
 <dd>Wake-word plugin that runs models made with wakeforge. The stable release ships ready models in the package. Registers under <code>opm.wake_word</code>; loaded by ovos-dinkum-listener.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-wakewordlab">ovos-ww-plugin-wakewordlab</a></strong></dt>
-<dd>OVOS wake-word plugin using wakewordlab — compact neural wake-word detection with Silero VAD pre-filtering. Registers under <code>opm.wake_word</code>; loaded by ovos-dinkum-listener when configured as the active wake-word engine.</dd>
+<dd>OVOS wake-word plugin using wakewordlab — compact neural wake-word detection. Registers under <code>opm.wake_word</code>; loaded by ovos-dinkum-listener when configured as the active wake-word engine.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/precise-lite-models">precise-lite-models</a></strong></dt>
 <dd><strong>Archived.</strong> Free wake-word model files for precise-lite. It is not a plugin. The <a href="https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-onnx">ovos-ww-plugin-precise-onnx</a> plugin runs ONNX Precise models.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/wyoming-ovos-wakeword">wyoming-ovos-wakeword</a></strong></dt>
@@ -3811,7 +3811,7 @@ release loads them. Install both with <code>pip install -U --pre &lt;name&gt;</c
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-cli">ovos-media-plugin-cli</a></strong></dt>
 <dd>A generic command-line playback backend: it shells out to any CLI media player, or auto-detects the best available one (sox, mpg123, paplay, aplay, afplay) per platform. Loaded by ovos-media (or the legacy ovos-audio service) as a fallback or explicit backend.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-media">ovos-media</a></strong></dt>
-<dd>⚠️ <strong>Work in progress</strong> — pre-release software, under active development and not yet deployed in OpenVoiceOS; APIs may change without notice. Published in the open for transparency; do not depend on it in production yet.</dd>
+<dd>⚠️ A proof of concept, not officially released. It is pre-release software, and its APIs may change without notice. Do not depend on it in production.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast">ovos-media-plugin-chromecast</a></strong></dt>
 <dd>chromecast plugin for ovos-audio and ovos-media.</dd>
 <dt><strong><a href="https://github.com/OpenVoiceOS/ovos-media-plugin-mplayer">ovos-media-plugin-mplayer</a></strong></dt>
