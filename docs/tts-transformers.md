@@ -213,8 +213,8 @@ class MyCustomTTSTransformer(TTSTransformer):
 ```
 
 
-A lower `priority` runs earlier in the chain; the default is 50, and each
-transformer receives the previous one's output path.
+The default `priority` is 50, and each transformer receives the previous one's output path. The
+run order depends on the `ovos-audio` release, see [How They Work](#how-they-work).
 
 **Register as a Plugin**. A full `pyproject.toml` for a standalone plugin package:
 

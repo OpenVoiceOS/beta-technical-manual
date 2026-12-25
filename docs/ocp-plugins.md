@@ -17,12 +17,15 @@ that turn a URI into a playable stream.
 extractor does not search for a title.
 [MediaProvider plugins](ovos-media.md#mediaprovider-plugins-replace-ocp-skills) do that.
 
-Two playback systems run the extractors. The legacy [OCP Audio Plugin](ocp-audio-plugin.md) is the
-default. [ovos-media](ovos-media.md) is the opt-in replacement. `ovos-audio` also runs the extractors
+Two playback systems run the extractors: the legacy [OCP Audio Plugin](ocp-audio-plugin.md), which is
+the default, and [ovos-media](ovos-media.md). `ovos-audio` also runs the extractors
 on the tracks of an audio-service play request. See [Media Playback Plugins](media-plugins.md) for the
 playback backends.
 
 !!! warning "Alpha channel only"
+    [ovos-media](ovos-media.md) is the planned replacement for the legacy audio service. It is a
+    proof of concept.
+
     `ovos-media`, `ovos-media-classifier` and the MediaProvider search of the OCP pipeline exist only
     as prereleases. A stable install plays media with the OCP Audio Plugin and searches with OCP
     skills.

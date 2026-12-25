@@ -180,8 +180,8 @@ separate project with its own protocol and docs.
     ```
 
     Without `--app` or `--shared`, `set-identity` does not create an identity. On a device with
-    no shared identity file, it raises `ValueError`. `set-identity` also raises if you give it
-    none of `--key`, `--password`, `--siteid`, `--host` or `--port`.
+    no shared identity file, it stops with an error. `set-identity` also stops with an error if you
+    give it none of `--key`, `--password`, `--siteid`, `--host` or `--port`.
 
 4. Verify with `hivemind-client --app mic-satellite test-identity` before you trust the link.
 5. For a mic-only satellite that leaves STT/TTS to the server, use
@@ -191,7 +191,9 @@ separate project with its own protocol and docs.
     tell you:
 
     - The package pulls in **no microphone or VAD plugin**. Install it on the satellite with
-      both:
+      both. The ALSA plugin needs a package that `pip` builds from source. On Debian and Ubuntu,
+      first install the build tools and the ALSA headers:
+      `sudo apt install build-essential python3-dev libasound2-dev`.
 
         ```bash
         pip install -U --pre hivemind-mic-satellite ovos-microphone-plugin-alsa ovos-vad-plugin-silero

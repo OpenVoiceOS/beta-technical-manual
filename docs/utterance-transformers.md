@@ -78,7 +78,7 @@ Replace `"plugin_name"` with the identifier of the desired plugin and provide an
 * Number words change only in some languages. The stable release changes them in Azerbaijani, Catalan, English, German, Portuguese, Russian and Ukrainian. The [configuration page](https://github.com/OpenVoiceOS/ovos-utterance-normalizer/blob/dev/docs/configuration.md) lists the settings.
 
     !!! warning "Alpha channel only"
-        The prerelease reads numbers in a [different, longer list of languages](https://github.com/OpenVoiceOS/ovos-utterance-normalizer/blob/dev/docs/languages.md). Azerbaijani is not in that list.
+        The prerelease reads numbers in a [different, longer list of languages](https://github.com/OpenVoiceOS/ovos-utterance-normalizer/blob/dev/docs/languages.md). It does not change Azerbaijani number words.
 
 
 * **Installation**:
@@ -257,7 +257,7 @@ This block alone does not make an English-only skill answer. The plugin also nee
 
 Without an `api_url` setting, the plugin sends each transcription to the public server `https://llama.smartgic.io/v1` (model `qwen2.5:7b`). Set `api_url` to your own server to keep the text on your network.
 
-`mode` is `ignore` (default: drop the utterance) or `reprompt` (ask the user to say it again). `ovos-core` treats a rejected utterance as cancelled, so it plays the cancel sound. `error_sound` (default `false`) adds an error sound in `ignore` mode. If the request fails, the utterance passes unchanged. The [README](https://github.com/OpenVoiceOS/ovos-transcription-validator-plugin#configuration) describes more settings. Put them in the `ovos-transcription-validator` entry, as shown below, and not in the entry that the README example uses.
+`mode` is `ignore` (default: drop the utterance) or `reprompt` (ask the user to say it again). `ovos-core` treats a rejected utterance as cancelled, so it plays the cancel sound. `error_sound` (default `false`) adds an error sound in `ignore` mode. If the request fails, the utterance passes unchanged. The [README](https://github.com/OpenVoiceOS/ovos-transcription-validator-plugin#configuration) describes more settings. Put them in the `ovos-transcription-validator` entry, as shown below.
 
 !!! warning "Alpha channel only"
     The spoken question of `reprompt` and the sound of `error_sound` work only on a prerelease install. A stable or testing install does not connect utterance transformers to the messagebus. There, the plugin cancels the utterance in the two modes, and the user hears only the cancel sound.
@@ -365,7 +365,8 @@ class MyCustomTransformer(UtteranceTransformer):
 
 Without that explicit `self.config.get("priority", ...)` line, a `"priority"` key in
 `mycroft.conf` is inert — the loader does not read it back into `self.priority` on its own.
-The default `priority` is 50; a lower number runs earlier in the chain.
+The default `priority` is 50. The run order depends on the `ovos-core` release, see
+[Configuration](#configuration).
 
 !!! note "Where `lang` fits"
     The spec box above describes the transform as receiving `utterances`, `lang`, and

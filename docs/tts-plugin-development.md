@@ -357,7 +357,7 @@ wrapping a synchronous, whole-file engine in an async generator that yields one 
 ### Package and publish
 
 1. **Pin the dependency version.** Put a floor on `ovos-plugin-manager` in
-   `pyproject.toml`, for example `ovos-plugin-manager>=2.3.0a1`. The floor stops an old install
+   `pyproject.toml`, for example `ovos-plugin-manager>=2.2.0`. The floor stops an old install
    from missing a feature the plugin needs.
 2. **Install for local development.** Run `pip install -e .` from the plugin's own repository so
    changes to the source take effect without reinstalling. To confirm that OVOS can see the

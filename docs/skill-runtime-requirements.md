@@ -55,6 +55,10 @@ headless server will not want to wait on an audio stack. If `ready_settings`
 is not set, the skill defaults to waiting for `skills` plus every
 installed skill_id.
 
+!!! warning "Alpha channel only"
+    The default list of `ovos-skill-boot-finished` 0.9.5a1 and later does not have the skills in
+    `skills.blacklisted_skills`.
+
 The `network_skills` and `internet_skills` entries of this example can stay
 unresolved. See [`ready_settings`](#ready_settings) before you use them.
 
@@ -130,7 +134,8 @@ emit `mycroft.ready`.
 !!! warning "Alpha channel only"
     `ovos-skill-boot-finished` 0.9.5a1 and later ask for the current state with
     `ovos.PHAL.internet_check`. If no plugin answers, the skill checks the connection itself. A
-    network or internet entry then resolves when the device is connected.
+    network or internet entry then resolves when the device is connected. The default list of these
+    versions does not have the skills in `skills.blacklisted_skills`.
 
 
 > ⚠️ **Note**: If `ready_settings` is not configured, the skill defaults to
@@ -182,8 +187,9 @@ default GUI extension, the stable `ovos-gui` sends that message when a GUI clien
     `internet_before_load=True`. With `skills.use_deferred_loading: true`, `ovos-core` does not
     load it until the internet is available. An offline device therefore does not emit
     `mycroft.ready`. The prerelease versions 0.9.5a1 and later load without a connection, but by
-    default they wait for each installed skill. If one of those skills waits for the internet, an
-    offline device still does not emit `mycroft.ready`. To prevent this, set `ready_settings`.
+    default they wait for each installed skill that is not in `skills.blacklisted_skills`. If one of
+    those skills waits for the internet, an offline device still does not emit `mycroft.ready`. To
+    prevent this, set `ready_settings`.
 
 ### Benefits (when deferred loading is enabled):
 

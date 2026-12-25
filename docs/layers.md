@@ -24,7 +24,8 @@ see: context.md
     `deactivate_layer` enable and disable intents for all sessions. A `requires_context` gate
     on a `.intent` file also needs `ovos-workshop` 9.6.0a1 and `ovos-core` 3.0.1a1, or later.
     The `ovos.intent.enable` and `ovos.intent.disable` bus messages need `ovos-adapt-parser`
-    1.4.0a1 and `ovos-padatious` 2.0.18a1, or later.
+    1.4.0a1 and `ovos-padatious` 2.0.18a1, or later. The stable releases of the Model2Vec,
+    Nebulento, Palavreado and Padacioso plugins do not read these messages.
 
 ??? info "📐 Formal specification"
     `IntentLayer` gating is implemented through the session's **intent context**. Each layer is a session context token its intents require. The mechanism is specified by **[OVOS-CONTEXT-1: Intent Context](https://github.com/OpenVoiceOS/architecture/blob/dev/intent-context.md)** (see [Context](context.md) and the [spec index](architecture-specs.md)).
@@ -78,9 +79,11 @@ class RotatingIntentsSkill(OVOSSkill):
 
     The skill methods `self.enable_intent()` and `self.disable_intent()` are device-wide. They work by deregistering the intent and registering it again, so the effect lands on the shared pipeline registry no matter which session the calling skill was serving, and no matter whether it was serving one at all.
 
-    The bus messages `ovos.intent.enable` and `ovos.intent.disable` (OVOS-INTENT-4 §8.5) are a different mechanism with a different scope. Each applies only to the session that its message carries. The padatious pipeline plugin stores the `session_id` with the disabled intent and excludes the intent only for utterances of that session.
+    The bus messages `ovos.intent.enable` and `ovos.intent.disable` (OVOS-INTENT-4 §8.5) are a different mechanism with a different scope. With the adapt and padatious pipeline plugins, each applies only to the session that its message carries. The padatious pipeline plugin stores the `session_id` with the disabled intent and excludes the intent only for utterances of that session.
 
     The adapt pipeline plugin adds the intent to the `blacklisted_intents` list of that session. OVOS keeps that list between messages for the `default` session only. A satellite that has its own `session_id` sends its session with each utterance. To disable an adapt intent for such a satellite, put `<skill_id>:<intent_name>` in the `blacklisted_intents` list of the session that the satellite sends. A message under the `default` session does not disable the intent for a satellite that has its own `session_id`.
+
+    Some other plugins have a different scope. The [Model2Vec](m2v-pipeline.md) plugin applies an `ovos.intent.disable` message of the `default` session to all sessions. The [Nebulento](nebulento.md), [Palavreado](palavreado.md) and [Padacioso](padacioso.md) plugins apply each `ovos.intent.disable` message to all sessions.
 
     A skill method is therefore not the in-process shortcut for the bus message of nearly the same name. Reach for the bus message when one session must differ from the others, and for intent layers when a skill is walking one session through a sequence of states.
 

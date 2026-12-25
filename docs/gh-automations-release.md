@@ -133,7 +133,12 @@ A merge that changes only documentation publishes nothing: no version bump, uplo
 
 A `workflow_dispatch` run always publishes. See the [documentation-only merge rules](https://github.com/OpenVoiceOS/gh-automations/blob/dev/docs/maintenance.md#documentation-only-merges).
 
-When the `propose_release` job opens a release PR, it first closes the open `release-*` PRs of other versions against the same base. It also deletes their branches. When the base branch already has all the commits, the job opens no PR.
+When the `propose_release` job opens a release PR, it first closes the open `release-*` PRs of other versions against the same base. It also deletes their branches. When the base branch already has all the commits, the job opens no PR. When the base branch does not exist, the job creates no release branch and no PR, writes a notice and passes.
+
+`publish-alpha` also needs a repository setting to open the release PR. In
+**Settings → Actions → General → Workflow permissions**, select
+**Allow GitHub Actions to create and approve pull requests**. Without this setting, the
+`propose_release` job fails, also when the caller has the `permissions:` block.
 
 ---
 

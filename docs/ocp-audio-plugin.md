@@ -13,12 +13,15 @@ see: ovos-media.md
     news". It ships as a plugin for the legacy [audio service](audio-service.md): the package
     `ovos-plugin-common-play`, which registers as an *audio backend* called `ovos_common_play`.
     This is the **default** way OVOS plays media. It still works and is enabled out of
-    the box, but it is **legacy**: a dedicated replacement, [`ovos-media`](ovos-media.md), is
-    being built to take over the playback job. The sections below explain what the OCP audio plugin is,
-    why it lives inside the audio service, and how `ovos-media` replaces it. For the *intent*
+    the box, but it is **legacy**. The sections below explain what the OCP audio plugin is,
+    why it lives inside the audio service, and how [`ovos-media`](ovos-media.md) relates to it. For the *intent*
     side of OCP (deciding that "play X" is a media request) see the
     [OCP Pipeline](ocp-pipeline.md); for the sources that supply results see
     [MediaProvider plugins](ocp-pipeline.md#mediaprovider-plugins) and [OCP Skills](ocp-skills.md).
+
+!!! warning "Alpha channel only"
+    [ovos-media](ovos-media.md) is the planned replacement for the legacy audio service. It is a
+    proof of concept and has only prereleases.
 
 --8<-- "snippets/what-ocp-means.md"
 
@@ -87,7 +90,7 @@ a proper home as a standalone service instead of masquerading as an audio backen
 [`ovos-audio`](audio-service.md).
 
 !!! note "This is *media* playback, not TTS/sound playback"
-    The OCP audio plugin (and the `ovos-media` daemon that replaces it) handles **media**
+    The OCP audio plugin (and the `ovos-media` daemon) handles **media**
     playback only: music, podcasts, video, streams. The spoken-response and sound-effect
     playback queue inside [`ovos-audio`](audio-service.md) is a **separate subsystem** that is
     unaffected: turning OCP off (or switching to `ovos-media`) does not change how TTS or
@@ -192,7 +195,8 @@ The `dbus_type` key selects the D-Bus that MPRIS uses: `"session"` (default) or 
 
 Normally [`ovos-audio`](audio-service.md) starts OCP. The package also has an
 `ovos-ocp-standalone` console script that runs the OCP player as its own process. The plugin
-README marks this mode as deprecated: it is for `ovos-core` 0.0.7.
+[documentation](https://github.com/OpenVoiceOS/ovos-ocp-audio-plugin/blob/dev/docs/standalone.md)
+marks this mode as deprecated.
 
 The standalone process reads its settings from
 `~/.config/mycroft/apps/ovos.common_play/settings.json`. It does not read the settings in the
@@ -204,7 +208,12 @@ audio playback it sends `mycroft.audio.service.*` messages, so `ovos-audio` must
 legacy audio service.
 
 The script does not check for a running OCP. Start it before `ovos-audio`, or set
-`"disable_ocp": true` for `ovos-audio`. The player acts only on messages of the `default` session.
+`"disable_ocp": true` for `ovos-audio`.
+
+The player does the commands `play`, `pause`, `resume`, `next`, `previous` and `seek` only for the
+`default` session. It acts on `ovos.common_play.playlist.play`, `ovos.common_play.search.play` and
+`ovos.common_play.skill.play` from each session. But an audio entry from a session other than
+`default` does not start.
 
 ---
 
@@ -234,7 +243,7 @@ When no OCP player is available, the OCP pipeline plugin sends its requests on t
 legacy audio service.
 
 !!! warning "Alpha channel only"
-    `ovos-media` publishes prerelease versions only. Install it with `pip install -U --pre ovos-media`.
+    `ovos-media` is a proof of concept and publishes prerelease versions only. Install it with `pip install -U --pre ovos-media`.
 
 To switch to `ovos-media`: set **`"enable_old_audioservice": false`** in `mycroft.conf` and run
 the `ovos-media` daemon. See the [ovos-media](ovos-media.md) page for the full setup and the list

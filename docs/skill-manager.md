@@ -157,16 +157,13 @@ re-training:
 mycroft.skills.train  →  (pipeline plugins that need it train, e.g. padatious)
 ```
 
-The manager emits `mycroft.skills.train` and moves on. It waits for nothing. The
+The manager emits `mycroft.skills.train` and moves on. The
 [Padatious pipeline plugin](padatious-pipeline.md)
 ([GitHub](https://github.com/OpenVoiceOS/ovos-padatious-pipeline-plugin)) does announce
 `mycroft.skills.trained`. It does so when a training round leaves its models up to date, and when
 there is nothing to train. A failed round does not announce it. Tooling that needs a
-deterministic "training done" signal can watch for that event. The manager itself never does.
-
-The manager itself never blocks on `mycroft.skills.trained`. The event exists (see
-above) but nothing in core does a `wait_for_response` on it. A single responder cannot
-speak for every loaded pipeline.
+deterministic "training done" signal can watch for that event. The manager does not
+wait for it, because one responder cannot speak for every loaded pipeline.
 
 ## Settings File Watcher
 

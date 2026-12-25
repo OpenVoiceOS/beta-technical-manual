@@ -228,7 +228,7 @@ The `transcribe` tool and `POST /stt/json` accept an integer PCM WAV file of 8, 
 
 ## More information
 
-- [AI agent integration](https://github.com/OpenVoiceOS/ovos-stt-server#ai-agent-integration) in the `ovos-stt-server` README.
+- [AI agents: MCP and UTCP](https://github.com/OpenVoiceOS/ovos-stt-server/blob/dev/docs/ai-agents.md) in the `ovos-stt-server` documentation.
 - [STT Server](stt-server.md) for all endpoints, the Docker image and the configuration.
 
 ---

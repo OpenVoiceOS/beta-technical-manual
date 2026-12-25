@@ -114,6 +114,10 @@ the installed skills. It does not wait for the listener, audio or GUI services u
 in the `ready_settings` setting of the skill. When the checks pass, the skill emits the
 `mycroft.ready` bus event, plays a sound and speaks a short confirmation. See
 [choosing what "ready" means](production-operations.md#headless-devices-choosing-what-ready-means).
+
+!!! warning "Alpha channel only"
+    The default list of `ovos-skill-boot-finished` 0.9.5a1 and later does not have the skills in
+    `skills.blacklisted_skills`.
 This is useful on headless devices where you cannot otherwise tell that startup is complete.
 
 **Usage examples:**

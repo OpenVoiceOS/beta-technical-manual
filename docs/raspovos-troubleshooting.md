@@ -52,6 +52,8 @@ If the device does not complete its boot sequence:
 !!! warning "Alpha channel only"
     `ovos-core` 2.1.4a1 and later loads each skill at startup. With these versions, the "I am Ready" message does not need an Internet connection by default. It needs one if you set `skills.use_deferred_loading` to `true`. The published stable raspOVOS images have an older `ovos-core`. The rule above for a stable `ovos-core` applies to them. To see the installed version, run `uv pip show ovos-core`.
 
+    The default list of `ovos-skill-boot-finished` 0.9.5a1 and later does not have the skills in `skills.blacklisted_skills`.
+
 ## How to debug intent matching
 
 To easily debug intent parsing, open a terminal and run `ologs | grep intent`. This shows you live logs related only to intent parsing.

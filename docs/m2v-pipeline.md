@@ -152,7 +152,8 @@ The pipeline drops an intent before the threshold test when one of these is true
 * The utterance contains a phrase from the intent's `.blacklist` file.
 * The intent has a `.required` file, and the utterance contains none of its keywords.
 * The session lists the intent in `blacklisted_intents`, or its skill in `blacklisted_skills`.
-* `ovos.intent.disable` disabled the intent for the session.
+* `ovos.intent.disable` disabled the intent for the session, or for the `default` session. A disable
+  under the `default` session applies to all sessions.
 * The context gate of the intent is not satisfied.
 * `ignore_intents` lists the intent.
 

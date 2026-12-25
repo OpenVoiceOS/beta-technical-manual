@@ -119,6 +119,10 @@ on:
     branches: [dev]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   ovoscope:
     uses: OpenVoiceOS/gh-automations/.github/workflows/ovoscope.yml@dev
@@ -214,6 +218,10 @@ By default each utterance runs on four pipeline families: Padatious, Padacioso, 
 ### Usage
 
 ```yaml
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   intent-cases:
     uses: OpenVoiceOS/gh-automations/.github/workflows/intent-case-tests.yml@dev

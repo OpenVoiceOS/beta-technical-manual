@@ -118,7 +118,7 @@ minicroft = get_minicroft([SKILL_ID], extra_pipelines=PERSONA_PIPELINE)
 # pass minicroft=minicroft to End2EndTest, then call minicroft.stop() after the test
 ```
 
-See the [pipeline constants](https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/usage-guide.md#pipeline-constants)
+See the [pipeline constants](https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/minicroft.md#pipeline-constants)
 for the list.
 
 ### Testing skills still in development, and non-utterance triggers
@@ -174,7 +174,7 @@ that subsystem (see the next section).
 | Pydantic integration | Typed message assertions | [pydantic-integration.md](https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/pydantic-integration.md) |
 | Bus coverage | Which message types your test exercised | [bus-coverage.md](https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/bus-coverage.md) |
 | CLI | The `ovoscope` command-line runner | [cli.md](https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/cli.md) |
-| `ovoscope generate` | Writes golden rows, or intent-case files, from the `locale/<lang>/*.intent` and `*.entity` files of a skill, so a skill with no golden file can still be tested with `ovoscope golden` | [cli.md](https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/cli.md#ovoscope-generate-golden-rows-drafted-from-a-skills-templates) |
+| `ovoscope generate` | Writes golden rows, or intent-case files, from the `locale/<lang>/*.intent` and `*.entity` files of a skill, so a skill with no golden file can still be tested with `ovoscope golden` | [cli.md](https://github.com/OpenVoiceOS/ovoscope/blob/dev/docs/cli.md#ovoscope-generate) |
 | `ovoscope-setup` | Companion command that installs the ovoscope skill for AI coding assistants (`--claude`, `--gemini`) | [repo docs](https://github.com/OpenVoiceOS/ovoscope/tree/dev/docs) |
 
 Some harnesses need an extra, for example `pip install -U --pre "ovoscope[audio]"`:

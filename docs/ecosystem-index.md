@@ -13,12 +13,12 @@ see: deprecated-repos.md
 To list every public, non-archived repository in the [`OpenVoiceOS`](https://github.com/OpenVoiceOS) organization, run `gh repo list OpenVoiceOS --visibility public --no-archived --limit 1000`. Browse them by category below. Click any name to open it on GitHub. Entries marked ⚠️ are experimental or pre-release. Read the repository's own README before you adopt them. An entry names the `opm.*` group of a plugin. The stable release of some plugins registers under the legacy name of that group (`mycroft.plugin.*`, `neon.plugin.*` or `ovos.plugin.*`), and the plugin manager loads it as the same plugin type, unless the entry says otherwise.
 
 !!! warning "Alpha channel only"
-    These packages have no stable release. Install them with `pip install -U --pre <name>`: `ovos-control-panel`, `ovos-google-translate-plugin`, `ovos-localize`, `ovos-markov-pipeline-plugin`, `ovos-media`, `ovos-media-classifier`, `ovos-media-plugin-cli`, `ovos-media-plugin-ffplay`, `ovos-media-plugin-mass`, `ovos-media-plugin-mplayer`, `ovos-media-plugin-mpv`, `ovos-media-plugin-vlc`, `ovos-messagebus-chat-plugin`, `ovos-microphone-plugin-pyaudio`, `ovos-PHAL-plugin-app-launcher`, `ovos-PHAL-plugin-gpsd`, `ovos-phal-plugin-sj201-leds`, `ovos-PHAL-plugin-tools`, `ovos-PHAL-sensors`, `ovos-plugin-linguonnx`, `ovos-qdrant-embeddings-plugin`, `ovos-spec-tools`, `ovos-stt-plugin-azure`, `ovos-tts-plugin-beepspeak`, `ovos-tts-plugin-omnivoice`, `ovos-voice-embeddings-plugin`, `ovos-wikipedia-plugin`, `ovos-wolfram-alpha-plugin`, `ovos-ww-plugin-efficientword-net`, `ovos-ww-plugin-local-wake`, `ovos-ww-plugin-microwakeword` and `ovos-ww-verifier-plugin-speaker`.
+    These packages have no stable release. Install them with `pip install -U --pre <name>`: `ovos-control-panel`, `ovos-google-translate-plugin`, `ovos-localize`, `ovos-markov-pipeline-plugin`, `ovos-media`, `ovos-media-classifier`, `ovos-media-plugin-cli`, `ovos-media-plugin-ffplay`, `ovos-media-plugin-mass`, `ovos-media-plugin-mplayer`, `ovos-media-plugin-mpv`, `ovos-media-plugin-vlc`, `ovos-messagebus-chat-plugin`, `ovos-microphone-plugin-pyaudio`, `ovos-PHAL-plugin-app-launcher`, `ovos-PHAL-plugin-gpsd`, `ovos-phal-plugin-sj201-leds`, `ovos-PHAL-plugin-tools`, `ovos-PHAL-sensors`, `ovos-plugin-linguonnx`, `ovos-qdrant-embeddings-plugin`, `ovos-spec-tools`, `ovos-stt-plugin-azure`, `ovos-tts-plugin-beepspeak`, `ovos-tts-plugin-omnivoice`, `ovos-vad-plugin-vadonnx`, `ovos-voice-embeddings-plugin`, `ovos-wikipedia-plugin`, `ovos-wolfram-alpha-plugin`, `ovos-ww-plugin-efficientword-net`, `ovos-ww-plugin-local-wake`, `ovos-ww-plugin-microwakeword` and `ovos-ww-verifier-plugin-speaker`.
 
     No stable `ovos-persona` release loads chat or retrieval plugins from the `opm.agents.*` groups. To use such a plugin in a persona, install `ovos-persona` with `--pre` too.
 
 !!! warning "Not on PyPI"
-    These packages have no PyPI release. Install them from their repository: `ovos-coreferee-plugin`, `ovos-legacy-mycroft-gui-plugin`, `ovos-PHAL-plugin-termux`, `ovos-stt-plugin-coreml`, `ovos-tts-transformer-audiosr`, `ovos_tts_transformer_FlashSR`, `ovos_tts_transformer_NovaSR`, `ovos-vad-plugin-vadonnx` and `ovos-ww-plugin-wakewordlab`.
+    These packages have no PyPI release. Install them from their repository: `ovos-coreferee-plugin`, `ovos-legacy-mycroft-gui-plugin`, `ovos-PHAL-plugin-termux`, `ovos-stt-plugin-coreml`, `ovos-tts-transformer-audiosr`, `ovos_tts_transformer_FlashSR`, `ovos_tts_transformer_NovaSR` and `ovos-ww-plugin-wakewordlab`.
 
 ??? note "Alphabetical index (all repos)"
     | Repo | Description | Category |
@@ -94,7 +94,7 @@ To list every public, non-archived repository in the [`OpenVoiceOS`](https://git
     | [ovos-m2v-pipeline](https://github.com/OpenVoiceOS/ovos-m2v-pipeline) | An intent matching pipeline for OpenVoiceOS (OVOS), powered by the Model2Vec model for... | [Pipeline / Intent plugins](#pipeline-intent-plugins-11) |
     | [ovos-mark1-utils](https://github.com/OpenVoiceOS/ovos-mark1-utils) | small library to interact with a Mycroft Mark1 faceplate via the messagebus. | [Hardware / OS images](#hardware-os-images-16) |
     | [ovos-markov-pipeline-plugin](https://github.com/OpenVoiceOS/ovos-markov-pipeline-plugin) | An intent pipeline plugin that trains one word-level Markov chain per intent and picks... | [Pipeline / Intent plugins](#pipeline-intent-plugins-11) |
-    | [ovos-media](https://github.com/OpenVoiceOS/ovos-media) | **Work in progress** - pre-release software, under active development and not yet... | [Media / OCP plugins](#media-ocp-plugins-29) |
+    | [ovos-media](https://github.com/OpenVoiceOS/ovos-media) | ⚠️ A proof of concept, not officially released. Its APIs may change without notice. | [Media / OCP plugins](#media-ocp-plugins-29) |
     | [ovos-media-classifier](https://github.com/OpenVoiceOS/ovos-media-classifier) | a self-describing, pluggable media-intent classifier, deployed as a dependency of ovos-ocp-pipeline-plugin... | [Media / OCP plugins](#media-ocp-plugins-29) |
     | [ovos-media-plugin-chromecast](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast) | chromecast plugin for ovos-audio and ovos-media. | [Media / OCP plugins](#media-ocp-plugins-29) |
     | [ovos-media-plugin-cli](https://github.com/OpenVoiceOS/ovos-media-plugin-cli) | A generic command-line playback backend: it shells out to any CLI media player, or... | [Media / OCP plugins](#media-ocp-plugins-29) |
@@ -296,7 +296,7 @@ To list every public, non-archived repository in the [`OpenVoiceOS`](https://git
     | [ovos-ww-plugin-precise-onnx](https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-onnx) | OpenVoiceOS wake-word plugin for Precise using onnxruntime instead of tflite, paired with... | [Wake-word plugins](#wake-word-plugins-11) |
     | [ovos-ww-plugin-vosk](https://github.com/OpenVoiceOS/ovos-ww-plugin-vosk) | Mycroft wake-word plugin for Vosk. Registers under `opm.wake_word`; loaded by... | [Wake-word plugins](#wake-word-plugins-11) |
     | [ovos-ww-plugin-wakeforge](https://github.com/OpenVoiceOS/ovos-ww-plugin-wakeforge) | Wake-word plugin that runs models made with wakeforge. The stable release ships ready models in... | [Wake-word plugins](#wake-word-plugins-11) |
-    | [ovos-ww-plugin-wakewordlab](https://github.com/OpenVoiceOS/ovos-ww-plugin-wakewordlab) | OVOS wake-word plugin using wakewordlab - compact neural wake-word detection with Silero... | [Wake-word plugins](#wake-word-plugins-11) |
+    | [ovos-ww-plugin-wakewordlab](https://github.com/OpenVoiceOS/ovos-ww-plugin-wakewordlab) | OVOS wake-word plugin using wakewordlab - compact neural wake-word detection... | [Wake-word plugins](#wake-word-plugins-11) |
     | [ovos-ww-verifier-plugin-speaker](https://github.com/OpenVoiceOS/ovos-ww-verifier-plugin-speaker) | A wake-word verifier plugin that rejects wake-word triggers from voices that are not... | [Meta & infrastructure / other components](#meta-infrastructure-other-components-47) |
     | [ovos-wyoming-docker](https://github.com/OpenVoiceOS/ovos-wyoming-docker) | A collection of Docker images for running OVOS services using the Wyoming Protocol. | [Tooling & CI](#tooling-ci-17) |
     | [ovos-yaml-editor](https://github.com/OpenVoiceOS/ovos-yaml-editor) | The OpenVoiceOS Config Editor is a web-based application for managing and editing the... | [Tooling & CI](#tooling-ci-17) |
@@ -721,7 +721,7 @@ See [Wake-word plugins](wake-word-plugins.md).
 :   Wake-word plugin that runs models made with wakeforge. The stable release ships ready models in the package. Registers under `opm.wake_word`; loaded by ovos-dinkum-listener.
 
 **[ovos-ww-plugin-wakewordlab](https://github.com/OpenVoiceOS/ovos-ww-plugin-wakewordlab)**
-:   OVOS wake-word plugin using wakewordlab — compact neural wake-word detection with Silero VAD pre-filtering. Registers under `opm.wake_word`; loaded by ovos-dinkum-listener when configured as the active wake-word engine.
+:   OVOS wake-word plugin using wakewordlab — compact neural wake-word detection. Registers under `opm.wake_word`; loaded by ovos-dinkum-listener when configured as the active wake-word engine.
 
 **[precise-lite-models](https://github.com/OpenVoiceOS/precise-lite-models)**
 :   **Archived.** Free wake-word model files for precise-lite. It is not a plugin. The [ovos-ww-plugin-precise-onnx](https://github.com/OpenVoiceOS/ovos-ww-plugin-precise-onnx) plugin runs ONNX Precise models.
@@ -960,7 +960,7 @@ These register under the `opm.media.provider` plugin type (see [ovos-media](ovos
 :   A generic command-line playback backend: it shells out to any CLI media player, or auto-detects the best available one (sox, mpg123, paplay, aplay, afplay) per platform. Loaded by ovos-media (or the legacy ovos-audio service) as a fallback or explicit backend.
 
 **[ovos-media](https://github.com/OpenVoiceOS/ovos-media)**
-:   ⚠️ **Work in progress** — pre-release software, under active development and not yet deployed in OpenVoiceOS; APIs may change without notice. Published in the open for transparency; do not depend on it in production yet.
+:   ⚠️ A proof of concept, not officially released. It is pre-release software, and its APIs may change without notice. Do not depend on it in production.
 
 **[ovos-media-plugin-chromecast](https://github.com/OpenVoiceOS/ovos-media-plugin-chromecast)**
 :   chromecast plugin for ovos-audio and ovos-media.

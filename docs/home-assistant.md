@@ -47,7 +47,8 @@ at, say, an OVOS STT plugin without knowing anything about the OVOS plugin syste
 !!! warning "Alpha channel only"
     The prerelease of the wake-word bridge (`pip install -U --pre wyoming-ovos-wakeword`) exposes
     only the wake words that have an installed plugin, or an installed fallback plugin. It does
-    not expose a wake word that has `"active": false`.
+    not expose a wake word that has `"active": false`. The stable release lists the wake words,
+    but it cannot load an engine, so it detects no wake word.
 
 This is useful if you already have OVOS plugins configured and tuned, such as a particular STT
 model or TTS voice, and want Home Assistant's own Assist pipeline to use them. It saves you

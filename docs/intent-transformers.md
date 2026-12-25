@@ -117,7 +117,7 @@ in, or an empty dict. The deployer-facing config key is the entry-point name.
 2. The `IntentService` passes that match to `IntentTransformersService.transform(match)`.
 
 
-3. Each loaded transformer plugin runs its `transform()` method in priority order (lowest first) or in the `order` list, each receiving the match returned by the previous one.
+3. Each loaded transformer plugin runs its `transform()` method in `priority` order or in the `order` list, each receiving the match returned by the previous one.
 
 
 4. Extracted entities are injected into the intent's `match_data`.
@@ -225,9 +225,13 @@ class MyCustomTransformer(IntentTransformer):
 
 ```
 
-A lower `priority` runs earlier in the chain; the default is 50. Pick a priority that
-puts your transformer before or after the entity extractors you depend on or feed
-(`ovos-keyword-template-matcher` runs at 1, `ovos-ahocorasick-ner-plugin` at 5).
+The default `priority` is 50. Pick a priority that puts your transformer before or after the
+entity extractors you depend on or feed (`ovos-keyword-template-matcher` has priority 1,
+`ovos-ahocorasick-ner-plugin` has priority 5).
+
+!!! warning "Alpha channel only"
+    With a prerelease `ovos-core`, a lower `priority` runs earlier in the chain. The stable
+    release (2.1.1) runs the highest `priority` first.
 
 A full `pyproject.toml` for a standalone plugin package:
 

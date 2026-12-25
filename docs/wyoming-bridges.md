@@ -257,7 +257,7 @@ Examples:
 
 ```bash
 
-# phoonnx (the `phoonnx` package), a local neural voice that also runs Piper voices
+# phoonnx (install `phoonnx[espeak]`), a local neural voice that also runs Piper voices
 # (no text leaves the machine)
 wyoming-ovos-tts --uri tcp://0.0.0.0:7892 --plugin-name ovos-tts-plugin-phoonnx
 
@@ -317,6 +317,10 @@ Exposes any OVOS wake-word plugin as a Wyoming wake-word detection server, suppo
 **multiple simultaneous wake-word models** loaded on demand per client session. For its
 architecture, running instructions, configuration and message flow, see
 [Wyoming Wake-word Bridge](wyoming-wakeword-bridge.md).
+
+!!! warning "Alpha channel only"
+    The stable release of this bridge cannot load a wake word engine, so it detects no wake
+    word. Install the prerelease: `pip install -U --pre wyoming-ovos-wakeword`.
 
 ---
 

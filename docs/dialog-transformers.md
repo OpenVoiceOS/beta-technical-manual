@@ -275,8 +275,8 @@ class MyCustomTransformer(DialogTransformer):
         return modified_dialog, context
 ```
 
-The base `__init__` signature is `__init__(self, name, priority=50, config=None)`. When `config` is not passed, the base class auto-loads it from `mycroft.conf` under `dialog_transformers[name]`. A lower `priority` runs earlier in the chain; the
-default is 50.
+The base `__init__` signature is `__init__(self, name, priority=50, config=None)`. When `config` is not passed, the base class auto-loads it from `mycroft.conf` under `dialog_transformers[name]`. The default `priority` is 50. The run order depends on
+the `ovos-audio` release, see [How They Work](#how-they-work).
 
 **Register as a Plugin**. A full `pyproject.toml` for a standalone plugin package:
 

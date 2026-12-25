@@ -271,6 +271,10 @@ services that actually apply:
 - `speak_ready` and `ready_sound` control the spoken "ready" message and the sound. Both default
   to `true`.
 
+!!! warning "Alpha channel only"
+    The default list of `ovos-skill-boot-finished` 0.9.5a1 and later does not have the skills in
+    `skills.blacklisted_skills`.
+
 `network` and `internet` are also accepted `ready_settings` entries. Any service with an OVOS
 `ProcessStatus` can be named by its status key, for example `PHAL`, `gui_service` (ovos-gui) or
 `media` (ovos-media). `gui_connected` waits for the `mycroft.gui.available` message. See
@@ -288,7 +292,7 @@ services that actually apply:
 
 !!! warning "`mycroft.ready` only covers what you list"
     `mycroft.ready` only tracks the components named in `ready_settings`. By default that is `skills` and each
-    installed skill; `voice` and `audio` count only when listed. It does **not** track the GUI or the media daemon unless you add
+    installed skill (see [Headless devices](#headless-devices-choosing-what-ready-means)); `voice` and `audio` count only when listed. It does **not** track the GUI or the media daemon unless you add
     `gui_service` or `media` yourself. That means a fleet can report "ready"
     while the screen is stuck (see [GUI status](gui-status.md)) or the media daemon
     (see [ovos-media](ovos-media.md)) is non-functional. The health check simply never asked

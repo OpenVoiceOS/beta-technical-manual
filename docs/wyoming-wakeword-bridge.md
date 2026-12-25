@@ -26,8 +26,9 @@ To run the server in a container, see
 [OpenVoiceOS/ovos-wyoming-docker](https://github.com/OpenVoiceOS/ovos-wyoming-docker).
 
 !!! warning "Alpha channel only"
-    This page describes the alpha releases of `wyoming-ovos-wakeword`. The stable release is
-    older and behaves differently. To get an alpha release, install with `pip install -U --pre wyoming-ovos-wakeword`.
+    This page describes the alpha releases of `wyoming-ovos-wakeword`. The stable release
+    cannot load a wake word engine, so it detects no wake word. To get an alpha release, install
+    with `pip install -U --pre wyoming-ovos-wakeword`.
 
 ### Architecture
 

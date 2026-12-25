@@ -19,12 +19,11 @@ see: scheduler-service.md
 oven", and the reminder must still fire even if the device rebooted in the
 meantime.
 
-`self.schedule_event` puts the request on a queue. A background thread sends
-it to the scheduler, and the call returns at once. The
-[scheduler](scheduler-service.md) writes the schedule to disk when it accepts
-the request. On startup, it reloads every pending schedule, recomputes what is
-still due, and fires anything it missed while it was down. This persistence
-across restarts needs a SCHEDULER-1 scheduler. The skill uses SCHEDULER-1 when
+`self.schedule_event` sends the request to the
+[scheduler](scheduler-service.md). A SCHEDULER-1 scheduler writes the schedule
+to disk when it accepts the request. On startup, it reloads every pending
+schedule, recomputes what is still due, and fires anything it missed while it
+was down. This persistence across restarts needs a SCHEDULER-1 scheduler. The skill uses SCHEDULER-1 when
 the scheduler client is installed and a SCHEDULER-1 scheduler answers on the
 bus. Otherwise it uses the older `mycroft.scheduler.*` topics. A SCHEDULER-1 scheduler keeps the schedule across a restart, but the
 restarted skill has no handler subscribed for it. The skill must call `schedule_event` again
@@ -34,9 +33,11 @@ still pending" and "cancel this one".
 
 !!! warning "Alpha channel only"
     Only prereleases of `ovos-bus-client` have the SCHEDULER-1 scheduler and
-    its client, and only prereleases of `ovos-workshop` use them. A stable
-    install has the older scheduler, and `schedule_event` sends the request itself, without a
-    queue or a background thread. That scheduler writes its events to disk only when it shuts down.
+    its client, and only prereleases of `ovos-workshop` use them. There,
+    `schedule_event` puts the request on a queue, a background thread sends it,
+    and the call returns at once. A stable install has the older scheduler, and
+    `schedule_event` sends the request itself. That scheduler writes its events
+    to disk only when it shuts down.
     A request that repeats a name adds a second event there. The settings file
     holds each reminder, and `initialize()` sends it again. Thus a reminder also
     survives a power loss there. See [Release Channels](release-channels.md).

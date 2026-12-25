@@ -38,7 +38,8 @@ meantime: the scheduler tracks due dates on its own and survives the
 requester's restart, and its own.
 
 [`ovos-core`](https://github.com/OpenVoiceOS/ovos-core) runs the scheduler
-by default. `ovos-core --disable-event-scheduler` turns it off.
+by default. `python -m ovos_core --disable-event-scheduler` turns it off. The `ovos-core` command of
+the stable 2.1.1 ignores this flag.
 
 ## Identity and naming
 

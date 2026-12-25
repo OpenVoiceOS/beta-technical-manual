@@ -122,10 +122,17 @@ LLAMA_DEMO = {
 }
 ```
 
-`Persona.__init__` reads `handlers`, and reads the `"solvers"` key if `handlers` is
-absent, and raises `ValueError` if it finds neither. A top-level `chat_engine` or
-`system_prompt` key has no effect. Set `system_prompt` inside the config block of the chat
-engine.
+A top-level `chat_engine` or `system_prompt` key has no effect. Set `system_prompt` inside the
+config block of the chat engine.
+
+!!! warning "Alpha channel only"
+    The `LLAMA_DEMO` dict above and the `Remote Llama` backend in the table below are those of
+    the prerelease of `ovos-openai-plugin`. In the stable release, the backend is
+    `ovos-solver-openai-plugin`.
+
+    The prerelease of `ovos-persona` reads `handlers`, and reads the `"solvers"` key if
+    `handlers` is absent. It raises `ValueError` if it finds neither. The stable release reads
+    only `solvers`, and uses `ovos-solver-failure-plugin` if that key is absent.
 
 This manual only covers plugins backed by an OpenVoiceOS-org repository:
 

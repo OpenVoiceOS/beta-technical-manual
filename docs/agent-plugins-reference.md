@@ -26,6 +26,9 @@ see: agent-plugins.md
 - **GitHub**: [OpenVoiceOS/ovos-qdrant-embeddings-plugin](https://github.com/OpenVoiceOS/ovos-qdrant-embeddings-plugin)
 
 
+- **Install**: `pip install -U --pre ovos-qdrant-embeddings-plugin`. The plugin has only
+  prereleases.
+
 - **Description**: The `QdrantEmbeddingsDB` plugin integrates with the [qdrant](https://qdrant.tech/) database to store, retrieve, and query embeddings. This plugin extends the abstract `EmbeddingsDB` class, using qdrant's capabilities.
 
 - **Entry point group**: `opm.embeddings` (the `EmbeddingsDB` backends register here, not under `opm.agents.*`).
@@ -267,6 +270,8 @@ A non-English question gets no answer when translation is off or fails.
 
 - **GitHub**: [OpenVoiceOS/ovos-gguf-plugin](https://github.com/OpenVoiceOS/ovos-gguf-plugin)
 
+
+- **Install**: `pip install -U --pre ovos-gguf-plugin`. The plugin has only prereleases.
 
 - **Description**: A unified GGUF wrapper providing chat, summarization, dialog rewriting, translation, language detection, and text-embedding engines, all backed by quantized GGUF models loaded through `llama-cpp-python`. See [GGUF Plugin](gguf-plugin.md) for the full entry-point table.
 
