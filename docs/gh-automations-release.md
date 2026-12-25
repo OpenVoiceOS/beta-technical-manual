@@ -124,6 +124,8 @@ your-repo workflow  (e.g. release.yml)
 
 > Note: `publish_pypi` and `notify_matrix` both default to **`false`**, so a bare call only bumps the version and opens the release PR. Set them explicitly (and provide `PYPI_TOKEN`/`MATRIX_TOKEN` via `secrets: inherit`) to publish and notify.
 
+GitHub blocks the `pull_request_target` event in public repositories by default. In a public repository, open **Settings → Actions → Policies** and create a policy for your wrapper file that allows `pull_request_target` and `workflow_dispatch`. See [Default policy for `pull_request_target`](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target).
+
 Use `pull_request_target`, not `pull_request`, in your wrapper. With `pull_request`, a PR from a fork gets a read-only token and no secrets. Its merge then cannot push the version bump or publish. `publish-alpha.yml` checks out `branch` and the commits that it writes, never the head of the PR.
 
 A merge that changes only documentation publishes nothing: no version bump, upload, release PR or notification. Documentation means these files:

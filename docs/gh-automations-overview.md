@@ -52,7 +52,7 @@ jobs:
 !!! info "`install_extras` spellings"
     Every reusable workflow that takes `install_extras`, except `home-assistant-e2e.yml`, accepts a bare extras name (`'test'`), a bracketed list (`'[dev,test]'`), a full install target (`'.[dev]'`), or raw pip arguments (`'-r requirements/test.txt'`), and normalizes it. An example on the [Workflow Reference](gh-automations-workflows.md) pages can show one spelling, but all four forms work in these workflows.
 
-    In `channel-compat.yml`, `intent-case-tests.yml`, `license-check.yml`, `pip-audit.yml`, `python-support.yml` and `tts-intelligibility.yml`, raw pip arguments replace the install target. For example, `'-r requirements/test.txt'` installs only what that file lists, not your package. To install your package and a requirements file there, give `'. -r requirements/test.txt'`. In `ovoscope.yml`, raw pip arguments also replace the target, and the workflow then installs your package without its dependencies.
+    In `channel-compat.yml`, `intent-case-tests.yml`, `license-check.yml`, `pip-audit.yml`, `python-support.yml` and `tts-intelligibility.yml`, raw pip arguments replace the install target. For example, `'-r requirements/test.txt'` installs only what that file lists, not your package. In the `editable` mode of `python-support.yml`, this value makes the install fail, because the workflow puts `-e` before it. To install your package and a requirements file there, give `'. -r requirements/test.txt'`. In `ovoscope.yml`, raw pip arguments also replace the target, and the workflow then installs your package without its dependencies.
 
     `home-assistant-e2e.yml` passes the value directly to `uv pip install`, so give it a full install target or raw pip arguments.
 
@@ -163,6 +163,11 @@ this same pipeline.
 **Allow GitHub Actions to create and approve pull requests**. Without this setting, the
 `propose_release` job fails, also when the caller has the `permissions:` block.
 
+GitHub blocks the `pull_request_target` event in public repositories by default. In a public
+repository, open **Settings → Actions → Policies** and create a policy for the `publish-alpha` caller
+file and the labeller file. Allow the events `pull_request_target` and `workflow_dispatch` in it. See
+[Default policy for `pull_request_target`](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target).
+
 Use `pull_request_target` in the `publish-alpha` caller. With `pull_request`, the merge of a PR from
 a fork has a read-only token and no secrets, so it publishes nothing. The reusable workflow checks
 out `dev` and the commits it writes, never the head of the PR. Do not add a job to the caller file
@@ -190,6 +195,7 @@ on:
     types: [opened, edited]
 name: conventional-release-labels
 permissions:
+  issues: write  # creates a label that the repository does not have
   pull-requests: write
 jobs:
   label:

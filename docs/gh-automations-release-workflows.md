@@ -136,6 +136,8 @@ jobs:
 
 ```
 
+GitHub blocks the `pull_request_target` event in public repositories by default. In a public repository, open **Settings → Actions → Policies** and create a policy for this caller file that allows `pull_request_target` and `workflow_dispatch`. See [Default policy for `pull_request_target`](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target).
+
 Use `pull_request_target`, not `pull_request`. With `pull_request`, a PR from a fork gets a read-only token and no secrets. Its merge then cannot push the version bump or publish. The called workflow checks out `branch` and the commits that it writes, never the head of the PR.
 
 `publish-alpha` also needs a repository setting to open the release PR. In

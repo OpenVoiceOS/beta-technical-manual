@@ -257,7 +257,7 @@ Examples:
 
 ```bash
 
-# phoonnx (install `phoonnx[espeak]`), a local neural voice that also runs Piper voices
+# phoonnx (`pip install -U --pre "phoonnx[espeak]"`), a local neural voice that also runs Piper voices
 # (no text leaves the machine)
 wyoming-ovos-tts --uri tcp://0.0.0.0:7892 --plugin-name ovos-tts-plugin-phoonnx
 

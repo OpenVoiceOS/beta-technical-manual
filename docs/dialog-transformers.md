@@ -28,7 +28,7 @@ see: transformer-plugins.md
 
 3. **TTS Output**: The transformed text is then sent to the TTS engine for audio synthesis.
 
-Dialog transformers run inside the [`ovos-audio` service](audio-service.md) ([source](https://github.com/OpenVoiceOS/ovos-audio)). They run in the `speak` handling path, just before the text goes to the TTS engine. Each loaded transformer's `transform(dialog, context)` runs in turn and receives the output of the previous one. Transformers run in **ascending priority** order: a plugin with a lower `priority` value runs first.
+Dialog transformers run inside the [`ovos-audio` service](audio-service.md) ([source](https://github.com/OpenVoiceOS/ovos-audio)). They run in the `speak` handling path, just before the text goes to the TTS engine. Each loaded transformer's `transform(dialog, context)` runs in turn and receives the output of the previous one. The `priority` value of each plugin sets the run order. In the stable `ovos-audio` 1.2.0, the plugin with the highest `priority` value runs first. In the prerelease, the plugin with the lowest value runs first (ascending order).
 
 !!! warning "Alpha channel only"
     The ascending order and the `order` list need the prerelease `ovos-audio`. It uses the `DialogTransformersService` runner of [`ovos-plugin-manager`](https://github.com/OpenVoiceOS/ovos-plugin-manager). The stable release, 1.2.0, runs the plugins in descending `priority` order, so a higher number runs first. It does not read the `order` list.
@@ -46,7 +46,7 @@ Not all speech passes through the transformers:
 
 ## Configuration
 
-To enable dialog transformers, add them to your `mycroft.conf` file under the `dialog_transformers` section. An optional `"order"` list of plugin names in the same section overrides priority ordering entirely: plugins listed there run in that exact order (and are enabled even without their own config entry), while any loaded plugin absent from the list is not run.
+To enable dialog transformers, add them to your `mycroft.conf` file under the `dialog_transformers` section. With a prerelease `ovos-audio` only, an optional `"order"` list of plugin names in the same section replaces the priority order: the plugins in the list run in that exact order (and are enabled even without their own config entry), and a loaded plugin that is not in the list does not run. The stable 1.2.0 ignores this list.
 
 ```jsonc
 "dialog_transformers": {

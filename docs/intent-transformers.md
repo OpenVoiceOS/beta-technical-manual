@@ -50,7 +50,7 @@ Transformers run sorted by `priority`, **lowest first**. A transformer with `pri
 | `ovos-keyword-template-matcher` | [`keyword-template-matcher`](https://github.com/OpenVoiceOS/kw-template-matcher) | Extracts values from `{placeholder}`-style intent templates                                        | 1        | MIT in `pyproject.toml`, no LICENSE file ([see licensing](license.md)) | Alpha |
 | `ovos-ahocorasick-ner-plugin`   | [`ahocorasick-ner`](https://github.com/TigreGotico/ahocorasick-ner) | Performs NER using Aho-Corasick keyword matching on the entities that skills register | 5        | Apache-2.0 | Alpha |
 
-A transformer is loaded only if its plugin name appears under `intent_transformers`. Set `"active": false` to skip it. Do not delete the entry from your own `mycroft.conf` to disable a plugin. Your file is merged over the default, so the default entry stays. (Note: `keyword-template-matcher` runs before `ahocorasick-ner`, since 1 < 5.)
+A transformer is loaded only if its plugin name appears under `intent_transformers`. Set `"active": false` to skip it. Do not delete the entry from your own `mycroft.conf` to disable a plugin. Your file is merged over the default, so the default entry stays. (Note: in stable `ovos-core` 2.1.1, `ahocorasick-ner` runs before `keyword-template-matcher`, since the highest `priority` runs first. A prerelease `ovos-core` runs them in the opposite order.)
 
 --8<-- "snippets/maturity-disclaimer.md"
 
