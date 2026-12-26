@@ -22,7 +22,7 @@ see: persona-memory.md
 | Answer from your own documents with a local index. For no cloud service, run your own chat server | [Answer from your own documents](persona-local-documents.md) | `ovos-memory-plugins` | [Lexical memory](https://github.com/OpenVoiceOS/ovos-memory-plugins/blob/dev/docs/lexical.md) |
 | Use a different persona on each device | [Use a persona per device](persona-per-device.md) | `ovos-persona` | [Persona service](https://github.com/OpenVoiceOS/ovos-persona/blob/dev/docs/persona-service.md) |
 | Serve several personas from one HTTP server | [Run several personas on one server](persona-several-on-one-server.md) | `ovos-persona-server` | [Several personas](https://github.com/OpenVoiceOS/ovos-persona-server/blob/dev/docs/multi-persona.md) |
-| Port a solver plugin to the agent engine classes | [Move from solver plugins](persona-solver-migration.md) | `ovos-plugin-manager` | [Agents](https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/docs/agents.md) |
+| Port a solver plugin to the agent engine classes | [Move from solver plugins](persona-solver-migration.md) | `ovos-plugin-manager` | [Agents](https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/docs/api/agents.md) |
 
 ## How memory works
 
