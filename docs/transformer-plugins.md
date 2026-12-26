@@ -315,7 +315,7 @@ Writing a plugin instead of choosing one? See [Writing a Transformer Plugin](tra
 | [ovos-utterance-plugin-cancel](#ovos-utterance-plugin-cancel) | looks at the end of the transcribed phrase and drops the utterance when it ends with a cancel phrase of the session language, for example "nevermind that", "cancel it" or "forget it". | Stable |
 | [ovos-audio-transformer-plugin-ggwave](#ovos-audio-transformer-plugin-ggwave) | plugin for [ggwave](https://github.com/ggerganov/ggwave) | Mature |
 | [ovos-tts-transformer-sox-plugin](#ovos-tts-transformer-sox-plugin) | A Text-to-Speech (TTS) transformer that is intended to apply SoX (Sound eXchange) effects to the generated audio before playback. It applies no effects: see the warning in its section. | Beta |
-| [ovos_tts_transformer_FlashSR](#ovos_tts_transformer_flashsr) | ONNX-based audio super-resolution that upsamples synthesized TTS audio before playback (not on PyPI). | Proof-of-concept |
+| [ovos_tts_transformer_FlashSR](#ovos_tts_transformer_flashsr) | ONNX-based audio super-resolution that upsamples synthesized TTS audio before playback (prerelease only). | Proof-of-concept |
 | [ovos_tts_transformer_NovaSR](#ovos_tts_transformer_novasr) | torch-based audio super-resolution upsampler for synthesized TTS audio (not on PyPI). | Proof-of-concept |
 
 --8<-- "snippets/maturity-disclaimer.md"
@@ -419,7 +419,7 @@ table, with these exceptions:
 - **GitHub**: [OpenVoiceOS/ovos_tts_transformer_FlashSR](https://github.com/OpenVoiceOS/ovos_tts_transformer_FlashSR)
 
 
-- **Description**: ONNX-based audio super-resolution TTS transformer (`FlashSRTTSTransformer`). It upsamples synthesized audio before playback, downloading its model from the Hugging Face Hub. Entry point `ovos-tts-transformer-FlashSR` under `opm.transformer.tts`. It is not published to PyPI. The package does not install from source: `setup.py` reads the version from `chatterbox_onnx/version.py`, which is not in the repository.
+- **Description**: ONNX-based audio super-resolution TTS transformer (`FlashSRTTSTransformer`). It upsamples synthesized audio before playback, downloading its model from the Hugging Face Hub. Entry point `ovos-tts-transformer-FlashSR` under `opm.transformer.tts`. PyPI has only prereleases of it: `pip install -U --pre ovos-tts-transformer-FlashSR`.
 
 ---
 
