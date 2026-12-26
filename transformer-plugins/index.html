@@ -2131,7 +2131,7 @@ home.</p>
 </tr>
 <tr>
 <td><a href="#ovos_tts_transformer_flashsr">ovos_tts_transformer_FlashSR</a></td>
-<td>ONNX-based audio super-resolution that upsamples synthesized TTS audio before playback (not on PyPI).</td>
+<td>ONNX-based audio super-resolution that upsamples synthesized TTS audio before playback (prerelease only).</td>
 <td>Proof-of-concept</td>
 </tr>
 <tr>
@@ -2252,7 +2252,7 @@ enable this plugin.</p>
 <p><strong>GitHub</strong>: <a href="https://github.com/OpenVoiceOS/ovos_tts_transformer_FlashSR">OpenVoiceOS/ovos_tts_transformer_FlashSR</a></p>
 </li>
 <li>
-<p><strong>Description</strong>: ONNX-based audio super-resolution TTS transformer (<code>FlashSRTTSTransformer</code>). It upsamples synthesized audio before playback, downloading its model from the Hugging Face Hub. Entry point <code>ovos-tts-transformer-FlashSR</code> under <code>opm.transformer.tts</code>. It is not published to PyPI. The package does not install from source: <code>setup.py</code> reads the version from <code>chatterbox_onnx/version.py</code>, which is not in the repository.</p>
+<p><strong>Description</strong>: ONNX-based audio super-resolution TTS transformer (<code>FlashSRTTSTransformer</code>). It upsamples synthesized audio before playback, downloading its model from the Hugging Face Hub. Entry point <code>ovos-tts-transformer-FlashSR</code> under <code>opm.transformer.tts</code>. PyPI has only prereleases of it: <code>pip install -U --pre ovos-tts-transformer-FlashSR</code>.</p>
 </li>
 </ul>
 <hr />
