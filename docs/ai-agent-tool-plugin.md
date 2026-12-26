@@ -153,7 +153,7 @@ In the log of a component, the line `deferred tool discovery` shows only at the 
 
 ## More information
 
-- [Agents](https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/docs/api/agents.md) in the `ovos-plugin-manager` docs.
+- [Agent tools](https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/docs/api/agent-tools.md) in the `ovos-plugin-manager` docs.
 - [Agent Tool Plugins](tool-plugins.md) for the full `ToolBox` contract and the list of toolboxes.
 
 ---
