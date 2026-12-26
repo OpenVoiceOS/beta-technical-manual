@@ -1,7 +1,7 @@
 # TTS Transformers
 <!-- agent-hint
 covers: the TTS transformer chain, its tts_transformers configuration, the SoX, FlashSR, NovaSR and AudioSR plugins, and how to write a TTS transformer
-source: OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py, OpenVoiceOS/ovos-tts-transformer-sox-plugin:ovos_tts_transformer_sox/__init__.py, OpenVoiceOS/ovos-tts-transformer-audiosr:ovos_tts_transformer_audiosr/__init__.py, OpenVoiceOS/ovos_tts_transformer_FlashSR:setup.py, OpenVoiceOS/ovos_tts_transformer_NovaSR:requirements.txt
+source: OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py, OpenVoiceOS/ovos-tts-transformer-sox-plugin:ovos_tts_transformer_sox/__init__.py, OpenVoiceOS/ovos-tts-transformer-audiosr:ovos_tts_transformer_audiosr/__init__.py, OpenVoiceOS/ovos_tts_transformer_FlashSR:pyproject.toml, OpenVoiceOS/ovos_tts_transformer_FlashSR:ovos_tts_transformer_FlashSR/__init__.py, OpenVoiceOS/ovos_tts_transformer_NovaSR:requirements.txt
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: transformer-plugins.md
