@@ -1,7 +1,7 @@
 # TTS Transformers
 <!-- agent-hint
 covers: the TTS transformer chain, its tts_transformers configuration, the SoX, FlashSR, NovaSR and AudioSR plugins, and how to write a TTS transformer
-source: OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py, OpenVoiceOS/ovos-tts-transformer-sox-plugin:ovos_tts_transformer_sox/__init__.py, OpenVoiceOS/ovos-tts-transformer-audiosr:ovos_tts_transformer_audiosr/__init__.py, OpenVoiceOS/ovos_tts_transformer_FlashSR:setup.py, OpenVoiceOS/ovos_tts_transformer_NovaSR:requirements.txt
+source: OpenVoiceOS/ovos-audio:ovos_audio/playback.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/transformer_services.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/transformers.py, OpenVoiceOS/ovos-tts-transformer-sox-plugin:ovos_tts_transformer_sox/__init__.py, OpenVoiceOS/ovos-tts-transformer-audiosr:ovos_tts_transformer_audiosr/__init__.py, OpenVoiceOS/ovos_tts_transformer_FlashSR:pyproject.toml, OpenVoiceOS/ovos_tts_transformer_FlashSR:ovos_tts_transformer_FlashSR/__init__.py, OpenVoiceOS/ovos_tts_transformer_NovaSR:requirements.txt
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: transformer-plugins.md
@@ -147,18 +147,17 @@ Replace `"plugin_name"` with the entry-point name of the plugin, and add the par
 
 ---
 
-!!! warning "Not on PyPI"
-    The following super-resolution transformers exist in their repos but are **not published to PyPI**, so `pip install` will not find them. They upsample/enhance the TTS audio before playback.
+The following super-resolution transformers upsample the TTS audio before playback.
 
-    * **OVOS FlashSR TTS Transformer** (`FlashSRTTSTransformer`): ONNX-based audio super-resolution, downloads its model from the Hugging Face Hub. Entry point `ovos-tts-transformer-FlashSR` under `opm.transformer.tts`. Source: [ovos_tts_transformer_FlashSR](https://github.com/OpenVoiceOS/ovos_tts_transformer_FlashSR). An install from the repository fails, because `setup.py` reads `chatterbox_onnx/version.py`, which the repository does not have.
-    * **OVOS NovaSR TTS Transformer** (`NovaSRTTSTransformer`): torch-based super-resolution upsampler. Entry point `ovos-tts-transformer-NovaSR` under `opm.transformer.tts`. Source: [ovos_tts_transformer_NovaSR](https://github.com/OpenVoiceOS/ovos_tts_transformer_NovaSR).
+* **OVOS FlashSR TTS Transformer** (`FlashSRTTSTransformer`): ONNX-based audio super-resolution, downloads its model from the Hugging Face Hub. Entry point `ovos-tts-transformer-FlashSR` under `opm.transformer.tts`. Source: [ovos_tts_transformer_FlashSR](https://github.com/OpenVoiceOS/ovos_tts_transformer_FlashSR). PyPI has only prereleases of it: `pip install -U --pre ovos-tts-transformer-FlashSR`.
+* **OVOS NovaSR TTS Transformer** (`NovaSRTTSTransformer`): torch-based super-resolution upsampler. Entry point `ovos-tts-transformer-NovaSR` under `opm.transformer.tts`. Source: [ovos_tts_transformer_NovaSR](https://github.com/OpenVoiceOS/ovos_tts_transformer_NovaSR). It is not on PyPI, so `pip install` with the package name does not find it.
 
 ---
 
 ### **OVOS AudioSR TTS Transformer**
 
 !!! warning "Not on PyPI"
-    Like FlashSR and NovaSR above, `ovos-tts-transformer-audiosr` has no PyPI release
+    Like NovaSR above, `ovos-tts-transformer-audiosr` has no PyPI release
     (only prerelease tags on GitHub). The config below is for a from-source install.
 
 ```bash
