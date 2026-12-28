@@ -1425,7 +1425,7 @@
 <h1 id="customizing-language-resources">Customizing Language Resources<a class="headerlink" href="#customizing-language-resources" title="Permanent link">&para;</a></h1>
 <!-- agent-hint
 covers: skill locale resource overrides, resolution precedence, language fallback, file formats, sound overrides, parser libraries
-source: OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/intents.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/language.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/resources.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/expansion.py, TigreGotico/linguatag:linguatag/_matching.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-utils:ovos_utils/file_utils.py, OpenVoiceOS/ovos-number-parser:ovos_number_parser/__init__.py, OpenVoiceOS/ovos-date-parser:ovos_date_parser/__init__.py, OpenVoiceOS/ovos-lang-parser:ovos_lang_parser/__init__.py, TigreGotico/numtag:docs/adding-a-language.md, TigreGotico/chronologia:docs/adding-a-language.md
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/intents.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/language.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/resources.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/expansion.py, TigreGotico/linguatag:linguatag/_matching.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-utils:ovos_utils/file_utils.py, OpenVoiceOS/ovos-lang-parser:ovos_lang_parser/__init__.py, TigreGotico/numtag:docs/adding-a-language.md, TigreGotico/chronologia:docs/adding-a-language.md
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: resource-files.md
@@ -1673,15 +1673,9 @@ skill, in <code>&lt;xdg_data&gt;/resources/&lt;skill_id&gt;/locale/&lt;lang&gt;/
 <p>These are rule-driven per language. Contribute fixes upstream to the respective repository so
 every install benefits. Local edits to an installed package do not persist across upgrades.</p>
 <div class="admonition warning">
-<p class="admonition-title">Alpha channel only</p>
-<p><a href="../number-parser/"><code>ovos-number-parser</code></a> reads numbers through <code>numtag</code> for each language
-in <code>NUMTAG_LANGS</code>. <a href="../date-parser/"><code>ovos-date-parser</code></a> reads dates through <code>chronologia</code>
-for each language in <code>CHRONOLOGIA_LOCALES</code>. The stable releases of the two parsers do not
-use these libraries. Install with <code>pip install -U --pre ovos-number-parser ovos-date-parser</code>.</p>
-<p>In these alpha releases, spoken output can come from <code>numtag</code>, from <code>chronologia</code>, or from a
-writer module in a parser repository, for example <code>numbers_nl.py</code> or <code>dates_he.py</code>. For a
-language with no module and no <code>numtag</code> writer, <code>pronounce_number</code> and <code>pronounce_ordinal</code>
-fall back to <code>unicode-rbnf</code>.</p>
+<p class="admonition-title">Prereleases only</p>
+<p>Install the two libraries with <code>pip install -U --pre numtag chronologia</code>. A stable <code>numtag</code> does not
+exist, and the stable <code>chronologia</code> is an old version.</p>
 </div>
 <p>See <a href="../lang-support/#adding-a-new-language">Adding a New Language</a> for the full path from a
 missing language to a released one.</p>
