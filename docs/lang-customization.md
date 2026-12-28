@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: skill locale resource overrides, resolution precedence, language fallback, file formats, sound overrides, parser libraries
-source: OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/intents.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/language.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/resources.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/expansion.py, TigreGotico/linguatag:linguatag/_matching.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-utils:ovos_utils/file_utils.py, OpenVoiceOS/ovos-number-parser:ovos_number_parser/__init__.py, OpenVoiceOS/ovos-date-parser:ovos_date_parser/__init__.py, OpenVoiceOS/ovos-lang-parser:ovos_lang_parser/__init__.py, TigreGotico/numtag:docs/adding-a-language.md, TigreGotico/chronologia:docs/adding-a-language.md
+source: OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-workshop:ovos_workshop/skills/ovos.py, OpenVoiceOS/ovos-workshop:ovos_workshop/intents.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/language.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/resources.py, OpenVoiceOS/ovos-spec-tools:ovos_spec_tools/expansion.py, TigreGotico/linguatag:linguatag/_matching.py, OpenVoiceOS/ovos-audio:ovos_audio/service.py, OpenVoiceOS/ovos-utils:ovos_utils/file_utils.py, OpenVoiceOS/ovos-lang-parser:ovos_lang_parser/__init__.py, TigreGotico/numtag:docs/adding-a-language.md, TigreGotico/chronologia:docs/adding-a-language.md
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: resource-files.md
@@ -240,16 +240,9 @@ The technical parsers for numbers, dates, and spoken language names are separate
 These are rule-driven per language. Contribute fixes upstream to the respective repository so
 every install benefits. Local edits to an installed package do not persist across upgrades.
 
-!!! warning "Alpha channel only"
-    [`ovos-number-parser`](number-parser.md) reads numbers through `numtag` for each language
-    in `NUMTAG_LANGS`. [`ovos-date-parser`](date-parser.md) reads dates through `chronologia`
-    for each language in `CHRONOLOGIA_LOCALES`. The stable releases of the two parsers do not
-    use these libraries. Install with `pip install -U --pre ovos-number-parser ovos-date-parser`.
-
-    In these alpha releases, spoken output can come from `numtag`, from `chronologia`, or from a
-    writer module in a parser repository, for example `numbers_nl.py` or `dates_he.py`. For a
-    language with no module and no `numtag` writer, `pronounce_number` and `pronounce_ordinal`
-    fall back to `unicode-rbnf`.
+!!! warning "Prereleases only"
+    Install the two libraries with `pip install -U --pre numtag chronologia`. A stable `numtag` does not
+    exist, and the stable `chronologia` is an old version.
 
 See [Adding a New Language](lang-support.md#adding-a-new-language) for the full path from a
 missing language to a released one.
