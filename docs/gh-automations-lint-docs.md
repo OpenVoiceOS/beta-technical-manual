@@ -109,14 +109,6 @@ Verifies required documentation files exist and optionally lints Markdown. Posts
 | `pr_comment` | boolean | `true` | Post a 📚 Docs section in the shared OVOS PR Checks comment. Only runs when the workflow is triggered by a pull_request event. |
 <!-- END GENERATED -->
 
-The `docs_standard` check is [`scripts/check_docs_standard.py`](https://github.com/OpenVoiceOS/gh-automations/blob/dev/scripts/check_docs_standard.py). It reads `README.md` and each `.md` file under `docs/`. These are its rules:
-
-- Each file has an `agent-hint` comment directly after the H1, with the keys `covers`, `source`, `generated`, `verify` and `see`.
-- Each docs page other than `index.md` or `README.md` ends with a `---` line and a footer line that links `index.md`.
-- Each relative link resolves to a file.
-- No agent scratch file is at the repository root: `AUDIT.md`, `HANDOFF.md`, `FINDINGS.md`, `NOTES.md`, `STATUS.md`, `TODO.md`, `PLAN.md`, `CLAUDE.md` or `llms.txt`.
-- With `hf_space` set, `README.md` links `https://huggingface.co/spaces/<hf_space>`.
-
 ---
 
 ## `notify-matrix.yml`
@@ -142,10 +134,6 @@ Sends a message to the OVOS Matrix channel via a raw `curl -X PUT` to the Matrix
 |--------|----------|-------------|
 | `MATRIX_TOKEN` | no | (used via `secrets: inherit`; not formally declared as a workflow_call secret) |
 <!-- END GENERATED -->
-
-The job needs the `MATRIX_TOKEN` secret, and the caller passes it with `secrets: inherit`. The workflow does not declare the secret, so a `secrets:` map cannot name it. Without the token, the Matrix server rejects the request and the job fails.
-
-Give `homeserver` as a host name, for example `matrix.org`, without `https://`.
 
 ### Typical usage
 

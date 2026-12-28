@@ -61,6 +61,7 @@ See [Documentation-only merges](https://github.com/OpenVoiceOS/gh-automations/bl
 | `update_changelog` | boolean | `false` |  |
 | `changelog_file` | string | `CHANGELOG.md` |  |
 | `changelog_max_issues` | number | `50` |  |
+| `changelog_base` | string | `""` | File in the repo with the entries of older releases. The generator keeps its text below the new entries, and writes no entry up to its first version. |
 | `publish_pypi` | boolean | `false` | Publish to PyPI after version bump |
 | `notify_matrix` | boolean | `false` | Send Matrix notification when a PR is merged |
 | `matrix_channel` | string | `!WjxEKjjINpyBRPFgxl:krbel.duckdns.org` | Matrix room ID to notify (default: OVOS main channel) |
@@ -190,9 +191,6 @@ Runs on push to `master` (typically triggered by merging the release PR). Remove
 |--------|-------------|
 | `version` | Updated version |
 <!-- END GENERATED -->
-
-!!! warning "Set `version_file`"
-    `publish-stable.yml` does not find `version.py` by itself. With the default empty value, the `Declare Alpha stable` step fails with `Could not find version file`. Give the path from the repository root, for example `version_file: 'my_package/version.py'`. A `version.py` in the root also needs this input.
 
 ### Jobs
 
