@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: language support, the steps to add a language, autoconfigure, translation and intent open data
-source: OpenVoiceOS/ovos-config:ovos_config/__main__.py, OpenVoiceOS/ovos-config:ovos_config/utils.py, OpenVoiceOS/ovos-config:ovos_config/recommends/, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-localize:FAQ.md, OpenVoiceOS/ovos-number-parser:docs/adding-a-language.md, OpenVoiceOS/ovos-date-parser:docs/adding-a-language.md, TigreGotico/numtag:docs/adding-a-language.md, TigreGotico/chronologia:docs/spoken.md, OpenVoiceOS/ovos-stt-plugin-onnx-asr:README.md, OpenVoiceOS/ovos-opendata-server:app/security.py
+source: OpenVoiceOS/ovos-config:ovos_config/__main__.py, OpenVoiceOS/ovos-config:ovos_config/utils.py, OpenVoiceOS/ovos-config:ovos_config/recommends/, OpenVoiceOS/ovos-core:ovos_core/intent_services/service.py, OpenVoiceOS/ovos-workshop:ovos_workshop/resource_files.py, OpenVoiceOS/ovos-localize:FAQ.md, TigreGotico/numtag:docs/adding-a-language.md, TigreGotico/chronologia:docs/adding-a-language.md, TigreGotico/chronologia:docs/spoken.md, OpenVoiceOS/ovos-stt-plugin-onnx-asr:README.md, OpenVoiceOS/ovos-opendata-server:app/security.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: lang-support-tables.md
@@ -91,29 +91,25 @@ this order:
    [Contributing Translations](ovos-localize-tutorial.md) for the step-by-step guide.
    **Deliverable:** a translated set of skill resource files, submitted through OVOS Localize.
 
-2. **Add number and date parsing.** Reading a language and speaking it are separate jobs.
-   Each parser has a guide for both jobs on its `dev` branch:
-   [ovos-number-parser](https://github.com/OpenVoiceOS/ovos-number-parser/blob/dev/docs/adding-a-language.md) and
-   [ovos-date-parser](https://github.com/OpenVoiceOS/ovos-date-parser/blob/dev/docs/adding-a-language.md).
-   See also [Number Parser](number-parser.md) and [Date Parser](date-parser.md).
+2. **Add the numbers and the dates.** Two libraries hold the words of a language:
+   [numtag](https://github.com/TigreGotico/numtag) for numbers, and
+   [chronologia](https://github.com/TigreGotico/chronologia) for dates, times and lengths of time.
+   Reading a language and speaking it are separate jobs, and each library does both.
+   Add the numbers first: for most languages, `chronologia` takes its number words from `numtag`.
 
-    - **Reading** turns words into values. Add the language to the library that reads it:
-      [numtag](https://github.com/TigreGotico/numtag/blob/dev/docs/adding-a-language.md) for numbers and
-      [chronologia](https://github.com/TigreGotico/chronologia/blob/dev/docs/adding-a-language.md) for dates.
-      When that library has a release with the language, add the language code to `NUMTAG_LANGS` in
-      `ovos-number-parser` or to `CHRONOLOGIA_LOCALES` in `ovos-date-parser`.
-    - **Speaking** turns values into words. Add the writer to the same libraries first.
-      `numtag.spell` speaks numbers from the
+    - **Reading** turns words into values. The guides are
+      [Adding a language to numtag](https://github.com/TigreGotico/numtag/blob/dev/docs/adding-a-language.md) and
+      [Adding a language to chronologia](https://github.com/TigreGotico/chronologia/blob/dev/docs/adding-a-language.md).
+    - **Speaking** turns values into words. `numtag.spell` speaks numbers from the
       [writer block](https://github.com/TigreGotico/numtag/blob/dev/docs/adding-a-language.md#the-writer-block)
-      of a lexicon. [`chronologia.spoken`](https://github.com/TigreGotico/chronologia/blob/dev/docs/spoken.md)
-      writes dates, times, years and lengths of time. Then add the language code to
-      `NUMTAG_WRITERS` in `ovos-number-parser`, or the language and region tag to the `DELEGATED`
-      sets in `ovos-date-parser`. A language can also have a writer module in the parser
-      repository, for example `numbers_nl.py` or `dates_he.py`. A module file is not always
-      required. On `dev`, Portuguese has neither file, and both parsers speak it.
+      of a lexicon. `chronologia.spoken` speaks dates and times from the
+      [writer data](https://github.com/TigreGotico/chronologia/blob/dev/docs/spoken.md#the-writer-data)
+      of a locale.
 
-    **Deliverable:** a pull request against `numtag` or `chronologia`, then one that adds the
-    language to the parser.
+    Each word and each rule needs a source, such as a dictionary or a grammar. If you speak the
+    language and do not write code, open an issue in the library with the words and their sources.
+
+    **Deliverable:** a pull request against `numtag`, then one against `chronologia`.
 
 3. **Add STT/TTS coverage.** Configure a working STT and TTS plugin for the language (see
    [STT Plugins](stt-plugins.md) and [TTS Plugins](tts-plugins.md)), then open a pull request
