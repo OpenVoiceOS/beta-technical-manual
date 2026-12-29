@@ -211,11 +211,6 @@ If the `locale_path` folder does not exist, the job searches for a `locale/` fol
 | `pr_comment` | boolean | `true` | Post a '🧪 Spec Lint' section in the shared 'OVOS PR Checks' comment. Only runs when the workflow is triggered by a pull_request event. |
 <!-- END GENERATED -->
 
-`spec_version` accepts `0` to `4`. With an empty value, the linter uses `4`. A file role that is newer than the version gives a warning. With `0` or `1`, a `<name>` vocabulary reference gives an error. See [ovos-spec-lint](spec-tools-lib.md#ovos-spec-lint).
-
-!!! warning "Read the job log for the full list"
-    The PR comment leaves out the last finding. When there is only one finding, the comment shows a check mark before the error and warning counts. The log of the `Run ovos-spec-lint` step shows all findings, and the job status is correct.
-
 ---
 **Read next:** [Skill Test Workflows](gh-automations-skill-test-workflows.md)
 **Related:** [gh-automations Overview](gh-automations-overview.md) · [Build Checks](gh-automations-build-checks.md) · [Plugin, License, and Repo Checks](gh-automations-plugin-repo-checks.md) · [Workflow Reference](gh-automations-workflows.md)

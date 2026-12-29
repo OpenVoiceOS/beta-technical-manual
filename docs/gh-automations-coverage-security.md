@@ -59,7 +59,7 @@ Runs `pytest --cov`, generates a coverage report, and posts it to the job summar
 | `deploy_pages` | boolean | `false` | Push the HTML coverage report to the gh-pages branch for GitHub Pages serving. Replaces the separate coverage-pages.yml workflow. |
 | `gh_pages_branch` | string | `gh-pages` | Branch to push the HTML coverage report to (when deploy_pages: true). |
 | `timeout_minutes` | number | `45` | Job timeout in minutes. A repository with a long test suite raises it so the run is not cancelled before it finishes. Same name and meaning as on channel-compat.yml. |
-| `min_coverage` | number | `0` | Minimum total coverage percentage (0 = disabled). The job fails if coverage falls below this threshold. |
+| `min_coverage` | number | `0` | Minimum total coverage percentage (0 = disabled). The job fails if coverage falls below this threshold. At the default of 0 the number is advisory: it is measured and reported, and no value fails the job. |
 | `pr_comment` | boolean | `true` | Post a section in the shared 'OVOS PR Checks' comment on the PR. Only runs when the workflow is triggered by a pull_request event. Shows total coverage, threshold status, and files below 80% coverage. |
 | `artifact_name` | string | `coverage-report` | Name of the uploaded coverage artifact |
 | `artifact_retention_days` | number | `14` | Days to retain the coverage XML artifact |

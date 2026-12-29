@@ -52,6 +52,7 @@ Runs build, install, and optionally tests across a configurable matrix of Python
 | `pytest_args` | string | `""` | Extra arguments appended to the pytest invocation, e.g. '--capture=tee-sys' to keep a crashing test's output visible when pytest's default fd-level capture would otherwise swallow it (native crashes, SIGABRT). Same name and meaning as on channel-compat.yml. Empty by default: no change to the command line. |
 | `test_env` | string | `""` | Extra environment variables for the test step, as newline-separated KEY=value pairs, e.g. 'PYTHONFAULTHANDLER=1\nRUST_BACKTRACE=full' to get a traceback/panic message out of a native crash instead of just "Fatal Python error: Aborted". Appended to $GITHUB_ENV before the Run Tests step. Empty by default: no vars are added. |
 | `pre_test_command` | string | `""` | Command run after the package is installed and before pytest, in the repository root. For test dependencies that are not pip packages: a model download, a generated fixture, a service the tests talk to. |
+| `test_timeout_minutes` | number | `30` | Time limit of the test job in minutes, for each Python version. It covers the install, the build and the tests. Raise it for a long test suite, so that GitHub does not cancel the job before it ends. |
 | `espeak_ng_version` | string | `""` | Build espeak-ng from source at this tag (for example 1.52.0) before the tests and put it on PATH with ESPEAK_DATA_PATH set. The build is cached per version and runner. Empty skips it. |
 | `extra_test_command` | string | `""` | Command run after the test step, in the repository root, once per Python version: a benchmark, a smoke script, a second pytest run. A non-zero exit fails the job and the version reports tests_failed. Empty skips it. |
 | `pr_comment` | boolean | `true` | Post a '🔨 Build Tests' section in the OVOS PR Checks comment. Only runs on pull_request events. |
@@ -140,13 +141,6 @@ The workflow also installs `pytest`, `pytest-timeout` and `setuptools<81`. Posts
 | `soft_fail` | boolean | `false` | Report the run but do not fail the job when tests fail. GitHub does not allow `continue-on-error` on a job that calls a reusable workflow, so callers that want an advisory gate set this instead. Use it while a repo's channel baseline is still being established, then turn it off. |
 | `timeout_minutes` | number | `45` | Job timeout. |
 <!-- END GENERATED -->
-
-In `channel-compat.yml` and `python-support.yml`, an `install_extras` value that starts
-with `-` or `.`, or contains `/`, replaces the install target. The workflow then installs
-only what the value names. For example, `'-r requirements/test.txt'` does not install the
-repo under test. To install the package and a requirements file, give
-`'. -r requirements/test.txt'`. `build-tests.yml` installs the built wheel first and then
-applies the arguments.
 
 ### The one rule
 
@@ -241,9 +235,6 @@ the version.
 | `entry_point` | string | `""` | The expected skill entry point ID to verify with OPM |
 | `pr_comment` | boolean | `true` | Post/update the '🐍 Python Support' section in the PR comment |
 <!-- END GENERATED -->
-
-`package_name` and `version_file` serve only the release channel report. The OPM check uses
-`entry_point` alone. Set `version_file` when `version.py` is not in the root of the repository.
 
 ---
 **Read next:** [Plugin, License, and Repo Checks](gh-automations-plugin-repo-checks.md)
