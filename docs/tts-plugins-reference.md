@@ -493,13 +493,13 @@ rather than refusing to serve the language.
 
 | Key | Effect | Default |
 |---|---|---|
-| `onnx_providers` (alias `providers`) | Ordered list of ONNX Runtime execution providers, for example `["ROCMExecutionProvider", "CPUExecutionProvider"]`. A string sets one provider. | unset: `PHOONNX_ONNX_PROVIDERS`, else auto-detection |
+| `onnx_providers` | Ordered list of ONNX Runtime execution providers, for example `["ROCMExecutionProvider", "CPUExecutionProvider"]`. A string sets one provider. | unset: `PHOONNX_ONNX_PROVIDERS`, else auto-detection |
 | `onnx_threads` | Threads per graph operator in each ONNX session. `0` gives the ONNX Runtime default. | unset: `PHOONNX_ORT_THREADS`, else the ONNX Runtime default |
 | `precision` | The model files to load: `int8`, `full` or `auto`. `auto` loads an int8 variant marked `"auto": true` when no GPU provider is in use, and full files in all other cases. `int8` or `full` raises an error when the voice has no such files. | unset: `PHOONNX_PRECISION`, else `auto` |
 | `stretch_pace` | For an engine that cannot change its pace, apply `length_scale` and the SSML rate with a time stretch. | `false` |
 | `speaker_id`, `speaker` | The speaker of a multi-speaker voice: an index, or a name from the speaker map of the voice. | unset |
 | `length_scale`, `noise_scale`, `noise_w_scale` | The speaking rate (a larger `length_scale` is slower) and the two sampling noises. | the values of the voice |
-| `ref_wav` (alias `speaker_reference`), `ref_text`, `ref_lang` | The reference clip, its transcript and its language, for voice cloning engines. | unset |
+| `speaker_reference`, `speaker_reference_text`, `speaker_reference_lang` | The reference clip, its transcript and its language, for voice cloning engines. | unset |
 | `add_diacritics` | Add diacritics before phonemization, for Arabic and Hebrew voices. | from the voice config |
 | `super_resolution`, `super_resolution_model` | Upscale the audio to 48 kHz. This needs the `audiosr` extra. | `false`, `novasr` |
 
