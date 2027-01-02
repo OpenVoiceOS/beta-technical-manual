@@ -2,7 +2,7 @@
 
 <!-- agent-hint
 covers: The repository link and settings of each TTS plugin, with the voices, options and voice cache of the phoonnx plugin.
-source: TigreGotico/phoonnx:phoonnx/opm.py, TigreGotico/phoonnx:phoonnx/voice_cache.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-tts-plugin-polly:ovos_tts_plugin_polly/__init__.py, OpenVoiceOS/ovos-tts-plugin-google-tx:ovos_tts_plugin_google_tx/__init__.py, OpenVoiceOS/ovos-tts-plugin-edge-tts:ovos_tts_plugin_edge_tts/__init__.py, OpenVoiceOS/ovos-tts-plugin-marytts:ovos_tts_plugin_marytts/__init__.py, OpenVoiceOS/ovos-tts-plugin-espeakNG:ovos_tts_plugin_espeakng/__init__.py, OpenVoiceOS/ovos-tts-plugin-cotovia:ovos_tts_plugin_cotovia/__init__.py, OpenVoiceOS/ovos-tts-plugin-mimic:ovos_tts_plugin_mimic/__init__.py, OpenVoiceOS/ovos-tts-plugin-SAM:ovos_tts_plugin_SAM/__init__.py, OpenVoiceOS/ovos-tts-plugin-azure:ovos_tts_plugin_azure/__init__.py, OpenVoiceOS/ovos-tts-plugin-ahotts:ovos_tts_plugin_ahotts/__init__.py, OpenVoiceOS/ovos-tts-server-plugin:ovos_tts_plugin_server/__init__.py, OpenVoiceOS/ovos-tts-plugin-coqui:ovos_tts_plugin_coqui/__init__.py, OpenVoiceOS/ovos-tts-plugin-pico:ovos_tts_plugin_pico/__init__.py
+source: TigreGotico/phoonnx:phoonnx/opm.py, TigreGotico/phoonnx:phoonnx/voice_cache.py, OpenVoiceOS/ovos-plugin-manager:ovos_plugin_manager/templates/tts.py, OpenVoiceOS/ovos-tts-plugin-polly:ovos_tts_plugin_polly/__init__.py, OpenVoiceOS/ovos-tts-plugin-google-tx:ovos_tts_plugin_google_tx/__init__.py, OpenVoiceOS/ovos-tts-plugin-edge-tts:ovos_tts_plugin_edge_tts/__init__.py, OpenVoiceOS/ovos-tts-plugin-marytts:ovos_tts_plugin_marytts/__init__.py, OpenVoiceOS/ovos-tts-plugin-espeakNG:ovos_tts_plugin_espeakng/__init__.py, OpenVoiceOS/ovos-tts-plugin-cotovia:ovos_tts_plugin_cotovia/__init__.py, OpenVoiceOS/ovos-tts-plugin-mimic:ovos_tts_plugin_mimic/__init__.py, OpenVoiceOS/ovos-tts-plugin-SAM:ovos_tts_plugin_SAM/__init__.py, OpenVoiceOS/ovos-tts-plugin-azure:ovos_tts_plugin_azure/__init__.py, OpenVoiceOS/ovos-tts-plugin-ahotts:ovos_tts_plugin_ahotts/__init__.py, OpenVoiceOS/ovos-tts-server-plugin:ovos_tts_plugin_server/__init__.py, OpenVoiceOS/ovos-tts-plugin-coqui:ovos_tts_plugin_coqui/__init__.py, OpenVoiceOS/ovos-tts-plugin-pico:ovos_tts_plugin_pico/__init__.py, Jayanng/ovos-tts-plugin-gmicloud:ovos_tts_plugin_gmicloud/__init__.py
 generated: no
 verify: python3 tools/check_docs.py links && python3 tools/check_docs.py json
 see: tts-plugins.md
@@ -562,6 +562,41 @@ Size the budget for the actual peak, not just the steady state. Peak resident me
 cached models, the removed models that a request still uses, and the loads in progress. A
 request that arrives during a load can use more memory than the box has, even when the limit
 of the cache looks safe.
+
+---
+## ovos-tts-plugin-gmicloud
+
+- **GitHub**: [Jayanng/ovos-tts-plugin-gmicloud](https://github.com/Jayanng/ovos-tts-plugin-gmicloud)
+- **PyPI**: [ovos-tts-plugin-gmicloud](https://pypi.org/project/ovos-tts-plugin-gmicloud/)
+
+
+- **Description**: GMI Cloud text-to-speech. One plugin covers the Inworld, MiniMax and Chatterbox speech model families behind the GMI Cloud request-queue API. It requires a GMI Cloud account and API key, and the text to speak is sent to GMI Cloud for synthesis. Inworld (`inworld-tts-2`) and MiniMax (`minimax-tts-speech-2.8-turbo`) are live-verified through the plugin; Chatterbox is mapped but not live-verified. Only `en-us` is advertised. Community-maintained by Jayanng (GMI Cloud Ambassador); not an official GMI Cloud or OpenVoiceOS project.
+
+Install: `pip install ovos-tts-plugin-gmicloud`
+
+### Example Configuration
+
+!!! warning "Never commit a real `api_key`"
+    Treat this like any other credential: keep the real value out of version control and
+    shared config files. Use a local, untracked config or an environment-backed secret
+    store instead of hard-coding it in `mycroft.conf`. The plugin also reads the
+    `GMI_CLOUD_API_KEY` environment variable, so the key never has to sit in the config.
+
+```jsonc
+"tts": {
+    "module": "ovos-tts-plugin-gmicloud",
+    "ovos-tts-plugin-gmicloud": {
+        "api_key": "insert_your_key_here",
+        "model": "inworld-tts-2",  // optional, this is already the default
+        "voice": "Dennis",  // optional, the default voice of the model family
+        "lang": "en-us"  // optional, the only advertised language
+    }
+}
+
+```
+
+Set `model` to another GMI Cloud audio model id to switch family; `voice` then takes that
+family's voice id (a Resemble `voice_uuid` for Chatterbox).
 
 ---
 **Read next:** [TTS Plugins](tts-plugins.md)
