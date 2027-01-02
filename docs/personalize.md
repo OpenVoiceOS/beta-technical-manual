@@ -174,12 +174,13 @@ Browse voice samples and see every available plugin: [TTS Plugins](tts-plugins.m
 
 There is no single global speaking-rate setting. Rate lives in the active TTS plugin's own
 config block, under whichever key that plugin exposes. For `ovos-tts-plugin-phoonnx`, the key
-is `length-scale`. A value above 1 gives slower speech:
+is `length_scale` (the stable release 1.3.3 reads it as `length-scale`). A value above 1 gives
+slower speech:
 
 ```json
 {
   "tts": {
-    "ovos-tts-plugin-phoonnx": { "length-scale": 1.2 }
+    "ovos-tts-plugin-phoonnx": { "length_scale": 1.2 }
   }
 }
 ```

@@ -61,7 +61,8 @@ the plugin's module name, under `tts` in `mycroft.conf`, following the pattern
 and [`ovos-tts-plugin-edge-tts`](tts-plugins-reference.md#ovos-tts-plugin-edge-tts) each expose their own
 `voice` key for picking a specific speaker. The
 [TTS Plugins Reference](tts-plugins-reference.md) describes each plugin.
-`ovos-tts-plugin-phoonnx` reads `length-scale` (a larger value speaks slower), and
+`ovos-tts-plugin-phoonnx` reads `length_scale` (a larger value speaks slower; the stable release
+1.3.3 reads the key as `length-scale`), and
 `ovos-tts-plugin-edge-tts` reads `rate` (for example `"-20%"`). The defaults of
 `ovos-tts-plugin-edge-tts` are `voice`: `en-US-AriaNeural` and `rate`: `+0%`. For another plugin,
 check its own repository before falling back to SSML below.
@@ -70,7 +71,7 @@ check its own repository before falling back to SSML below.
     Install the `phoonnx` prerelease with `pip install -U --pre phoonnx`. It reads the SSML
     `<prosody rate>` tag, and the stable release does not. Some phoonnx engines cannot change
     their pace, for example Orpheus and Llasa. For a voice of such an engine, also set
-    `tts.ovos-tts-plugin-phoonnx.stretch_pace` to `true`. If you do not, `length-scale` has no
+    `tts.ovos-tts-plugin-phoonnx.stretch_pace` to `true`. If you do not, `length_scale` has no
     effect.
 
 Rate control is per-plugin config, so check the active plugin's page first. [SSML](ssml.md)'s
